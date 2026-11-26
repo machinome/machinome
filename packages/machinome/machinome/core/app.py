@@ -60,8 +60,10 @@ class AppPublication:
 def declared_app(root):
     """The `App` `root`'s class has, own or inherited, whose `entry` is
     relative to the file of the class that declared it; None when it has
-    none. Only `root` is read, never its children."""
-    return type(root)._declared_app
+    none. Only `root` is read, never its children. A root whose class is
+    not a node class has none, as before the `App` object: the builder is
+    also given things that only stand for a node."""
+    return getattr(type(root), '_declared_app', None)
 
 
 def _declared(root):

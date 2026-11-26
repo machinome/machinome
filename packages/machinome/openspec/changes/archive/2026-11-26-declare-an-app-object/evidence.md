@@ -233,3 +233,24 @@ outside the bench's tracked tree.
   read `App.entry` directly.
 - Not verified: the manual's HTML build (the bench's venv lacks the theme);
   Python 3.11 (only 3.12.3 ran).
+
+## The full suite, after the implementation commit (26 November 2026)
+
+The whole suite, run from `packages/machinome` on the bench at `2b7c8fc9`,
+gave 25 failed, 5128 passed, 9 skipped in 752 s. Twenty-four of the failures
+had one cause: `declared_app(root)` read `type(root)._declared_app` with no
+default (recorded above as a departure), and the builder, export and
+generation tests give the builder objects that stand for a node and are not
+node classes (`NodeDouble`, `FakeNode`, `CurrentNode`, a `Mock`, a bare
+`object`): `AttributeError: type object 'NodeDouble' has no attribute
+'_declared_app'`. The function it replaced answered None for such a root.
+`declared_app` now reads `getattr(type(root), '_declared_app', None)`.
+`tests/test_builder_lifecycle.py`, `tests/test_export.py`,
+`tests/test_expression_bindings.py`, `tests/test_persistent_piece_facts.py`,
+`tests/test_source_generation.py` and `tests/test_model_app.py`, run together
+afterwards: 162 passed. The twenty-fifth failure,
+`tests/test_profile_documentation.py::ProfileDocumentationTest::test_released_status_changelog_and_history`,
+was red on `main` before this change and is not touched by it. The review
+before the implementation commit ran the files the plan named and not the
+whole suite, which is why this was found after that commit and is a commit
+of its own.
