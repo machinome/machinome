@@ -99,3 +99,12 @@ loads and by `export_node` before `clear_keyframe`: `machinome export
   `publish_app`, `widgetless_refusal`), `machinome/core/export.py`
   (`ExportAppRefused`), `machinome/manager/export.py`
 - `tests/test_model_app.py` (R1-R4, E2, E3, E4)
+
+## Amendment (2026-11-26)
+
+[ADR-203](ADR-203-a-model-s-app-is-an-app-object-found-by-its-type.md)
+changes the head of every sentence above: `<Class>.app = '<path>' …`
+becomes `<Class>.<attribute> = App('<path>') …`, the root's class and the
+attribute that holds the app, and the widget-less refusal reads
+`… <Class> declares <attribute> = App('<path>'); …`. What is refused, and
+how, stands.

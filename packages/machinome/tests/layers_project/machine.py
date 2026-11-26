@@ -13,6 +13,7 @@ part on `SPARE`. `Layered` declares its own app; `Bare` is the same machine with
 
 from solid2 import cube
 
+from machinome.app import App
 from machinome.node.assembly import AssemblyNode
 from machinome.node.fusion import FusionNode
 from machinome.node.solid2 import Solid2Node
@@ -112,4 +113,4 @@ class Bare(AssemblyNode):
 class Layered(Bare):
     """The machine, declaring its own app."""
 
-    app = 'app/index.tsx'
+    app = App('app/index.tsx')

@@ -22,10 +22,12 @@ Declare the app
 ===============
 
 Declare the app on the model's root class, beside the drivers and the
-instructions it operates, as a path relative to the file the class is written
-in:
+instructions it operates, as an ``App`` naming a path relative to the file the
+class is written in:
 
 .. code-block:: python
+
+   from machinome.app import App
 
    class Calculator(AssemblyNode):
        crank = Driver(default=0, unit='deg')
@@ -36,9 +38,9 @@ in:
            'Set four': Instruction({'operand': 4}, duration=0.5),
        }
 
-       app = 'app/index.tsx'
+       app = App('app/index.tsx')
 
-The fragment omits the machine's parts and relations. Keep the app beside the
+The fragment omits the machine's other imports, its parts and its relations. Keep the app beside the
 model, in the project's own source:
 
 .. code-block:: text
@@ -50,10 +52,14 @@ model, in the project's own source:
        ├── Readout.tsx
        └── app.css
 
-``app`` names a ``.tsx``, ``.ts``, ``.jsx`` or ``.js`` file. The name is
-reserved on a node class, so any other value, an absolute path included, is
-refused where the class is written. A subclass inherits its base's app, which
-stays relative to the file of the class that declared it. Only the root's
+An ``App`` names a ``.tsx``, ``.ts``, ``.jsx`` or ``.js`` file; any other
+path, an absolute one included, is refused where the ``App`` is written. The
+class finds its ``App`` under whatever attribute name the body gives it. A
+node has one app: a second, in the same body or beside an inherited one, is
+refused, and a subclass replaces an inherited app by assigning its own ``App``
+to the name the inherited one is under. A subclass that declares none inherits
+its base's app, which stays relative to the file of the class that declared
+it. Only the root's
 declaration is read: a part of the model whose class declares an app adds
 nothing, so a class shows its app when it is published as the model and not
 when it is a part of another. The project carries the app's TypeScript,

@@ -1396,13 +1396,16 @@ viewer's panel, declared on the ROOT class beside `instructions` and
 `controls`:
 
 ```python
-app = 'app/index.tsx'
+from machinome.app import App
+
+app = App('app/index.tsx')
 ```
 
-The value is a `.tsx`, `.ts`, `.jsx` or `.js` file named relative to the
-file whose class body writes it; anything else (a number, an absolute
-path, a `.py`) is refused at class definition, `app` being a reserved
-name on a node class. A subclass inherits it, still relative to the
+The value is an `App` whose path is a `.tsx`, `.ts`, `.jsx` or `.js` file
+named relative to the file whose class body writes it; any other path (an
+absolute path, a `.py`) is refused where the `App` is made. The class
+finds its `App` under any attribute name, one per node; a plain string
+declares nothing. A subclass inherits it, still relative to the
 declaring file. Only the PUBLISHED ROOT's declaration is read: a child
 whose class declares an app contributes nothing. The project carries only
 the app's own `.tsx`/`.ts`/`.jsx`/`.js`/`.css` files beside the model; an

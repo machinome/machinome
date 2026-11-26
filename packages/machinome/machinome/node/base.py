@@ -522,6 +522,12 @@ class AbstractBaseNode(metaclass=NodeMeta):
     # `declare-a-parts-layers`). A class that declares none reads ().
     _declared_layers = ()
 
+    # The model's app this class has: the one `machinome.app.App` its body,
+    # its bases' or a mixin's declared, under any name, found by `NodeMeta`
+    # (OpenSpec change `declare-an-app-object`). A class with none reads
+    # None.
+    _declared_app = None
+
     # This determines if stl can be generated for this Node
     rigid = True
 

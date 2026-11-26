@@ -4,10 +4,11 @@
 
 """A model whose declared app does not build."""
 
+from machinome.app import App
 from tests.clocked_project.calculator import Calculator
 
 
 class Broken(Calculator):
-    """Names `app/broken.tsx`, an element never closed."""
+    """Names `App('app/broken.tsx')`, an element never closed."""
 
-    app = 'app/broken.tsx'
+    app = App('app/broken.tsx')

@@ -133,3 +133,13 @@ viewer's refusal is the app's recorded refusal (ADR-199).
   `machinome/core/builder.py`, `machinome/core/export.py`
 - `tests/test_model_app.py` (D1-D2, P1-P4, E1, X1), `tests/test_viewer_seam.py`
   (S1), the fixture `tests/app_project/`
+
+## Amendment (2026-11-26)
+
+[ADR-203](ADR-203-a-model-s-app-is-an-app-object-found-by-its-type.md)
+supersedes "The declaration" above, the choice of option 1's reserved name
+and the rejection of option 2: a node class declares its app as
+`App('app/index.tsx')` from `machinome.app`, under any attribute name, one
+per node, and `app = '<path>'` declares nothing. The neutral consequence
+that `app` is a reserved name no longer holds. The seam, the build, the
+export and the limit stand.

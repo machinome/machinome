@@ -2,20 +2,24 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""A model's own app (OpenSpec change `declare-a-models-app`, capability
-`model-app`, design Decision 10).
+"""A model's own app (OpenSpec changes `declare-a-models-app` and
+`declare-an-app-object`, capability `model-app`).
 
 The originating project is `projects/enigma-i`: its root class `Enigma` is
-to declare `app = 'app/index.tsx'`, and every document the framework
-publishes for the browser is to carry that app, bundled by the viewer
-through the seam's operation `bundle`, beside the document. The fixture is
-`tests/app_project/`, the suite's clocked `Calculator` declaring an app of
-two instruction buttons and four window digits.
+to declare `app = App('app/index.tsx')`, with `App` from `machinome.app`,
+and every document the framework publishes for the browser is to carry that
+app, bundled by the viewer through the seam's operation `bundle`, beside the
+document. The fixture is `tests/app_project/`, the suite's clocked
+`Calculator` declaring an app of two instruction buttons and four window
+digits.
 
-D1-D2 the declaration; P1-P4 a build publishes it; R1-R4 refusals are
-recorded, not substituted; W1-W5 `develop` follows the app and tells the
-open page when the document is published; E1-E4 an export carries it; X1
-and X2 the export page and the open development page in a real browser.
+D1-D9 the declaration: an `App`, its form checked where it is made, found
+by type under any name, one per node, belonging to the one body that wrote
+it; P1-P4 a build publishes it; R1-R6 refusals are recorded, not
+substituted, and quote the declaration under the root's class; W1-W5
+`develop` follows the app and tells the open page when the document is
+published; E1-E4 an export carries it; X1 and X2 the export page and the
+open development page in a real browser.
 
 Every test that writes builds a temporary copy of the fixture project,
 never the committed tree.
@@ -194,33 +198,46 @@ class _Scratch(TestCase):
 # -- D: the declaration ------------------------------------------------------
 
 
+def two_apps(name, first, second):
+    """Design Decision 5's refusal of a class that sees two apps."""
+    return (f'{name} has two apps, {first} and {second}: a node has one '
+            f'App; to replace an inherited app, assign the new one to the '
+            f'name it is inherited under')
+
+
 class DeclarationTest(TestCase):
 
-    def test_d1_a_value_that_is_not_an_app_is_refused_where_it_is_written(self):
-        from machinome.node.assembly import AssemblyNode
+    def test_d1_a_value_that_is_not_an_app_is_refused_where_it_is_made(self):
+        from machinome.app import App
 
         for value in (42, '/abs/x.tsx', 'x.py', '', 'C:/x.tsx', 'app\\x.tsx'):
             with self.subTest(value=value):
                 with self.assertRaises(TypeError) as raised:
-                    class Enigma(AssemblyNode):
-                        app = value
-                message = str(raised.exception)
+                    App(value)
                 self.assertEqual(
-                    message,
-                    f"Enigma.app is {value!r}. On a node class `app` names "
-                    f"the model's app: a TypeScript or JavaScript file "
-                    f"relative to this file, such as 'app/index.tsx'; the "
-                    f"name is reserved")
+                    str(raised.exception),
+                    f"App({value!r}) names no app: an App names a "
+                    f"TypeScript or JavaScript file, ending in .tsx, .ts, "
+                    f".jsx or .js, by a path relative to the file of the "
+                    f"class that declares it, such as App('app/index.tsx')")
 
     def test_d1_the_forms_of_an_app_are_accepted(self):
-        from machinome.node.assembly import AssemblyNode
+        from dataclasses import FrozenInstanceError
+
+        from machinome.app import App
 
         for value in ('app/index.tsx', 'panel.ts', '../ui/main.jsx',
                       'app.js'):
             with self.subTest(value=value):
-                class Accepted(AssemblyNode):
-                    app = value
-                self.assertEqual(Accepted.app, value)
+                app = App(value)
+                self.assertEqual(app.path, value)
+                self.assertEqual(repr(app), f'App({value!r})')
+        app = App('a.tsx')
+        with self.assertRaises(FrozenInstanceError):
+            app.path = 'b.tsx'
+        self.assertEqual(app.path, 'a.tsx')
+        # Two objects are two declarations.
+        self.assertNotEqual(App('a.tsx'), App('a.tsx'))
 
     def test_d2_the_app_is_relative_to_the_class_that_declared_it(self):
         from machinome.core.app import declared_app
@@ -229,24 +246,225 @@ class DeclarationTest(TestCase):
         from tests.clocked_project.calculator import Calculator
 
         expected = str(APP_PROJECT / 'app' / 'index.tsx')
-        self.assertEqual(declared_app(CalculatorApp()), expected)
-        # Declared in `derived/`, inherited: still beside the file whose
-        # class body wrote it.
-        self.assertEqual(declared_app(InheritedApp()), expected)
+        declared = vars(CalculatorApp)['app']
+        self.assertIs(declared_app(CalculatorApp()), declared)
+        self.assertEqual(declared.entry, expected)
+        self.assertIs(declared.owner, CalculatorApp)
+        self.assertEqual(declared.attribute, 'app')
+        # Declared in `derived/`, inherited: the same App, still beside the
+        # file whose class body wrote it.
+        self.assertIs(declared_app(InheritedApp()), declared)
+        self.assertEqual(declared_app(InheritedApp()).entry, expected)
         self.assertIsNone(declared_app(Calculator()))
 
     def test_d2_only_the_root_s_declaration_is_read(self):
+        from machinome.app import App
         from machinome.core.app import declared_app
         from machinome.node.assembly import AssemblyNode
         from tests.clocked_project.parts import Dial
 
         class AppDial(Dial):
-            app = 'dial/index.tsx'
+            app = App('dial/index.tsx')
 
         class Holder(AssemblyNode):
             dial = AppDial()
 
+        self.assertIs(declared_app(AppDial()), vars(AppDial)['app'])
         self.assertIsNone(declared_app(Holder()))
+
+    def test_d3_an_app_is_found_under_any_name(self):
+        from machinome.app import App
+        from machinome.core.app import declared_app
+        from machinome.node.assembly import AssemblyNode
+
+        class Renamed(AssemblyNode):
+            ui = App('app/index.tsx')
+
+        app = declared_app(Renamed())
+        self.assertIs(app, vars(Renamed)['ui'])
+        self.assertEqual(app.attribute, 'ui')
+        self.assertIs(app.owner, Renamed)
+        self.assertEqual(app.entry, str(TESTS / 'app' / 'index.tsx'))
+        self.assertEqual(app.declared_on(Renamed),
+                         "Renamed.ui = App('app/index.tsx')")
+
+    def test_d4_a_string_is_not_an_app(self):
+        from machinome.core.app import declared_app
+        from machinome.node.assembly import AssemblyNode
+
+        for value in ('app/index.tsx', 42):
+            with self.subTest(value=value):
+                class Plain(AssemblyNode):
+                    app = value
+                self.assertEqual(Plain.app, value)
+                self.assertIsNone(declared_app(Plain()))
+
+    def test_d5a_two_apps_in_one_body_are_refused(self):
+        from machinome.app import App
+        from machinome.node.assembly import AssemblyNode
+
+        with self.assertRaises(TypeError) as raised:
+            class Two(AssemblyNode):
+                app = App('app/index.tsx')
+                ui = App('ui/index.tsx')
+        self.assertEqual(str(raised.exception), two_apps(
+            'Two', "Two.app = App('app/index.tsx')",
+            "Two.ui = App('ui/index.tsx')"))
+
+    def test_d5b_an_app_beside_an_inherited_one_is_refused(self):
+        from machinome.app import App
+        from tests.app_project.calculator_app import CalculatorApp
+
+        with self.assertRaises(TypeError) as raised:
+            class Sub(CalculatorApp):
+                ui = App('ui/index.tsx')
+        self.assertEqual(str(raised.exception), two_apps(
+            'Sub', "Sub.ui = App('ui/index.tsx')",
+            "CalculatorApp.app = App('app/index.tsx')"))
+
+    def test_d5c_a_subclass_replaces_its_base_s_app_under_the_same_name(self):
+        from machinome.core.app import declared_app
+        from tests.app_project.calculator_app import CalculatorApp
+        from tests.app_project.derived.replaced import ReplacedApp
+
+        replaced = declared_app(ReplacedApp())
+        self.assertIs(replaced, vars(ReplacedApp)['app'])
+        self.assertIs(replaced.owner, ReplacedApp)
+        self.assertEqual(replaced.entry, str(
+            APP_PROJECT / 'derived' / 'panel' / 'index.tsx'))
+        base = declared_app(CalculatorApp())
+        self.assertIs(base, vars(CalculatorApp)['app'])
+        self.assertEqual(base.entry, str(APP_PROJECT / 'app' / 'index.tsx'))
+
+    def test_d5d_a_class_that_writes_nothing_has_its_base_s_app(self):
+        """The framework's own record `_declared_app` is not a second app:
+        every class with an app holds it there too."""
+        from machinome.core.app import declared_app
+        from machinome.node.declarative import _specialize
+        from tests.app_project.calculator_app import CalculatorApp
+        from tests.app_project.derived.replaced import ReplacedApp
+
+        class Further(ReplacedApp):
+            pass
+
+        self.assertIs(declared_app(Further()), vars(ReplacedApp)['app'])
+        specialized = _specialize(CalculatorApp, {})
+        self.assertIsNot(specialized, CalculatorApp)
+        self.assertIs(declared_app(specialized()), vars(CalculatorApp)['app'])
+
+    def test_d5e_rebinding_the_name_to_something_else_shadows_the_app(self):
+        from machinome.core.app import declared_app
+        from tests.app_project.calculator_app import CalculatorApp
+
+        class Unset(CalculatorApp):
+            app = None
+
+        self.assertIsNone(declared_app(Unset()))
+        self.assertIs(declared_app(CalculatorApp()),
+                      vars(CalculatorApp)['app'])
+
+    def test_d6_an_app_of_another_class_s_body_is_refused(self):
+        from tests.app_project.calculator_app import CalculatorApp
+
+        with self.assertRaises(TypeError) as raised:
+            class B(CalculatorApp):
+                app = CalculatorApp.app
+        self.assertEqual(
+            str(raised.exception),
+            "B.app is the App of CalculatorApp.app = App('app/index.tsx'): "
+            "an App belongs to the one class body and name that wrote it, "
+            "so write a new App('app/index.tsx') there")
+
+    def test_d6_one_app_under_two_names_is_refused(self):
+        from machinome.app import App
+        from machinome.node.assembly import AssemblyNode
+
+        with self.assertRaises(TypeError) as raised:
+            class Both(AssemblyNode):
+                app = ui = App('app/index.tsx')
+        self.assertEqual(
+            str(raised.exception),
+            "Both.ui is the App of Both.app = App('app/index.tsx'): an App "
+            "belongs to the one class body and name that wrote it, so write "
+            "a new App('app/index.tsx') there")
+
+    def test_d6_an_app_assigned_after_the_class_statement_is_refused(self):
+        from machinome.app import App
+        from machinome.node.assembly import AssemblyNode
+
+        class Late:
+            pass
+
+        Late.app = App('app/index.tsx')
+        with self.assertRaises(TypeError) as raised:
+            class Node(Late, AssemblyNode):
+                pass
+        self.assertEqual(
+            str(raised.exception),
+            "Late.app = App('app/index.tsx') was assigned outside a class "
+            "body: an App is declared in the body of the class it belongs "
+            "to")
+
+    def test_d6_an_unplaced_app_has_no_entry(self):
+        from machinome.app import App
+
+        app = App('app/index.tsx')
+        self.assertIsNone(app.owner)
+        self.assertIsNone(app.attribute)
+        with self.assertRaises(RuntimeError) as raised:
+            app.entry
+        self.assertEqual(
+            str(raised.exception),
+            "App('app/index.tsx') is declared in no class body, so its path "
+            "is relative to no file")
+
+    def test_d7_a_node_class_inherits_a_mixin_s_app(self):
+        from machinome.app import App
+        from machinome.core.app import declared_app
+        from machinome.node.assembly import AssemblyNode
+        from tests.app_project.derived.mixin import AppMixin
+
+        class Mixed(AppMixin, AssemblyNode):
+            pass
+
+        app = declared_app(Mixed())
+        self.assertIs(app, vars(AppMixin)['app'])
+        self.assertIs(app.owner, AppMixin)
+        self.assertEqual(app.entry,
+                         str(APP_PROJECT / 'derived' / 'app' / 'index.tsx'))
+
+        with self.assertRaises(TypeError) as raised:
+            class MixedTwo(AppMixin, AssemblyNode):
+                ui = App('ui/index.tsx')
+        self.assertEqual(str(raised.exception), two_apps(
+            'MixedTwo', "MixedTwo.ui = App('ui/index.tsx')",
+            "AppMixin.app = App('app/index.tsx')"))
+
+    def test_d8_importing_the_app_module_imports_nothing_else(self):
+        from tests.import_probe import probe
+
+        result = probe('import machinome.app\n'
+                       "print('DONE')\n")
+        self.assertEqual(result.stdout.strip(), 'DONE', result.stderr)
+        self.assertEqual(
+            result.imported_under('machinome'),
+            {'machinome', 'machinome.app'},
+            'importing machinome.app reached another framework module')
+
+    def test_d9_an_app_adds_no_declaration_of_another_kind(self):
+        from machinome.motion.joints import declared_joints
+        from machinome.motion.ports import declared_ports
+        from machinome.node.declarative import declared_children
+        from machinome.node.frames import declared_frames
+        from machinome.node.markings import declared_markings
+        from machinome.parameters import declared_parameters
+        from tests.app_project.calculator_app import CalculatorApp
+        from tests.clocked_project.calculator import Calculator
+
+        for read in (declared_parameters, declared_children, declared_ports,
+                     declared_joints, declared_markings, declared_frames):
+            with self.subTest(read=read.__name__):
+                self.assertEqual(read(CalculatorApp), read(Calculator))
 
 
 # -- P: a build publishes the app --------------------------------------------
@@ -359,7 +577,7 @@ class RefusalTest(_Refusal):
         refusal = self.refused('missing', 'Missing')
         self.assertEqual(
             refusal,
-            f"Missing.app = 'app/absent.tsx' names "
+            f"Missing.app = App('app/absent.tsx') names "
             f"{self.project}/app_project/app/absent.tsx, which does not "
             f"exist")
 
@@ -372,7 +590,7 @@ class RefusalTest(_Refusal):
         # The core's sentence, not the viewer's own check behind it.
         self.assertEqual(
             refusal,
-            f"Outside.app = '../../outside-app.tsx' names "
+            f"Outside.app = App('../../outside-app.tsx') names "
             f"{self.base}/outside-app.tsx, which is outside the project at "
             f"{self.project}; an app's files are the project's own")
 
@@ -387,17 +605,70 @@ class RefusalTest(_Refusal):
                                    absent=('machinome.viewer.web',))
         self.assertEqual(
             refusal,
-            "CalculatorApp.app = 'app/index.tsx' cannot be bundled: the web "
-            "viewer needs machinome.viewer.web, which is not installed; "
+            "CalculatorApp.app = App('app/index.tsx') cannot be bundled: the "
+            "web viewer needs machinome.viewer.web, which is not installed; "
             "install it with 'pip install \"machinome[viewer]\"'")
 
     @needs_toolchain
     def test_r4_an_app_the_viewer_refuses_to_bundle(self):
         refusal = self.refused('broken', 'Broken')
         self.assertTrue(refusal.startswith(
-            "Broken.app = 'app/broken.tsx' cannot be bundled: the app "
+            "Broken.app = App('app/broken.tsx') cannot be bundled: the app "
             "app_project/app/broken.tsx does not build:\n"
             "app_project/app/broken.tsx:"), refusal)
+
+
+class DeclarationQuotedTest(TestCase):
+    """A refusal quotes the declaration under the root's class and the name
+    that holds it, the path relative to the file that declared it. Nothing
+    is built: `checked_entry` is asked directly, with this suite's own
+    directory standing for the project (the tree has no manifest here)."""
+
+    def checked(self, root):
+        from machinome.core.app import AppRefused, checked_entry
+
+        with patch('machinome.manifest.project_root',
+                   return_value=str(TESTS)):
+            with self.assertRaises(AppRefused) as raised:
+                checked_entry(root)
+        return str(raised.exception)
+
+    def test_r5_an_app_under_another_name_is_quoted_under_it(self):
+        from machinome.app import App
+        from machinome.node.assembly import AssemblyNode
+
+        class Renamed(AssemblyNode):
+            ui = App('absent.tsx')
+
+        self.assertEqual(
+            self.checked(Renamed()),
+            f"Renamed.ui = App('absent.tsx') names {TESTS}/absent.tsx, "
+            f"which does not exist")
+
+    def test_r6_an_inherited_app_is_quoted_under_the_root_s_class(self):
+        from tests.app_project.missing import Missing
+
+        class Later(Missing):
+            pass
+
+        self.assertEqual(
+            self.checked(Later()),
+            f"Later.app = App('app/absent.tsx') names "
+            f"{APP_PROJECT}/app/absent.tsx, which does not exist")
+
+    def test_r7_a_widget_less_refusal_quotes_the_name_that_holds_the_app(self):
+        from machinome.app import App
+        from machinome.core.app import widgetless_refusal
+        from machinome.node.assembly import AssemblyNode
+
+        class Renamed(AssemblyNode):
+            ui = App('absent.tsx')
+
+        self.assertEqual(
+            widgetless_refusal(Renamed()),
+            "machinome export --no-widget does not carry a model's app, and "
+            "Renamed declares ui = App('absent.tsx'); export it with its "
+            "widget")
 
 
 # -- W: develop follows the app ----------------------------------------------
@@ -629,7 +900,7 @@ class ExportTest(_Scratch):
         with self.assertRaises(ExportAppRefused) as raised:
             export_node(node, str(output))
         self.assertTrue(str(raised.exception).startswith(
-            "Broken.app = 'app/broken.tsx' cannot be bundled: the app "
+            "Broken.app = App('app/broken.tsx') cannot be bundled: the app "
             "app_project/app/broken.tsx does not build:"),
             str(raised.exception))
         self.assertFalse(output.exists())
@@ -643,7 +914,7 @@ class ExportTest(_Scratch):
             export_node(node, str(output))
         self.assertEqual(
             str(raised.exception),
-            f"Missing.app = 'app/absent.tsx' names "
+            f"Missing.app = App('app/absent.tsx') names "
             f"{self.project}/app_project/app/absent.tsx, which does not "
             f"exist")
         self.assertFalse(output.exists())
@@ -657,8 +928,8 @@ class ExportTest(_Scratch):
         self.assertEqual(run.returncode, 1, run.output)
         self.assertIn(
             "Error: machinome export --no-widget does not carry a model's "
-            "app, and CalculatorApp declares app = 'app/index.tsx'; export "
-            "it with its widget\n", run.stderr)
+            "app, and CalculatorApp declares app = App('app/index.tsx'); "
+            "export it with its widget\n", run.stderr)
         self.assertFalse(output.exists())
         # Refused before anything was built.
         self.assertEqual(list(self.build_dir.rglob('*.stl'))
@@ -671,8 +942,13 @@ class ExportTest(_Scratch):
         node = self.load(self.reference())
         with patch.object(type(node), 'build_stls',
                           side_effect=AssertionError('built')):
-            with self.assertRaises(ExportAppRefused):
+            with self.assertRaises(ExportAppRefused) as raised:
                 export_node(node, str(output), widget=False)
+        self.assertEqual(
+            str(raised.exception),
+            "machinome export --no-widget does not carry a model's app, and "
+            "CalculatorApp declares app = App('app/index.tsx'); export it "
+            "with its widget")
         self.assertFalse(output.exists())
 
     def test_e4_a_widget_less_export_of_a_model_without_an_app(self):
@@ -901,8 +1177,8 @@ class DevelopmentPageTest(_Browsing):
                 'from machinome.simulation import Instruction\n'
                 'from tests.clocked_project.calculator import Calculator\n'
             ).replace(
-                "    app = 'app/index.tsx'\n",
-                "    app = 'app/index.tsx'\n"
+                "    app = App('app/index.tsx')\n",
+                "    app = App('app/index.tsx')\n"
                 "    instructions = {**Calculator.instructions,\n"
                 "                    'Set five': Instruction(\n"
                 "                        {'operand': 5}, duration=0.5)}\n")

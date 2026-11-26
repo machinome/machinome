@@ -4,10 +4,11 @@
 
 """The clocked calculator, declaring its own app beside this file."""
 
+from machinome.app import App
 from tests.clocked_project.calculator import Calculator
 
 
 class CalculatorApp(Calculator):
     """`Calculator`, operated through `app/index.tsx`."""
 
-    app = 'app/index.tsx'
+    app = App('app/index.tsx')

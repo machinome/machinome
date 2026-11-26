@@ -6,15 +6,18 @@
 viewer through the seam's operation `bundle`, beside the document that
 names it (OpenSpec change `declare-a-models-app`).
 
-A node class declares `app = 'app/index.tsx'`, a TypeScript or JavaScript
-file relative to the file whose class body wrote it; `NodeMeta` checks the
-form there. Only the declaration of the root a document is published for is
-read. Here the entry is resolved, kept inside the project, and handed with
-the project's root to the viewer that bundles, which writes the app's files
-into the directory the document is published in and answers their names,
-or refuses with its sentence.
+A node class declares `app = App('app/index.tsx')`, under any attribute
+name, a TypeScript or JavaScript file relative to the file whose class body
+wrote it; `App` (`machinome.app`) checks the form where it is made, and
+`NodeMeta` keeps the one `App` a class has as its `_declared_app`. Only the
+declaration of the root a document is published for is read. Here the
+entry is resolved, kept inside the project, and handed with the project's
+root to the viewer that bundles, which writes the app's files into the
+directory the document is published in and answers their names, or refuses
+with its sentence.
 
-Every refusal is a sentence naming the root's class and the declared path.
+Every refusal is a sentence quoting the declaration under the root's class,
+`Enigma.app = App('app/index.tsx')`, with the declared path.
 A build records it in the document, as the app's `refusal`, and publishes
 the model as usual (`publish_app`); an export refuses (`AppRefused`).
 
@@ -22,14 +25,13 @@ A model with no app asks nothing of this module but `declared_app`, and
 no viewer is resolved for it.
 """
 
-import inspect
 import logging
 import os
 from dataclasses import dataclass, field
 
 from machinome import viewer as viewers
+from machinome.app import APP_SUFFIXES
 from machinome.manifest import ProjectManifestError
-from machinome.node.declarative import APP_SUFFIXES
 
 logger = logging.getLogger('core.app')
 
@@ -55,32 +57,15 @@ class AppPublication:
     directory: str = None
 
 
-def declaring_class(klass, name):
-    """The class of `klass`'s method resolution order whose own body
-    assigned `name`, or None."""
-    for each in klass.__mro__:
-        if name in vars(each):
-            return each
-    return None
-
-
 def declared_app(root):
-    """The absolute path of the app `root`'s class declares, own or
-    inherited, relative to the file of the class that declared it; None
-    when it declares none. Only `root` is read, never its children."""
-    owner = declaring_class(type(root), 'app')
-    if owner is None:
-        return None
-    value = vars(owner)['app']
-    if not isinstance(value, str):
-        return None
-    directory = os.path.dirname(os.path.realpath(inspect.getfile(owner)))
-    return os.path.normpath(os.path.join(directory, value))
+    """The `App` `root`'s class has, own or inherited, whose `entry` is
+    relative to the file of the class that declared it; None when it has
+    none. Only `root` is read, never its children."""
+    return type(root)._declared_app
 
 
 def _declared(root):
-    owner = declaring_class(type(root), 'app')
-    return f"{type(root).__name__}.app = '{vars(owner)['app']}'"
+    return declared_app(root).declared_on(type(root))
 
 
 def _inside(path, root):
@@ -95,7 +80,7 @@ def checked_entry(root):
     lies outside the project; with the project's real root."""
     from machinome.manifest import project_root
 
-    entry = declared_app(root)
+    entry = declared_app(root).entry
     project = os.path.realpath(project_root(root.src))
     if not os.path.isfile(entry):
         raise AppRefused(f'{_declared(root)} names {entry}, which does not '
@@ -148,7 +133,7 @@ def publish_app(root, output_dir, needed_by, explicit=None, origin=None):
         sentence = str(refused)
         logger.error(sentence)
         directory = None
-        declared = declared_app(root)
+        declared = declared_app(root).entry
         if stage == 'bundle' or not os.path.exists(declared):
             # Refused before the bundle's inputs were known, by something
             # an edit of the app's own files can repair: its file is
@@ -171,9 +156,9 @@ def _existing_directory(path):
 def widgetless_refusal(root):
     """The sentence refusing a widget-less export of `root`, or None when
     it declares no app."""
-    if declared_app(root) is None:
+    app = declared_app(root)
+    if app is None:
         return None
-    owner = declaring_class(type(root), 'app')
     return (f"machinome export --no-widget does not carry a model's app, and "
-            f"{type(root).__name__} declares app = '{vars(owner)['app']}'; "
+            f"{type(root).__name__} declares {app.attribute} = {app!r}; "
             f"export it with its widget")

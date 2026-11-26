@@ -4,10 +4,11 @@
 
 """A model whose declared app does not exist."""
 
+from machinome.app import App
 from tests.clocked_project.calculator import Calculator
 
 
 class Missing(Calculator):
-    """Names `app/absent.tsx`, which is not there."""
+    """Names `App('app/absent.tsx')`, which is not there."""
 
-    app = 'app/absent.tsx'
+    app = App('app/absent.tsx')

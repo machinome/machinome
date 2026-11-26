@@ -11,10 +11,11 @@ Unreleased
   and replay follow the standing state. This is visual color, without
   emission physics (``color-model-lamps``, ``read-model-color-choice``).
 
-* **A model can carry its own app.** A node class may declare
-  ``app = 'app/index.tsx'``, a TypeScript or JavaScript file relative to
-  the file that declares it; ``app`` is a reserved class-body name, and
-  only the published root's declaration is read. ``machinome build``,
+* **A model can carry its own app.** A node class declares its model's
+  app with ``App('app/index.tsx')`` from ``machinome.app``, a TypeScript
+  or JavaScript file relative to the file that declares it, under any
+  attribute name, one per node; only the published root's is read.
+  ``machinome build``,
   ``develop`` and ``export`` bundle the root's app through the viewer's
   new seam operation ``bundle`` beside the document, which names it as its
   ``app`` record, and the viewer shows the app in place of its panel. An
@@ -28,7 +29,8 @@ Unreleased
   In this release an app is bundled only from a source checkout with the
   viewer's JavaScript dependencies installed. Document versions are
   unchanged; the viewer that shows an app declares viewer API 31
-  (``declare-a-models-app``, ``show-a-models-own-app``).
+  (``declare-a-models-app``, ``show-a-models-own-app``,
+  ``declare-an-app-object``).
 
 * **A model can name layers of its parts.** A project defines each layer
   once, ``Layer('electrical', label='Electrical path')`` from

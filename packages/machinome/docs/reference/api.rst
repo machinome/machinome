@@ -54,6 +54,18 @@ Import the name from its module; ``machinome`` reexports nothing. A key or a
 label that is not a non-empty string is refused by argument name. See
 :doc:`/howto/show-a-layer`.
 
+Apps
+====
+
+.. autoclass:: machinome.app.App
+
+A node class declares its model's app with an ``App`` in its body, as
+``app = App('app/index.tsx')``, under any attribute name. Import the name from
+its module; ``machinome`` reexports nothing. A path that is not a relative
+path to a ``.tsx``, ``.ts``, ``.jsx`` or ``.js`` file is refused by value
+where the ``App`` is made. A node has one app; only the published root's is
+read. See :doc:`/howto/give-a-model-its-app`.
+
 Production assets
 =================
 
@@ -274,15 +286,6 @@ Common node API
       The node's name, used in viewer and test failure messages. Defaults
       to the class name; can be overridden with the ``name`` keyword
       argument of the constructor.
-
-   .. attribute:: app
-
-      A reserved class-body name: the model's own app, a ``.tsx``,
-      ``.ts``, ``.jsx`` or ``.js`` file named relative to the file whose
-      class body declares it, as ``app = 'app/index.tsx'``. Any other
-      value is refused where the class is written. A subclass inherits
-      it, still relative to the declaring file, and only the published
-      root's declaration is read. See :doc:`/howto/give-a-model-its-app`.
 
    .. attribute:: layers
 

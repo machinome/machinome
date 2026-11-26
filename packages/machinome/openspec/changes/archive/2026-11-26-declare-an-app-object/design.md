@@ -199,7 +199,7 @@ The fixture changes first, then the tests, then the source in two steps, so that
 - D7 a node class in the test module inheriting `AppMixin` has the mixin's `App`, its entry `derived/app/index.tsx`, not beside the test module. The same class also declaring `ui = App(…)` is refused naming `AppMixin.app = App('app/index.tsx')`.
 - D8 `import machinome.app` in a fresh interpreter (the probe `tests/test_node_root.py` uses for `machinome.parameters`, 591-599) loads no `machinome` module but `machinome` and `machinome.app`.
 - D9 `CalculatorApp`'s declared parameters, children, ports, joints, markings and frames are those of `Calculator`. It is a guard: an `App` in a body adds no declaration of any other kind.
-- R1-R4 the build's refusal records carry Decision 9's sentences. R5 `checked_entry` of a test-module class declaring `ui = App('absent.tsx')` raises `AppRefused` naming `<Class>.ui = App('absent.tsx')` and the absolute path. R6 `checked_entry` of `class Later(Missing)`, defined in the test module, names `Later.app = App('app/absent.tsx')` and `tests/app_project/app/absent.tsx`: the root's class, the declaring file. R5 and R6 build nothing.
+- R1-R4 the build's refusal records carry Decision 9's sentences. R5 `checked_entry` of a test-module class declaring `ui = App('absent.tsx')` raises `AppRefused` naming `<Class>.ui = App('absent.tsx')` and the absolute path. R6 `checked_entry` of `class Later(Missing)`, defined in the test module, names `Later.app = App('app/absent.tsx')` and `tests/app_project/app/absent.tsx`: the root's class, the declaring file. R7 `widgetless_refusal` of a test-module class declaring `ui = App('absent.tsx')` names `Renamed declares ui = App('absent.tsx')`, the attribute that holds the app (added in review, 26 November 2026). R5, R6 and R7 build nothing.
 - E3 `machinome export --no-widget` of `CalculatorApp` exits 1 with Decision 9's sentence, and `export_node` raises it.
 - X2's Python half edits the text `"    app = App('app/index.tsx')\n"` of the copied `calculator_app.py`, the line the fixture now carries.
 - P1-P4, W1-W5, E1, E2, E4, X1 are unchanged in what they assert. They run through the fixture, so they prove that a build, a watching builder, `develop`'s page and an export read an `App`.
@@ -221,7 +221,7 @@ The fixture changes first, then the tests, then the source in two steps, so that
 | Mutation | Red |
 | --- | --- |
 | the form check removed from `App.__post_init__` | D1 |
-| `entry` resolved against `type(root)`'s file instead of `owner`'s | D2 (`InheritedApp`), D7, R6 |
+| `entry` resolved against `type(root)`'s file instead of `owner`'s | R6 (applied in `core/app.py`'s `checked_entry`: `App.entry` knows only its owner; review, 26 November 2026) |
 | `_collect_app` looks only at the attribute `app` | D3, R5 |
 | `_collect_app` counts every `App` in every `__dict__` of the MRO instead of what the class sees | D5c, D5e |
 | `_collect_app` counts only the class's own body | D5b, D7's second half |

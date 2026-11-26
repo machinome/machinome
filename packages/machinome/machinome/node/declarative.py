@@ -38,6 +38,7 @@ parameter and a child alike, which is why it knows the parameter layer's
 
 import sys
 
+from machinome.app import App
 from machinome.layers import Layer
 from machinome.parameters import (_RESERVED, Declaration, ParameterError,
                                    declared_parameters, evaluate)
@@ -1078,9 +1079,8 @@ class NodeMeta(type):
                 commitment.check_declared_on(cls)
         if 'controls' in namespace:
             _validate_controls(cls, name, namespace['controls'])
-        if 'app' in namespace:
-            _validate_app(name, namespace['app'])
         cls._declared_layers = _collect_layers(cls, name)
+        cls._declared_app = _collect_app(cls, name)
         if _declares_marking(cls):
             _validate_markings(cls, name, namespace)
         # Descriptor __set_name__ and every class-level declaration check are
@@ -1148,30 +1148,55 @@ def _validate_controls(cls, name, table):
     cls._declares_controls = bool(table)
 
 
-#: The files a model's app may be: its entry is a TypeScript or JavaScript
-#: module (OpenSpec change `declare-a-models-app`, design Decision 1).
-APP_SUFFIXES = ('.tsx', '.ts', '.jsx', '.js')
+def _collect_app(cls, name):
+    """The class's app: the one `App` ordinary attribute lookup on the
+    class finds, under whatever name, or None (OpenSpec change
+    `declare-an-app-object`, design Decisions 4-7).
 
+    What the class sees is each attribute of each class of its method
+    resolution order, in order, that no earlier class already holds, a
+    plain mixin's included; a subclass assigning to its base's name
+    therefore replaces the base's app, and one rebinding it to anything
+    else shadows it. The framework's own record `_declared_app` is
+    skipped: every class with an app holds that `App` there a second time.
 
-def _validate_app(name, value):
-    """Check the form of an `app` declaration where it is written: a
-    non-empty relative POSIX path to a TypeScript or JavaScript file.
-
-    `app` is therefore a RESERVED class-body name on a node class, as
-    `controls` is. Whether the file exists, and whether it lies inside
-    the project, is judged where the model is published
-    (`machinome.core.app`): a class is imported in places that publish
-    nothing.
+    An `App` belongs to the class body and the name `__set_name__` first
+    recorded, so one seen anywhere else is refused, naming both places;
+    then a class seeing two is refused, naming the first two in method
+    resolution order. The result is kept on the class (the node base
+    reads None), and is not a `Declaration`: it never reaches
+    `identity_values`. `App.__set_name__` never raises, so every refusal
+    here is a TypeError on every supported Python.
     """
-    if (isinstance(value, str) and value and not value.startswith('/')
-            and '\\' not in value
-            and not (len(value) > 1 and value[1] == ':')
-            and value.endswith(APP_SUFFIXES)):
-        return
-    raise TypeError(
-        f"{name}.app is {value!r}. On a node class `app` names the model's "
-        f"app: a TypeScript or JavaScript file relative to this file, such "
-        f"as 'app/index.tsx'; the name is reserved")
+    seen = set()
+    apps = []
+    for klass in cls.__mro__:
+        for attribute, value in vars(klass).items():
+            if attribute in seen or attribute == '_declared_app':
+                continue
+            seen.add(attribute)
+            if isinstance(value, App):
+                apps.append((klass, attribute, value))
+    for klass, attribute, app in apps:
+        if app.owner is None:
+            raise TypeError(
+                f'{klass.__name__}.{attribute} = {app!r} was assigned '
+                f'outside a class body: an App is declared in the body of '
+                f'the class it belongs to')
+        if (app.owner, app.attribute) != (klass, attribute):
+            raise TypeError(
+                f'{klass.__name__}.{attribute} is the App of '
+                f'{app.declared_on(app.owner)}: an App belongs to the one '
+                f'class body and name that wrote it, so write a new '
+                f'App({app.path!r}) there')
+    if len(apps) > 1:
+        (_, _, first), (_, _, second) = apps[:2]
+        raise TypeError(
+            f'{name} has two apps, {first.declared_on(first.owner)} and '
+            f'{second.declared_on(second.owner)}: a node has one App; to '
+            f'replace an inherited app, assign the new one to the name it '
+            f'is inherited under')
+    return apps[0][2] if apps else None
 
 
 _LAYERS_FORM = (
@@ -1206,7 +1231,7 @@ def _collect_layers(cls, name):
     a layer away, which a machine's tree never allows. Each value is
     checked by its form where it is written -- the class's own, a node
     base's, a mixin's, the refusal naming the node class and the mixin
-    for the last -- so `layers` is a reserved class-body name as `app` is.
+    for the last -- so `layers` is a reserved class-body name.
     The result is kept on the class (the node base reads `()`), and is not
     a `Declaration`: it never reaches `identity_values`.
     """

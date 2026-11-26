@@ -253,7 +253,8 @@ class HarnessTest(_Browser):
 
     def test_b4_a_refusal_record_shows_the_notice_over_the_drawn_model(self):
         write_record(self.build, {'refusal':
-                                  "CalculatorApp.app = 'app/index.tsx' names "
+                                  "CalculatorApp.app = App('app/index.tsx') "
+                                  'names '
                                   'a file that does not exist'})
         self.harness()
         base = self.serve_static()
@@ -268,8 +269,9 @@ class HarnessTest(_Browser):
             self.assertEqual(notice.get_attribute('role'), 'alert')
             self.assertEqual(
                 notice.text_content(),
-                "This model's app is not shown: CalculatorApp.app = "
-                "'app/index.tsx' names a file that does not exist")
+                "This model's app is not shown: "
+                "CalculatorApp.app = App('app/index.tsx') names a file that "
+                "does not exist")
             self.assertEqual(page.locator('.clocked-controls').count(), 0)
             self.assertEqual(page.locator('.calculator-app').count(), 0)
             page.wait_for_timeout(500)

@@ -226,7 +226,7 @@ A **layer** says which group of a machine a node belongs to
 a module that imports nothing, defined once by a project and declared in a
 node class body as `layers = ELECTRICAL` or a non-empty tuple. `layers` is
 a reserved class-body name checked by form where the class is written, like
-`controls` and `app`; it is neither a `Declaration` nor a descriptor, so it
+`controls`; it is neither a `Declaration` nor a descriptor, so it
 never reaches `identity_values` and keys no artifact. `NodeMeta.__new__`
 collects the DECLARED layers off `reversed(cls.__mro__)`, a plain mixin
 included, each once, base before subclass, and keeps them on the class as

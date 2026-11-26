@@ -8,10 +8,12 @@ Two directories up from this file is outside the project, wherever the
 project lies; the test that builds it creates that file in a temporary
 copy of the project, never beside the committed one."""
 
+from machinome.app import App
 from tests.clocked_project.calculator import Calculator
 
 
 class Outside(Calculator):
-    """Names a file beside the project's own directory."""
+    """Names `App('../../outside-app.tsx')`, a file beside the project's
+    own directory."""
 
-    app = '../../outside-app.tsx'
+    app = App('../../outside-app.tsx')
