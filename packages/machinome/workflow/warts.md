@@ -2588,6 +2588,34 @@ and its probe `develop-reload-probe.py` (to be read under
   shows the error only at a following `reload` (by reading the code; not
   observed). Untriaged.
 
+## Findings from the SO-ARM101 project's own app (27 November 2026)
+
+Found giving `projects/Robotic-Arms/SO-ARM100` a second model, the SO-101
+leader and follower pair (`simulation/so101/`, project change
+`simulate-so-arm101`), which is a posed model with an app. Both were worked
+round in the project; neither is triaged.
+
+- **A posed model's app has no hook of its own.** `useMachine()` and
+  `usePlay()` read a clocked machine and refuse a posed model by name, as
+  the manual says, and `useViewer()` is the stated way to drive one. An app
+  for a posed model therefore writes the subscription itself: this one
+  listens on `onDriverChange`, which a played instruction calls once per
+  driver per frame (six a frame here), gathers them into one read per
+  animation frame, reads the six values back with `driver(id)`, and plays
+  poses with `trigger(name)`. **Consequence, worked round:** about sixty
+  lines in `simulation/so101/app/inputs.ts` that the Enigma's and the
+  Curta's apps get from the helper. **Recorded, not proposed:** one posed
+  project has needed it so far.
+- **The published instruction table is keyed in name order.** The model
+  declares `Rest`, `Ready`, `Reach`, `Pick`, `Lift`, `Show`, the order the
+  poses demonstrate the pair in; `viewer.json` and `instructions()` give
+  `Lift`, `Pick`, `Reach`, `Ready`, `Rest`, `Show`, and so does the
+  `drivers` table for the six inputs. **Consequence, worked round:** the
+  app states the order a second time (`simulation/so101/app/Poses.tsx`),
+  and its "Play all" depends on that copy. Whether the order a model
+  declares its instructions in is something a document should carry is
+  untriaged.
+
 # Finding from the framework cycle `bend-a-sheet` (13 December 2026)
 
 Found while designing the bent sheet's flat file, which joins the same
