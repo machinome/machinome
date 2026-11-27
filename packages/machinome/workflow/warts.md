@@ -2599,10 +2599,11 @@ round in the project; neither is triaged.
   `usePlay()` read a clocked machine and refuse a posed model by name, as
   the manual says, and `useViewer()` is the stated way to drive one. An app
   for a posed model therefore writes the subscription itself: this one
-  listens on `onDriverChange`, which a played instruction calls once per
-  driver per frame (six a frame here), gathers them into one read per
-  animation frame, reads the six values back with `driver(id)`, and plays
-  poses with `trigger(name)`. **Consequence, worked round:** about sixty
+  listens on `onDriverChange`, which reports one driver at a time; so that
+  a pose moving six inputs costs one render and not six, it gathers the
+  notifications into one read per animation frame, reads the six values
+  back with `driver(id)`, and plays poses with `trigger(name)`. How many
+  notifications a played pose sends was not counted. **Consequence, worked round:** about sixty
   lines in `simulation/so101/app/inputs.ts` that the Enigma's and the
   Curta's apps get from the helper. **Recorded, not proposed:** one posed
   project has needed it so far.
