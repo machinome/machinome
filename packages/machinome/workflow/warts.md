@@ -2617,6 +2617,121 @@ round in the project; neither is triaged.
   declares its instructions in is something a document should carry is
   untriaged.
 
+## Findings from the Faze4 project (27 and 28 November 2026)
+
+Found giving `projects/Robotic-Arms/Faze4-Robotic-arm` its simulation layer
+(project change `simulate-the-faze4`): 1 055 leaves, of which 197 printed
+parts imported from STL, 41 flexible conductors, six drivers, seven layers
+and an app. Every one was worked round in the project; none is triaged. The
+project's own account, with the record each came from, is the section
+"About the framework and molejo" of that change's `design.md`. The findings
+about the browser viewer are in the viewer's own log
+(`packages/machinome-viewer/workflow/warts.md`). The first three were
+reproduced on framework main (`a0a26b96`) in a scratch project of one box;
+the others are as the project's builders recorded them.
+
+- **A numpy float given to `translate()` builds, and breaks `node.mesh`.**
+  `self.a.translate([np.float64(1.0), 0.0, 0.0])` in an assembly's
+  `render()` builds and snapshots; a test that reads `self.node.a.mesh`
+  raises `TypeError: np.float64(1.0) is not a number` from
+  `node/base.py` `as_number`. **Consequence, worked round:** every number
+  that reaches a placement in the project is wrapped in `float()`; the
+  project's seats come from numpy measurements, so that is most of them.
+- **`machinome test` finds no test, says "Ran 0 tests" and exits 0.** Two
+  ways, both met: the test case's `node` class is defined in the test file
+  rather than in the node file named on the command line; and the test file
+  is not named `test_<node file>.py`. Reproduced: a failing assertion in
+  either is never run, the summary line reads `Ran 0 tests in 0.00 seconds:
+  0 passed, 0 failed`, and the exit code is 0. **Consequence, worked round:** the
+  project defines every bench assembly in a node file and names every test
+  file after it; the rule was written into every builder's brief after the
+  first one met it. Whether zero tests found for
+  a node file that has a `test_` file beside it should be an error is
+  untriaged.
+- **An assembly with a port and no child cannot be built, and the error
+  does not say why.** A class holding only `turn = Revolute(...)` fails
+  with `The model ... could not be assembled: <class ...>.render() should
+  return a list, not <class 'NoneType'>`. A `render()` returning `[]`
+  builds. The same sentence is what a class made with `type()` gets, whose
+  children, constructed outside a class body, are not declarations. The
+  project met both while its drives were stubs.
+- **An STL holding several shells cannot be imported whole.** Two of the
+  arm's prints (`Joint 2 top case`, `Wrist case`) are several shells in one
+  file, one of them not closed. The leaf wants one body selected; the
+  project returns the file itself from `adjust()` in a class of its own
+  (`parts.WholeFilePrint`). A shell that is not closed then makes every
+  shared-volume question about that part refused (`Not all meshes are
+  volumes`, `NotManifold`), which the log already holds from another
+  project; here it meant the wrist's gearbox fit was proved on the measured
+  pocket and not on the part.
+- **A posed `StlNode`'s `.mesh` does not keep the file's vertex order.** As
+  a builder reported it when measuring seats: the vertices of `node.mesh`
+  are not in the order of `trimesh.load(stl_source)`, so a measurement taken
+  by vertex index on the file cannot be carried to the posed part by index.
+  Not reproduced here, and not in the project's records beyond that report.
+- **The mesh engine reports about 1.7e-11 mm3 between faces that are
+  flush.** Two boxes sharing a face are not zero. The project's contracts
+  seat every part 0.05 mm off its neighbour so that touching and passing
+  through are told apart by the model and not by a volume threshold.
+- **A `Length` parameter and a plain number, again.** `cover_base - 5.8` in
+  a declaration raises `DimensionError: ... 5.8 is dimensionless`; the
+  Pascaline's entry above is the same refusal. The child takes the parameter
+  and computes in `render()`.
+- **A package's `__init__.py` is not followed by the build's source
+  tracking.** As the skeleton's builder recorded it, in those words and no
+  more. Not reproduced here.
+- **`machinome vet` calls the model impure because its archives are unpacked
+  at import.** The upstream ships its prints in a zip; the project unpacks
+  it into an ignored directory the first time a part is imported. Recorded
+  as the project's own choice meeting the rule, not as a fault of the rule.
+- **There is no public way to read where a flexible part runs, or where a
+  node stands, without building its mesh.** The wiring's contracts check
+  every conductor's centre line against bores and stations at several
+  poses; they call molejo's private `_sample_path` and the framework's
+  private `_compose_world_matrix`.
+- **`machinome snapshot` cannot picture one layer.** The model declares
+  seven layers; a builder who wanted a picture of the drive train alone
+  wrote a scratch bench holding those parts. The viewer shows a layer; the
+  command line does not.
+- **`machinome export -o <dir>` into a directory that holds an earlier
+  export leaves the earlier `app-*.js` and `app-*.css` beside the new
+  ones.** `machinome build` removes them.
+- **No public call answers how much volume two parts share.** The test
+  assertions compare it with a bound (`assertIntersectVolumeAbove`,
+  `assertIntersectVolumeBelow`) and `assertNotIntersecting` prints it in its
+  message. The arm's contract is an inventory of 1 167 overlapping pairs, each
+  with its measured volume; the tool that measured them reads
+  `machinome.test._intersection_stats`, a private name.
+- **The two engines disagree on round parts drawn line on line.** Twelve
+  pairs (a nut's bore on its screw's shank, a motor's tapped hole on its
+  screw) share 2.6e-3 to 8.7e-2 mm3 on the mesh engine and nothing on the
+  B-rep engine, so an inventory measured on one fails on the other; the
+  project names the twelve and holds them to flush on the B-rep engine,
+  reading `comparison_policy().engine`. The `--brep` summary line does not
+  name its engine, where the `--mesh` one does.
+- **A pair with a multi-shell part cannot be asked on the mesh engine.** The
+  refusal above is a `ValueError` at the comparison, so 53 pairs with the
+  wrist case are recorded as unmeasured rather than as clear or overlapping.
+- **A root's second test file is run with pytest.** `machinome test
+  simulation/faze4.py` reads `test_faze4.py` only; the 18-minute scenario
+  lives in `test_scenario.py` so that the short contracts stay short, and
+  is run as `SOLID_TEST_ENGINE=mesh python -m pytest simulation/test_scenario.py`.
+  Nothing says a file was passed over.
+- **The Studio's `machinome-api` skill is behind the framework**, as the
+  SO-ARM101 entry's project also found: names are imported from
+  `machinome.node.assembly`, `machinome.motion.joints` and so on, not from
+  the roots the skill shows; the flags are `--mesh` and `--brep`; `App` and
+  `Layer` are absent. Every builder was told so in its brief.
+
+About molejo, which is its own library and whose log this is not, recorded
+here so that they are not lost: a spec has no arithmetic and no frame for
+one piece of a path, so a twist about a chosen axis inside a longer path is
+a spline through sampled points; `path_samples` is spent on every element,
+so a straight run costs as much as a spline span; and `Wrap` circulates a
+belt's teeth clockwise about the belt's `+z` for positive `travel`, which
+the project had assumed the other way (one belt ran against its pulleys
+until a contract compared the teeth with the pulley's turn).
+
 # Finding from the framework cycle `bend-a-sheet` (13 December 2026)
 
 Found while designing the bent sheet's flat file, which joins the same

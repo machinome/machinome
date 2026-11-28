@@ -1292,6 +1292,86 @@ load is open.
 
 - **Not taken up.** With the pilot.
 
+## Every `setDriver` draws the whole picture, and several cannot be set for one draw
+
+- **Symptom, measured.** The Faze4 arm
+  (`projects/Robotic-Arms/Faze4-Robotic-arm`, 1 055 leaves, six drivers)
+  in headless Chromium on a machine with no GPU, where one draw of the
+  whole arm takes about 1.4 s: 200 `setDriver` calls made in one script
+  turn return in 2.5 s, the next frame arrives 27.5 s later, and the next
+  `setDriver` blocks the page for 295 s (291 to 325 s in eight of the nine
+  stalls observed over three runs, 151 s in the other).
+  A sampled profile shows the page idle throughout. Nine calls followed by
+  a wait for a frame show nothing: the frames after are 17 ms.
+
+- **Cause, read from the source.** The handle's `setDriver` is `driveTo`
+  (`viewer.ts:793`): it sets the value, updates the tree and calls
+  `drawPicture()`, in the continuous mode as on demand. Each call hands the
+  renderer a whole frame. That the software renderer falls one frame behind
+  per call and the page blocks when its queue is full is the reading that
+  fits the numbers (200 draws at 1.4 s are 280 s); the browser's side was
+  not inspected. With a GPU the draw should be short and nothing should
+  queue; not measured.
+
+- **What it costs a model's app, GPU or not.** The Faze4's app moves the
+  tool point by solving six joint angles and setting six drivers, so one
+  pointer movement is six draws of the arm; its Home is five played
+  instructions, which do not go through this door. The app could not ask
+  for one draw after the six: the handle has no way to set several drivers
+  at once, and nothing to hold the draw. On the full arm one `setDriver`
+  cost about 20 ms of the page's time and the six about 81 ms, as the
+  app's builder measured them.
+
+- **Found** by the Faze4 project's wiring builder, whose benchmark stalled,
+  and traced at review on 28 November 2026.
+
+- **Not taken up.** With the pilot. One project, one app that sets several
+  drivers per gesture.
+
+## What the Faze4's app could not ask the viewer for
+
+Found building the app of `projects/Robotic-Arms/Faze4-Robotic-arm`
+(`simulation/app/`), a posed model with layers, 27 and 28 November 2026, and
+recorded in that project's `simulation/docs/app.md`. Each was worked round
+in the app. The first two were read in the source at review; the rest are as
+the app's builder observed them.
+
+- **`setView` refuses the shape `view()` reports.** `scriptedView`
+  (`camera.ts:29`) takes an array or the viewer's own `THREE.Vector3`; a
+  plain `{x, y, z}` is refused with "setView camera must contain three
+  finite coordinates", and an app cannot construct the viewer's vector
+  class. The app passes arrays.
+- **An on-demand viewer refuses a posed document that has instructions**
+  (`assertOnDemandDocument`, `options.ts:106`), so a host that wants to
+  draw only on its own request cannot mount a posed model with moves, even
+  if it never plays one.
+- **A posed model's app has no hook for the shown layer**, as it has none
+  for the drivers (the SO-ARM101 entry in the framework's log):
+  `useMachine()`, which carries `layers`, refuses a posed model. The app
+  subscribes `onAssemblyChange` itself.
+- **A played instruction of a posed model runs on the wall clock, and
+  `setSpeed` does not reach it.** The arm's Home is the steppers' own 81.5
+  s; the app cannot offer it faster without writing its own ramps.
+- **Nothing frames a set of parts from a chosen direction.** `partOnScreen`
+  answers in pixels with the projected world-aligned box, which from an
+  oblique view is much larger than the parts; `setRoot` frames by focusing,
+  which hides the rest. To turn the view onto a picked joint's drive the
+  app iterates `setView` and `partOnScreen` from its own kinematics.
+- **One highlight stands at a time, in one tint, added as glow.** A drive's
+  motor, discs, pins and belt in one bright tint read as one flat shape;
+  the app uses a darker tint so that the members keep their shading, and
+  cannot give the driving and the driven members different colours.
+- **`highlight()` of an assembly that holds no geometry is accepted and
+  tints nothing.** While the drives were stubs, picking a joint dimmed the
+  whole arm and lit nothing, with no error to say why.
+- **A hide made by an app is the maker's hide.** Picking a joint hides the
+  case round its reducer; the navigator then shows that case unchecked, as
+  if the maker had hidden it. The app reads `navigation().hidden` so that
+  it restores only what it hid.
+- **The navigator's names are cut short from the sixth level down** in its
+  260 px column (`output_…`, `bea…`); the Faze4's reducer members stand at
+  levels 7 to 10 and are read by hovering.
+
 ## Three browser tests of the mount still pin the handle as it was before layers
 
 - **Symptom, measured.** `tests/test_widget_e2e.py` fails three cases on
