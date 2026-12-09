@@ -2732,6 +2732,67 @@ belt's teeth clockwise about the belt's `+z` for positive `travel`, which
 the project had assumed the other way (one belt ran against its pulleys
 until a contract compared the teeth with the pulley's turn).
 
+## Findings from the reBot Arm B601-RS project (9 December 2026)
+
+Found giving `projects/Robotic-Arms/reBot-DevArm` its simulation layer
+(project change `simulate-the-rebot-b601-rs`): 370 leaves, every one a solid
+of one 38 MB assembly STEP read through `StepNode`, seven drivers, eight
+layers and an app. Framework main `a0a26b96`. Every one was worked round in
+the project; none is triaged. The project's own account is the section
+"Findings for the framework" of that change's `design.md`.
+
+- **The B-rep engine refuses, or takes minutes over, a pair that holds a
+  bought solid of several shells.** The assembly's RobStride actuators are
+  valid solids of 21, 5 and 11 shells (`9-M-RS06` housing and rotor,
+  `9-M-RS00`). Six pairs whose boxes meet are refused with
+  `BrepCommonInconsistency: B-rep common of hm4x16-10 and rotor was empty
+  despite a point strictly inside both native solids`: three plug bodies
+  each against an RS00, one M4 screw against an RS06 rotor, and two M3
+  screws against a machined plate (`2-SPACE-UP-2`), a pair in which neither
+  part has more than one shell. Where the engine does answer for an RS00 it
+  took 23, 38, 41 and 167 s for single pairs, the last answering 0.0 for a
+  plate lying flush on the actuator's face. **Consequence, worked round:**
+  the project lists the six as unmeasured and holds the contract to exactly
+  that list; and in motion, where every sample would ask those pairs again
+  at a new placement, it asks pairs that hold an actuator whether their
+  meshes cross by more than twice the tessellation's deflection
+  (`simulation/b601_rs/tools/crossing.py`), which is not an instrument for
+  fits.
+- **The meshes the STEP leaf writes for those solids are not closed**, at
+  the default linear deflection and `angular_deflection = 0.5`: the published
+  pieces say `watertight: false`, and on the mesh engine
+  `assertNoDisconnectedSolids` fails with `base.motor_1.housing should be
+  one connected body, but its STL contains 57 connected bodies`, where the
+  B-rep engine counts one solid. With the refusals the log already holds for
+  a part that is not one closed shell, the mesh engine decided 29 of the 32
+  contracts the arm had when it was run, in 22 s, and none of its three fit
+  contracts: there is no fast loop for them.
+- **No public call returns where a part stands.** A contract that asks
+  whether a link turned about its motor's axis needs the part's placement in
+  the world; the project fits the rigid motion between a part's artifact and
+  `node.mesh`, vertex for vertex (`tools/measure.py`, `world_matrix`). For
+  an assembly, which has no mesh, it reads one of its leaves.
+- **No public call returns the volume two parts share**, as the Faze4 entry
+  also says: the inventory is measured through
+  `machinome.test._intersection_stats`.
+- **The document lists a model's layers in the order the tree first meets
+  them**, here `printed, covers_off, machined, motors, bearings, connectors,
+  fasteners, gripper_drive`. The model has no way to state the order a maker
+  should read them in; the project keeps the order in its own tuple and its
+  app sorts by it.
+- **`machinome test` runs every contract of a file and cannot run one.**
+  With the fit contracts on the B-rep engine a run of this file is two and a
+  half minutes with every verdict already stored, so each planted fault of a
+  mutation check costs a whole run, and more when the fault moves parts.
+- **A file an app imports that is derived from the model has no place in the
+  build.** The app's kinematic chain and parts list come from the model's
+  tables. Nothing derived is kept in Git, so the file must exist before
+  `machinome build` bundles the app; the project writes it as a side effect
+  of importing the root module (`tools/app_model.py`, `ensure`).
+- **`python -m machinome` does not run** (`No module named
+  machinome.__main__`); a project tool that needs `machinome export` looks
+  for the command beside the interpreter.
+
 # Finding from the framework cycle `bend-a-sheet` (13 December 2026)
 
 Found while designing the bent sheet's flat file, which joins the same
