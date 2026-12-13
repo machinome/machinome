@@ -1,6 +1,8 @@
 # What a model's app is still owed
 
-Status: findings recorded, nothing planned. Written 13 December 2026 from a
+Status: findings recorded, nothing planned; the five apps were ported to the
+new hooks the same day, and what the ports showed is the last section.
+Written 13 December 2026 from a
 reading of the five model apps the project catalogue held that day, against
 framework main `a0a26b96`. It is evidence for later changes and proposes
 none: no interface below is designed, and no item is a requirement until it
@@ -26,8 +28,8 @@ The five apps, with the commit each was read at:
 
 | Project | Model kind | App | Read at |
 |---|---|---|---|
-| `enigma-i` | clocked | `simulation/app/` | `c434f57` |
-| `Calculators/Curta-Type-I-3x` | one clocked, one running | `simulation/app/` | `f1a099c` |
+| `enigma-i` | event-driven | `simulation/app/` | `c434f57` |
+| `Calculators/Curta-Type-I-3x` | one event-driven, one mechanistic | `simulation/app/` | `f1a099c` |
 | `Robotic-Arms/Faze4-Robotic-arm` | posed | `simulation/app/` | `e67a808` |
 | `Robotic-Arms/SO-ARM100` | posed, two models | `simulation/app/`, `simulation/so100/app/`, `simulation/so101/app/` | `44c347b` |
 | `Robotic-Arms/reBot-DevArm` | posed | `simulation/b601_rs/app/` | `044e189` |
@@ -116,16 +118,87 @@ project that installs nothing (a file the framework writes beside the app, or
 one the project points its editor at), and whether a build checks an app's
 types or only an editor does.
 
-## 4. No hook for a running model
+## 4. No hook for a mechanistic machine
 
-`useMachine()` and `usePlay()` read a clocked machine, and the change this
-note accompanies adds their counterparts for a posed model. A running model
+`useMachine()` and `usePlay()` read an event-driven machine, and the change
+this note accompanies adds their counterparts for a posed one. A mechanistic
+machine
 still has only `useViewer().run()`. One app drives one: the Curta's
 mechanistic model, in `app/running.ts` (132 lines: the committed frame, the
-stops a step met, whether the run is running, a request over a whole number
+stops a step met, whether the run is started, a request over a whole number
 of ticks). One project is not evidence of what a second would need, so
-nothing is proposed; a second running model with an app is what would make
+nothing is proposed; a second mechanistic machine with an app is what would make
 this a finding to act on.
+
+## What the ports showed
+
+On 13 December 2026, after the change was merged (framework main
+`11aaaaf5`), the pilot ordered the five apps ported to the hooks: "port the
+four apps", the Enigma's having been moved first because it read
+`useMachine().layers`. Each port is one commit in its project, none pushed:
+
+| Project | Commit | Lines | Hooks taken |
+|---|---|---|---|
+| `enigma-i` | `7c7e013` | +8 −14 | `useLayers()` |
+| `Calculators/Curta-Type-I-3x` | `f2f429e` | +6 −14 | `useLayers()`, on both its machines |
+| `Robotic-Arms/reBot-DevArm` | `82a5be3` | +41 −84 | all three |
+| `Robotic-Arms/SO-ARM100` | `1a0d3b0` | +24 −40 | `usePose()`, `usePlayer()` |
+| `Robotic-Arms/Faze4-Robotic-arm` | `3f74a8a` | +66 −94 | all three |
+
+Every hook was taken by every app it was written for, and no app kept a
+hand-written copy of what a hook answers. The three arms were each checked
+by the project's own app tests and by one script run in headless Chromium
+against the page before and after the port; the Curta by its page test of
+the View element on both machines; the Enigma, which has no test of its
+page, by a script run in headless Chromium after the port.
+
+One thing changed on the pages, a correction. The three arms had each
+gathered their renders into one per animation frame, and their readouts
+could trail the arm: on SO-ARM100, 82% shown against a gripper at 42 in the
+middle of a squeeze, and a degree left behind after a pose landed; on reBot,
+85.9 degrees shown 150 ms after a pose landed at 90. With `usePose()` the
+readout is the value the arm stands at.
+
+What the apps still write for themselves, each a finding and none a
+requirement:
+
+- **A clamp, and the ranges to clamp to.** `usePose()` answers values only,
+  by design. All three arms still clamp before `setDriver`; SO-ARM100 reads
+  the declared ranges from `drivers()` once, and Faze4 and reBot clamp to
+  ranges their own tables carry (item 1).
+- **A sequence of plays.** `usePlayer()` plays one instruction. Faze4's
+  homing and SO-ARM100's demonstration keep their own loops, and SO-ARM100
+  keeps a flag of its own for a stop that comes in the pause between two
+  plays, when the player has nothing to stop.
+- **Whether a play landed.** `'ended'` does not tell a landing from a
+  take-over, because the handle's `done` does not. Faze4 keeps its own check
+  of the targets and says "did not land on its targets" from it.
+- **Every change of a driver.** Faze4 times each joint's moves from every
+  change with its id and value, which a reading of the pose does not give; it
+  keeps its own `onDriverChange` beside `usePose()`.
+- **The handle's type.** The helper exports `Layer`, `Pose`, `Player` and the
+  readings but not `ViewerHandle`; Faze4 spells it
+  `ReturnType<typeof useViewer>`.
+- **The pose's keys.** `usePose()` answers `Record<string, number>`;
+  SO-ARM100 casts it to its six named inputs.
+
+Two things bear on decisions already open:
+
+- **The name `usePlayer()`.** Faze4 and reBot each keep a wrapper of their
+  own named `usePlayer` (for their messages and, in Faze4, the sequence) and
+  import the helper's hook under another name, `useViewerPlayer`. The name
+  was taken from those two apps, and it collides with them.
+- **Item 3, the types.** For these ports each app was type-checked against
+  the helper with a configuration written outside the project: the widget's
+  compiler, `paths` mapping `@machinome/viewer/app` and `react` to the
+  framework checkout's sources and declarations, and a declaration for
+  `*.css`. Taking the handle as itself and not as `any` showed a camera
+  passed as a plain array in reBot and Faze4 and two more loose types in
+  Faze4, all corrected in the ports; Faze4's `Tool.tsx` has two errors of
+  its own that the ports did not touch. The Enigma's, the Curta's and
+  SO-ARM100's apps check clean. So a check of an app's types is feasible
+  today with nothing installed in the project; what is missing is a place
+  for that configuration to live.
 
 ## What this note does not cover
 
