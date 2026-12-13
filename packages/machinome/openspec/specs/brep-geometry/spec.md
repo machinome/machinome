@@ -528,6 +528,13 @@ compound, and `Build123dNode` SHALL accept a build123d builder, taking its
 finished part, as they do today. A result none of these describes SHALL be
 refused naming the node and the result's type.
 
+A `Build123dBentSheetNode`'s render result is not its solid but the folded
+sheet, a `BuildSheet` builder or a `Shell`, under the `bent-sheet-parts`
+capability: the node derives its solid from the sheet by build123d's
+thickening when it validates the render, before any artifact is written,
+and its conversion hook SHALL rewrap the kernel object of that derived
+solid, with no tessellation, tolerance or healing of its own.
+
 The conversion SHALL run only where a stale artifact is about to be written
 or a stale node's `shape()` is read, so a leaf whose artifacts are current
 never resolves the B-rep engine to convert.
@@ -561,6 +568,13 @@ module.
   does not admit and its hook does not convert
 - **THEN** building it raises naming the node and the object's type, and no
   `.brep` or `.stl` is written
+
+#### Scenario: A bent sheet's geometry is its thickened sheet
+
+- **WHEN** a `Build123dBentSheetNode` whose render returns a folded sheet is
+  built where build123d has its sheet-metal operations
+- **THEN** its `shape()` holds the solid build123d thickens that sheet into,
+  with that solid's volume, and its `.brep` and `.stl` are that solid's
 
 ### Requirement: B-rep geometry needs no CAD front end
 

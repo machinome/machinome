@@ -907,7 +907,7 @@ once, in the table of supported node types `machinome.node.supported`:
 | module | defines |
 |---|---|
 | `machinome.node.cadquery` | `CadQueryNode` |
-| `machinome.node.build123d` | `Build123dNode`, `Build123dSheetNode`, and the reducer of `Svg` artwork |
+| `machinome.node.build123d` | `Build123dNode`, `Build123dSheetNode`, `Build123dBentSheetNode`, and the reducer of `Svg` artwork |
 | `machinome.node.step` | `StepNode`, `StepAssembly`, `solids_from_faces`, `cached_document` |
 | `machinome.node.molejo` | `MolejoNode` |
 | `machinome.node.solid2` | `Solid2Node` |
@@ -971,10 +971,10 @@ import to write. It SHALL NOT re-export, alias or forward any name.
 
 #### Scenario: Two types in one module stay distinct
 
-- **WHEN** `Build123dNode` and `Build123dSheetNode`, both defined in
-  `machinome.node.build123d`, are tested against each other with
-  `isinstance`
-- **THEN** neither is an instance of the other
+- **WHEN** `Build123dNode`, `Build123dSheetNode` and `Build123dBentSheetNode`,
+  all defined in `machinome.node.build123d`, are tested against each other
+  with `isinstance`
+- **THEN** none is an instance of another
 
 #### Scenario: A node type over the B-rep engine resolves from its own distribution
 
@@ -1102,3 +1102,4 @@ unmodified. Any other name SHALL raise `AttributeError`.
   class names, and one of them is imported from `machinome.node`
 - **THEN** the refusal names `machinome.node.<key>` of the new row, and no
   module of the core but the table spells the class name
+

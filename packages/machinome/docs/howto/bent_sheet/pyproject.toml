@@ -1,0 +1,10 @@
+# The sheet-parts how-to's folded part: one model per mode of build123d.
+# `machinome build --all` builds both where build123d has its sheet-metal
+# operations (build123d 0.14 on OCP 8.0); the framework suite does so there.
+
+[tool.machinome]
+model = "builder"
+
+[tool.machinome.models]
+builder = "hood_builder:Hood"
+algebra = "hood_algebra:Hood"

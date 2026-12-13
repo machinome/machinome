@@ -932,6 +932,7 @@ class AbstractBaseNode(metaclass=NodeMeta):
             self.validate(rendered)
             self._prepared_rendered = rendered
             self.materialize(rendered)
+            self._materialized()
         self._build_markings()
         self._prepared = True
         return self
@@ -957,6 +958,11 @@ class AbstractBaseNode(metaclass=NodeMeta):
 
     def _prepare_can_be_skipped(self):
         return False
+
+    def _materialized(self):
+        """Called once this node's own `materialize`, a subclass's
+        included, has returned in its preparation. Nothing here; the B-rep
+        leaf base checks its kept artifacts."""
 
     def _require_model(self):
         """This node's own presentation.

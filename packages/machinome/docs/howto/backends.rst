@@ -32,6 +32,12 @@ already know and by what the part needs; a project may mix them freely.
      - ``profile()`` plus ``thickness``
      - yes
      - ``machinome[build123d]`` (:doc:`sheet-parts`)
+   * - ``Build123dBentSheetNode``
+     - ``machinome.node.build123d``
+     - ``render()`` returning a ``BuildSheet`` or a folded ``Shell``
+     - yes
+     - build123d 0.14 on OCP 8.0, which no extra installs
+       (:doc:`sheet-parts`)
    * - ``StepNode``
      - ``machinome.node.step``
      - ``step_source`` and a product name
@@ -70,7 +76,7 @@ already know and by what the part needs; a project may mix them freely.
      - FreeCAD and ``machinome[freecad]`` (:doc:`freecad-assemblies`)
 
 Each class is imported from the module beside it, the module of its node
-type: nine node types; ``machinome.node.build123d`` defines two classes,
+type: nine node types; ``machinome.node.build123d`` defines three classes,
 and ``machinome.node.freecad`` reads a whole assembly rather than one
 part. The root of ``machinome.node`` exports nothing, and the extra is the
 module's last name (:doc:`/start/install`).

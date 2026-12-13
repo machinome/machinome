@@ -14,6 +14,21 @@ Unreleased
   viewer API 30. Born from a reconstructed cipher machine's actual lamp
   glasses; this is visual color selection, without emission physics.
 
+* The B-rep engine and the STEP node also import and run on OCP 8.0.1.1, as
+  measured in one local environment; the declared dependencies, OCP 7.8
+  among them, are unchanged, and OCP 8 is not a declared dependency.
+
+* ``Build123dBentSheetNode`` (``machinome.node.build123d``), experimental:
+  a part folded from sheet stock, written as the folded part with
+  build123d's ``BuildSheet`` builder or its folded ``Shell``, from which a
+  build makes the solid and the flat blank, one DXF whose layers ``CUT``,
+  ``BEND_UP``, ``BEND_DOWN`` and ``NOTES`` carry the outline, the bend
+  lines, and each bend's angle and inside radius with the thickness and
+  K-factor (:doc:`/howto/sheet-parts`). It needs build123d 0.14 on OCP 8.0,
+  which Machinome does not declare or install; elsewhere defining one is
+  refused naming the versions. No part has been produced from it and no
+  cutting or bending software has read its flat.
+
 Machinome 0.9.0
 ---------------
 

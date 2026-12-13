@@ -881,6 +881,13 @@ class Builder(FileSystemEventHandler):
             if (node.rigid and node.brep
                     and not node._up_to_date(node.brep_file)):
                 return False
+            # A B-rep leaf's kept artifacts are in its currency, as its
+            # preparation reads them (`BrepLeafNode._prepare_can_be_skipped`):
+            # a lost one alone is produced again by the build.
+            if (node.rigid and node.brep
+                    and not all(node._up_to_date(path)
+                                for path in node.kept_artifacts())):
+                return False
             # A marking's currency is checked on every build of its
             # part, whether or not the solid is current: a lost decal
             # always comes back, and the document about to be

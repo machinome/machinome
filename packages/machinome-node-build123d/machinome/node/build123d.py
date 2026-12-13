@@ -2,22 +2,31 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""The build123d leaves: `Build123dNode`, `Build123dSheetNode`, and the
-reducer of `Svg` artwork.
+"""The build123d leaves: `Build123dNode`, `Build123dSheetNode`,
+`Build123dBentSheetNode`, and the reducer of `Svg` artwork.
 
-One module per technology (the `node-model` capability): both node types
-and the artwork reducer drive the one kernel, build123d, so they share one
-address, `machinome.node.build123d`, and one extra, `machinome[build123d]`.
-They stay distinct types -- a `Build123dNode` renders a solid it authored,
-a sheet part's solid is derived from its authored profile.
+One module per technology (the `node-model` capability): the three node
+types and the artwork reducer drive the one kernel, build123d, so they share
+one address, `machinome.node.build123d`, and one extra,
+`machinome[build123d]`. They stay distinct types -- a `Build123dNode`
+renders a solid it authored, a sheet part's solid is derived from its
+authored profile, and a bent sheet's solid and flat are derived from the
+folded sheet it authored.
 
 build123d itself is imported inside the functions that use it, never at
 import: importing build123d costs about 2.4 seconds, which a project that
 names this module only to declare a node, or never builds an artwork,
-should not pay.
+should not pay. One class statement is the exception: defining a subclass
+of `Build123dBentSheetNode` imports build123d there, to refuse an
+environment without its sheet-metal operations, in a module that imports
+build123d anyway to fold the sheet.
 """
 
+import importlib.metadata
 import logging
+import math
+import sys
+from collections import namedtuple
 
 from machinome.engine import require_brep_engine
 from machinome.extras import require_extra
@@ -219,6 +228,334 @@ class Build123dSheetNode(SheetLeafNode):
 
     def write_dxf(self, face, path):
         _export_dxf(face, path)
+
+
+##############################################
+# The bent sheet
+
+#: The build123d names a bent sheet folds and unfolds with, first released
+#: in build123d 0.14.0, which needs OCP 8.0. Machinome declares build123d
+#: 0.10 on OCP 7.8, which has none of them.
+_SHEET_OPERATIONS = ('BuildSheet', 'SheetMetalParameters', 'unfold')
+
+#: The flat file's layers, in the order they are added, each with the
+#: colour index it is drawn in. The layer's name is its only meaning; the
+#: colour is a viewing aid.
+_FLAT_LAYERS = (('CUT', 7), ('BEND_UP', 5), ('BEND_DOWN', 1), ('NOTES', 8))
+
+#: The height of a note on the flat, in millimetres.
+_NOTE_HEIGHT = 2.5
+
+#: The most decimals a note writes: a hundredth of a degree and a
+#: micrometre, ten times finer than the tenth of a degree and the hundredth
+#: of a millimetre a press brake is set to, so no value stated for one is
+#: rounded into another, while the kernel's own noise is.
+_ANGLE_PLACES = 2
+_LENGTH_PLACES = 3
+
+#: One folded sheet's derived forms: the solid, the one cut face of the
+#: flat, the bends (build123d's `UnfoldedFace` of each bend strip) and the
+#: parameters both were derived with.
+_Development = namedtuple('_Development', 'solid cut bends parameters')
+
+
+def _require_sheet_operations(cls):
+    """build123d, when it has the sheet-metal operations; otherwise the
+    refusal of `cls`, naming the versions it needs and those found."""
+    import build123d as b3d
+
+    if all(hasattr(b3d, name) for name in _SHEET_OPERATIONS):
+        return b3d
+    # OCP is read where build123d has already loaded it, not imported: this
+    # package names one kernel, build123d (`kernel-extras`).
+    binding = sys.modules.get('OCP')
+    found = (f"build123d {importlib.metadata.version('build123d')} on OCP "
+             f"{getattr(binding, '__version__', 'of an unknown version')}")
+    raise ImportError(
+        f"{cls.__module__}.{cls.__qualname__} cannot be defined: a "
+        f"Build123dBentSheetNode folds and unfolds its sheet with "
+        f"build123d's sheet-metal operations (BuildSheet, "
+        f"SheetMetalParameters, unfold), first released in build123d "
+        f"0.14.0, which needs OCP 8.0. This environment has {found}, which "
+        f"lack them. Machinome declares build123d 0.10 and OCP 7.8 and "
+        f"installs neither version a bent sheet needs; a bent sheet folds "
+        f"in an environment its owner has moved to build123d 0.14 and OCP "
+        f"8.0.")
+
+
+def _declared_sheet_parameters(cls, parameters_type):
+    """Every `SheetMetalParameters` object `cls` sees, as `(class,
+    attribute, value)`, in method resolution order.
+
+    What the class sees is each attribute of each class of its method
+    resolution order, a plain mixin's included, that no earlier class
+    already holds, as `_collect_app` (`machinome.node.declarative`) walks
+    for an `App`: a subclass binding its base's name to anything else does
+    not see the base's object. One object under two names is one
+    declaration.
+    """
+    seen = set()
+    found = []
+    for klass in cls.__mro__:
+        for attribute, value in vars(klass).items():
+            if attribute in seen:
+                continue
+            seen.add(attribute)
+            if (isinstance(value, parameters_type)
+                    and not any(value is held for _, _, held in found)):
+                found.append((klass, attribute, value))
+    return found
+
+
+def _declared(declaration):
+    """A declaration as written: `Hood.stock = SheetMetalParameters(...)`."""
+    klass, attribute, value = declaration
+    return f'{klass.__name__}.{attribute} = {value!r}'
+
+
+def _develop(node, rendered):
+    """The sheet `node` rendered, thickened and unfolded, or the refusal
+    naming the node. Raised before any artifact is written: the node's
+    validation asks for it first."""
+    import build123d as b3d
+
+    label = f'{node.name} ({type(node).__qualname__})'
+    declaration = type(node)._bent_sheet_declaration
+
+    if isinstance(rendered, b3d.BuildSheet):
+        if declaration is not None:
+            raise TypeError(
+                f'{label} returned a BuildSheet builder and also declares '
+                f'{_declared(declaration)}: a builder carries its own '
+                f'thickness, K-factor and reference surface, so a class '
+                f'whose render() returns one declares no '
+                f'SheetMetalParameters. Remove the declaration, or return '
+                f'the folded Shell.')
+        sheet = rendered.sheet
+        parameters = rendered.sheet_parameters
+        if not sheet.faces():
+            raise ValueError(
+                f'{label} returned a BuildSheet builder that holds no sheet.')
+        if not isinstance(sheet, b3d.Shell):
+            held = (f'{len(sheet.shells())} sheets, one per placement'
+                    if isinstance(sheet, b3d.Compound)
+                    else f'a {type(sheet).__name__}, not one Shell')
+            raise ValueError(
+                f'{label} returned a BuildSheet builder that holds {held}: '
+                f'one bent sheet is one piece, so build each as its own '
+                f'node.')
+    elif isinstance(rendered, b3d.Shell):
+        if declaration is None:
+            raise TypeError(
+                f'{label} returned a folded Shell and declares no '
+                f'SheetMetalParameters: a Shell carries no thickness, '
+                f'K-factor or reference surface, so declare one '
+                f'SheetMetalParameters on the class, under any name, and '
+                f'pass it to your sheet-metal calls; or return the '
+                f'BuildSheet builder.')
+        sheet = rendered
+        parameters = declaration[2]
+    else:
+        kind = type(rendered)
+        raise TypeError(
+            f'{label} is a bent sheet and its render() returned '
+            f'{kind.__module__}.{kind.__qualname__}: return the BuildSheet '
+            f'builder the sheet was folded in, or the folded sheet as a '
+            f'build123d Shell. The node makes the solid from the sheet; '
+            f'render() never returns one.')
+
+    try:
+        solid = b3d.thicken(sheet, sheet_parameters=parameters)
+    except Exception as error:
+        raise ValueError(f'{label}: build123d could not thicken its sheet: '
+                         f'{error}') from error
+    solids = len(solid.solids())
+    if solids != 1:
+        raise ValueError(f'{label}: its sheet thickens into {solids} '
+                         f'solids: one bent sheet is one piece')
+
+    try:
+        unfolded = b3d.unfold(sheet, sheet_parameters=parameters)
+    except Exception as error:
+        raise ValueError(f'{label}: build123d could not unfold its sheet: '
+                         f'{error}') from error
+    faces = unfolded.flat.faces()
+    cut = faces[0]
+    for face in faces[1:]:
+        cut = cut.fuse(face)
+    pieces = cut.clean().faces()
+    if len(pieces) != 1:
+        raise ValueError(f'{label}: its flat is {len(pieces)} separate '
+                         f'pieces: one bent sheet is one piece')
+    bends = [face for face in unfolded.face_map.values() if face.is_bend]
+    return _Development(solid, pieces[0], bends, parameters)
+
+
+def _note_number(value, places):
+    """A number as a note writes it: in decimals, never an exponent,
+    rounded to at most `places` decimals, without trailing zeros or a
+    trailing point, a negative zero written `0`."""
+    text = f'{value:.{places}f}'
+    if '.' in text:
+        text = text.rstrip('0').rstrip('.')
+    return '0' if text in ('-0', '') else text
+
+
+def _reading(start, end):
+    """A bend line's direction as it is read: the rotation of its note, in
+    (-90, 90] degrees, and the line's unit direction that way."""
+    dx, dy = end.X - start.X, end.Y - start.Y
+    angle = math.degrees(math.atan2(dy, dx))
+    if angle <= -90 or angle > 90:
+        dx, dy = -dx, -dy
+        angle = math.degrees(math.atan2(dy, dx))
+    length = math.hypot(dx, dy)
+    return angle, dx / length, dy / length
+
+
+def _write_flat(development, path):
+    """Write the flat file of one development to `path`.
+
+    build123d's DXF exporter writes the layers, the cut face and the bend
+    lines, keeping circles and arcs as such; it has no text, so ezdxf (which
+    build123d writes its DXF with) then adds the notes and saves the file in
+    place, its version unchanged. Bytes only: the bent sheet publishes the
+    file through `publish_artifact`.
+    """
+    import build123d as b3d
+    import ezdxf
+    from ezdxf.enums import TextEntityAlignment
+
+    exporter = b3d.ExportDXF(version='AC1027', unit=b3d.Unit.MM)
+    for layer, _ in _FLAT_LAYERS:
+        exporter.add_layer(layer, line_type=b3d.LineType.CONTINUOUS)
+    exporter.add_shape(development.cut, layer='CUT')
+    for bend in development.bends:
+        exporter.add_shape(bend.bend_line,
+                           layer='BEND_UP' if bend.up else 'BEND_DOWN')
+    exporter.write(path)
+
+    document = ezdxf.readfile(path)
+    # The colour index of each layer, set here rather than through the
+    # exporter, whose build123d 0.14 deprecates colour indexes for true
+    # colours; an index is what any DXF reader shows.
+    for layer, colour in _FLAT_LAYERS:
+        document.layers.get(layer).dxf.color = colour
+    space = document.modelspace()
+    notes = {'layer': 'NOTES'}
+    for bend in development.bends:
+        start = bend.bend_line.start_point()
+        end = bend.bend_line.end_point()
+        rotation, along_x, along_y = _reading(start, end)
+        point = ((start.X + end.X) / 2 - along_y * _NOTE_HEIGHT,
+                 (start.Y + end.Y) / 2 + along_x * _NOTE_HEIGHT)
+        text = (f'{_note_number(bend.angle, _ANGLE_PLACES)}\N{DEGREE SIGN} '
+                f'R{_note_number(bend.inside_radius, _LENGTH_PLACES)}')
+        space.add_text(text, height=_NOTE_HEIGHT, rotation=rotation,
+                       dxfattribs=notes).set_placement(
+            point, align=TextEntityAlignment.MIDDLE_CENTER)
+    parameters = development.parameters
+    box = development.cut.bounding_box()
+    sheet_line = (
+        f'Thickness {_note_number(parameters.thickness, _LENGTH_PLACES)} '
+        f'mm, K-factor {_note_number(parameters.k_factor, _LENGTH_PLACES)}')
+    space.add_text(sheet_line, height=_NOTE_HEIGHT,
+                   dxfattribs=notes).set_placement(
+        (box.min.X, box.min.Y - _NOTE_HEIGHT),
+        align=TextEntityAlignment.TOP_LEFT)
+    document.saveas(path)
+
+
+class Build123dBentSheetNode(BrepLeafNode):
+    """A part folded from sheet stock, authored as the folded part with
+    build123d's sheet-metal operations.
+
+    `render()` returns either the `BuildSheet` builder the sheet was folded
+    in (Builder mode), or the folded sheet as a build123d `Shell` (Algebra
+    mode). A `Shell` carries no thickness, K-factor or reference surface, so
+    in Algebra mode the class declares one `SheetMetalParameters` object,
+    under any attribute name, found by its type, and passes that object to
+    every sheet-metal call it makes; a class returning a builder declares
+    none. The bend radius is each fold's own, stated to `flange` or `bend`.
+
+    From that one sheet the node derives both forms of the part: its solid,
+    the sheet thickened by build123d, written as the `.brep` and `.stl`
+    every B-rep leaf writes, and its flat, the sheet unfolded by build123d,
+    written as one DXF beside them (`<basepath>.dxf`, the one path
+    `kept_artifacts()` returns). The flat's layers are its meaning: `CUT`
+    holds the outline and the holes, `BEND_UP` and `BEND_DOWN` the centre
+    line of each bend, by the way it folds seen from above, and `NOTES` the
+    text, each bend's angle and inside radius and one line with the
+    thickness and the K-factor. Millimetres, 1:1, no kerf, DXF 2013.
+
+    It needs build123d's sheet-metal operations, first released in
+    build123d 0.14.0 on OCP 8.0, which Machinome does not declare: where
+    they are absent, defining a subclass raises `ImportError` naming the
+    versions; that check imports build123d when a subclass is defined.
+    This is not a `Build123dNode` nor a `Build123dSheetNode`, and importing
+    this module, or naming this class, imports no build123d.
+    """
+
+    namespace = 'build123d'
+
+    #: The one `SheetMetalParameters` the class declares, as `(class,
+    #: attribute, value)`, or None; set when each subclass is created.
+    _bent_sheet_declaration = None
+
+    def __init_subclass__(cls, **kwargs):
+        """Refuse a class build123d cannot fold, or one declaring two
+        parameter objects, when it is created."""
+        super().__init_subclass__(**kwargs)
+        b3d = _require_sheet_operations(cls)
+        declared = _declared_sheet_parameters(cls, b3d.SheetMetalParameters)
+        if len(declared) > 1:
+            raise TypeError(
+                f'{cls.__qualname__} declares two SheetMetalParameters, '
+                f'{_declared(declared[0])} and {_declared(declared[1])}: a '
+                f'bent sheet declares at most one, which its folded Shell '
+                f'is thickened and unfolded with.')
+        cls._bent_sheet_declaration = declared[0] if declared else None
+
+    def render(self):
+        """The folded part: the `BuildSheet` builder it was folded in, or
+        the folded build123d `Shell`."""
+        raise NotImplementedError(
+            f"{self.__class__} is a Build123dBentSheetNode and must "
+            "implement render(), returning its BuildSheet builder or its "
+            "folded Shell")
+
+    def validate(self, rendered):
+        """The inherited checks, then the folded sheet's own: its mode, its
+        parameters, and that build123d thickens it into one solid and
+        unfolds it into one flat, before anything is written."""
+        super().validate(rendered)
+        self._developed(rendered)
+
+    def shape_from_rendered(self, rendered):
+        """The kernel object of the solid this render's sheet was
+        thickened into: a rewrap of the derived solid."""
+        return self._developed(rendered).solid.wrapped
+
+    def materialize(self, rendered):
+        """The `.brep` and `.stl`, then the flat, each only when stale."""
+        development = self._developed(rendered)
+        super().materialize(rendered)
+        flat, = self.kept_artifacts()
+        self.publish_artifact(
+            flat, lambda temporary: _write_flat(development, temporary))
+
+    def kept_artifacts(self):
+        """The flat, `<basepath>.dxf`."""
+        return (f'{self.basepath}.dxf',)
+
+    def _developed(self, rendered):
+        """This render's development, made once and kept with the render
+        result it came from."""
+        kept = self.__dict__.get('_bent_sheet_development')
+        if kept is None or kept[0] is not rendered:
+            kept = (rendered, _develop(self, rendered))
+            self._bent_sheet_development = kept
+        return kept[1]
 
 
 ##############################################

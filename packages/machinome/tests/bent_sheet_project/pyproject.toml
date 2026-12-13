@@ -1,0 +1,8 @@
+# The bent sheet's test-only parts (OpenSpec change `bend-a-sheet`): a real
+# project, so its nodes find their root through this manifest. Its modules
+# import build123d's sheet-metal operations, so they load only where
+# build123d has them (build123d 0.14 on OCP 8.0); the tests import them only
+# there.
+
+[tool.machinome]
+model = "sheets:TwoRadii"

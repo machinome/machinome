@@ -58,11 +58,39 @@ from OCP.TopAbs import (TopAbs_EDGE, TopAbs_FACE, TopAbs_IN, TopAbs_OUT,
                         TopAbs_SOLID, TopAbs_UNKNOWN, TopAbs_VERTEX)
 from OCP.TopExp import TopExp
 from OCP.TopoDS import TopoDS, TopoDS_Builder, TopoDS_Compound, TopoDS_Shape
-from OCP.TopTools import (TopTools_IndexedDataMapOfShapeListOfShape,
-                          TopTools_IndexedMapOfShape, TopTools_ListOfShape)
 
 from machinome.engine import (BrepCommonInconsistency,
                               BrepCommonVerificationError)
+
+# The kernel's moved spellings. OCP 8 moved the collection types to
+# OCP.collections under their template names and dropped the `_s` of
+# TopoDS's downcasts; OCP 7.8, the binding this package declares, has the
+# older spellings. Each is named here, the declared spelling first, and
+# nowhere else in this module.
+try:
+    from OCP.TopTools import (
+        TopTools_IndexedDataMapOfShapeListOfShape as _EdgeFaceMap,
+        TopTools_IndexedMapOfShape as _ShapeMap,
+        TopTools_ListOfShape as _ShapeList)
+except ImportError:
+    from OCP.collections import (
+        IndexedDataMap_TopoDS_Shape_List_TopoDS_Shape_TopTools_ShapeMapHasher
+        as _EdgeFaceMap,
+        IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher as _ShapeMap,
+        List_TopoDS_Shape as _ShapeList)
+_to_solid, _to_face, _to_edge, _to_vertex = (
+    getattr(TopoDS, f'{kind}_s', None) or getattr(TopoDS, kind)
+    for kind in ('Solid', 'Face', 'Edge', 'Vertex'))
+# A box's six limits: OCP 7.8's Bnd_Box.Get(), which OCP 8 cannot return to
+# Python, else OCP 8's six getters, which OCP 7.8 lacks. Not the corners:
+# OCP 7.8's CornerMax() reads the lower open flags for y and z.
+if not hasattr(Bnd_Box, 'GetXMin'):
+    _box_limits = Bnd_Box.Get
+else:
+    def _box_limits(box):
+        return (box.GetXMin(), box.GetYMin(), box.GetZMin(),
+                box.GetXMax(), box.GetYMax(), box.GetZMax())
+# End of the kernel's moved spellings.
 
 #: The B-rep engine contract version this engine implements.
 CONTRACT = 2
@@ -141,27 +169,27 @@ def write_stl(shape, path, linear_deflection, angular_deflection):
 
 
 def _subshapes(shape, kind, cast):
-    found = TopTools_IndexedMapOfShape()
+    found = _ShapeMap()
     TopExp.MapShapes_s(shape, kind, found)
     return [cast(found.FindKey(index))
             for index in range(1, found.Extent() + 1)]
 
 
 def _solids(shape):
-    return _subshapes(shape, TopAbs_SOLID, TopoDS.Solid_s)
+    return _subshapes(shape, TopAbs_SOLID, _to_solid)
 
 
 def _faces(shape):
-    return _subshapes(shape, TopAbs_FACE, TopoDS.Face_s)
+    return _subshapes(shape, TopAbs_FACE, _to_face)
 
 
 def _vertices(shape):
-    return _subshapes(shape, TopAbs_VERTEX, TopoDS.Vertex_s)
+    return _subshapes(shape, TopAbs_VERTEX, _to_vertex)
 
 
 def _edges(shape):
     """Every edge but the degenerated ones, which have no length."""
-    return [edge for edge in _subshapes(shape, TopAbs_EDGE, TopoDS.Edge_s)
+    return [edge for edge in _subshapes(shape, TopAbs_EDGE, _to_edge)
             if not BRep_Tool.Degenerated_s(edge)]
 
 
@@ -200,9 +228,9 @@ def _boolean(operation, first, second, first_name, second_name):
         # a real Curta pose where the default result is valid. Instead give
         # the default kernel private exact copies of both reusable operands.
         left, right = _copy(first), _copy(second)
-        arguments = TopTools_ListOfShape()
+        arguments = _ShapeList()
         arguments.Append(left)
-        tools = TopTools_ListOfShape()
+        tools = _ShapeList()
         tools.Append(right)
         algorithm.SetArguments(arguments)
         algorithm.SetTools(tools)
@@ -359,18 +387,18 @@ def _boundary(solid):
     face of another surface type, or whose surface does not read finite,
     has its box alone.
     """
-    faces = TopTools_IndexedMapOfShape()
+    faces = _ShapeMap()
     TopExp.MapShapes_s(solid, TopAbs_FACE, faces)
     boxes = np.empty((faces.Extent(), 2, 3), dtype=np.float64)
     planes, cylinders = [], []
     for index in range(faces.Extent()):
-        face = TopoDS.Face_s(faces.FindKey(index + 1))
+        face = _to_face(faces.FindKey(index + 1))
         box = Bnd_Box()
         BRepBndLib.Add_s(face, box, False)
         if box.IsVoid():
             boxes[index, 0, :], boxes[index, 1, :] = -math.inf, math.inf
         else:
-            xmin, ymin, zmin, xmax, ymax, zmax = box.Get()
+            xmin, ymin, zmin, xmax, ymax, zmax = _box_limits(box)
             boxes[index, 0, :] = (xmin, ymin, zmin)
             boxes[index, 1, :] = (xmax, ymax, zmax)
         surface = BRepAdaptor_Surface(face)
@@ -393,7 +421,7 @@ def _boundary(solid):
                          BRep_Tool.MaxTolerance_s(face, TopAbs_VERTEX)))
         if all(math.isfinite(value) for value in np.hstack(known[1:])):
             into.append(known)
-    edge_faces = TopTools_IndexedDataMapOfShapeListOfShape()
+    edge_faces = _EdgeFaceMap()
     TopExp.MapShapesAndUniqueAncestors_s(solid, TopAbs_EDGE, TopAbs_FACE,
                                          edge_faces)
 
@@ -482,17 +510,17 @@ def _side_at(extrema, solution, distance, point, faces, edge_faces):
         index = faces.FindIndex(support)
         if not index:
             return None
-        sheets = [(TopoDS.Face_s(faces.FindKey(index)),
+        sheets = [(_to_face(faces.FindKey(index)),
                    *extrema.ParOnFaceS2(solution))]
         # Off the normal by more than about 25 degrees is not clear.
         clear = .9
     elif kind == BRepExtrema_SupportType.BRepExtrema_IsOnEdge:
-        edge = TopoDS.Edge_s(support)
+        edge = _to_edge(support)
         index = edge_faces.FindIndex(edge)
         if (not index or BRep_Tool.Degenerated_s(edge) or
                 not BRep_Tool.SameParameter_s(edge)):
             return None
-        adjacent = [TopoDS.Face_s(face)
+        adjacent = [_to_face(face)
                     for face in edge_faces.FindFromIndex(index)]
         if len(adjacent) == 1 and BRep_Tool.IsClosed_s(edge, adjacent[0]):
             adjacent *= 2  # a seam: its face on both sides
@@ -722,7 +750,7 @@ def bounds(shape):
     `((xmin, ymin, zmin), (xmax, ymax, zmax))`."""
     box = Bnd_Box()
     BRepBndLib.AddOptimal_s(shape, box)
-    xmin, ymin, zmin, xmax, ymax, zmax = box.Get()
+    xmin, ymin, zmin, xmax, ymax, zmax = _box_limits(box)
     return ((xmin, ymin, zmin), (xmax, ymax, zmax))
 
 
@@ -748,7 +776,7 @@ def face_bounds(shape):
     for index, face in enumerate(faces):
         box = Bnd_Box()
         BRepBndLib.Add_s(face, box, False)
-        xmin, ymin, zmin, xmax, ymax, zmax = box.Get()
+        xmin, ymin, zmin, xmax, ymax, zmax = _box_limits(box)
         boxes[index, 0, :] = (xmin, ymin, zmin)
         boxes[index, 1, :] = (xmax, ymax, zmax)
     return boxes

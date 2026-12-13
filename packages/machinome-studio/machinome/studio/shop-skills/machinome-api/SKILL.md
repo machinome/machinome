@@ -33,7 +33,8 @@ from machinome.color import color_when           # select the same body’s visu
 from machinome.node.assembly import AssemblyNode   # what the machine is made of
 from machinome.node.fusion import FusionNode
 from machinome.node.cadquery import CadQueryNode
-from machinome.node.build123d import Build123dNode, Build123dSheetNode
+from machinome.node.build123d import (
+    Build123dNode, Build123dSheetNode, Build123dBentSheetNode)
 from machinome.node.solid2 import Solid2Node
 from machinome.node.openscad import OpenScadNode
 from machinome.node.jscad import JScadNode
@@ -98,6 +99,7 @@ Leaves make one part each; internal nodes combine parts.
 | `CadQueryNode` | `render()` | a cadquery `Workplane` | yes | nothing |
 | `Build123dNode` | `render()` | a build123d `Part`/`Solid`/`Compound`, or a `BuildPart` builder | yes | nothing |
 | `Build123dSheetNode` | `profile()` + `thickness` | one planar build123d face (`Sketch`, `Face`, or `BuildSketch`) | yes | nothing |
+| `Build123dBentSheetNode` | `render()` (+ one `SheetMetalParameters` in Algebra mode) | a `BuildSheet` builder, or the folded `Shell` | yes | build123d 0.14 on OCP 8.0, not declared (experimental) |
 | `StlNode` | `stl_source` (+ `body`, `adjust()`, `require_watertight`) | — | no | nothing |
 | `StepNode` | `step_source` (+ `part`, `adjust()`) | — | yes | nothing |
 | `MolejoNode` | `render()` + one port per shape parameter | a molejo `Shape` | yes | nothing |
@@ -121,6 +123,29 @@ Leaves make one part each; internal nodes combine parts.
   kerf-free `.dxf` (arcs kept as arcs) beside the `.stl` and `.brep`;
   `dxf_file` is its path. No kerf compensation, SVG/DXF import, engraving
   or nesting.
+- `Build123dBentSheetNode` (experimental): a part folded from sheet stock,
+  authored as the folded part. `render()` returns the `BuildSheet` builder
+  (Builder mode), or the folded build123d `Shell` (Algebra mode), in which
+  case the class declares exactly one `SheetMetalParameters`, under any
+  name, found by type (a plain mixin's too), and passes that object to
+  every `flange`/`bend` call: a call given another object can silently
+  build another part. The bend radius is each fold's `radius=`. Refused, naming
+  the node, before anything is written: two declared objects (at class
+  creation), a builder plus a declaration, a `Shell` without one, a builder
+  holding no sheet or one per placement, any other result (a solid
+  included), a sheet build123d cannot thicken or unfold. The node thickens
+  the sheet into its solid (`.brep`, `.stl`) and unfolds it into one DXF
+  2013 flat, mm, 1:1, no kerf: layer `CUT` the outline and holes (no line
+  at a bend strip), `BEND_UP`/`BEND_DOWN` each bend's centre line (up =
+  toward +Z, flat seen from above), `NOTES` text `90° R1` per bend and
+  `Thickness 1 mm, K-factor 0.5` (angles to 2 decimals, lengths and K to
+  3, no trailing zeros). The flat is written only when stale and kept by a
+  build; its path is `flat_file, = node.kept_artifacts()`. Needs
+  build123d's sheet-metal operations (build123d 0.14 on OCP 8.0), which
+  Machinome does not declare: on the declared build123d 0.10, a module
+  importing `BuildSheet` fails at its own import, and defining a subclass
+  raises `ImportError` naming the versions. No part has been produced from
+  it, no shop software has read the flat, and CI does not fold a sheet.
 - `StlNode`: `stl_source` is the path of an `.stl`, relative to the
   module's directory or absolute; a subclass that leaves it undeclared is
   refused naming the class, the attribute and the module. The
@@ -1500,7 +1525,9 @@ actual pointer operation, not its package version or export alone.
 - `.save_checkpoint()` and `.restore_checkpoint()` mark and roll back the
   operations list.
 - `.connect(source, sink)` on internal nodes; `.omit()` and `.check()` as
-  above; `.shape_tolerance` on a flexible leaf; `.dxf_file` on a sheet.
+  above; `.shape_tolerance` on a flexible leaf; `.dxf_file` on a sheet;
+  on a bent sheet the flat's path is `flat_file, = node.kept_artifacts()`
+  (no attribute).
 
 `color_when(condition, *, on, off)` from `machinome.color` takes two required
 six-digit hex strings. A finite zero numeric condition selects off; every
@@ -2669,7 +2696,8 @@ document version, and a dirty tree is exported all the same.
 
 `SOLID_BUILD_DIR` (default `_build`) is an ordinary directory under the
 project root, written directly. Per node it holds `<script>-<uniq_id>.scad`
-and `.stl`, plus `.brep` for an exact node, `.dxf` for a sheet part and
+and `.stl`, plus `.brep` for an exact node, `.dxf` for a sheet part (the
+cut file) and for a bent sheet (the flat), and
 `.marking-<name>.stl` per declared marking;
 artifacts of different parameter sets coexist. Each artifact is written
 whole or not at all (temporary file plus atomic replace), every artifact

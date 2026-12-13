@@ -1,0 +1,6 @@
+# A B-rep leaf that declares a kept artifact its materialize never makes
+# current (OpenSpec change `bend-a-sheet`, the review at the implementation
+# checkpoint): its build must end, refused naming the path.
+
+[tool.machinome]
+model = "forgetful:ForgetfulPart"
