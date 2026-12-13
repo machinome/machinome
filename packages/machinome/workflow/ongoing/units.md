@@ -44,8 +44,13 @@ way.
   plan").
 - A string stays supported, with a deprecation warning, beside the
   objects.
-- **A string that names a unit behaves exactly as the unit object.** `'rad'`
-  and `units.angle.radian` give the same result.
+- **A string passed as a unit does nothing.** The default unit is used
+  instead, and a warning tells the developer that these magic strings do
+  not work and that proper units should be used. Existing projects must
+  not break. He ruled this after first ruling that `'rad'` and
+  `units.angle.radian` give the same result, and withdrew that one when
+  its cost was shown: three relations of the weaving loom would have
+  converted twice on the day the framework changed.
 - The work starts with `units.angle.degree` and `units.angle.radian`.
 - He thinks several length units need support.
 
@@ -138,29 +143,45 @@ FLAP_THICKNESS = 30 * units.length.thou          # 0.762, in millimetres
   submodules, so `units.angle.degree` resolves after
   `from machinome import units`, and exports no name of its own.
 
-**A string that names a unit is that unit, spelled the deprecated way.**
-`'rad'` is `units.angle.radian`: it has the size, it converts, `.unit`
-reads back the object, and it warns naming the object. This is the
-pilot's ruling, and it replaces an earlier proposal of this note under
-which a string converted nothing. A string whose unit does not exist yet
-(`'turn'` until `units.angle.turn` is implemented), or that is out of this
-plan, has no size, converts nothing and is accepted silently.
+**A string is not a unit.** Where a string is passed, the declaration is
+in its default unit: degrees for a joint that turns and a
+`RotationalPort`, millimetres for a joint that slides and a
+`TranslationalPort`, none for a `Driver`, a `State`, a `Port` and a
+`SignalPort`. That is what every string means in practice today, so no
+project changes a number on the day the framework changes.
 
 **A typed port with no unit is in the framework's unit** — proposed. A
 `RotationalPort()` is in degrees and a `TranslationalPort()` in
-millimetres, as a joint with no unit is. `Driver`, `State`, `Port` and
-`SignalPort` with no unit have none and are never converted.
+millimetres, as a joint with no unit is. It is the same default a string
+falls back to.
 
-**So behaviour changes when a submodule lands, not when a project is
-rewritten.** Rewriting `'rad'` to `units.angle.radian` in a project is
-mechanical and changes nothing, since the two are the same. What changes
-is the framework: on the day a unit is implemented, every relation that
-joins it to another unit of its group starts converting, and a ratio that
-did that conversion by hand converts a second time. Those relations are
-enumerated per submodule below and are corrected in their projects in the
-same step. The framework is published, so a project outside the catalogue
-may hold such a relation; the change is a breaking one and is recorded as
-such.
+**The warning** — proposed wording. One per source line, shown to a maker
+who runs `machinome build`, so a `FutureWarning` by the framework's
+precedent (`node/phase.py:218`):
+
+```
+simulation/textile.py:43: FutureWarning: unit='rad' is a string, and a unit
+string does nothing: this RotationalPort is in degrees, its default, as it
+always was. To state radians and have them honoured, write
+unit=units.angle.radian (from machinome import units). A real unit is
+converted wherever it meets another one, so remove any ratio that converts
+by hand in the same edit.
+
+simulation/arm.py:12: FutureWarning: unit='deg' is a string, and a unit
+string does nothing: this Revolute is in degrees, its default. Write
+unit=units.angle.degree, or leave unit out.
+
+simulation/curta.py:101: FutureWarning: unit='digit' is a string, and a unit
+string does nothing: this Driver has no unit. machinome has no unit named
+'digit'; see machinome.units for the units there are.
+```
+
+**So behaviour changes only where a project writes a real unit.** Moving
+`'deg'` to `units.angle.degree` or `'mm'` to `units.length.millimeter` on a
+joint or a typed port restates the default and changes nothing. Moving a
+line to a unit that is not the default (`radian`, `turn`, `inch`) is the
+project choosing to be converted, and a ratio that converted by hand goes
+in the same edit; the warning says so.
 
 **The spelling taught is the full one.** Of the 526 catalogue files that
 state a unit, 126 already bind the name `angle` and 75 bind `length`, often
@@ -192,44 +213,34 @@ On 13 December the pilot approved a recommendation that a joint refuse the
 ruling that a unit has a size, a joint in radians is truthful, and this
 note proposes it above. The refusal is superseded unless he says otherwise.
 
-**What changes scale when `degree` and `radian` land.** Audited
-13 December 2026, every radian declaration in the catalogue:
+**What changes scale.** Nothing, on the day `degree` and `radian` land:
+every existing line is a string and a string falls back to the default.
+Audited 13 December 2026, every radian declaration in the catalogue, for
+the day its project moves the line to `units.angle.radian`:
 
-| Where | Lines | How the port is fed | When `radian` lands |
+| Where | Lines | How the port is fed | When the project writes `radian` |
 | --- | --- | --- | --- |
 | Voron-2 belts | 18 | `set_coordinate`, with a number the project computes as `degrees * pi / 180` | unchanged |
 | Leonardo swivel crane | 1 | assigned in `simulate()` | unchanged |
 | Leonardo sawmill haul rope | 1 | a `law=` returning radians | unchanged |
-| Leonardo weaving loom | 2 | three relations with `ratio=pi/180` or `-pi/180` | **converted twice until the ratio is corrected** |
+| Leonardo weaving loom | 2 | three relations with `ratio=pi/180` or `-pi/180` | the ratio becomes `1` or `-1` in the same edit |
 
-The three relations, each to be corrected to `ratio=1` or `-1` in the step
-that lands `radian`:
-
-- `automatic_weaving_loom/model.py:176`, from a joint (degrees);
-- `automatic_weaving_loom/textile.py:105`, from `unwind`, a
-  `RotationalPort()` with no unit;
-- `automatic_weaving_loom/cord_bench.py:45`, from `winding`, a
-  `RotationalPort()` with no unit.
-
-The last two convert only under the proposal that a typed port with no
-unit is in degrees. Without it they are untouched, and a degree value
-passing through such a port into a radian one is silently not converted.
+The three relations: `automatic_weaving_loom/model.py:176`, from a joint;
+`textile.py:105` and `cord_bench.py:45`, each from a `RotationalPort()`
+with no unit, which converts only under the proposal that a typed port
+with no unit is in degrees.
 
 - Nothing in the catalogue is labelled radians and implemented in degrees.
   All 22 hold real radians, read by a molejo `Arc`.
 - No joint in the catalogue states anything but `'deg'`. `Revolute(unit='rad')`
-  exists only in one framework test; it turns in degrees today and would
-  turn in radians.
+  exists only in one framework test.
 - A number assigned to a port, or returned by a law, is in the port's unit
   and is never converted.
-- `'deg'` is size 1: no relation between two degree ends changes.
 - Faze4's two `ratio=pi/180 * pitch_radius(28)` relations go from degrees to
-  millimetres. That is a ratio between two groups, written as it is today,
-  and is not touched.
+  millimetres, a ratio between two groups, and are not touched.
 
-For `turn`, when its turn comes, the same list is the 17 relations with
-`ratio=360` or `-360` and the two with `ratio=1/360`, to be audited one by
-one then.
+For `turn`, the relations a project corrects when it writes the unit are
+the 17 with `ratio=360` or `-360` and the two with `ratio=1/360`.
 
 State the change meets:
 
@@ -302,6 +313,11 @@ range in millimetres, where `unit` is documented as the design unit.
 - The proposal under "What a unit does", point by point.
 - The contents of each submodule, by the rule above, and the order of the
   turns after the first.
+- What is printed beside a readout whose unit was a string. The default
+  unit's symbol would put `deg` beside the 22 radian ports, and nothing
+  beside the drivers that say `'deg'`, `'mm'` or `'digit'` today, a driver
+  having no default. Publishing the string's own text there keeps every
+  readout as it is until the project migrates.
 - What `.unit` reads back when a string was written.
 - The warning's category.
 - When a string is finally refused. It cannot be while the strings under
