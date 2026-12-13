@@ -203,6 +203,33 @@ bends of inside radius 1.0. One plate folded at radius 1.0 at one end and
 change the folded sheet at all; it changed only the flat, by 0.63 mm across
 the hood between 0.5 and 0.3. build123d refuses to unfold a solid.
 
+### What the first change found
+
+`run-on-ocp-8` (archived 2026-12-13, commits `12db0e54` and `2f5266e2` on
+the bench) measured the whole core suite on each kernel and corrects this
+note in three places.
+
+- The six getters `GetXMin()` … `GetZMax()` do not exist on OCP 7.8. The
+  corner methods `CornerMin()` and `CornerMax()` exist on both kernels but
+  cannot stand in for `Get()`: on OCP 7.8 `CornerMax()` reads the wrong
+  open flags, and 68 of 440 compared boxes, every open one, differed. So
+  the pinned kernel still calls `Bnd_Box.Get` itself and OCP 8 its getters.
+- The local OCP 8 environment must take build123d's own bound on `ocpsvg`
+  (`>=0.7,<0.8`). An override that let 0.8.0 in brought a second OCCT
+  binding whose faces build123d 0.14.0 does not take, and the markings' SVG
+  reducer failed.
+- On the pinned kernel nothing moved: the suite is the base's test by test
+  (5140 passed, 1 failed, 24 skipped, the failure a documentation test red
+  on main) and the seven golden fixtures are byte for byte the base's. On
+  OCP 8.0.1.1 it is 5126 passed, 17 failed, 24 skipped: that same
+  documentation test, and sixteen tests that fail inside molejo 0.2.0's
+  exact evaluation. With molejo's unreleased branch `run-on-ocp-8` on the
+  path those sixteen pass.
+
+On OCP 8 three build123d fixtures write other `.brep` bytes than on the
+pinned kernel, with equal volumes, boxes and STL digests. Not covered on
+either kernel: the FreeCAD node, whose tests need a FreeCAD runtime.
+
 ## The changes
 
 Two, in this order, on the bench `bent-sheet`:
