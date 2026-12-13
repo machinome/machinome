@@ -1429,6 +1429,74 @@ not fixed, until the pilot triages them.
   resolved axis, anchor and range for that instance, beside
   `resolved_frames`. **Recorded.**
 
+## Findings from the AlbertPro project's migration onto mates (2026-09-27)
+
+Recorded on 27 September 2026 on the framework branch `hold-by-mate`
+(`f81fef31`), which was never integrated; brought to `main` as written on
+13 December 2026, and not triaged again against what the framework has
+become since.
+
+The validation of `hold-by-mate` (ADR-152) in its originating project:
+Albert's printed chain by eight revolute mates read from `RL/dog.xml`
+and its twenty rigid mates -- four leg seats and sixteen bought parts
+(hip servos in the trunk's bays, horns in the thighs' holes, knee servos
+on the shins' bolt patterns) -- in the class of the printed part that
+holds each (AlbertPro branch `frames-and-mates`, commits `23707e1`,
+`c712ed5`, `2c194f7`; framework `49a8fc5`), with every printed and bought
+leaf at deviation 0 over 36 poses (the ten left knee-servo leaves at
+1.4e-14 mm unrounded: the mate composes one half turn about
+`(1, 0, 1)/√2` where the deleted wrapper wrote two rotations), the
+documented suites at their `main` counts, the three snapshots
+byte-identical, F14's shaft-against-horn measurement unchanged, and the
+printed-only view (D12) kept through the documented `Flag` and
+`omit()`. Nothing the project needs was refused. Six findings for the
+pilot's triage; all recorded, none fixed.
+
+- **A seat cannot read a child's number.** A frame declared on an
+  assembly resolves before the assembly's children exist, so
+  `BoltedServo.ears` cannot state its `at` from the servo's own
+  `ear_inset`, and a screw's seat on the servo would need the servo's
+  `ear_span` and the screw's `length`. The project reads one constant
+  (`hardware.EAR_INSET`) from both the part and the frame, guarded by a
+  test, and keeps the screws and nuts placed by `render()`. A frame that
+  could read a directly declared child's realized numbers would let a
+  holder state a seat in the held part's own terms; whether that is
+  wanted, or whether a part should publish its connectors for its holder
+  to read, is a design question. **Recorded.**
+- **A nut cannot be held on its screw's tip.** The screw is placed by a
+  mate in the same assembly and a fixed end on a mated sibling is
+  refused (a sibling does not carry a sibling), so the nut stays placed
+  by hand. The third project to meet this edge (Thor's fasteners,
+  AlbertPro's screws and nuts); a rigid mate onto a rigidly held sibling
+  needs only an ordering of mates, not a moving fixed end. **Recorded.**
+- **Per-corner mates are written per corner.** A mate on a child a base
+  class declares is refused, so Albert's four corners carry twenty
+  near-identical statements (`UpperLegFL.knee`, `UpperLegFR.knee`, ...)
+  where a base class could state one over a per-corner frame function
+  (base-class frames and a base-class `Flag` already read from subclass
+  bodies). ADR-150's per-instance functions were the same need seen
+  from the freedom's side. **Recorded.**
+- **A joint range has no tolerance at its limit.** Stating `dog.xml`'s
+  knee range on the mate refused Albert's `Stand` pose by one unit in
+  the last place (`-5.844169510334396` outside `-5.844169510334397`):
+  the project's sqrt-based clamp lands on the limit with float noise
+  and the range check is exact. The old joints stated no range, so the
+  mates state none; the clamp and the bench's slider limits hold the
+  range. Whether a range should admit the joint's own `1e-9` is a
+  question the next project that clamps onto a limit should answer.
+  **Recorded.**
+- **One design body may take two mates** (a project shape, not a
+  defect): Albert keeps a `Leg` container above the thigh so `LegBench`
+  builds a leg at its own origin, so each hip is a rigid seat on the
+  trunk plus a revolute in the leg. **Recorded.**
+- **The printed-only view costs plumbing.** Keeping D12 needs a
+  `hardware = Flag(True)` on seven classes, handed down, and three
+  `render()` methods that `omit()` the held parts when it is off; the
+  flag enters the assemblies' identities. It works with rigid mates
+  because an omitted held part is simply not placed. A cheaper spelling
+  for "leave these children out of this build" is a candidate when a
+  second project wants a view by kind of part. **Recorded.**
+
 ## Findings from the framework cycle `name-what-is-refused` (2026-10-06)
 
 - **Two comparisons and two messages that cycle left as they were.**
