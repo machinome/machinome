@@ -44,6 +44,8 @@ way.
   plan").
 - A string stays supported, with a deprecation warning, beside the
   objects.
+- **A string that names a unit behaves exactly as the unit object.** `'rad'`
+  and `units.angle.radian` give the same result.
 - The work starts with `units.angle.degree` and `units.angle.radian`.
 - He thinks several length units need support.
 
@@ -136,17 +138,29 @@ FLAP_THICKNESS = 30 * units.length.thou          # 0.762, in millimetres
   submodules, so `units.angle.degree` resolves after
   `from machinome import units`, and exports no name of its own.
 
-**A string keeps today's behaviour exactly, and warns.** A string has no
-size, so nothing is converted for it, and a relation with a string at
-either end converts nothing. That is what keeps the catalogue correct until
-each project is migrated: a `'rev'` driver wired with `ratio=360` stays
-right. A string that has a unit object warns, naming the object; a string
-that has none yet, or is out of this plan, is accepted silently.
+**A string that names a unit is that unit, spelled the deprecated way.**
+`'rad'` is `units.angle.radian`: it has the size, it converts, `.unit`
+reads back the object, and it warns naming the object. This is the
+pilot's ruling, and it replaces an earlier proposal of this note under
+which a string converted nothing. A string whose unit does not exist yet
+(`'turn'` until `units.angle.turn` is implemented), or that is out of this
+plan, has no size, converts nothing and is accepted silently.
 
-**Migration changes numbers where units cross.** `'deg'` to `degree` and
-`'mm'` to `millimeter` are size 1 and mechanical. Moving a `'rad'`, `'turn'`,
-`'rev'` or `'%'` declaration to its object removes the hand-written ratio in
-the same edit, by hand, project by project.
+**A typed port with no unit is in the framework's unit** — proposed. A
+`RotationalPort()` is in degrees and a `TranslationalPort()` in
+millimetres, as a joint with no unit is. `Driver`, `State`, `Port` and
+`SignalPort` with no unit have none and are never converted.
+
+**So behaviour changes when a submodule lands, not when a project is
+rewritten.** Rewriting `'rad'` to `units.angle.radian` in a project is
+mechanical and changes nothing, since the two are the same. What changes
+is the framework: on the day a unit is implemented, every relation that
+joins it to another unit of its group starts converting, and a ratio that
+did that conversion by hand converts a second time. Those relations are
+enumerated per submodule below and are corrected in their projects in the
+same step. The framework is published, so a project outside the catalogue
+may hold such a relation; the change is a breaking one and is recorded as
+such.
 
 **The spelling taught is the full one.** Of the 526 catalogue files that
 state a unit, 126 already bind the name `angle` and 75 bind `length`, often
@@ -178,31 +192,44 @@ On 13 December the pilot approved a recommendation that a joint refuse the
 ruling that a unit has a size, a joint in radians is truthful, and this
 note proposes it above. The refusal is superseded unless he says otherwise.
 
-**Does a size change the scale of anything that works today?** Audited
+**What changes scale when `degree` and `radian` land.** Audited
 13 December 2026, every radian declaration in the catalogue:
 
-| Where | Lines | How the port is fed | When sizes land | When its line becomes `radian` |
-| --- | --- | --- | --- | --- |
-| Voron-2 belts | 18 | `set_coordinate`, with a number the project computes as `degrees * pi / 180` | unchanged | unchanged |
-| Leonardo swivel crane | 1 | assigned in `simulate()` | unchanged | unchanged |
-| Leonardo sawmill haul rope | 1 | a `law=` returning radians | unchanged | unchanged |
-| Leonardo weaving loom | 2 | three relations from a degree joint with `ratio=pi/180` or `-pi/180` (`textile.py:105`, `cord_bench.py:45`, `model.py:176`) | unchanged | the ratio becomes `1` or `-1` in the same edit, or the angle is converted twice |
+| Where | Lines | How the port is fed | When `radian` lands |
+| --- | --- | --- | --- |
+| Voron-2 belts | 18 | `set_coordinate`, with a number the project computes as `degrees * pi / 180` | unchanged |
+| Leonardo swivel crane | 1 | assigned in `simulate()` | unchanged |
+| Leonardo sawmill haul rope | 1 | a `law=` returning radians | unchanged |
+| Leonardo weaving loom | 2 | three relations with `ratio=pi/180` or `-pi/180` | **converted twice until the ratio is corrected** |
 
-- Nothing is labelled radians and implemented in degrees. All 22 hold real
-  radians, read by a molejo `Arc`. No joint in the catalogue states anything
-  but `'deg'`; `Revolute(unit='rad')` exists only in one framework test.
-- Nothing changes scale when sizes land, because a string converts nothing
-  and the framework's own default becomes `degree`, of size 1.
+The three relations, each to be corrected to `ratio=1` or `-1` in the step
+that lands `radian`:
+
+- `automatic_weaving_loom/model.py:176`, from a joint (degrees);
+- `automatic_weaving_loom/textile.py:105`, from `unwind`, a
+  `RotationalPort()` with no unit;
+- `automatic_weaving_loom/cord_bench.py:45`, from `winding`, a
+  `RotationalPort()` with no unit.
+
+The last two convert only under the proposal that a typed port with no
+unit is in degrees. Without it they are untouched, and a degree value
+passing through such a port into a radian one is silently not converted.
+
+- Nothing in the catalogue is labelled radians and implemented in degrees.
+  All 22 hold real radians, read by a molejo `Arc`.
+- No joint in the catalogue states anything but `'deg'`. `Revolute(unit='rad')`
+  exists only in one framework test; it turns in degrees today and would
+  turn in radians.
 - A number assigned to a port, or returned by a law, is in the port's unit
   and is never converted.
-- The risk is at migration and is the double conversion above: three
-  relations for `radian`, and for `turn` the 17 relations with `ratio=360`
-  or `-360` and the two with `ratio=1/360`. A relation converts only when
-  both its ends carry unit objects, so a project that migrates one end and
-  not the other is still right.
+- `'deg'` is size 1: no relation between two degree ends changes.
 - Faze4's two `ratio=pi/180 * pitch_radius(28)` relations go from degrees to
   millimetres. That is a ratio between two groups, written as it is today,
   and is not touched.
+
+For `turn`, when its turn comes, the same list is the 17 relations with
+`ratio=360` or `-360` and the two with `ratio=1/360`, to be audited one by
+one then.
 
 State the change meets:
 
