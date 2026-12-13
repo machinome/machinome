@@ -54,6 +54,12 @@ way.
 - **A readout whose unit was a string prints the string's own text**, so
   every readout stays as it is until its project migrates. Locked
   13 December 2026.
+- **The warning is approved** as worded under "The warning" below, a
+  `FutureWarning`, one per source line. 13 December 2026.
+- **`.unit` reads back the string** when a string was written.
+  13 December 2026.
+- **A string is refused in the next version**, 0.11 or 1.0, after the one
+  that brings the units. 13 December 2026.
 - `units.length` and `units.angle` are reviewed, by his word of
   13 December 2026.
 - The work starts with `units.angle.degree` and `units.angle.radian`.
@@ -160,7 +166,7 @@ project changes a number on the day the framework changes.
 millimetres, as a joint with no unit is. It is the same default a string
 falls back to.
 
-**The warning** — proposed wording. One per source line, shown to a maker
+**The warning** — approved by the pilot. One per source line, shown to a maker
 who runs `machinome build`, so a `FutureWarning` by the framework's
 precedent (`node/phase.py:218`):
 
@@ -303,27 +309,41 @@ Folding `'percent'` into the symbol `%` changes orcahand's readouts. A
 percent converts only against another unit of its group, and the group has
 no second unit yet.
 
-## Out of this plan
+## The words that are not units
 
-The strings that are not units stay as they are written, and nothing here
-decides what becomes of them: `'digit'`, `'flap'`, `'stage'`, `'step'`,
-`'cycle'`, `'play'`, `'ratio'` and `''`, about 105 lines in 14 projects,
-every one on a `Driver` or a `State`. They name what a bare number counts,
-or mark a position from 0 to 1 along a scripted motion.
+`'digit'`, `'step'`, `'cycle'`, `'play'`, `'flap'`, `'stage'`, `'ratio'` and
+`''`: about 105 lines in 14 projects, every one on a `Driver` or a `State`.
+The pilot first set them out of the plan. His later ruling that a string
+does nothing brings them back in: each warns that machinome has no such
+unit, keeps its text on the readout, and is refused in the next version.
 
-One of them is a finding in its project, not a substitution: the
-OpenFlexure motors state `unit='step'` with `scale=MM_PER_STEP_XY` and a
-range in millimetres, where `unit` is documented as the design unit.
+What each is, and what it counts:
+
+| Word | Where | The number it follows |
+| --- | --- | --- |
+| `'digit'` | Curta, Pascaline-module | a decimal digit the operator sets, 0 to 9: a Curta setting slider, a Pascaline wheel's entry |
+| `'step'` | the vibecoded Pascaline, calculators-reconstruction | how many tooth steps a wheel has advanced, a whole number held in a `State` |
+| `'step'` | OpenFlexure | motor half-steps, on a driver whose range and readout are millimetres through `scale=` |
+| `'cycle'` | Atlanticus | how many cutting cycles the machine has run, 0 to 896 |
+| `'cycle'` | Locks, strandbeest, YouCanBuildBiPed | how far through one operating or gait cycle, 0 to 1 |
+| `'play'` | Leonardo's models | a switch from 0 to 1 that lets the model's motion run |
+| `'flap'` | split-flap | which flap is showing, 0 to the number of flaps |
+| `'stage'` | Leonardo's sawmill | which stage of the exploded view, 0 to 11 |
+| `'ratio'`, `''` | openarm, V8 engine, hexapod | a bare fraction from 0 to 1 |
+
+Their only use is to be read by a person: the viewer prints the word after
+the number on the control's readout and in its accessible label
+(`3 digit`, "Units entry (digit)"), and beside a state's value. Nothing
+computes with it, compares it or looks it up; no law, test or export reads
+it. They are counts and fractions, which have no unit of measure.
 
 ## Open, held for the pilot
 
 - The proposal under "What a unit does", point by point.
 - The contents of each submodule, by the rule above, and the order of the
   turns after the first.
-- What `.unit` reads back when a string was written.
-- The warning's category.
-- When a string is finally refused. It cannot be while the strings under
-  "Out of this plan" stand.
+- What becomes of the words under "The words that are not units" when a
+  string is refused.
 
 ## Cost
 
