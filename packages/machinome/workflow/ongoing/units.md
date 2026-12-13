@@ -66,6 +66,10 @@ way.
   13 December 2026.
 - **A string is refused in the next version**, 0.11 or 1.0, after the one
   that brings the units. 13 December 2026.
+- **`units.label.Label('whatever')` preserves the current functionality**:
+  a label that is written on the control and is not used in calculations.
+  Proposed by him on 13 December 2026 after concluding that `unit` is a
+  label; see "The label".
 - `units.length` and `units.angle` are reviewed, by his word of
   13 December 2026.
 - The work starts with `units.angle.degree` and `units.angle.radian`.
@@ -244,6 +248,57 @@ name `units` is bound in six of the files, each as a class-body name
 module under another name or the unit itself
 (`from machinome.units.angle import degree`).
 
+## The label
+
+`units.label.Label(text)` is what every unit string is today: text printed
+after a number, with no size.
+
+```python
+from machinome import units
+
+digit = Driver(default=0, range=(0, 9), unit=units.label.Label('digit'))
+wrap  = RotationalPort(unit=units.label.Label('rad'))
+```
+
+It covers every existing case, because `unit='x'` and
+`unit=units.label.Label('x')` are the same thing for all of the
+catalogue's unit lines, `'deg'`, `'mm'` and `'rad'` included: the same text
+on the readout, the same published document, and no number changed. The
+words under "The words that are not units" become labels and keep their
+readouts.
+
+What follows from it, proposed by this note:
+
+- **Two labels are equal when their text is equal.** That keeps the three
+  refusals exactly as they are (`'deg'` beside `'degrees'` in one derived
+  coordinate stays refused, `'deg'` beside `'deg'` stays accepted) and lets
+  a test compare `driver.unit` with a label.
+- **A bare string is a label, spelled the deprecated way.** It warns and
+  behaves as `Label` of the same text. This agrees with the rulings already
+  made: the string's own text on the readout, `.unit` reading back the
+  string, no project changing a number.
+- **A label is never converted**, also where it meets a real unit.
+- **An empty label is refused.** The two `unit=''` lines leave the argument
+  out.
+- **The joints' default stays the text it is**, `deg` or `mm`. The 586
+  joint lines that restate it can drop the argument.
+
+One thing it changes: the approved warning tells the developer to write a
+real unit, and says the port "is in degrees, its default". With the label
+its advice has two ends, and it needs the pilot's approval again:
+
+```
+simulation/textile.py:43: FutureWarning: unit='rad' is a string. Today it is
+only a label: it is printed beside the number and nothing is converted.
+Write unit=units.label.Label('rad') to keep exactly that, or
+unit=units.angle.radian to state radians and have them converted wherever
+they meet another unit. A string will be refused in the next version.
+
+simulation/curta.py:101: FutureWarning: unit='digit' is a string. Write
+unit=units.label.Label('digit') to keep it as the label it is. A string
+will be refused in the next version.
+```
+
 ## The submodules
 
 The first one implemented also carries the shared part above.
@@ -382,8 +437,9 @@ it. They are counts and fractions, which have no unit of measure.
 - The proposal under "What a unit does", point by point.
 - The contents of each submodule, by the rule above, and the order of the
   turns after the first.
-- What becomes of the words under "The words that are not units" when a
-  string is refused.
+- The points proposed under "The label", and the warning's new wording.
+- Whether the real units of "What a unit does" still go ahead beside the
+  label, and in which order.
 
 ## Cost
 
