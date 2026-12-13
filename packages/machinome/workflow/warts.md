@@ -1497,6 +1497,49 @@ pilot's triage; all recorded, none fixed.
   for "leave these children out of this build" is a candidate when a
   second project wants a view by kind of part. **Recorded.**
 
+## Curta Type I — no 3MF leaf (27 September 2026)
+
+Recorded on 27 September 2026 on the framework branch `wrap-a-3mf-part`
+(`b79e7c17`), which is not integrated: `ThreeMfNode` and the change the
+entry names are on that branch and not on `main`. Brought to `main` as
+written on 13 December 2026.
+
+- **The originating design has no STEP or STL, only one slicer project.**
+  `Curta-Type-I-3x` wants the parts of MakerWorld design 3349077, "Curta
+  Type I Calculator - 2x Scale" by csbrady (CC BY-NC-SA 4.0), published
+  only as `curta-2x-files/2x_CURTA_Calculator.3mf` (25,626,061 bytes,
+  measured 27 September 2026). The file is an OPC package whose root
+  model requires the 3MF Production extension: its 244 root objects hold
+  no mesh directly, each a `<components>` list pointing through `p:path`
+  into 244 external `3D/Objects/object_NNNN.model` files holding 226
+  distinct watertight meshes and 1,981,464 triangles. The build's 244
+  items lay the parts out on 19 print plates, turn many to print
+  orientation (38 upside down) and size them non-uniformly for the "2x"
+  edition (174 items scale by 0.667 uniformly, 38 anisotropically, 30 by
+  1.0, 2 by 1.2) -- the per-part fit adjustment exists only in these
+  build transforms. No object carries the core `name` attribute; names
+  live only in Bambu Studio's `Metadata/model_settings.config`, keyed by
+  object id and repeating (17 objects named `Digit Axle x17【H2】`).
+  Eight objects nest a Bambu "modifier" component of core type `other`
+  (a print-settings volume, not printed geometry) beside a real shaft;
+  one, `Gear Clip x9 [C5]`, is nine disjoint clips as nine components.
+  Python's `trimesh` 4.4 3MF loader needs `lxml`, which the framework does
+  not depend on, and does not follow Production-extension paths, so it
+  reads no geometry from this file. The framework had no leaf for this
+  shape at all: `StlNode` reads one mesh file and `StepNode` a STEP
+  document, neither a sliced package's build.
+  **Taken up by this cycle** (`wrap-a-3mf-part`): a new faceted leaf,
+  `ThreeMfNode`, reads one object of a 3MF build as a part, under
+  `StlNode`'s three rules, following Production-extension components,
+  placing the selected object by its build item's transform whole (the
+  core specification's own row-vector convention, checked against this
+  file: the row-vector reading lands every one of 242 plated objects
+  inside its own slicer-reported plate box, the transposed reading does
+  not), and refusing what it does not understand by name. The Curta
+  repository adopts the leaf later, in its own repository and on its own
+  schedule; this cycle writes nothing there. See
+  `openspec/changes/wrap-a-3mf-part/` for the full design and evidence.
+
 ## Findings from the framework cycle `name-what-is-refused` (2026-10-06)
 
 - **Two comparisons and two messages that cycle left as they were.**
