@@ -12,6 +12,12 @@ of unit", not "keep things as they are".** A unit has a size and the
 framework honours it. Wrapping today's strings in objects that behave as
 the strings do is not the work.
 
+**Later that day, having seen the photographed panel, the pilot concluded
+that `unit` is a label and that these are not magic strings.** What that
+means for the rulings below has not been said: none is withdrawn and none
+is confirmed by it. Where the label is documented is recorded under "The
+finding".
+
 What is the pilot's is listed under "What the pilot ruled". Everything else
 — how the ruling is carried into the framework, the contents proposed for
 each submodule, the counts — is this note's proposal and awaits him. A
@@ -98,6 +104,17 @@ with a relation, whose ratio is the conversion".
 - It refuses, in the three places above.
 - Nothing else. No number is computed from it anywhere in the framework or
   the viewer.
+
+**Where it is documented.** In one sentence of the tutorial, for a driver
+(`docs/tutorial/02-input.rst`): "its `unit` is what the readout shows".
+Nowhere else. The agents' contract (`shop-skills/machinome-api/SKILL.md`)
+gives `unit` in the signature of `Driver`, `State`, the ports and the
+joints and never says what it does, while calling `range` "presentation
+metadata" in the same paragraph. The manual's pages on joints, values and
+relations read as if it were a real unit: a mate's coordinate is "a
+length, in `'mm'` unless the freedom states a unit", a range is
+"`range=(lo, hi)` in `unit`", a port is "a unit-tagged value slot". No page
+says that nothing is converted.
 
 **Where it came from.** `unit` arrived on 25 August 2026 with ADR-056
 (`docs/adrs/NODE/ADR-056-…`): "Declarations carry default, range, and unit
