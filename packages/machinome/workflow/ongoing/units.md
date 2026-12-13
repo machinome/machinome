@@ -178,9 +178,31 @@ On 13 December the pilot approved a recommendation that a joint refuse the
 ruling that a unit has a size, a joint in radians is truthful, and this
 note proposes it above. The refusal is superseded unless he says otherwise.
 
-The 22 radian ports are flexible parts whose own code computes and assigns
-radians (Voron-2 belts, Leonardo ropes). A number assigned to a port is in
-the port's unit, so they keep working unchanged.
+**Does a size change the scale of anything that works today?** Audited
+13 December 2026, every radian declaration in the catalogue:
+
+| Where | Lines | How the port is fed | When sizes land | When its line becomes `radian` |
+| --- | --- | --- | --- | --- |
+| Voron-2 belts | 18 | `set_coordinate`, with a number the project computes as `degrees * pi / 180` | unchanged | unchanged |
+| Leonardo swivel crane | 1 | assigned in `simulate()` | unchanged | unchanged |
+| Leonardo sawmill haul rope | 1 | a `law=` returning radians | unchanged | unchanged |
+| Leonardo weaving loom | 2 | three relations from a degree joint with `ratio=pi/180` or `-pi/180` (`textile.py:105`, `cord_bench.py:45`, `model.py:176`) | unchanged | the ratio becomes `1` or `-1` in the same edit, or the angle is converted twice |
+
+- Nothing is labelled radians and implemented in degrees. All 22 hold real
+  radians, read by a molejo `Arc`. No joint in the catalogue states anything
+  but `'deg'`; `Revolute(unit='rad')` exists only in one framework test.
+- Nothing changes scale when sizes land, because a string converts nothing
+  and the framework's own default becomes `degree`, of size 1.
+- A number assigned to a port, or returned by a law, is in the port's unit
+  and is never converted.
+- The risk is at migration and is the double conversion above: three
+  relations for `radian`, and for `turn` the 17 relations with `ratio=360`
+  or `-360` and the two with `ratio=1/360`. A relation converts only when
+  both its ends carry unit objects, so a project that migrates one end and
+  not the other is still right.
+- Faze4's two `ratio=pi/180 * pitch_radius(28)` relations go from degrees to
+  millimetres. That is a ratio between two groups, written as it is today,
+  and is not touched.
 
 State the change meets:
 
