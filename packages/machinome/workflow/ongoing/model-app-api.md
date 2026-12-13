@@ -1,0 +1,137 @@
+# What a model's app is still owed
+
+Status: findings recorded, nothing planned. Written 13 December 2026 from a
+reading of the five model apps the project catalogue held that day, against
+framework main `a0a26b96`. It is evidence for later changes and proposes
+none: no interface below is designed, and no item is a requirement until it
+is taken up as a framework change.
+
+## Where this comes from
+
+The model-app feature (a model's own React app, shown by the viewer in place
+of its panels) is unreleased. Before its release the pilot asked what the app
+is given and what to refine. Three refinements were taken up at once as the
+viewer change `give-an-app-hooks-for-any-model`: layers get their own hook on
+any model and leave `useMachine()`, and posed models get a hook that reads
+their drivers and one that plays their instructions. The pilot's order for
+the rest, the same day: "create a workflow document for the leave for later".
+This is that document.
+
+What separates the two lists is one rule: a name the helper exports cannot be
+changed after a release without breaking apps, and anything can still be
+added. Every item below is an addition. None of them has to precede the
+release, and none is made harder by it.
+
+The five apps, with the commit each was read at:
+
+| Project | Model kind | App | Read at |
+|---|---|---|---|
+| `enigma-i` | clocked | `simulation/app/` | `c434f57` |
+| `Calculators/Curta-Type-I-3x` | one clocked, one running | `simulation/app/` | `f1a099c` |
+| `Robotic-Arms/Faze4-Robotic-arm` | posed | `simulation/app/` | `e67a808` |
+| `Robotic-Arms/SO-ARM100` | posed, two models | `simulation/app/`, `simulation/so100/app/`, `simulation/so101/app/` | `44c347b` |
+| `Robotic-Arms/reBot-DevArm` | posed | `simulation/b601_rs/app/` | `044e189` |
+
+## 1. A model cannot hand its app any data
+
+The model's whole part in its app is `app = App('app/index.tsx')`, which names
+a file. At run time the app reaches the viewer's handle and, through it, what
+the document already publishes: drivers, states, instructions, layers, part
+controls and the assembly tree, each addressed by a string. A number, a table
+or an ordering the model computes in Python has no way to the app.
+
+Four of the five apps needed such data, and each built its own way to carry
+it and its own guard against the copy drifting:
+
+- **Faze4** writes the numbers by hand in `app/constants.ts` (179 lines:
+  standby, ranges, stops, homing poses, ratios, the DH model, layer order,
+  assembly paths per joint). A project tool,
+  `simulation/tools/app_constants.py` (297 lines), writes the same tables
+  from the model into `_upstream/app-constants.json`, and
+  `app/test/constants.test.ts` compares the two under `node --test`.
+- **reBot** generates the file instead: `simulation/b601_rs/tools/app_model.py`
+  (141 lines) writes `app/model.ts` from the model's tables (the kinematic
+  chain, the controls and their ranges, the poses, the layers in order, the
+  parts list). The file is ignored by Git; the root module rewrites it when
+  it is loaded and a model source is newer, and `test_app.py` holds the file
+  equal to what the tool writes.
+- **SO-ARM100** keeps each arm's numbers in a small file beside the model
+  (`simulation/so101/app/arm.ts`, `simulation/so100/app/arm.ts`) and has each
+  model's `test_app.py` run the app's `kinematics.ts` with them against that
+  model's chain. The six input names and the assembly paths each input moves
+  are written again in `app/inputs.ts`.
+- **Curta** copies lists by hand, each pinned to the model by a Python test:
+  the result and counter dials in place order (`app/registers.ts`), the
+  decimal markers' datums and tracks and the panel's arrangement
+  (`app/arrangement.ts`, measured by `simulation/tools/panel_arrangement.py`).
+
+The Enigma's app restates nothing of its model beyond the keyboard's rows.
+
+Four projects, four mechanisms, and in each the larger part of the work is
+the guard, not the data. What a change would have to settle: where the model
+states what its app is given (the `App` declaration is the one place that
+exists today), whether the data travels in the document or in the app's
+bundle, what it may hold (the document is JSON), and whether an edit to it
+republishes the app, the document or both. A new declaration is an object
+found by its type, never a new reserved name on a node class.
+
+## 2. A model cannot state the order of its layers
+
+The document lists a model's layers in the order its tree first meets them.
+Three apps wanted another order and each re-sorts by a list of keys kept in
+the app, placing a layer the list does not name last:
+
+- **Curta**: `app/viewOrder.ts`, pinned by a test to the order in which
+  `simulation/explained.py` defines them. The pilot's ruling there, on
+  24 November 2026, when the alternative was an empty node placed first
+  under each root to force the order: "just hardcode in the app".
+- **Faze4**: `LAYER_ORDER` in `app/constants.ts`, sorted in `app/Layers.tsx`.
+- **reBot**: `LAYERS` in the generated `app/model.ts`, sorted in
+  `app/Layers.tsx`.
+
+Two of the three carry the order across by the mechanism of item 1, so a way
+for a model to give its app data would also serve this; a model that states
+its layers' order would serve it without. What a change would have to settle
+is where the order is stated, since a `Layer` is made once and placed on many
+classes.
+
+## 3. The handle's types do not reach a project
+
+A project carries only its app's sources: no package manifest and no
+installed packages, so nothing resolves `@machinome/viewer/app` to its
+declarations for an editor, and the bundler removes types without checking
+them. The viewer's own `npm run typecheck:app` covers the helper, not an
+app. So nothing verifies an app against the interface it calls:
+
+- the three arm apps take the handle as `any`: 20 lines write `any` across
+  Faze4 (7), SO-ARM100 (8) and reBot (5);
+- the Curta restates the run handle's interface by hand in
+  `app/running.ts`, with its own `Outcome` and `Frame`;
+- Faze4 and reBot declare `type Layer = { key: string; label: string }`
+  themselves, though the helper exports the type.
+
+A member renamed in the handle would reach these apps as a failure in the
+browser. What a change would have to settle: how the declarations reach a
+project that installs nothing (a file the framework writes beside the app, or
+one the project points its editor at), and whether a build checks an app's
+types or only an editor does.
+
+## 4. No hook for a running model
+
+`useMachine()` and `usePlay()` read a clocked machine, and the change this
+note accompanies adds their counterparts for a posed model. A running model
+still has only `useViewer().run()`. One app drives one: the Curta's
+mechanistic model, in `app/running.ts` (132 lines: the committed frame, the
+stops a step met, whether the run is running, a request over a whole number
+of ticks). One project is not evidence of what a second would need, so
+nothing is proposed; a second running model with an app is what would make
+this a finding to act on.
+
+## What this note does not cover
+
+Two limits of the app toolchain are recorded elsewhere and are not repeated
+as findings here: an app is bundled only from a source checkout of the
+repository, an installed viewer refusing by name (stated in the manual's
+`howto/give-a-model-its-app`), and the Studio rebuilds only when a Python
+file changes (`packages/machinome-studio/workflow/warts.md`). The first
+bears on a release of this feature more than any item above.
