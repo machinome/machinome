@@ -25,6 +25,7 @@ own and not a way to write a variant.
 from machinome.math import floor, max as sym_max
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 from .parts import Dial
 
@@ -72,7 +73,7 @@ def advance(sources, targets):
 class Counter(AssemblyNode):
     """A crank, a units register, a tens register, and two dials."""
 
-    crank = Driver(default=0, unit='deg')
+    crank = Driver(default=0, unit=Label('deg'))
     units = State(default=0, range=(0, 9), dtype=int)
     tens = State(default=0, range=(0, 9), dtype=int)
 
@@ -88,7 +89,7 @@ class Counter(AssemblyNode):
 class Reverse(AssemblyNode):
     """The counter whose event is the crank's BACKWARD revolution."""
 
-    crank = Driver(default=0, unit='deg')
+    crank = Driver(default=0, unit=Label('deg'))
     units = State(default=0, range=(0, 9), dtype=int)
     tens = State(default=0, range=(0, 9), dtype=int)
 
@@ -104,7 +105,7 @@ class Reverse(AssemblyNode):
 class KinkedCounter(AssemblyNode):
     """The counter whose level is kinked at `crank == 0`."""
 
-    crank = Driver(default=0, unit='deg')
+    crank = Driver(default=0, unit=Label('deg'))
     units = State(default=0, range=(0, 9), dtype=int)
     tens = State(default=0, range=(0, 9), dtype=int)
 
@@ -122,7 +123,7 @@ class Stateless(AssemblyNode):
     dial, and the model every zero-behaviour-change assertion is made
     over."""
 
-    crank = Driver(default=0, unit='deg')
+    crank = Driver(default=0, unit=Label('deg'))
 
     units_dial = Dial()
 

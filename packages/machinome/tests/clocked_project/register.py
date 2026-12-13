@@ -30,6 +30,7 @@ called to produce one.
 from machinome.math import floor
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 from .parts import Dial
 
@@ -127,8 +128,8 @@ class Register(AssemblyNode):
     class -- each digit written by the stroke AND by its own clearing
     reach."""
 
-    crank = Driver(default=0, unit='deg')
-    ring = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0, unit=Label('deg'))
+    ring = Driver(default=0.0, unit=Label('deg'))
     operand = Driver(default=1, range=(0, 9), dtype=int)
 
     w0 = Wheel()

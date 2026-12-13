@@ -38,6 +38,7 @@ from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 
 #: The pendulum's period, in seconds. Exactly representable, and chosen
@@ -127,7 +128,7 @@ class Bob(Solid2Node):
     and a single box is the whole of the geometry that claim needs.
     """
 
-    swing = Revolute(axis=(0, 0, 1), unit='deg')
+    swing = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cube([2, 2, 40], center=True)
@@ -136,7 +137,7 @@ class Bob(Solid2Node):
 class Quarter(Solid2Node):
     """A counted dial that cannot turn past a quarter."""
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg', range=(0.0, QUARTER))
+    turn = Revolute(axis=(0, 0, 1), range=(0.0, QUARTER))
 
     def render(self):
         return cylinder(r=10, h=3)
@@ -145,7 +146,7 @@ class Quarter(Solid2Node):
 class Plate(Solid2Node):
     """A plate rising in its guide, bounded at the whole stroke."""
 
-    lift = Prismatic(axis=(0, 0, 1), unit='mm', range=(0.0, STROKE))
+    lift = Prismatic(axis=(0, 0, 1), range=(0.0, STROKE))
 
     def render(self):
         return cube([12, 12, 3], center=True)
@@ -202,7 +203,7 @@ class Clockless(AssemblyNode):
     1, whose bank has no clock, whose `sim.time` is refused and whose
     request may not name one."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     count = State(default=0, dtype=int)
 
     bob = Bob()
@@ -250,7 +251,7 @@ class Lift(AssemblyNode):
 
     time = Time.elapsed()
     engaged = Driver(default=1, dtype=int)
-    lift = Driver(default=0.0, unit='mm')
+    lift = Driver(default=0.0, unit=Label('mm'))
     count = State(default=0, dtype=int)
 
     bob = Bob()

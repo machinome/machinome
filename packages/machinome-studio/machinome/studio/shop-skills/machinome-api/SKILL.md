@@ -435,7 +435,8 @@ class Block(AssemblyNode):
     caps  = MainBearingCap().repeat(5)
     crank = Crankshaft()
 
-    angle = Driver(default=0.0, range=(0.0, 720.0), unit='deg')
+    angle = Driver(default=0.0, range=(0.0, 720.0),
+                   unit=units.label.Label('deg'))
 
     def render(self):
         for cap, x in zip(self.caps, BEARING_CENTERS):
@@ -459,10 +460,12 @@ and composes after motion; it is no longer recommended.
 **Drivers** are the machine's named inputs, declared on an assembly:
 
 ```python
+from machinome import units
 from machinome.simulation import Driver
 
 class Axis(AssemblyNode):
-    position = Driver(default=20.0, range=(0.0, TRAVEL), unit='mm')
+    position = Driver(default=20.0, range=(0.0, TRAVEL),
+                      unit=units.label.Label('mm'))
 
     def simulate(self):
         self.carriage.translate([self.position - TRAVEL / 2, 0, 11])
@@ -479,6 +482,31 @@ a discrete device and `scale` declares design units per native unit (the
 value is native, `range` and instruction targets are design units). The
 build, test, snapshot and export paths bind every declared default before
 the first render, so a driven project needs no self-binding.
+
+**A unit is a label.** `unit=` on `Driver`, `State`, every port kind,
+`Revolute`, `Prismatic`, `Orbit` and a mate's freedom, and `angle_unit=` /
+`length_unit=` on `Free`, take `units.label.Label('<text>')` after `from
+machinome import units`; a module whose class body already binds the name
+`units` (a `units = State(...)`) writes `from machinome.units.label import
+Label` and `unit=Label('digit')`. `machinome.units` exports no name of its
+own: `units.label.Label` is the one path. A label is text printed beside
+the number on a readout and published beside it, never used in a
+calculation: nothing is converted because of it, a `range` is in the
+coordinate's own numbers, and a ratio or a law is what converts. Two labels
+of the same text are equal; two terms of one derived coordinate, an
+inherited constraint and a bound's read compare their units by text and
+refuse a mismatch. `Label('')` is refused; to show no unit, leave `unit`
+out. Left out, a driver, a state and a port show no unit, a `Revolute` and
+an `Orbit` show `'deg'`, a `Prismatic` `'mm'`, and `Free`'s two read
+`'deg'` and `'mm'` (`Free(angle_unit=None, length_unit=None)` means the
+same); write a joint's unit only when it is not its default. A string is
+the label's deprecated spelling: `unit='digit'` still works, reads back as
+the string, publishes the same text, and warns once, at the declaring
+line, `FutureWarning: unit='digit' is a string. Write
+unit=units.label.Label('digit') to keep it as the label it is. A string
+will be refused in the next version.` (`unit=''` warns to leave `unit`
+out). A unit of any other type is refused with `TypeError` where it is
+declared.
 
 A driver's public identity is its **instance-qualified id**, the dotted
 attribute path to the declaring node plus the local name:
@@ -578,15 +606,16 @@ rather than answered with `None`.
 
 **Joints** say where a body MAY move, next to the body, once: a class
 attribute of the node it moves, from `machinome.motion.joints`.
-`Revolute(axis, at=(0,0,0), range=None, unit='deg')` turns a body about a
+`Revolute(axis, at=(0,0,0), range=None, unit=None)` (label `'deg'` when left out) turns a body about a
 line (`axis` may be left out in exactly one place, as a mate's freedom —
-see "Frames and mates" — and is refused at class definition anywhere else); `Prismatic(axis, at=(0,0,0), range=None, unit='mm')` slides it along
+see "Frames and mates" — and is refused at class definition anywhere else); `Prismatic(axis, at=(0,0,0), range=None, unit=None)` (`'mm'` when left out) slides it along
 one (`at` does not affect a `Prismatic`'s placement — a translation along a
 line is the same wherever the line is taken to pass — it is carried only
 as the declared position of the slide, for a reader or an exporter);
-`Orbit(axis, at=(0,0,0), carries=(0,0,0), range=None, unit='deg')`
-carries a point of the body round a line while the body's own attitude
-stays fixed; `Free(at=(0,0,0), angle_unit='deg', length_unit='mm')` floats
+`Orbit(axis, at=(0,0,0), carries=(0,0,0), range=None, unit=None)`
+(`'deg'` when left out) carries a point of the body round a line while the
+body's own attitude stays fixed; `Free(at=(0,0,0), angle_unit=None,
+length_unit=None)` (`'deg'` and `'mm'` when left out) floats
 a body on all six, `at` being the point the three rotations pass through
 (no `axis`, no `range` — a free body turns about its own frame's three
 directions and has no travel to bound). A joint owning ONE coordinate
@@ -677,10 +706,10 @@ turn = Revolute(axis=(1, 0, 0),
 class Plug(AssemblyNode):
     p1 = Pin()
     p2 = Pin()
-    turn = Revolute(axis=(0, 0, 1), unit='deg', range=(0, Bound(
+    turn = Revolute(axis=(0, 0, 1), range=(0, Bound(
         lambda turn, a, b: 90 * (abs(a) <= 0.05) * (abs(b) <= 0.05),
         reads=(p1.lift, p2.lift))))
-    key = Key(insert=Prismatic(axis=(0, 0, 1), unit='mm', range=(
+    key = Key(insert=Prismatic(axis=(0, 0, 1), range=(
         Bound(lambda insert, turn: -60 + 60 * (abs(turn) > 0),
               reads=(turn,)), 0)))
 ```
@@ -745,8 +774,8 @@ fastener, `GearLockScrew` — is given one by the site that places it,
 passed as a KEYWORD:
 
 ```python
-screw = ZScrew(turn=Revolute(axis=(0, 0, 1), unit='deg'))
-gear_screws = GearLockScrew(orbit=Revolute(axis=(0, 0, 1), unit='deg')).repeat(2)
+screw = ZScrew(turn=Revolute(axis=(0, 0, 1)))
+gear_screws = GearLockScrew(orbit=Revolute(axis=(0, 0, 1))).repeat(2)
 ```
 
 `axis`, `at` and every further point are read in the DECLARING PARENT'S
@@ -835,7 +864,7 @@ class UpperArm(AssemblyNode):
 
     forearm = Forearm()
 
-    elbow = forearm.hinge.on(elbow_pin, Revolute(range=(-135, 135), unit='deg'))
+    elbow = forearm.hinge.on(elbow_pin, Revolute(range=(-135, 135)))
 ```
 
 `Frame(at=(0,0,0), z=(0,0,1), x=None)`: `z` is, by default, the line a
@@ -918,8 +947,7 @@ class Mount(AssemblyNode):
     link = Link()
     turn = link.origin.on(pin, Revolute(
         axis=lambda node: (0, 1, 0) if node.left else (0, -1, 0),
-        range=lambda node: (-200, 80) if node.left else (-80, 200),
-        unit='deg'))
+        range=lambda node: (-200, 80) if node.left else (-80, 200)))
 ```
 
 A mated child whose freedom states a function is built by its assembly
@@ -1001,8 +1029,8 @@ class Palm(AssemblyNode):
     right_seat = Frame(at=(81.7, -21.0, 0))
     left = Finger()
     right = Finger()
-    left_travel = left.origin.on(left_seat, Prismatic(axis=(0, 1, 0), range=(-11, 20), unit='mm'))
-    right_travel = right.origin.on(right_seat, Prismatic(axis=(0, -1, 0), range=(-11, 20), unit='mm'))
+    left_travel = left.origin.on(left_seat, Prismatic(axis=(0, 1, 0), range=(-11, 20)))
+    right_travel = right.origin.on(right_seat, Prismatic(axis=(0, -1, 0), range=(-11, 20)))
     left_travel.drives(right_travel)
 ```
 Refused by name at class creation: a mate on a non-assembly; a moving end
@@ -1184,6 +1212,7 @@ same flat chaining and the same missing-parentheses refusal:
 
 ```python
 from machinome.math import floor
+from machinome.units.label import Label   # the class body binds `units`
 
 def strokes(sources, targets):
     return lambda crank, units, tens: floor(crank / 360)
@@ -1193,7 +1222,7 @@ def advance(sources, targets):
                                        (tens + (units == 9)) % 10)
 
 class Counter(AssemblyNode):
-    crank = Driver(default=0, unit='deg')
+    crank = Driver(default=0, unit=Label('deg'))
     units = State(default=0, range=(0, 9), dtype=int)
     tens  = State(default=0, range=(0, 9), dtype=int)
     units_dial = Dial()                    # declares turn = Revolute(...)
@@ -1964,13 +1993,14 @@ from machinome.node.assembly import AssemblyNode
 from machinome.motion.ports import Time
 from machinome.motion.joints import Prismatic
 from machinome.simulation import Driver, Instruction, Sim
+from machinome import units
 
 class Carriage(AssemblyNode):
-    travel = Prismatic(axis=(1, 0, 0), range=(0, 12), unit='mm')
+    travel = Prismatic(axis=(1, 0, 0), range=(0, 12))
 
 class Feed(AssemblyNode):
     time = Time.running()
-    feed = Driver(default=0, range=(0, 12), unit='mm')
+    feed = Driver(default=0, range=(0, 12), unit=units.label.Label('mm'))
     carriage = Carriage()
     feed.drives(carriage.travel)
     instructions = {
@@ -2064,6 +2094,7 @@ at the start of each piece of the tick, never a value the same piece is
 computing:
 
 ```python
+from machinome import units
 from machinome.math import floor
 
 GAP = 0.5   # the gap's half-width in wheel degrees: the mechanism's clearance
@@ -2077,7 +2108,7 @@ def missing_tooth(sources, target):
 
 class Register(AssemblyNode):
     time = Time.running()
-    ring = Driver(default=0, unit='deg')
+    ring = Driver(default=0, unit=units.label.Label('deg'))
     wheel = Dial()   # declares turn = Revolute(...)
     (ring & wheel.turn).drives(wheel.turn, law=missing_tooth)
 
@@ -2352,8 +2383,8 @@ only.
 ```python
 class Counter(AssemblyNode):
     ...                             # as above, plus a bounded lift
-    lift = Driver(default=0.0, unit='mm')
-    plate = Plate(lift=Prismatic(axis=(0, 0, 1), unit='mm', range=(0, 9)))
+    lift = Driver(default=0.0, unit=Label('mm'))
+    plate = Plate(lift=Prismatic(axis=(0, 0, 1), range=(0, 9)))
     lift.drives(plate.lift)
 
 request = sim.move('lift', by=20.0)
@@ -2429,7 +2460,7 @@ ONE tooth of backlash whether it is one long request or ten short ones:
 
 ```python
 crank_dial = Dial(turn=Revolute(
-    axis=(0, 0, 1), unit='deg',
+    axis=(0, 0, 1),
     range=(lambda turn: 6.0 * floor(turn / 6.0), None)))
 ```
 
@@ -2442,7 +2473,7 @@ def rest(turn):
     return turn - 360 * floor(turn / 360) < 1
 
 knob = Selector(travel=Prismatic(         # Selector is a project leaf
-    axis=(1, 0, 0), unit='mm',
+    axis=(1, 0, 0),
     range=(Bound(lambda travel, turn: travel * (1 - rest(turn)),
                  reads=(crank_dial.turn,)),
            Bound(lambda travel, turn: travel + (54 - travel) * rest(turn),

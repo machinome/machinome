@@ -24,6 +24,7 @@ from machinome.motion.ports import RotationalPort
 from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 from solid2 import cylinder
 
@@ -42,7 +43,7 @@ class Belt(Solid2Node):
     """A part whose angle arrives on a PLAIN port: a calculation the
     enumeration recomputes, and never a coordinate a bound may read."""
 
-    turn = RotationalPort(unit='deg')
+    turn = RotationalPort(unit=Label('deg'))
 
     def render(self):
         return cylinder(r=6, h=2)
@@ -53,11 +54,11 @@ class HandBound(AssemblyNode):
     can follow it along a path, because its value is whatever that code
     computes from whatever it reads."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     count = State(default=0, dtype=int)
 
     dial = Dial()
-    plate = Plate(lift=Prismatic(axis=(0, 0, 1), unit='mm', range=(0, 9)))
+    plate = Plate(lift=Prismatic(axis=(0, 0, 1), range=(0, 9)))
 
     (crank & count).commits(count, at=strokes, law=counted)
 
@@ -72,11 +73,11 @@ class OpaqueChain(AssemblyNode):
     an expression: `math.sin` is the standard library's, and cannot be
     applied to a symbol at all."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     count = State(default=0, dtype=int)
 
     dial = Dial()
-    plate = Plate(lift=Prismatic(axis=(0, 0, 1), unit='mm', range=(0, 9)))
+    plate = Plate(lift=Prismatic(axis=(0, 0, 1), range=(0, 9)))
 
     (crank & count).commits(count, at=strokes, law=counted)
 
@@ -88,14 +89,14 @@ class UnreachedRead(AssemblyNode):
     """A `Bound` whose read is a coordinate the author binds by hand: the
     level cannot be evaluated without inventing a value for it."""
 
-    crank = Driver(default=0.0, unit='deg')
-    feed = Driver(default=0.0, unit='mm')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    feed = Driver(default=0.0, unit=Label('mm'))
     count = State(default=0, dtype=int)
 
     dial = Dial()
     plate = Plate()
     slide = Slide(travel=Prismatic(
-        axis=(1, 0, 0), unit='mm',
+        axis=(1, 0, 0),
         range=(None, Bound(lambda travel, lift: 9 - lift,
                            reads=(plate.lift,)))))
 
@@ -112,13 +113,13 @@ class PortRead(AssemblyNode):
     """A `Bound` whose read is a plain PORT: ADR-113's own refusal,
     unchanged. A bound reads the state, and a port is a calculation."""
 
-    crank = Driver(default=0.0, unit='deg')
-    feed = Driver(default=0.0, unit='mm')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    feed = Driver(default=0.0, unit=Label('mm'))
     count = State(default=0, dtype=int)
 
     belt = Belt()
     slide = Slide(travel=Prismatic(
-        axis=(1, 0, 0), unit='mm',
+        axis=(1, 0, 0),
         range=(None, Bound(lambda travel, turn: 9 - turn,
                            reads=(belt.turn,)))))
 
@@ -139,12 +140,12 @@ class SelfReadChain(AssemblyNode):
     A retained read is a HISTORY, and a clocked pose retains nothing
     between requests: there is no value to read."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     clearing = Driver(default=0.0, unit=None)
     count = State(default=0, dtype=int)
 
     dial = Dial()
-    wheel = Dial(turn=Revolute(axis=(0, 0, 1), unit='deg', range=(0, 90)))
+    wheel = Dial(turn=Revolute(axis=(0, 0, 1), range=(0, 90)))
 
     (crank & count).commits(count, at=strokes, law=counted)
 
@@ -156,13 +157,13 @@ class Curved(AssemblyNode):
     """A level that CURVES in a driver that moves it: a clocked stop is
     SOLVED and never searched, so this is refused by name."""
 
-    crank = Driver(default=0.0, unit='deg')
-    feed = Driver(default=0.0, unit='mm')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    feed = Driver(default=0.0, unit=Label('mm'))
     count = State(default=0, dtype=int)
 
     dial = Dial()
     slide = Slide(travel=Prismatic(
-        axis=(1, 0, 0), unit='mm',
+        axis=(1, 0, 0),
         range=(None, Bound(lambda travel, turn: sin(turn),
                            reads=(dial.turn,)))))
 
@@ -176,13 +177,13 @@ class Chattering(AssemblyNode):
     """A level whose jump surfaces a long request crosses past the
     maximum: refused by the REQUEST, which commits nothing."""
 
-    crank = Driver(default=0.0, unit='deg')
-    feed = Driver(default=0.0, unit='mm')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    feed = Driver(default=0.0, unit=Label('mm'))
     count = State(default=0, dtype=int)
 
     dial = Dial()
     slide = Slide(travel=Prismatic(
-        axis=(1, 0, 0), unit='mm',
+        axis=(1, 0, 0),
         range=(None, Bound(
             lambda travel, turn: 54 * (turn - 6 * floor(turn / 6) < 1),
             reads=(dial.turn,)))))

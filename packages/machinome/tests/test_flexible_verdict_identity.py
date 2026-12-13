@@ -136,11 +136,12 @@ from molejo import Circle, Helix, P, Shape
 
 from machinome.motion.ports import TranslationalPort
 from machinome.node.molejo import MolejoNode
+from machinome.units.label import Label
 
 
 class Coil(MolejoNode):
 
-    height = TranslationalPort(unit='mm')
+    height = TranslationalPort(unit=Label('mm'))
 
     def render(self):
         return Shape(profile=Circle(radius=1.0),

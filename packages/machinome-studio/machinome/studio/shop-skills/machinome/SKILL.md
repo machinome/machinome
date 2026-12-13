@@ -233,8 +233,7 @@ default way to turn a part:
 
 ```python
 class Forearm(AssemblyNode):
-    elbow = Revolute(axis=(0, 1, 0), at=(0, 0, 81.5), range=(-135, 135),
-                     unit='deg')
+    elbow = Revolute(axis=(0, 1, 0), at=(0, 0, 81.5), range=(-135, 135))
 
 class Arm(AssemblyNode):
     forearm = Forearm()
@@ -306,13 +305,14 @@ migrating onto this rule:
 
 ```python
 class CylinderUnit(AssemblyNode):
-    crank = Revolute(axis=(1, 0, 0), unit='deg')   # this unit's own throw
+    crank = Revolute(axis=(1, 0, 0))   # this unit's own throw
     ...
 
 class Cylinders(AssemblyNode):
 
     units = CylinderUnit().repeat(len(CYLINDER_LAYOUT))
-    crank = Driver(default=0.0, range=(0.0, 720.0), unit='deg')
+    crank = Driver(default=0.0, range=(0.0, 720.0),
+                   unit=units.label.Label('deg'))
 
     crank.drives(units.crank, law=per_unit_phase)   # one relation, all units
 
@@ -338,13 +338,16 @@ def per_unit_phase(cylinders, unit):
   cannot be qualified, so the source of a per-copy law stays a coordinate
   the parent owns.
 - **A repeated unit's non-motion value is still a port.** A unit declares
-  `torque_limit = SignalPort(unit='N*mm')`, the parent feeds it in
+  `torque_limit = SignalPort(unit=units.label.Label('N*mm'))`, the parent
+  feeds it in
   `simulate()` by assignment or `connect()`, and the unit reads
   `self.torque_limit.value` in its own `simulate()` (the parent's runs
   first). A port's `.value` is `None` until bound: treat that as a wiring
   fault to surface, not a zero to default.
 - **Machine inputs are drivers**, declared on the assembly that owns the
-  move: `angle = Driver(default=0.0, range=(0.0, 720.0), unit='deg')`,
+  move: `angle = Driver(default=0.0, range=(0.0, 720.0),
+  unit=units.label.Label('deg'))`, its unit a label printed and never
+  converted (see the API skill),
   read as `self.angle` in `simulate()`. The viewer gives them controls
   and `instructions` buttons at the layer that declares them, so declare
   a whole-machine move on the machine. `self.time` is

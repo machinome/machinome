@@ -13,6 +13,7 @@ marking, which is what the document and geometry comparisons need.
 
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .dial import Dial
 from .plain_dial import Dial as PlainDial
@@ -26,7 +27,7 @@ DIAL_HEIGHT_ABOVE_PLATE = 20.0
 class Bench(AssemblyNode):
     """The marked tree."""
 
-    angle = Driver(default=0.0, unit='deg')
+    angle = Driver(default=0.0, unit=Label('deg'))
 
     def __init__(self, **kwargs):
         self.dial = Dial()
@@ -44,7 +45,7 @@ class Bench(AssemblyNode):
 class PlainBench(AssemblyNode):
     """The same tree, with no marking anywhere in it."""
 
-    angle = Driver(default=0.0, unit='deg')
+    angle = Driver(default=0.0, unit=Label('deg'))
 
     def __init__(self, **kwargs):
         self.dial = PlainDial()

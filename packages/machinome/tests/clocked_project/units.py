@@ -19,6 +19,7 @@ rounded ONCE, at the commit, to the nearest one.
 from machinome.math import floor
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 from .parts import Dial
 
@@ -46,8 +47,8 @@ class Scaled(AssemblyNode):
     """A state with a `scale` and no `dtype`: the law's return is held
     unrescaled, and the pose reads it through the scale exactly once."""
 
-    crank = Driver(default=0.0, unit='deg')
-    value = State(default=0.0, unit='digit', scale=10.0)
+    crank = Driver(default=0.0, unit=Label('deg'))
+    value = State(default=0.0, unit=Label('digit'), scale=10.0)
 
     face = Dial()
 
@@ -59,7 +60,7 @@ class Scaled(AssemblyNode):
 class Rounded(AssemblyNode):
     """An INTEGER state whose law returns a value a hair below nine."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
 
     face = Dial()
@@ -72,7 +73,7 @@ class Rounded(AssemblyNode):
 class Unrounded(AssemblyNode):
     """The same law over a FLOAT state: nothing is rounded."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0.0)
 
     face = Dial()
@@ -94,7 +95,7 @@ class JumpsOnly(AssemblyNode):
     """The asymmetry between a commit law and a running law, in one
     class."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
 
     face = Dial()
@@ -112,7 +113,7 @@ class Timed(AssemblyNode):
     which is what it is for an untimed model today.
     """
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
 
     face = Dial()
@@ -127,7 +128,7 @@ class TimedTwin(AssemblyNode):
     """`Timed` with its state replaced by a driver of the same value:
     the pose the clocked one must render identically."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = Driver(default=0, dtype=int)
 
     face = Dial()

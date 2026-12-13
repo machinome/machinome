@@ -34,6 +34,7 @@ from machinome.node.flexible import FlexibleNode
 from machinome.node.leaf import LeafNode
 from machinome.node.qualified import DriverToken
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 
@@ -65,7 +66,7 @@ class StubFlexibleNode(FlexibleNode):
 
 class Spring(StubFlexibleNode):
 
-    height = TranslationalPort(unit='mm')
+    height = TranslationalPort(unit=Label('mm'))
 
     def render(self):
         return Spec('height')
@@ -75,7 +76,7 @@ class TaperedSpring(StubFlexibleNode):
     """The same part with a structural knob: a coil count changes what
     render() returns, so it is a constructor parameter and an identity."""
 
-    height = TranslationalPort(unit='mm')
+    height = TranslationalPort(unit=Label('mm'))
 
     def __init__(self, coils, **kwargs):
         super().__init__(coils=coils, **kwargs)
@@ -94,8 +95,8 @@ class UnportedSpring(StubFlexibleNode):
 class OverportedSpring(StubFlexibleNode):
     """A port the shape names no parameter for."""
 
-    height = TranslationalPort(unit='mm')
-    twist = TranslationalPort(unit='mm')
+    height = TranslationalPort(unit=Label('mm'))
+    twist = TranslationalPort(unit=Label('mm'))
 
     def render(self):
         return Spec('height')
@@ -111,7 +112,7 @@ class Rig(AssemblyNode):
     """The parent that wires the spring: a driver, an expression over it,
     and an ordinary connect() into the leaf's port."""
 
-    lift = Driver(default=0.0, range=(0.0, 12.0), unit='mm')
+    lift = Driver(default=0.0, range=(0.0, 12.0), unit=Label('mm'))
 
     def __init__(self):
         self.spring = Spring()

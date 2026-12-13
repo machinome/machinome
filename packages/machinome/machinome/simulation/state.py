@@ -36,6 +36,7 @@ stateless model pays nothing" structural rather than hoped for.
 from dataclasses import dataclass
 
 from machinome.node.qualified import StateDeclaration, declared_states_of
+from machinome.units.label import _declared
 
 
 @dataclass(frozen=True)
@@ -54,7 +55,8 @@ class State(StateDeclaration):
     - `range` is PRESENTATION metadata in design units and clamps
       nothing -- a machine driven past its declared travel is a crash a
       simulation must be able to show;
-    - `unit` names the design unit;
+    - `unit` is a label printed beside the value, never converted
+      (`machinome.units.label`);
     - `dtype=int` means the value is a whole number of NATIVE units, and
       a commit rounds to the nearest one ONCE, at the commit;
     - `scale` is design units per native unit.
@@ -68,11 +70,12 @@ class State(StateDeclaration):
 
     default: object
     range: tuple = None
-    unit: str = None
+    unit: object = None
     dtype: type = None
     scale: float = None
 
     def __post_init__(self):
+        _declared(self, 'unit', self.unit)
         if self.dtype not in (None, int, float):
             raise TypeError(
                 f'state dtype must be int, float or None, not {self.dtype!r}')

@@ -48,6 +48,7 @@ from machinome.expression_graph import (ExpressionNode, GraphValue, as_node,
 from machinome.motion.couplings import CouplingError
 from machinome.motion.ports import CLOCK_NAME, clocked_marking
 from machinome.node.qualified import (driver_id, drive_tree, instance_path)
+from machinome.units.label import _published
 
 from .program import (JumpPlan, TooManyCrossings, _CROSSING_TOLERANCE,
                       _KinkCuts, _MAX_CROSSINGS, _Jump, _along,
@@ -2032,7 +2033,7 @@ class Clocked:
         return {
             'coordinate': bounded.coordinate,
             'side': bounded.side,
-            'unit': bounded.unit,
+            'unit': _published(bounded.unit),
             'value': bounded.chain,
             'bound': _published_bound_value(bounded.bound, self.own),
             'plan': _published_plan(

@@ -36,6 +36,7 @@ from machinome.motion.joints import Bound, Prismatic, Revolute
 from machinome.motion.ports import RotationalPort, Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from ..running_project.parts import Arbor, Block, Carriage as Slide
 
@@ -87,9 +88,9 @@ def carry_law(sources, target):
 class ShiftedCarryBody(AssemblyNode):
     """The note's reduced fixture, with no time base of its own."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     shift = Driver(default=0.0, unit=None)
-    clearing = Driver(default=0.0, unit='deg')
+    clearing = Driver(default=0.0, unit=Label('deg'))
 
     lower = Arbor()
     higher = Arbor()
@@ -133,8 +134,8 @@ class FrozenBody(AssemblyNode):
     """What `ShiftedCarryBody` is with the carriage nailed down, minus
     the laws, so the two frozen twins share their parts."""
 
-    crank = Driver(default=0.0, unit='deg')
-    clearing = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    clearing = Driver(default=0.0, unit=Label('deg'))
 
     lower = Arbor()
     higher = Arbor()
@@ -205,8 +206,8 @@ class Unconditional(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
-    clearing = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    clearing = Driver(default=0.0, unit=Label('deg'))
 
     lower = Arbor()
     higher = Arbor()
@@ -240,7 +241,7 @@ class UnconditionalBare(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
 
     lower = Arbor()
     higher = Arbor()
@@ -274,7 +275,7 @@ class SelectedBareBody(AssemblyNode):
     `lower.turn` is determined at rest by a relation OUTSIDE the block,
     so it carries no rest guard; the block's own two driven ends do."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     shift = Driver(default=0.0, unit=None)
 
     lower = Arbor()
@@ -316,7 +317,7 @@ class SelectedUnguarded(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     shift = Driver(default=0.0, unit=None)
 
     lower = Arbor()
@@ -349,7 +350,7 @@ class SignGated(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     shift = Driver(default=0.0, unit=None)
 
     lower = Arbor()
@@ -381,7 +382,7 @@ class BothActive(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     shift = Driver(default=0.0, unit=None)
 
     lower = Arbor()
@@ -412,10 +413,10 @@ class PortInBlock(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     shift = Driver(default=0.0, unit=None)
 
-    link = RotationalPort(unit='deg')
+    link = RotationalPort(unit=Label('deg'))
 
     wheel = Arbor()
 
@@ -443,7 +444,7 @@ class GroupInBlock(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     shift = Driver(default=0.0, unit=None)
 
     lower = Arbor()
@@ -479,10 +480,10 @@ class WiringInBlock(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     shift = Driver(default=0.0, unit=None)
 
-    spindle = Revolute(axis=(0, 0, 1), unit='deg')
+    spindle = Revolute(axis=(0, 0, 1))
 
     relay = Arbor(turn=spindle)
     wheel = Arbor()
@@ -510,11 +511,11 @@ class DerivedInBlock(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     shift = Driver(default=0.0, unit=None)
 
-    hub = Revolute(axis=(0, 0, 1), unit='deg')
-    tool = Revolute(axis=(0, 1, 0), unit='deg')
+    hub = Revolute(axis=(0, 0, 1))
+    tool = Revolute(axis=(0, 1, 0))
 
     reach = hub + 2 * tool
 
@@ -555,10 +556,10 @@ class UnbankedCycle(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
 
-    hub = RotationalPort(unit='deg')
-    arm = RotationalPort(unit='deg')
+    hub = RotationalPort(unit=Label('deg'))
+    arm = RotationalPort(unit=Label('deg'))
 
     reach = hub + 2 * arm
 
@@ -656,16 +657,16 @@ class CarriageBody(AssemblyNode):
     declared range is an interlock: no shift unless lifted.
     """
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     position = Driver(default=0.0, unit=None)
     lift = Driver(default=0.0, unit=None)
-    clearing = Driver(default=0.0, unit='deg')
+    clearing = Driver(default=0.0, unit=Label('deg'))
     reset = Driver(default=0.0, unit=None)
 
-    hoist = Prismatic(axis=(0, 0, 1), unit='mm')
+    hoist = Prismatic(axis=(0, 0, 1))
 
     seat = Revolute(
-        axis=(0, 0, 1), unit='deg',
+        axis=(0, 0, 1),
         range=(Bound(lambda turn, lift: (CARRIAGE * floor(turn / CARRIAGE)
                                          - CARRIAGE * POSITIONS
                                          * (lift >= LIFTED)),
@@ -749,7 +750,7 @@ class LandedCarry(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     shift = Driver(default=0.0, unit=None)
 
     lower = Arbor()
@@ -794,13 +795,13 @@ class RangedBlock(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
-    spin = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    spin = Driver(default=0.0, unit=Label('deg'))
     shift = Driver(default=0.0, unit=None)
 
     lower = Arbor()
     higher = Arbor()
-    carry = Slide(travel=Prismatic(axis=(1, 0, 0), unit='mm',
+    carry = Slide(travel=Prismatic(axis=(1, 0, 0),
                                    range=(None, 0.6)))
 
     spin.drives(lower.turn, ratio=1.0)
@@ -832,13 +833,13 @@ class StoppedLanding(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     shift = Driver(default=0.0, unit=None)
-    setter = Driver(default=0.0, unit='mm')
+    setter = Driver(default=0.0, unit=Label('mm'))
 
     lower = Arbor()
     higher = Arbor()
-    carry = Slide(travel=Prismatic(axis=(1, 0, 0), unit='mm',
+    carry = Slide(travel=Prismatic(axis=(1, 0, 0),
                                    range=(None, 0.6)))
 
     crank.drives(lower.turn, ratio=1.0)

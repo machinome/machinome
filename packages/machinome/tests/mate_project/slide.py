@@ -33,6 +33,7 @@ from machinome.node.solid2 import Solid2Node
 from machinome.node.frames import Frame
 from machinome.parameters import Flag
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 
 SEAT = {True: (81.7, 21.0, 0.0), False: (81.7, -21.0, 0.0)}
@@ -59,9 +60,9 @@ class Palm(AssemblyNode):
     right_finger = Finger()
 
     left_grip = left_finger.origin.on(
-        left_seat, Prismatic(axis=AXIS[True], range=TRAVEL, unit='mm'))
+        left_seat, Prismatic(axis=AXIS[True], range=TRAVEL))
     right_grip = right_finger.origin.on(
-        right_seat, Prismatic(axis=AXIS[False], range=TRAVEL, unit='mm'))
+        right_seat, Prismatic(axis=AXIS[False], range=TRAVEL))
 
     left_grip.drives(right_grip)
 
@@ -73,7 +74,7 @@ class Wrist(AssemblyNode):
 class Gripper(AssemblyNode):
     """The mimic's source driven by path from two levels up."""
 
-    grip = Driver(default=0.0, range=(-11.0, 20.0), unit='mm')
+    grip = Driver(default=0.0, range=(-11.0, 20.0), unit=Label('mm'))
 
     wrist = Wrist()
 
@@ -99,8 +100,7 @@ class SidePalm(AssemblyNode):
 
     finger = Finger()
 
-    grip = finger.origin.on(seat, Prismatic(axis=side_axis, range=TRAVEL,
-                                            unit='mm'))
+    grip = finger.origin.on(seat, Prismatic(axis=side_axis, range=TRAVEL))
 
 
 class SlotPart(Solid2Node):
@@ -131,22 +131,21 @@ class AnchoredPalm(AssemblyNode):
     left_finger = Finger()
 
     left_grip = left_finger.origin.on(
-        left_seat, Prismatic(axis=AXIS[True], at=(0, 0, 5), range=TRAVEL,
-                             unit='mm'))
+        left_seat, Prismatic(axis=AXIS[True], at=(0, 0, 5), range=TRAVEL))
 
 
 ##############################################
 # The hand-placed twin
 
 class TwinLeftFinger(Solid2Node):
-    travel = Prismatic(axis=AXIS[True], range=TRAVEL, unit='mm')
+    travel = Prismatic(axis=AXIS[True], range=TRAVEL)
 
     def render(self):
         return cube([4, 2, 6], center=True)
 
 
 class TwinRightFinger(Solid2Node):
-    travel = Prismatic(axis=AXIS[False], range=TRAVEL, unit='mm')
+    travel = Prismatic(axis=AXIS[False], range=TRAVEL)
 
     def render(self):
         return cube([4, 2, 6], center=True)
@@ -171,7 +170,7 @@ class TwinWrist(AssemblyNode):
 
 
 class TwinGripper(AssemblyNode):
-    grip = Driver(default=0.0, range=(-11.0, 20.0), unit='mm')
+    grip = Driver(default=0.0, range=(-11.0, 20.0), unit=Label('mm'))
 
     wrist = TwinWrist()
 

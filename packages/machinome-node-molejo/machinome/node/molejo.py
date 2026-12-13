@@ -43,7 +43,7 @@ class MolejoNode(FlexibleNode):
 
         class ValveSpring(MolejoNode):
 
-            height = TranslationalPort(unit='mm')
+            height = TranslationalPort(unit=units.label.Label('mm'))
 
             def render(self):
                 return Shape(

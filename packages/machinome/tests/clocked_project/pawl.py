@@ -27,6 +27,7 @@ from machinome.math import floor
 from machinome.motion.joints import Prismatic, Revolute
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 from .counter import DIGIT, advance, strokes
 from .parts import Dial, Plate
@@ -50,14 +51,14 @@ class Pawl(AssemblyNode):
     bound follows down.
     """
 
-    crank = Driver(default=0, unit='deg')
+    crank = Driver(default=0, unit=Label('deg'))
     units = State(default=0, range=(0, 9), dtype=int)
     tens = State(default=0, range=(0, 9), dtype=int)
 
     units_dial = Dial()
     tens_dial = Dial()
     crank_dial = Dial(turn=Revolute(
-        axis=(0, 0, 1), unit='deg',
+        axis=(0, 0, 1),
         range=(lambda turn: PITCH * floor(turn / PITCH), None)))
 
     (crank & units & tens).commits((units, tens), at=strokes, law=advance)
@@ -72,14 +73,14 @@ class Stroke(AssemblyNode):
     `blocked_crank_lift`, which stops at 9 mm and does not refuse the
     stroke that reached it."""
 
-    crank = Driver(default=0, unit='deg')
-    lift = Driver(default=0.0, unit='mm')
+    crank = Driver(default=0, unit=Label('deg'))
+    lift = Driver(default=0.0, unit=Label('mm'))
     units = State(default=0, range=(0, 9), dtype=int)
     tens = State(default=0, range=(0, 9), dtype=int)
 
     units_dial = Dial()
     tens_dial = Dial()
-    plate = Plate(lift=Prismatic(axis=(0, 0, 1), unit='mm',
+    plate = Plate(lift=Prismatic(axis=(0, 0, 1),
                                  range=(0, STROKE)))
 
     (crank & units & tens).commits((units, tens), at=strokes, law=advance)
@@ -94,14 +95,14 @@ class ScaledStroke(AssemblyNode):
     travel in design units, the bank holds native units, and `admitted`
     speaks the units `by=` speaks."""
 
-    crank = Driver(default=0, unit='deg')
-    lift = Driver(default=0.0, unit='mm', scale=0.5)
+    crank = Driver(default=0, unit=Label('deg'))
+    lift = Driver(default=0.0, unit=Label('mm'), scale=0.5)
     units = State(default=0, range=(0, 9), dtype=int)
     tens = State(default=0, range=(0, 9), dtype=int)
 
     units_dial = Dial()
     tens_dial = Dial()
-    plate = Plate(lift=Prismatic(axis=(0, 0, 1), unit='mm',
+    plate = Plate(lift=Prismatic(axis=(0, 0, 1),
                                  range=(0, STROKE)))
 
     (crank & units & tens).commits((units, tens), at=strokes, law=advance)
@@ -116,16 +117,16 @@ class TwoStops(AssemblyNode):
     the SAME float: several constraints met at one landing are several
     entries of ONE stop."""
 
-    crank = Driver(default=0, unit='deg')
-    lift = Driver(default=0.0, unit='mm')
+    crank = Driver(default=0, unit=Label('deg'))
+    lift = Driver(default=0.0, unit=Label('mm'))
     units = State(default=0, range=(0, 9), dtype=int)
     tens = State(default=0, range=(0, 9), dtype=int)
 
     units_dial = Dial()
     tens_dial = Dial()
-    front = Plate(lift=Prismatic(axis=(0, 0, 1), unit='mm',
+    front = Plate(lift=Prismatic(axis=(0, 0, 1),
                                  range=(0, STROKE)))
-    back = Plate(lift=Prismatic(axis=(0, 0, 1), unit='mm',
+    back = Plate(lift=Prismatic(axis=(0, 0, 1),
                                 range=(0, STROKE)))
 
     (crank & units & tens).commits((units, tens), at=strokes, law=advance)

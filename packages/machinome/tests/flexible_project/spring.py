@@ -12,6 +12,7 @@ from machinome.node.cadquery import CadQueryNode
 from machinome.node.molejo import MolejoNode
 from machinome.motion.ports import TranslationalPort
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 #: The spring at rest, and how far the valve may push it down.
 FREE_HEIGHT = 46.8
@@ -32,7 +33,7 @@ class Spring(MolejoNode):
     """The valve spring: a circular wire swept along a helix whose height
     is the one thing the valvetrain moves."""
 
-    height = TranslationalPort(unit='mm')
+    height = TranslationalPort(unit=Label('mm'))
 
     def render(self):
         return Shape(
@@ -47,7 +48,7 @@ class Cable(MolejoNode):
     """A straight run of cable: a right circular cylinder, so the mesh's
     volume can be compared with an analytic value."""
 
-    length = TranslationalPort(unit='mm')
+    length = TranslationalPort(unit=Label('mm'))
 
     def render(self):
         return Shape(
@@ -73,7 +74,7 @@ class UnportedSpring(MolejoNode):
 class WrongBackendSpring(MolejoNode):
     """A flexible leaf whose render() left the molejo namespace."""
 
-    height = TranslationalPort(unit='mm')
+    height = TranslationalPort(unit=Label('mm'))
 
     def render(self):
         return cube(4, center=True)
@@ -94,7 +95,7 @@ class Valvetrain(AssemblyNode):
     """The wiring: one driver, an expression over it, and an ordinary
     connect() into the spring's port."""
 
-    lift = Driver(default=0.0, range=(0.0, MAX_LIFT), unit='mm')
+    lift = Driver(default=0.0, range=(0.0, MAX_LIFT), unit=Label('mm'))
 
     def __init__(self):
         self.retainer = Retainer()

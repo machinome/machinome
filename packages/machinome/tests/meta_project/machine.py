@@ -23,6 +23,7 @@ import machinome.math as sn_math
 from machinome.node.assembly import AssemblyNode
 from machinome.motion.ports import TranslationalPort
 from machinome.simulation import Driver, Instruction
+from machinome.units.label import Label
 
 from .parts import Cube
 
@@ -38,9 +39,9 @@ class Axis(AssemblyNode):
     # is the same end of the axis the native default of 8000 microsteps
     # sits at. `default` and the state are native; the range is what a
     # maker reads and what a slider travels over.
-    motor = Driver(default=8000, range=(0, 100), unit='ustep', dtype=int,
+    motor = Driver(default=8000, range=(0, 100), unit=Label('ustep'), dtype=int,
                    scale=MM_PER_USTEP)
-    position = TranslationalPort(unit='mm', scale=MM_PER_USTEP)
+    position = TranslationalPort(unit=Label('mm'), scale=MM_PER_USTEP)
 
     instructions = {
         'Home': Instruction({'motor': 0.0}, duration=2.0),

@@ -519,7 +519,7 @@ class ClockAsASourceTest(BaseNodeTest):
         from solid2 import cube
 
         class Face(Solid2Node):
-            turn = Revolute(axis=(0, 0, 1), unit='deg')
+            turn = Revolute(axis=(0, 0, 1))
 
             def render(self):
                 return cube(1)

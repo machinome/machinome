@@ -784,6 +784,11 @@ Still open:
   spike's axis honestly reads `50 ustep` for 50 millimetres of travel.
   The chrome shows what the declaration says; a declaration with two
   units and one name is the thing to fix.
+  *Note, 13 December 2026:* the unit is now a label,
+  `machinome.units.label.Label`, text printed beside the value and never
+  converted ([ADR-205](ADR-205-a-unit-is-a-label.md), change
+  `write-a-unit-as-a-label`); units with a size are turn 2 of
+  `workflow/ongoing/units.md` and not decided.
 
 ## First validation targets
 

@@ -28,6 +28,7 @@ from machinome.math import floor
 from machinome.motion.joints import Bound, Prismatic
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 from .lock import SPAN, STEP, counted, strokes
 from .parts import Dial, Slide
@@ -45,13 +46,13 @@ class Freeze(AssemblyNode):
     selector, the same state and the same commit, and a knob that is
     FROZEN off rest rather than forbidden to stand anywhere but zero."""
 
-    crank = Driver(default=0.0, unit='deg')
-    selector = Driver(default=0.0, unit='digit')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    selector = Driver(default=0.0, unit=Label('digit'))
     count = State(default=0, dtype=int)
 
     crank_dial = Dial()
     knob = Slide(travel=Prismatic(
-        axis=(0, 1, 0), unit='mm',
+        axis=(0, 1, 0),
         range=(Bound(lambda travel, turn: travel * (1 - rest(turn)),
                      reads=(crank_dial.turn,)),
                Bound(lambda travel, turn: travel + (SPAN - travel) * rest(turn),

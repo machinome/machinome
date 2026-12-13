@@ -74,6 +74,7 @@ from .markings_project.plate import Plate as FixturePlate
 from .markings_project.assembly import Bench, PlainBench
 from tests.base import scad_code
 from machinome.node.openscad.writer import scad_file
+from machinome.units.label import Label
 
 #: The fixture artwork, named from THIS module's directory: every
 #: class declared here resolves its artwork against `tests/`.
@@ -285,8 +286,8 @@ class Knobbed(Solid2Node):
     which a marking of the same name would collide with."""
 
     digits = Length(4.0)
-    travel = TranslationalPort(unit='mm')
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    travel = TranslationalPort(unit=Label('mm'))
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cube(self.digits)

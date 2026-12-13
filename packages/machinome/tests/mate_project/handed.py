@@ -32,6 +32,7 @@ from machinome.node.solid2 import Solid2Node
 from machinome.node.frames import Frame
 from machinome.parameters import Flag
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 
 ORIGIN = {True: (0, 62.5, 0), False: (0, -62.5, 0)}
@@ -73,8 +74,7 @@ class HandedMount(AssemblyNode):
 
     link = HandedLink()
 
-    turn = link.origin.on(pin, Revolute(axis=side_axis, range=side_range,
-                                        unit='deg'))
+    turn = link.origin.on(pin, Revolute(axis=side_axis, range=side_range))
 
 
 #: Every node `ContraryMount`'s axis function has been called with.
@@ -107,13 +107,13 @@ class ContraryMount(AssemblyNode):
     link = ContraryLink()
 
     turn = link.origin.on(pin, Revolute(axis=contrary_axis,
-                                        range=side_range, unit='deg'))
+                                        range=side_range))
 
 
 class HandedPair(AssemblyNode):
     """Both sides, one driver."""
 
-    angle = Driver(default=30, unit='deg')
+    angle = Driver(default=30, unit=Label('deg'))
 
     left = HandedMount(left=True)
     right = HandedMount(left=False)
@@ -131,7 +131,7 @@ class TwinLink(Solid2Node):
 
     left = Flag(False)
 
-    turn = Revolute(axis=side_axis, range=side_range, unit='deg')
+    turn = Revolute(axis=side_axis, range=side_range)
 
     def render(self):
         return cube([4, 6, 2], center=True)
@@ -149,7 +149,7 @@ class TwinMount(AssemblyNode):
 
 
 class TwinPair(AssemblyNode):
-    angle = Driver(default=30, unit='deg')
+    angle = Driver(default=30, unit=Label('deg'))
 
     left = TwinMount(left=True)
     right = TwinMount(left=False)

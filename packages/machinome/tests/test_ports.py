@@ -27,6 +27,7 @@ from machinome.motion.ports import (BoundPort, Port, RotationalPort,
                                      set_coordinate)
 from machinome.parameters import Length
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 
@@ -45,7 +46,7 @@ class Motor(Solid2Node):
     """A stepper: its output port carries the shaft position in the
     only unit the motor actually has, whole microsteps."""
 
-    shaft = RotationalPort(out=True, unit='ustep')
+    shaft = RotationalPort(out=True, unit=Label('ustep'))
 
     def render(self):
         return cube(4, center=True)
@@ -55,7 +56,7 @@ class Carriage(Solid2Node):
     """The driven side: an input port in design units, declaring how
     much travel one microstep of whatever drives it is worth."""
 
-    position = TranslationalPort(unit='mm', scale=MM_PER_USTEP)
+    position = TranslationalPort(unit=Label('mm'), scale=MM_PER_USTEP)
 
     def render(self):
         return cube(6, center=True)
@@ -65,7 +66,7 @@ class Gantry(AssemblyNode):
     """Two declared ports of different domains, for the discovery case
     -- a consumer must be able to read both off the class."""
 
-    lift = TranslationalPort(unit='mm', scale=2.0)
+    lift = TranslationalPort(unit=Label('mm'), scale=2.0)
     enable = SignalPort()
 
     def render(self):
@@ -85,7 +86,7 @@ class Axis(AssemblyNode):
     the driver descriptor raises rather than a shadowing to discover
     later."""
 
-    usteps = Driver(default=0, unit='ustep')
+    usteps = Driver(default=0, unit=Label('ustep'))
 
     def __init__(self):
         self.motor = Motor()
@@ -195,7 +196,7 @@ class AssignedAxis(AssemblyNode):
     """The same seam as Axis, bound by assignment: the sink's scale
     applies exactly as it does through connect()."""
 
-    usteps = Driver(default=0, unit='ustep')
+    usteps = Driver(default=0, unit=Label('ustep'))
 
     def __init__(self):
         self.motor = Motor()
@@ -247,7 +248,7 @@ class Chassis(Solid2Node):
     """A body with no parent to be jointed to: one joint, six
     coordinates, none of them a wiring keyword."""
 
-    pose = Free(angle_unit='deg', length_unit='mm')
+    pose = Free()
 
     def render(self):
         return cube(2, center=True)
@@ -257,7 +258,7 @@ class Arbor(Solid2Node):
     """The one-coordinate case the guard below keeps: a joint a wiring
     may name, because its name is the coordinate's name."""
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cube(2, center=True)
@@ -282,8 +283,8 @@ class MultiCoordinateWiringTest(BaseNodeTest):
 
     def test_a_plain_port_beside_the_six_keeps_its_own_name(self):
         class Mixed(Solid2Node):
-            pose = Free(angle_unit='deg', length_unit='mm')
-            roll = SignalPort(unit='deg')
+            pose = Free()
+            roll = SignalPort(unit=Label('deg'))
 
             def render(self):
                 return cube(2, center=True)
@@ -308,7 +309,7 @@ class MultiCoordinateWiringTest(BaseNodeTest):
         child's constructor, because the joint owns no `coordinate`."""
         with self.assertRaises(TypeError) as raised:
             class Rig(AssemblyNode):
-                pose = Free(angle_unit='deg', length_unit='mm')
+                pose = Free()
                 chassis = Chassis(pose=pose)
 
                 def render(self):
@@ -326,7 +327,7 @@ class MultiCoordinateWiringTest(BaseNodeTest):
         `declared_ports` reported the six."""
         with self.assertRaises(TypeError) as raised:
             class Rig(AssemblyNode):
-                lean = RotationalPort(unit='deg')
+                lean = RotationalPort(unit=Label('deg'))
                 chassis = Chassis(**{'pose.roll': lean})
 
                 def render(self):
@@ -344,7 +345,7 @@ class MultiCoordinateWiringTest(BaseNodeTest):
         cases of `tests/test_joints.py::WiringTest` are the rest of it,
         and they stay green with no edit."""
         class Rig(AssemblyNode):
-            turn = RotationalPort(unit='deg')
+            turn = RotationalPort(unit=Label('deg'))
             arbor = Arbor(turn=turn)
 
             def render(self):
@@ -366,8 +367,8 @@ class MultiCoordinateWiringTest(BaseNodeTest):
         wins."""
         with self.assertRaises(TypeError) as raised:
             class Clash(Solid2Node):
-                pose = Free(angle_unit='deg', length_unit='mm')
-                pose = SignalPort(unit='')
+                pose = Free()
+                pose = SignalPort()
 
                 def render(self):
                     return cube(2, center=True)
@@ -386,7 +387,7 @@ class Instrument(Solid2Node):
     parameter's name must not answer for a coordinate's."""
 
     bore = Length(30.0, min=0)
-    pose = Free(angle_unit='deg', length_unit='mm')
+    pose = Free()
 
     def render(self):
         return cube(2, center=True)
@@ -464,7 +465,7 @@ class SiteCoordinateReaderTest(BaseNodeTest):
                 return cube(1, center=True)
 
         class Top(AssemblyNode):
-            leaf = Leaf(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+            leaf = Leaf(turn=Revolute(axis=(0, 0, 1)))
 
         top = Top()
 
@@ -478,7 +479,7 @@ class SiteCoordinateReaderTest(BaseNodeTest):
                 return cube(1, center=True)
 
         class Top(AssemblyNode):
-            leaf = Leaf(pose=Free(angle_unit='deg', length_unit='mm'))
+            leaf = Leaf(pose=Free())
 
         top = Top()
 
@@ -491,7 +492,7 @@ class SiteCoordinateReaderTest(BaseNodeTest):
                 return cube(1, center=True)
 
         class Top(AssemblyNode):
-            leaf = Leaf(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+            leaf = Leaf(turn=Revolute(axis=(0, 0, 1)))
 
         top = Top()
 

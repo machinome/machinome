@@ -20,6 +20,7 @@ from machinome.motion.ports import RotationalPort
 from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .coupling_project.parts import Pulley
@@ -27,7 +28,7 @@ from .coupling_project.train import Arm, Train
 
 
 class KLeaf(Solid2Node):
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cube(1, center=True)
@@ -64,13 +65,13 @@ class CompatibilityTest(BaseNodeTest):
                 return getattr(self._parent, name).value
 
         class Child(AssemblyNode):
-            gait = RotationalPort(unit='deg')
-            stride = RotationalPort(unit='deg')
-            reach = RotationalPort(unit='deg')
+            gait = RotationalPort(unit=Label('deg'))
+            stride = RotationalPort(unit=Label('deg'))
+            reach = RotationalPort(unit=Label('deg'))
             grandchild = Grandchild()
 
         class Root(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             child = Child()
 
             angle.drives(child.gait, ratio=1.0)
@@ -126,7 +127,7 @@ class CompatibilityTest(BaseNodeTest):
         seen_during_parent_phase = []
 
         class Axis(AssemblyNode):
-            step = Driver(default=0.0, unit='deg', range=(0.0, 100.0))
+            step = Driver(default=0.0, unit=Label('deg'), range=(0.0, 100.0))
             leaf = KLeaf()
 
             def simulate(self):
@@ -148,7 +149,7 @@ class CompatibilityTest(BaseNodeTest):
     def test_set_states_refusals_and_rollback_are_unchanged(self):
         """task 5.5."""
         class Named(AssemblyNode):
-            motor = Driver(default=0.0, unit='deg')
+            motor = Driver(default=0.0, unit=Label('deg'))
 
         top = Named()
         top.set_state(motor=5.0)
@@ -171,13 +172,13 @@ class CompatibilityTest(BaseNodeTest):
         # pre-existing seam (the loader's default binding walks the same
         # way) this compatibility check is not about; see evidence.md.
         class Down(AssemblyNode):
-            steps = RotationalPort(unit='deg')
+            steps = RotationalPort(unit=Label('deg'))
             column = KLeaf()
 
             steps.drives(column.turn, ratio=1.0)
 
         class Deferred(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             down = Down()
             sink = KLeaf()
 

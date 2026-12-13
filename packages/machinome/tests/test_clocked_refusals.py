@@ -23,6 +23,7 @@ from machinome.motion.ports import RotationalPort, Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State, Turn
 from machinome.simulation.enumeration import bind_declared_defaults
+from machinome.units.label import Label
 
 from .clocked_project.counter import Counter, advance, strokes
 from .clocked_project.parts import Dial
@@ -201,7 +202,7 @@ class CommitDeclarationRefusalTest(TestCase):
     def test_a_port_source_is_refused(self):
         with self.assertRaises(TypeError) as caught:
             class Ported(AssemblyNode):
-                readout = RotationalPort(unit='deg')
+                readout = RotationalPort(unit=Label('deg'))
                 crank = Driver(default=0)
                 units = State(default=0)
 
@@ -213,7 +214,7 @@ class CommitDeclarationRefusalTest(TestCase):
     def test_a_joint_coordinate_source_is_refused(self):
         with self.assertRaises(TypeError) as caught:
             class Jointed(AssemblyNode):
-                spin = Revolute(axis=(0, 0, 1), unit='deg')
+                spin = Revolute(axis=(0, 0, 1))
                 crank = Driver(default=0)
                 units = State(default=0)
 

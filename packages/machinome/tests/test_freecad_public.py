@@ -19,6 +19,7 @@ import pytest
 from machinome.motion.ports import Time
 from machinome.simulation import Driver, Sim
 from machinome.node.freecad import FreeCADAssemblyNode, FreeCADJoint
+from machinome.units.label import Label
 
 FIXTURE = Path(__file__).parent / 'fixtures' / 'freecad' / 'Assembly.FCStd'
 
@@ -26,7 +27,7 @@ class Machine(FreeCADAssemblyNode):
     freecad_source = FIXTURE
     time = Time.running()
     turntable = FreeCADJoint('Joint001')
-    turn = Driver(default=0, unit='deg')
+    turn = Driver(default=0, unit=Label('deg'))
     turn.drives(turntable)
 
 def test_literal_running_example():
@@ -74,7 +75,7 @@ def test_native_solver_pose_parity(filename,targets,tmp_path):
         freecad_source = FIXTURE.with_name(filename)
         time = Time.running()
         alias = FreeCADJoint('Joint001')
-        command = Driver(default=targets[0], unit='deg')
+        command = Driver(default=targets[0], unit=Label('deg'))
         command.drives(alias)
     root = Path(os.environ['MACHINOME_FREECAD_ROOT'])
     output = tmp_path/'reference.json'
@@ -127,7 +128,7 @@ def test_duplicate_alias_same_physical_endpoint():
     assert node.turntable is node.second
     class Duplicate(Machine):
         second = FreeCADJoint('Joint001')
-        extra = Driver(default=0,unit='deg')
+        extra = Driver(default=0,unit=Label('deg'))
         extra.drives(second)
     with pytest.raises(ValueError,match='bound|writer|driven|relation'):
         Sim(Duplicate(),dt=.1)
@@ -136,7 +137,7 @@ def test_foreign_reference_refused_without_native_load():
     with pytest.raises(TypeError,match='foreign'):
         class Foreign(FreeCADAssemblyNode):
             freecad_source = FIXTURE
-            driver = Driver(default=0,unit='deg')
+            driver = Driver(default=0,unit=Label('deg'))
             driver.drives(Machine.turntable)
 
 @pytest.mark.parametrize('filename,span', [('MaximumOnly.FCStd',(None,180)),

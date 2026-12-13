@@ -31,6 +31,7 @@ from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.node.markings import Marking, Svg, Wrapped
 from machinome.parameters import Length, ParameterError
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .import_probe import probe
@@ -233,7 +234,7 @@ class ClashTest(BaseNodeTest):
         Frame = _frames().Frame
 
         class Base(Solid2Node):
-            turn = RotationalPort(unit='deg')
+            turn = RotationalPort(unit=Label('deg'))
 
             def render(self):
                 return cube(4)

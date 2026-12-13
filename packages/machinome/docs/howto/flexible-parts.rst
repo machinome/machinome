@@ -22,12 +22,13 @@ dimensions left as parameters fed through ports:
 .. code-block:: python
 
     from molejo import Circle, Helix, P, Shape
+    from machinome import units
     from machinome.node.molejo import MolejoNode
     from machinome.motion.ports import TranslationalPort
 
     class ValveSpring(MolejoNode):
 
-        height = TranslationalPort(unit='mm')
+        height = TranslationalPort(unit=units.label.Label('mm'))
 
         def render(self):
             return Shape(
@@ -62,7 +63,8 @@ name, and the owning assembly binds them in ``simulate()``:
 
     class Valvetrain(AssemblyNode):
 
-        lift = Driver(default=0.0, range=(0.0, 12.0), unit='mm')
+        lift = Driver(default=0.0, range=(0.0, 12.0),
+                      unit=units.label.Label('mm'))
 
         retainer = Retainer()
         spring = ValveSpring()

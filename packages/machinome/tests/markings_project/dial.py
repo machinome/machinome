@@ -37,7 +37,7 @@ class Dial(CadQueryNode):
 
     linear_deflection = DIAL_DEFLECTION
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     digits = Marking(
         Svg('label.svg'),

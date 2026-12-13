@@ -30,6 +30,7 @@ import machinome.math as m
 from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 
 class Marker(Solid2Node):
@@ -47,7 +48,7 @@ class SharedValueTree(AssemblyNode):
     """One driver, six markers, and three subexpressions each used more
     than once."""
 
-    share = Driver(default=0, range=(0, 100), unit='step', dtype=int)
+    share = Driver(default=0, range=(0, 100), unit=Label('step'), dtype=int)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -34,6 +34,7 @@ from machinome.math import floor
 from machinome.motion.joints import Bound, Prismatic
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 from .parts import Slide
 
@@ -71,11 +72,11 @@ class Gate(AssemblyNode):
     """The shutter may travel 3 mm while the gate is shut and 12 mm once
     it is open."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     opened = State(default=0, dtype=int)
 
     shutter = Slide(travel=Prismatic(
-        axis=(1, 0, 0), unit='mm',
+        axis=(1, 0, 0),
         range=(0, Bound(lambda travel, open_: 3 + 9 * open_,
                         reads=(opened,)))))
 
@@ -90,11 +91,11 @@ class Shut(AssemblyNode):
     the final bank evaluates is `0` -- which the shutter, standing at 3,
     is outside."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     shutting = State(default=0, dtype=int)
 
     shutter = Slide(travel=Prismatic(
-        axis=(1, 0, 0), unit='mm',
+        axis=(1, 0, 0),
         range=(0, Bound(lambda travel, shut: 3 - 3 * shut,
                         reads=(shutting,)))))
 

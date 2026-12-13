@@ -17,6 +17,7 @@ from machinome.motion.joints import Prismatic
 from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from ..flexible_project.spring import FREE_HEIGHT, Spring
 
@@ -25,7 +26,7 @@ class LifterBody(AssemblyNode):
     """A pushrod on a prismatic joint, compressing the spring it
     carries."""
 
-    travel = Prismatic(axis=(0, 0, 1), unit='mm')
+    travel = Prismatic(axis=(0, 0, 1))
     spring = Spring()
 
     def simulate(self):
@@ -35,7 +36,7 @@ class LifterBody(AssemblyNode):
 class ValvegearBody(AssemblyNode):
     """The machine, with no time base of its own."""
 
-    cam = Driver(default=0.0, range=(0.0, 12.0), unit='mm')
+    cam = Driver(default=0.0, range=(0.0, 12.0), unit=Label('mm'))
 
     lifter = LifterBody()
 

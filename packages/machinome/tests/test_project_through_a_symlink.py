@@ -47,7 +47,7 @@ from machinome.node.solid2 import Solid2Node
 
 class Arbor(Solid2Node):
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cylinder(r=10, h=4)

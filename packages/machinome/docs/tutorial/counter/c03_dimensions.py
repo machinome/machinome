@@ -1,6 +1,7 @@
 """Chapter 3: dimensions in one place."""
 import cadquery as cq
 
+from machinome import units
 from machinome.node.assembly import AssemblyNode
 from machinome.node.cadquery import CadQueryNode
 from machinome.motion.joints import Revolute
@@ -45,7 +46,7 @@ class Crank(CadQueryNode):
     arm_length = Length(40.0, min=10)
     arm_height = Length(40.0, min=1)
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         top = self.arm_height + 6
@@ -71,7 +72,8 @@ class Counter(AssemblyNode):
 
     bore = shaft + 2 * clearance
 
-    crank = Driver(default=0.0, range=(0.0, 3600.0), unit='deg')
+    crank = Driver(default=0.0, range=(0.0, 3600.0),
+                   unit=units.label.Label('deg'))
 
     base = Base(bore=bore, post_offset=post_offset, post_height=post_height)
     handle = Crank(diameter=shaft, arm_length=arm_length,

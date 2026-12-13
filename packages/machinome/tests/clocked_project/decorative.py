@@ -23,6 +23,7 @@ from machinome.math import floor
 from machinome.motion.joints import Prismatic
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 from .parts import Dial, Plate
 
@@ -38,11 +39,11 @@ def counted(sources, targets):
 class Decorative(AssemblyNode):
     """A clocked machine with a decorative range on a plate that rests."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     count = State(default=0, dtype=int)
 
     dial = Dial()
-    plate = Plate(lift=Prismatic(axis=(0, 0, 1), unit='mm', range=(0, 5)))
+    plate = Plate(lift=Prismatic(axis=(0, 0, 1), range=(0, 5)))
 
     (crank & count).commits(count, at=strokes, law=counted)
 
@@ -53,11 +54,11 @@ class Untouchable(AssemblyNode):
     """The same, with the declared pair placed where the rest value is
     not: still admitted, and still stopping nothing."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     count = State(default=0, dtype=int)
 
     dial = Dial()
-    plate = Plate(lift=Prismatic(axis=(0, 0, 1), unit='mm', range=(2, 5)))
+    plate = Plate(lift=Prismatic(axis=(0, 0, 1), range=(2, 5)))
 
     (crank & count).commits(count, at=strokes, law=counted)
 

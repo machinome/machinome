@@ -38,6 +38,7 @@ from .declarative_project.engine import CylinderUnit, Cylinders, Engine
 from .declarative_project.parts import Guard, LegacyPiston, Piston, Tower
 from .declarative_project.windmill import Windmill
 from machinome.node.openscad.writer import scad_file
+from machinome.units.label import Label
 
 
 class Box(Solid2Node):
@@ -408,7 +409,7 @@ class ChildDeclarationTest(BaseNodeTest):
 class Bead(Solid2Node):
     """A rigid leaf: one joint, no `index` of its own."""
 
-    travel = Prismatic(axis=(0, 0, 1), unit='mm')
+    travel = Prismatic(axis=(0, 0, 1))
 
     def render(self):
         return cube(1, center=True)
@@ -527,8 +528,7 @@ class Guide(Solid2Node):
 
     turn = Revolute(axis=lambda node: (0, 0, 1 if node.index == 0 else -1),
                     at=lambda node: (10.0 * node.index, 0, 0),
-                    range=lambda node: (0, 90 + node.index),
-                    unit='deg')
+                    range=lambda node: (0, 90 + node.index))
 
     def render(self):
         return cube(1, center=True)
@@ -541,8 +541,7 @@ class GuidePair(AssemblyNode):
 class Roller(Solid2Node):
 
     spin = Orbit(axis=(0, 0, 1),
-                 carries=lambda node: (5.0 + node.index, 0, 0),
-                 unit='deg')
+                 carries=lambda node: (5.0 + node.index, 0, 0))
 
     def render(self):
         return cube(1, center=True)
@@ -652,8 +651,7 @@ class RepeatIndexDuringConstructionTest(BaseNodeTest):
 
     def test_a_callable_failing_for_another_reason_is_refused(self):
         class Wrong(Solid2Node):
-            turn = Revolute(axis=lambda node: node.no_such_thing,
-                            unit='deg')
+            turn = Revolute(axis=lambda node: node.no_such_thing)
 
             def render(self):
                 return cube(1, center=True)
@@ -904,15 +902,15 @@ class NamedWidget(Solid2Node):
 
 
 class PortedLeaf(Solid2Node):
-    turn = RotationalPort(unit='deg')
+    turn = RotationalPort(unit=Label('deg'))
 
     def render(self):
         return cube(1, center=True)
 
 
 class DerivedLeaf(Solid2Node):
-    a = Revolute(axis=(0, 0, 1), unit='deg')
-    b = Revolute(axis=(0, 0, 1), unit='deg')
+    a = Revolute(axis=(0, 0, 1))
+    b = Revolute(axis=(0, 0, 1))
     combo = a - b
 
     def render(self):
@@ -941,8 +939,7 @@ class SiteJointIdentityTest(BaseNodeTest):
             widget = NamedWidget(4.0)
 
         class Jointed(AssemblyNode):
-            widget = NamedWidget(4.0, turn=Revolute(axis=(0, 0, 1),
-                                                    unit='deg'))
+            widget = NamedWidget(4.0, turn=Revolute(axis=(0, 0, 1)))
 
         plain, jointed, other = Plain(), Jointed(), Jointed()
 
@@ -957,7 +954,7 @@ class SiteJointStillAWiringTest(BaseNodeTest):
 
     def test_a_wiring_still_means_a_wiring(self):
         class Top(AssemblyNode):
-            turn = RotationalPort(unit='deg')
+            turn = RotationalPort(unit=Label('deg'))
             leaf = PortedLeaf(turn=turn)
 
         top = Top()
@@ -967,7 +964,7 @@ class SiteJointStillAWiringTest(BaseNodeTest):
 
         with self.assertRaises(TypeError) as raised:
             class Bad(AssemblyNode):
-                turn = RotationalPort(unit='deg')
+                turn = RotationalPort(unit=Label('deg'))
                 leaf = PortedLeaf(spin=turn)
 
         self.assertIn('spin', str(raised.exception))
@@ -989,7 +986,7 @@ class SiteJointRefusalTest(BaseNodeTest):
     def test_a_keyword_naming_a_port_the_child_declares_is_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Top(AssemblyNode):
-                leaf = PortedLeaf(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+                leaf = PortedLeaf(turn=Revolute(axis=(0, 0, 1)))
 
         message = str(raised.exception)
         for expected in ('PortedLeaf', 'turn'):
@@ -999,8 +996,7 @@ class SiteJointRefusalTest(BaseNodeTest):
     def test_a_keyword_naming_a_derived_coordinate_is_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Top(AssemblyNode):
-                leaf = DerivedLeaf(combo=Revolute(axis=(0, 0, 1),
-                                                  unit='deg'))
+                leaf = DerivedLeaf(combo=Revolute(axis=(0, 0, 1)))
 
         message = str(raised.exception)
         for expected in ('DerivedLeaf', 'combo'):
@@ -1010,7 +1006,7 @@ class SiteJointRefusalTest(BaseNodeTest):
     def test_a_keyword_naming_a_declared_parameter_is_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Top(AssemblyNode):
-                leaf = Box(size=Revolute(axis=(0, 0, 1), unit='deg'))
+                leaf = Box(size=Revolute(axis=(0, 0, 1)))
 
         message = str(raised.exception)
         for expected in ('Box', 'size'):
@@ -1020,8 +1016,7 @@ class SiteJointRefusalTest(BaseNodeTest):
     def test_a_keyword_naming_a_non_declarative_constructor_parameter_is_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Top(AssemblyNode):
-                leaf = NamedWidget(4.0, size=Revolute(axis=(0, 0, 1),
-                                                      unit='deg'))
+                leaf = NamedWidget(4.0, size=Revolute(axis=(0, 0, 1)))
 
         message = str(raised.exception)
         for expected in ('NamedWidget', 'size'):
@@ -1031,8 +1026,7 @@ class SiteJointRefusalTest(BaseNodeTest):
     def test_a_keyword_naming_a_method_is_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Top(AssemblyNode):
-                leaf = MethodicalLeaf(turn=Revolute(axis=(0, 0, 1),
-                                                    unit='deg'))
+                leaf = MethodicalLeaf(turn=Revolute(axis=(0, 0, 1)))
 
         message = str(raised.exception)
         for expected in ('MethodicalLeaf', 'turn'):
@@ -1042,8 +1036,7 @@ class SiteJointRefusalTest(BaseNodeTest):
     def test_a_keyword_naming_a_child_declaration_is_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Top(AssemblyNode):
-                leaf = HouseholdLeaf(guest=Revolute(axis=(0, 0, 1),
-                                                    unit='deg'))
+                leaf = HouseholdLeaf(guest=Revolute(axis=(0, 0, 1)))
 
         message = str(raised.exception)
         for expected in ('HouseholdLeaf', 'guest'):
@@ -1052,7 +1045,7 @@ class SiteJointRefusalTest(BaseNodeTest):
 
     def test_a_joint_declared_on_a_third_class_is_refused(self):
         class Elsewhere(Solid2Node):
-            turn = Revolute(axis=(0, 0, 1), unit='deg')
+            turn = Revolute(axis=(0, 0, 1))
 
             def render(self):
                 return cube(1, center=True)
@@ -1071,7 +1064,7 @@ class SiteJointRefusalTest(BaseNodeTest):
             class Top(AssemblyNode):
                 leaf = Box(**{
                     'pose': Free(),
-                    'pose.roll': Revolute(axis=(0, 0, 1), unit='deg'),
+                    'pose.roll': Revolute(axis=(0, 0, 1)),
                 })
 
         message = str(raised.exception)
@@ -1082,7 +1075,7 @@ class SiteJointRefusalTest(BaseNodeTest):
     def test_a_site_joint_and_a_wiring_of_one_coordinate_are_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Top(AssemblyNode):
-                pose_roll = RotationalPort(unit='deg')
+                pose_roll = RotationalPort(unit=Label('deg'))
                 leaf = Box(**{
                     'pose': Free(),
                     'pose.roll': pose_roll,
@@ -1096,7 +1089,7 @@ class SiteJointRepeatAndListTest(BaseNodeTest):
 
     def test_a_site_joint_on_a_repeat_and_on_a_literal_list(self):
         class Repeated(AssemblyNode):
-            beads = Box(turn=Revolute(axis=(0, 0, 1), unit='deg')).repeat(3)
+            beads = Box(turn=Revolute(axis=(0, 0, 1))).repeat(3)
 
             def render(self):
                 for index, bead in enumerate(self.beads):
@@ -1113,8 +1106,7 @@ class SiteJointRepeatAndListTest(BaseNodeTest):
 
         class Listed(AssemblyNode):
             width = Length(3.0)
-            pair = [Box(size=width, turn=Revolute(axis=(0, 0, 1),
-                                                  unit='deg')),
+            pair = [Box(size=width, turn=Revolute(axis=(0, 0, 1))),
                    Box(size=width / 2)]
 
         listed = Listed(width=6.0)
@@ -1132,8 +1124,7 @@ class SiteJointCallableTest(BaseNodeTest):
         class LeftRight(AssemblyNode):
             side = Count(1, min=-1, max=1)
             leaf = Box(turn=Revolute(
-                axis=lambda parent: (0.0, 0.0, float(parent.side)),
-                unit='deg'))
+                axis=lambda parent: (0.0, 0.0, float(parent.side))))
 
         left = LeftRight(side=-1)
         right = LeftRight(side=1)
@@ -1152,8 +1143,7 @@ class SiteJointCallableTest(BaseNodeTest):
             side = Count(1, min=-1, max=1)
             leaf = Box(turn=Revolute(
                 axis=lambda parent: rendered.append(
-                    getattr(parent, '_rendered', False)) or (0, 0, 1),
-                unit='deg'))
+                    getattr(parent, '_rendered', False)) or (0, 0, 1)))
 
             def render(self):
                 self._rendered = True
@@ -1173,8 +1163,7 @@ class SiteJointCallableTest(BaseNodeTest):
         # AttributeError.
         with self.assertRaises(ParameterError) as raised:
             class Probe(AssemblyNode):
-                earlier = Box(turn=Revolute(axis=reads_later_sibling,
-                                            unit='deg'))
+                earlier = Box(turn=Revolute(axis=reads_later_sibling))
                 later = Box()
 
             Probe()
@@ -1201,8 +1190,7 @@ class SiteJointCallableTest(BaseNodeTest):
 
         with self.assertRaises(ParameterError) as raised:
             class Probe(AssemblyNode):
-                beads = Box(turn=Revolute(axis=reads_index,
-                                          unit='deg')).repeat(3)
+                beads = Box(turn=Revolute(axis=reads_index)).repeat(3)
 
             Probe()
 
@@ -1220,8 +1208,7 @@ class SiteJointEnumerationTest(BaseNodeTest):
                 return cube(1, center=True)
 
         class Top(AssemblyNode):
-            leaf = Leaf(turn=Revolute(axis=(0, 0, 1), range=(-10, 10),
-                                      unit='deg'))
+            leaf = Leaf(turn=Revolute(axis=(0, 0, 1), range=(-10, 10)))
 
         top = Top()
         leaf_class = type(top.leaf)
@@ -1250,8 +1237,8 @@ class SpecializationIdentityTest(BaseNodeTest):
 
         class Top(AssemblyNode):
             plain = Leaf()
-            one_joint = Leaf(turn=Revolute(axis=(0, 0, 1), unit='deg'))
-            other_joint = Leaf(turn=Revolute(axis=(1, 0, 0), unit='deg'))
+            one_joint = Leaf(turn=Revolute(axis=(0, 0, 1)))
+            other_joint = Leaf(turn=Revolute(axis=(1, 0, 0)))
 
         top = Top()
 
@@ -1278,7 +1265,7 @@ class SpecializationClassIdentityTest(BaseNodeTest):
                 return cube(1, center=True)
 
         class Top(AssemblyNode):
-            screw = ZScrew(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+            screw = ZScrew(turn=Revolute(axis=(0, 0, 1)))
 
         top = Top()
 
@@ -1299,14 +1286,14 @@ class SpecializationSharingTest(BaseNodeTest):
                 return cube(1, center=True)
 
         class Top(AssemblyNode):
-            pack = Leaf(turn=Revolute(axis=(0, 0, 1), unit='deg')).repeat(6)
+            pack = Leaf(turn=Revolute(axis=(0, 0, 1))).repeat(6)
 
         top = Top()
 
         self.assertEqual(len({type(child) for child in top.pack}), 1)
 
         class TopTwo(AssemblyNode):
-            leaf = Leaf(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+            leaf = Leaf(turn=Revolute(axis=(0, 0, 1)))
 
         one, other = Top(), TopTwo()
         # Two different sites declaring the SAME class with the SAME
@@ -1345,7 +1332,7 @@ class SpecializationDiscoveryLeaf(Solid2Node):
 
 class SpecializationDiscoveryTop(AssemblyNode):
     leaf = SpecializationDiscoveryLeaf(
-        turn=Revolute(axis=(0, 0, 1), unit='deg'))
+        turn=Revolute(axis=(0, 0, 1)))
 
 
 class SpecializationMetaclassTest(BaseNodeTest):
@@ -1368,7 +1355,7 @@ class SpecializationMetaclassTest(BaseNodeTest):
         OwnMeta.built_through.clear()
 
         class Top(AssemblyNode):
-            leaf = Custom(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+            leaf = Custom(turn=Revolute(axis=(0, 0, 1)))
 
         top = Top()
 
@@ -1410,7 +1397,7 @@ class SpecializationOwnTypeGuardTest(BaseNodeTest):
         class Chain(AssemblyNode):
             pin = Frame()
             link = Link()
-            swing = link.hinge.on(pin, Revolute(unit='deg'))
+            swing = link.hinge.on(pin, Revolute())
 
         chain = Chain()
 
@@ -1434,7 +1421,7 @@ class SpecializationCacheBoundTest(BaseNodeTest):
                 return cube(1, center=True)
 
         class Top(AssemblyNode):
-            pack = Leaf(turn=Revolute(axis=(0, 0, 1), unit='deg')).repeat(5)
+            pack = Leaf(turn=Revolute(axis=(0, 0, 1))).repeat(5)
 
         # Pre-warm Top's OWN cache entry: realizing Top ALSO resolves
         # Top's (empty) joints, which is one legitimate entry this test

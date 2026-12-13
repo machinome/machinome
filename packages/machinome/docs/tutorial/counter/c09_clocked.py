@@ -3,6 +3,7 @@ from machinome.math import clamp01, floor
 from machinome.node.assembly import AssemblyNode
 from machinome.parameters import Length
 from machinome.simulation import Driver, Instruction, State
+from machinome.units.label import Label
 
 from .c03_dimensions import (DRUM_RADIUS, KNOB_RADIUS, PLATE_LENGTH,
                              POST_DEPTH, Base)
@@ -45,7 +46,7 @@ class Counter(AssemblyNode):
 
     bore = shaft + 2 * clearance
 
-    crank = Driver(default=0.0, range=(0.0, 3600.0), unit='deg')
+    crank = Driver(default=0.0, range=(0.0, 3600.0), unit=Label('deg'))
     units = State(default=0, range=(0, 9), dtype=int)
     tens = State(default=0, range=(0, 9), dtype=int)
 

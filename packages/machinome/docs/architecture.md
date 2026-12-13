@@ -853,7 +853,11 @@ the class via `declared_ports()`, with per-instance value slots
 materialized by descriptor. `connect(source, sink)` on internal nodes
 is causal, immediate, per-render rebinding — value flows one way,
 scaled by the sink; no flow variable exists yet (the bond-graph
-extension ADR-056 reserves). The declared time base, `Time`, lives in
+extension ADR-056 reserves). A port's unit, like a driver's, a state's
+and a joint's, is a label, `machinome.units.label.Label` (ADR-205):
+text printed and published beside the value, never used in a
+calculation; a string is its deprecated spelling, checked and warned
+at the declaration, at the author's own line. The declared time base, `Time`, lives in
 the same module for the same reason `Port` does: it is a declaration
 descriptor with a per-instance value.
 
@@ -1291,8 +1295,8 @@ ADR-028).
 `machinome/simulation/` is the layer that *produces* driver
 snapshots (ADR-056 stage 2); `machinome/node/` never imports it, so
 a node without drivers pulls none of it in. `Driver` is a frozen
-class-attribute declaration on an assembly (default, range, unit,
-optional `dtype=int` for discrete devices, optional scale in design
+class-attribute declaration on an assembly (default, range, unit — a
+label, ADR-205 —, optional `dtype=int` for discrete devices, optional scale in design
 units per native unit), discovered off the class MRO exactly like
 `declared_ports` and read off an instance exactly like a port
 (ADR-056 amendment); all mutable state — current value, active program —
@@ -2960,7 +2964,7 @@ serialized from a numerically stepped node still publishes
 `(x_axis.motor * 0.1125)` rather than the constant that instant
 computed. Beside `root` it publishes a **`drivers` table**: qualified
 id → `default`, `range`, `unit`, `dtype`, `scale`, straight from the
-declaration, presentation metadata only (`range` is never a clamp), and
+declaration, the unit as its label's text (ADR-205), presentation metadata only (`range` is never a clamp), and
 every id any serialized expression references appears in it. The export
 manifest and the normal-build `viewer.json` use the mode; the browser
 snapshot does not, because it photographs one instant on purpose — its

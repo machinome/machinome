@@ -30,6 +30,7 @@ from machinome.simulation import (Button, Driver, Instruction, Sim,
 from machinome.simulation.enumeration import (qualified_controls,
                                                qualified_declarations,
                                                qualified_instructions)
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .running_project.machine import (AmbiguousCrank, Column, ColumnStack,
@@ -221,7 +222,7 @@ class RefusalTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class Jointed(AssemblyNode):
                 time = Time.running()
-                entry = Driver(default=0.0, unit='digit')
+                entry = Driver(default=0.0, unit=Label('digit'))
                 units = DialArbor()
                 entry.drives(units.turn, ratio=-36.0)
                 controls = {'turn units': Turn(units.turn, entry)}
@@ -234,8 +235,8 @@ class RefusalTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class OwnJoint(AssemblyNode):
                 time = Time.running()
-                entry = Driver(default=0.0, unit='digit')
-                spindle = Revolute(axis=(0, 0, 1), unit='deg')
+                entry = Driver(default=0.0, unit=Label('digit'))
+                spindle = Revolute(axis=(0, 0, 1))
                 entry.drives(spindle, ratio=1.0)
                 controls = {'turn spindle': Turn(spindle, entry)}
 
@@ -245,7 +246,7 @@ class RefusalTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class DriverPart(AssemblyNode):
                 time = Time.running()
-                entry = Driver(default=0.0, unit='digit')
+                entry = Driver(default=0.0, unit=Label('digit'))
                 units = DialArbor()
                 entry.drives(units.turn, ratio=-36.0)
                 controls = {'turn entry': Turn(entry, entry)}
@@ -256,7 +257,7 @@ class RefusalTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class Repeated(AssemblyNode):
                 time = Time.running()
-                entry = Driver(default=0.0, unit='digit')
+                entry = Driver(default=0.0, unit=Label('digit'))
                 bank = DialArbor().repeat(3)
                 entry.drives(bank.turn, ratio=-36.0)
                 controls = {'press bank': Button(bank, 'Add one')}
@@ -268,7 +269,7 @@ class RefusalTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class Listed(AssemblyNode):
                 time = Time.running()
-                entry = Driver(default=0.0, unit='digit')
+                entry = Driver(default=0.0, unit=Label('digit'))
                 bank = [DialArbor(), DialArbor()]
                 controls = {'press bank': Button(bank[0], 'Add one')}
 
@@ -281,7 +282,7 @@ class RefusalTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class WholeList(AssemblyNode):
                 time = Time.running()
-                entry = Driver(default=0.0, unit='digit')
+                entry = Driver(default=0.0, unit=Label('digit'))
                 bank = [DialArbor(), DialArbor()]
                 controls = {'press bank': Button(bank, 'Add one')}
 
@@ -295,7 +296,7 @@ class RefusalTest(BaseNodeTest):
         with self.assertRaises(SidewaysReadError) as raised:
             class Misspelt(AssemblyNode):
                 time = Time.running()
-                entry = Driver(default=0.0, unit='digit')
+                entry = Driver(default=0.0, unit=Label('digit'))
                 units = DialArbor()
                 entry.drives(units.turn, ratio=-36.0)
                 controls = {'units dial': Button(units.dail, 'Add one')}
@@ -311,7 +312,7 @@ class RefusalTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class Borrower(AssemblyNode):
                 time = Time.running()
-                entry = Driver(default=0.0, unit='digit')
+                entry = Driver(default=0.0, unit=Label('digit'))
                 units = DialArbor()
                 entry.drives(units.turn, ratio=-36.0)
                 controls = {'units dial': Button(Elsewhere.other.dial,
@@ -324,12 +325,12 @@ class RefusalTest(BaseNodeTest):
 
     def test_an_input_of_another_class_is_refused(self):
         class Elsewhere(AssemblyNode):
-            other_entry = Driver(default=0.0, unit='digit')
+            other_entry = Driver(default=0.0, unit=Label('digit'))
 
         with self.assertRaises(TypeError) as raised:
             class Foreign(AssemblyNode):
                 time = Time.running()
-                entry = Driver(default=0.0, unit='digit')
+                entry = Driver(default=0.0, unit=Label('digit'))
                 units = DialArbor()
                 entry.drives(units.turn, ratio=-36.0)
                 controls = {'turn units': Turn(units.dial,
@@ -343,7 +344,7 @@ class RefusalTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class Stringly(AssemblyNode):
                 time = Time.running()
-                entry = Driver(default=0.0, unit='digit')
+                entry = Driver(default=0.0, unit=Label('digit'))
                 units = DialArbor()
                 entry.drives(units.turn, ratio=-36.0)
                 controls = {'turn units': Turn(units.dial, 'entry')}
@@ -798,7 +799,7 @@ class SlideTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class Stringly(AssemblyNode):
                 time = Time.running()
-                setting = Driver(default=0.0, unit='step')
+                setting = Driver(default=0.0, unit=Label('step'))
                 selector = SlideKnob()
                 setting.drives(selector.travel, ratio=6.0)
                 controls = {'slide': Slide(selector.knob, 'setting')}
@@ -807,12 +808,12 @@ class SlideTest(BaseNodeTest):
 
     def test_a_slides_input_must_be_declared_on_the_declaring_class(self):
         class Elsewhere(AssemblyNode):
-            other = Driver(default=0.0, unit='mm')
+            other = Driver(default=0.0, unit=Label('mm'))
 
         with self.assertRaises(TypeError) as raised:
             class Foreign(AssemblyNode):
                 time = Time.running()
-                setting = Driver(default=0.0, unit='step')
+                setting = Driver(default=0.0, unit=Label('step'))
                 selector = SlideKnob()
                 setting.drives(selector.travel, ratio=6.0)
                 controls = {'slide': Slide(selector.knob, Elsewhere.other)}
@@ -825,8 +826,8 @@ class SlideTest(BaseNodeTest):
         with self.assertRaises(ValueError) as raised:
             class Unreaching(AssemblyNode):
                 time = Time.running()
-                setting = Driver(default=0.0, unit='step')
-                spare = Driver(default=0.0, unit='step')
+                setting = Driver(default=0.0, unit=Label('step'))
+                spare = Driver(default=0.0, unit=Label('step'))
                 selector = SlideKnob()
                 setting.drives(selector.travel, ratio=6.0)
                 controls = {'slide': Slide(selector.knob, spare)}
@@ -840,7 +841,7 @@ class SlideTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class Jointed(AssemblyNode):
                 time = Time.running()
-                setting = Driver(default=0.0, unit='step')
+                setting = Driver(default=0.0, unit=Label('step'))
                 selector = SlideKnob()
                 setting.drives(selector.travel, ratio=6.0)
                 controls = {'slide': Slide(selector.travel, setting)}
@@ -923,7 +924,7 @@ class SelectionTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class Numeric(AssemblyNode):
                 time = Time.running()
-                rotation = Driver(default=0.0, unit='turn')
+                rotation = Driver(default=0.0, unit=Label('turn'))
                 crank = CrankBody()
                 rotation.drives(crank.turn, ratio=360.0)
                 controls = {'rotate': Turn(crank.handle, rotation,
@@ -940,7 +941,7 @@ class SelectionTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class Borrower(AssemblyNode):
                 time = Time.running()
-                rotation = Driver(default=0.0, unit='turn')
+                rotation = Driver(default=0.0, unit=Label('turn'))
                 crank = CrankBody()
                 rotation.drives(crank.turn, ratio=360.0)
                 controls = {'rotate': Turn(crank.handle, rotation,
@@ -969,7 +970,7 @@ class SelectionTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class Plain(AssemblyNode):
                 time = Time.running()
-                entry = Driver(default=0.0, unit='deg')
+                entry = Driver(default=0.0, unit=Label('deg'))
                 units = DialArbor()
                 spin = Wheel()
                 entry.drives(units.turn, ratio=-36.0)

@@ -15,6 +15,7 @@ from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.node.cadquery import CadQueryNode
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 
 class Shaft(CadQueryNode):
@@ -61,7 +62,7 @@ def astrarium():
     class AstrariumClock(AssemblyNode):
         time = Time.running()
         enabled = Driver(default=1, range=(0, 1))
-        wind = Driver(default=0, unit='mm')
+        wind = Driver(default=0, unit=Label('mm'))
         shaft = Shaft()
         weight = Weight()
         (time & enabled & wind & shaft.turn).drives(shaft.turn, law=power)

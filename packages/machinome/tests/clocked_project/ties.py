@@ -21,6 +21,7 @@ import math
 
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 from .parts import Dial
 
@@ -67,7 +68,7 @@ def read_a(sources, targets):
 class Pair(AssemblyNode):
     """The shared body: a crank, two states, two dials."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     a = State(default=0, dtype=int)
     b = State(default=0, dtype=int)
 
@@ -106,7 +107,7 @@ class Strict(AssemblyNode):
     """A STRICT comparison: the landing is the next float ABOVE the
     threshold, because the branch at the threshold is still false."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     a = State(default=0, dtype=int)
 
     a_dial = Dial()
@@ -120,7 +121,7 @@ class NonStrict(AssemblyNode):
     """A NON-STRICT comparison against the same threshold: the branch at
     the threshold is already true, so the threshold IS the landing."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     a = State(default=0, dtype=int)
 
     a_dial = Dial()

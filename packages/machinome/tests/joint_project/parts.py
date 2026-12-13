@@ -12,6 +12,7 @@ from machinome.motion.joints import Prismatic, Revolute
 from machinome.motion.ports import RotationalPort
 from machinome.node.solid2 import Solid2Node
 from machinome.parameters import Length
+from machinome.units.label import Label
 
 
 class Link(Solid2Node):
@@ -28,7 +29,7 @@ class Wheel(Solid2Node):
     """The driven part whose angle arrives on a plain port: what the
     arbor hands it is a value, and the wheel does its own placing."""
 
-    turn = RotationalPort(unit='deg')
+    turn = RotationalPort(unit=Label('deg'))
 
     def render(self):
         return cylinder(r=30, h=6)
@@ -38,7 +39,7 @@ class Rod(Solid2Node):
     """The driven part whose angle arrives on a JOINT: the same wiring,
     but the framework places the body about the rod's own line."""
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cube([4, 40, 4], center=True)
@@ -50,7 +51,7 @@ class Spool(Solid2Node):
 
     diameter = Length(20.0, min=0)
 
-    turn = RotationalPort(unit='deg')
+    turn = RotationalPort(unit=Label('deg'))
 
     def render(self):
         return cylinder(r=self.diameter / 2, h=8)
@@ -59,7 +60,7 @@ class Spool(Solid2Node):
 class Carriage(Solid2Node):
     """A slide: one prismatic coordinate, ranged in millimetres."""
 
-    travel = Prismatic(axis=(1, 0, 0), range=(0, 200), unit='mm')
+    travel = Prismatic(axis=(1, 0, 0), range=(0, 200))
 
     def render(self):
         return cube([40, 20, 10], center=True)

@@ -28,7 +28,7 @@ binding keeps identity structural -- two `ValveSpring()` instances share
 one -- while the values flow through the seam drivers already use::
 
     class ValveSpring(MolejoNode):
-        height = TranslationalPort(unit='mm')
+        height = TranslationalPort(unit=units.label.Label('mm'))
 
         def render(self):
             return Shape(profile=Circle(radius=2.0),
@@ -37,7 +37,8 @@ one -- while the values flow through the seam drivers already use::
                          path_samples=240, profile_samples=16)
 
     class Valvetrain(AssemblyNode):
-        lift = Driver(default=0.0, range=(0.0, 12.0), unit='mm')
+        lift = Driver(default=0.0, range=(0.0, 12.0),
+                      unit=units.label.Label('mm'))
 
         def render(self):
             self.connect(FREE_HEIGHT - self.lift, self.spring.height)

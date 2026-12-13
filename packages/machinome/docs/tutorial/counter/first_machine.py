@@ -1,6 +1,7 @@
 """Your first machine: one part, one input, one slider."""
 import cadquery as cq
 
+from machinome import units
 from machinome.node.assembly import AssemblyNode
 from machinome.node.cadquery import CadQueryNode
 from machinome.simulation import Driver
@@ -16,7 +17,7 @@ class Block(CadQueryNode):
 
 class Lifter(AssemblyNode):
 
-    lift = Driver(default=0.0, range=(0.0, 80.0), unit='mm')
+    lift = Driver(default=0.0, range=(0.0, 80.0), unit=units.label.Label('mm'))
 
     block = Block()
 

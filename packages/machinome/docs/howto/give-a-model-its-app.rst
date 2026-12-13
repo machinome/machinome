@@ -27,10 +27,11 @@ class is written in:
 
 .. code-block:: python
 
+   from machinome import units
    from machinome.app import App
 
    class Calculator(AssemblyNode):
-       crank = Driver(default=0, unit='deg')
+       crank = Driver(default=0, unit=units.label.Label('deg'))
        operand = Driver(default=1, range=(0, 9), dtype=int)
 
        instructions = {

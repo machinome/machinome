@@ -19,6 +19,7 @@ before.
 from machinome.node.assembly import AssemblyNode
 from machinome.node.declarative import StructureError
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .meta_project.parts import Cube
@@ -34,7 +35,7 @@ def rotations(node):
 class LowerLeg(AssemblyNode):
     """AlbertPro's original shin: rotates each of its children."""
 
-    knee = Driver(default=0.0, range=(-90.0, 90.0), unit='deg')
+    knee = Driver(default=0.0, range=(-90.0, 90.0), unit=Label('deg'))
     near = Cube()
     far = Cube()
 
@@ -47,7 +48,7 @@ class AddressedLowerLeg(AssemblyNode):
     """The same shin addressing its declared attributes, as AlbertPro's
     `simulation/leg.py` does."""
 
-    knee = Driver(default=0.0, range=(-90.0, 90.0), unit='deg')
+    knee = Driver(default=0.0, range=(-90.0, 90.0), unit=Label('deg'))
     near = Cube()
     far = Cube()
 

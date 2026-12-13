@@ -5,6 +5,19 @@ History
 Unreleased
 ----------
 
+* **A unit is a label**, ``machinome.units.label.Label``:
+  ``unit=units.label.Label('digit')`` after ``from machinome import
+  units``, on a driver, a state, a port, a joint or a mate's freedom, and
+  ``angle_unit=`` and ``length_unit=`` on a ``Free``; text printed beside
+  the number and published beside it, never used in a calculation. A
+  string is the label's deprecated spelling: it keeps working, reads back
+  as the string and publishes the same text, and warns once with a
+  ``FutureWarning`` at its own line; it will be refused in the next
+  version. A unit of any other type is refused with ``TypeError`` where
+  it is declared. ``Free(at=(0, 0, 0), angle_unit=None,
+  length_unit=None)``: ``None`` stands for ``'deg'`` and ``'mm'``
+  (``write-a-unit-as-a-label``).
+
 * ``machinome.color.color_when`` selects two fixed colors on the same body
   from model state, without changing geometry or part identity. Ordinary
   live publication requires document 14 and viewer API 30; reset, restore

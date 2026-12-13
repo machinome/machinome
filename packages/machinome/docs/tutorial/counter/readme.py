@@ -8,6 +8,7 @@ from machinome.node.cadquery import CadQueryNode
 from machinome.node.frames import Frame
 from machinome.parameters import Length
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .c03_dimensions import (KNOB_RADIUS, PLATE_LENGTH, PLATE_THICKNESS,
                              PLATE_WIDTH, POST_DEPTH, POST_WIDTH, DRUM_RADIUS)
@@ -93,7 +94,7 @@ class Counter(AssemblyNode):
     units_seat = Frame(at=(0, 0, UNITS_SEAT))
     tens_seat = Frame(at=(0, 0, TENS_SEAT))
 
-    crank = Driver(default=0.0, range=(0.0, 3600.0), unit='deg')
+    crank = Driver(default=0.0, range=(0.0, 3600.0), unit=Label('deg'))
 
     base = Base(bore=bore, post_offset=post_offset, post_height=post_height)
     handle = Crank(diameter=shaft, arm_length=arm_length,

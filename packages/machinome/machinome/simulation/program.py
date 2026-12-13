@@ -3946,11 +3946,13 @@ def _declared_coordinates(coordinates):
 
     Read here, once, off the port the joint owns: the document publishes
     both beside the coordinate's rest value, and a consumer's readouts
-    and jog controls then need no second reading of the tree.
+    and jog controls then need no second reading of the tree. The unit,
+    a label, is read as its text, which is what is published.
     """
     from machinome.motion.ports import get_coordinate
+    from machinome.units.label import _published
 
-    return {identifier: (get_coordinate(node, name).unit,
+    return {identifier: (_published(get_coordinate(node, name).unit),
                          get_coordinate(node, name).domain)
             for identifier, (node, name) in coordinates.items()}
 

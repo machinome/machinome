@@ -1,4 +1,5 @@
 """Chapter 8: a machine with history."""
+from machinome import units
 from machinome.math import floor
 from machinome.motion.joints import Revolute
 from machinome.motion.ports import Time
@@ -17,7 +18,7 @@ class Crank(PlainCrank):
     """The crank of chapter 3, with a ratchet: it never turns back past
     the last tooth it passed."""
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg',
+    turn = Revolute(axis=(0, 0, 1),
                     range=(lambda turn: TOOTH * floor(turn / TOOTH), None))
 
 
@@ -34,7 +35,8 @@ class Counter(AssemblyNode):
 
     bore = shaft + 2 * clearance
 
-    crank = Driver(default=0.0, range=(0.0, 3600.0), unit='deg')
+    crank = Driver(default=0.0, range=(0.0, 3600.0),
+                   unit=units.label.Label('deg'))
 
     base = Base(bore=bore, post_offset=post_offset, post_height=post_height)
     handle = Crank(diameter=shaft, arm_length=arm_length,

@@ -1080,11 +1080,14 @@ joint.
 
 ### Requirement: A free joint owns six coordinates and floats a body
 
-The system SHALL provide `Free(at=(0, 0, 0), angle_unit='deg',
-length_unit='mm')`, exported from `machinome.motion.joints` beside the
+The system SHALL provide `Free(at=(0, 0, 0), angle_unit=None,
+length_unit=None)`, exported from `machinome.motion.joints` beside the
 one-coordinate pairs, for a body with no parent to be jointed to: a
 walking robot's chassis, a floating platform, anything whose pose against
-the world is stated rather than constrained. It SHALL be declared as a
+the world is stated rather than constrained. `angle_unit` and
+`length_unit` SHALL be labels, as the `units` capability states; left out,
+or given as `None`, they SHALL read back `'deg'` and `'mm'`. It SHALL be
+declared as a
 class attribute of the node it moves, exactly as every other joint is,
 and SHALL occupy ONE position in the declaration order the joints
 enumerator reports.
@@ -1119,10 +1122,18 @@ and each is a port".
 #### Scenario: A floating body is declared with one joint
 
 - **WHEN** a chassis class declares
-  `pose = Free(angle_unit='deg', length_unit='mm')`
+  `pose = Free(angle_unit=units.label.Label('deg'),
+  length_unit=units.label.Label('mm'))`
 - **THEN** the class carries that joint by name, the joints enumerator
   reports it as one entry, the port enumerator reports six coordinates,
   and no instance was constructed
+
+#### Scenario: A free joint with no units reads its defaults
+
+- **WHEN** a chassis class declares `pose = Free()`, or `pose =
+  Free(angle_unit=None, length_unit=None)`
+- **THEN** `pose.angle_unit` reads `'deg'`, `pose.length_unit` reads
+  `'mm'`, the six coordinates carry them, and no warning is issued
 
 #### Scenario: The six coordinates are read and bound by name
 

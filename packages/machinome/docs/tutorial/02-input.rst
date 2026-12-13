@@ -18,13 +18,14 @@ arm.
    :language: python
    :pyobject: Crank
 
-One line is new: ``turn = Revolute(axis=(0, 0, 1), unit='deg')``. A
+One line is new: ``turn = Revolute(axis=(0, 0, 1))``. A
 **joint** says where a body may move, next to the body, once. A
 ``Revolute`` turns the body about a line; ``axis`` is that line's
 direction and, by default, it passes through the body's own origin. The
 crank's arbor is on its own ``z`` axis, so nothing more is needed. The
 joint creates no hole and changes no geometry. It names a **coordinate**,
-``turn``, in degrees.
+``turn``, in degrees, the label a ``Revolute`` shows when none is
+written.
 
 The assembly
 ------------
@@ -42,11 +43,15 @@ Now the machine. Replace ``counter/counter.py``:
 
 Three declarations and one statement:
 
-``crank = Driver(default=0.0, range=(0.0, 3600.0), unit='deg')``
+``crank = Driver(default=0.0, range=(0.0, 3600.0), unit=units.label.Label('deg'))``
     A **driver** is a named input of the machine: a handle a person or a
     program moves. Its ``default`` is where it starts, its ``range`` is
-    what a slider travels over, and its ``unit`` is what the readout
-    shows. The range is presentation, not a limit: nothing clamps to it.
+    what a slider travels over, and its ``unit`` is a **label**, the text
+    the readout prints beside the number. A label is never used in a
+    calculation, so nothing is converted because of it: the crank's
+    numbers are degrees because the joint it drives turns in degrees. The
+    module imports ``units`` once, ``from machinome import units``. The
+    range is presentation, not a limit: nothing clamps to it.
 
 ``base = Base()`` and ``handle = Crank()``
     **Child declarations.** A node constructed in a class body is not one

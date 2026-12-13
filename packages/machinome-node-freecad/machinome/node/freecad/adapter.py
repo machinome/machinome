@@ -21,6 +21,7 @@ from machinome.motion.joints import Revolute
 from machinome.motion.ports import RotationalPort, run_owned
 from machinome.node.operations import Rotation, Translation
 from machinome.source_generation import track_sources, observation_key, SourceChanged
+from machinome.units.label import Label
 
 from .runtime import load_snapshot, NativeAssemblyError, _observe
 
@@ -39,7 +40,7 @@ class FreeCADJoint(CoordinateRef):
         self.name = None
         self.owner = None
         # Class-side type information only, never installed or bound on a node.
-        self._metadata = RotationalPort(unit='deg')
+        self._metadata = RotationalPort(unit=Label('deg'))
 
     def __set_name__(self, owner, name):
         if self.owner is not None and (self.owner is not owner or self.name != name):
@@ -268,7 +269,7 @@ class FreeCADAssemblyNode(_NativeCurrency, AssemblyNode):
                 axis = sign * inverse[:3, :3] @ frame[:3, 2]
                 at = (inverse @ frame[:, 3])[:3]
                 joint = Revolute(axis=tuple(axis), at=tuple(at),
-                                 range=tuple(edge['range']), unit='deg')
+                                 range=tuple(edge['range']))
                 attrs[edge['name']] = joint
                 motion = Translation(tuple(at)).matrix() @ Rotation(
                     edge['saved'], tuple(axis)).matrix() @ Translation(tuple(-at)).matrix()

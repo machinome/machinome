@@ -20,6 +20,7 @@ from machinome.motion.ports import Time, get_coordinate
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Play, Sim
 from machinome.simulation.run import StopInvariantError
+from machinome.units.label import Label
 
 
 CONTACTS = ((-328.7788108, 3.2757369),
@@ -58,8 +59,8 @@ def machine(contacts=CONTACTS, initial=0.0, bounded=False, observer_bound=False,
 
     class Bank(AssemblyNode):
         time = Time.running()
-        dial = Driver(default=initial, unit='deg')
-        motor = Driver(default=0, unit='deg')
+        dial = Driver(default=initial, unit=Label('deg'))
+        motor = Driver(default=0, unit=Label('deg'))
         first = Wheel()
         second = Wheel()
         third = Last()

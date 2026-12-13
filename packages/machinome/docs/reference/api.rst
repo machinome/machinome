@@ -66,6 +66,25 @@ path to a ``.tsx``, ``.ts``, ``.jsx`` or ``.js`` file is refused by value
 where the ``App`` is made. A node has one app; only the published root's is
 read. See :doc:`/howto/give-a-model-its-app`.
 
+Unit labels
+===========
+
+.. autoclass:: machinome.units.label.Label
+
+A unit written on a driver, a state, a port, a joint or a mate's freedom
+(``unit=``), or on a ``Free`` (``angle_unit=``, ``length_unit=``), is a
+label: text printed beside the number and published beside it, never
+used in a calculation. Write it ``units.label.Label('digit')`` after
+``from machinome import units``, or ``Label('digit')`` after ``from
+machinome.units.label import Label`` in a module whose class body binds
+``units``. ``machinome.units`` exports no name of its own and
+``machinome`` reexports nothing, so each name has the one address of its
+submodule. A string is the label's deprecated spelling: it reads back as
+the string, publishes the same text and warns once, with a
+``FutureWarning``, at the line that declares it; it will be refused in
+the next version. A unit of any other type is refused with ``TypeError``
+where it is declared. See :doc:`/concepts/values`.
+
 Production assets
 =================
 

@@ -8,6 +8,7 @@ from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.parameters import Angle
 from machinome.simulation import Driver, Sim, State, UnsupportedLaw
+from machinome.units.label import Label
 from .base import BaseNodeTest
 from .constraint_project import (Drive, Flat, Machine, NativeDrive, SeveralScopes,
                                  TwoCopies, TwoTimeDrives, limited_machine,
@@ -254,7 +255,7 @@ class RefusalTest(BaseNodeTest):
 
     def test_incompatible_inherited_unit(self):
         class ChangedDrive(Drive):
-            disc = Arbor(turn=Revolute(axis=(0, 0, 1), unit='rad'))
+            disc = Arbor(turn=Revolute(axis=(0, 0, 1), unit=Label('rad')))
         base = limited_machine()
         with self.assertRaisesRegex(TypeError, 'incompatible joint type or unit'):
             class Bad(base):

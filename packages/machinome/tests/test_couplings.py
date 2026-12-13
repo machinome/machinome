@@ -39,6 +39,7 @@ from machinome.node.declarative import SidewaysReadError
 from machinome.node.qualified import DriverToken
 from machinome.parameters import Count, Length, Ratio
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .import_probe import probe
@@ -79,9 +80,9 @@ class RelationStatementTest(BaseNodeTest):
 
     def test_the_verb_is_on_every_kind_of_end_with_no_import(self):
         class Every(AssemblyNode):
-            knob = Driver(default=0.0, unit='deg')
-            spin = RotationalPort(unit='deg')
-            turn = Revolute(axis=(0, 0, 1), unit='deg')
+            knob = Driver(default=0.0, unit=Label('deg'))
+            spin = RotationalPort(unit=Label('deg'))
+            turn = Revolute(axis=(0, 0, 1))
             pulley = Pulley()
             belt = Belt()
             derived = turn + spin
@@ -148,8 +149,8 @@ class RelationStatementTest(BaseNodeTest):
     def test_a_relation_on_a_leaf_is_refused_at_class_creation(self):
         with self.assertRaises(TypeError) as raised:
             class Leaf(Solid2Node):
-                a = RotationalPort(unit='deg')
-                b = RotationalPort(unit='deg')
+                a = RotationalPort(unit=Label('deg'))
+                b = RotationalPort(unit=Label('deg'))
 
                 a.drives(b)
 
@@ -162,7 +163,7 @@ class RelationStatementTest(BaseNodeTest):
 
     def test_every_instance_solves_its_own_relations(self):
         class Pair(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             left = Pulley()
             right = Pulley()
 
@@ -229,7 +230,7 @@ class RelationEndTest(BaseNodeTest):
     def test_a_driver_as_the_driven_end_is_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Bad(AssemblyNode):
-                knob = Driver(default=0.0, unit='deg')
+                knob = Driver(default=0.0, unit=Label('deg'))
                 pulley = Pulley()
 
                 pulley.turn.drives(knob)
@@ -241,7 +242,7 @@ class RelationEndTest(BaseNodeTest):
     def test_a_misspelt_path_segment_is_refused_at_class_definition(self):
         with self.assertRaises(SidewaysReadError) as raised:
             class Bad(AssemblyNode):
-                knob = Driver(default=0.0, unit='deg')
+                knob = Driver(default=0.0, unit=Label('deg'))
                 upper = Upper()
 
                 knob.drives(upper.art3.wist)
@@ -261,7 +262,7 @@ class RelationEndTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class Bad(AssemblyNode):
                 count = Count(3, min=1)
-                power = RotationalPort(unit='deg')
+                power = RotationalPort(unit=Label('deg'))
                 units = Pulley().repeat(count)
 
                 units.turn.drives(power)
@@ -280,7 +281,7 @@ class RelationEndTest(BaseNodeTest):
                 del self.__dict__['inner']
 
         class Top(AssemblyNode):
-            knob = Driver(default=0.0, unit='deg')
+            knob = Driver(default=0.0, unit=Label('deg'))
             hollow = Hollow()
 
             knob.drives(hollow.inner)
@@ -330,7 +331,7 @@ class RelationEndTest(BaseNodeTest):
 class Bead(Solid2Node):
     """One joint, no `index` of its own -- the fan-out fixture leaf."""
 
-    travel = Prismatic(axis=(0, 0, 1), unit='mm')
+    travel = Prismatic(axis=(0, 0, 1))
 
     def render(self):
         return cube(1, center=True)
@@ -361,7 +362,7 @@ class FanOutTest(BaseNodeTest):
 
     def test_a_repeated_driven_end_is_n_relations(self):
         class Column(AssemblyNode):
-            earth = Driver(default=0.0, unit='mm')
+            earth = Driver(default=0.0, unit=Label('mm'))
             beads = Bead().repeat(4)
 
             earth.drives(beads.travel)
@@ -377,7 +378,7 @@ class FanOutTest(BaseNodeTest):
 
     def test_a_repeated_node_end_is_the_copies_one_joint(self):
         class Column(AssemblyNode):
-            earth = Driver(default=0.0, unit='mm')
+            earth = Driver(default=0.0, unit=Label('mm'))
             beads = Bead().repeat(4)
 
             earth.drives(beads)
@@ -402,7 +403,7 @@ class FanOutTest(BaseNodeTest):
 
     def test_a_repeat_one_level_down_binds_only_its_own_copies(self):
         class Rig(AssemblyNode):
-            drive = Driver(default=0.0, unit='mm')
+            drive = Driver(default=0.0, unit=Label('mm'))
             first = FanColumn()
             second = FanColumn()
 
@@ -416,7 +417,7 @@ class FanOutTest(BaseNodeTest):
 
     def test_a_plain_child_under_the_copies_is_one_fan_out(self):
         class Hexapod(AssemblyNode):
-            yaw = Driver(default=0.0, unit='mm')
+            yaw = Driver(default=0.0, unit=Label('mm'))
             legs = FanLeg().repeat(6)
 
             yaw.drives(legs.femur.travel)
@@ -534,7 +535,7 @@ class FanOutTest(BaseNodeTest):
 
     def test_a_repeat_of_a_multi_coordinate_joint_lists_its_coordinates(self):
         class Floater(Solid2Node):
-            pose = Free(angle_unit='deg', length_unit='mm')
+            pose = Free()
 
             def render(self):
                 return cube(1, center=True)
@@ -562,7 +563,7 @@ class FanOutTest(BaseNodeTest):
             return ForwardOnly(lambda level: level + driven.index)
 
         class Column(AssemblyNode):
-            earth = Driver(default=0.0, unit='mm')
+            earth = Driver(default=0.0, unit=Label('mm'))
             beads = Bead().repeat(4)
 
             earth.drives(beads.travel, law=earth_lift)
@@ -592,8 +593,8 @@ class FanOutTest(BaseNodeTest):
                                                               'index', 0))
 
         class Column(AssemblyNode):
-            earth = Driver(default=0.0, unit='mm')
-            other = Driver(default=0.0, unit='mm')
+            earth = Driver(default=0.0, unit=Label('mm'))
+            other = Driver(default=0.0, unit=Label('mm'))
             beads = Bead().repeat(3)
             single = Bead()
 
@@ -609,7 +610,7 @@ class FanOutTest(BaseNodeTest):
     def test_a_ratio_broadcasts_the_same_resolved_number(self):
         class Column(AssemblyNode):
             scale = Ratio(2.0)
-            earth = Driver(default=0.0, unit='mm')
+            earth = Driver(default=0.0, unit=Label('mm'))
             beads = Bead().repeat(4)
 
             earth.drives(beads.travel, ratio=scale)
@@ -648,7 +649,7 @@ class FanOutTest(BaseNodeTest):
 
     def test_a_named_broadcast_reads_as_a_tuple_of_records(self):
         class Column(AssemblyNode):
-            earth = Driver(default=0.0, unit='mm')
+            earth = Driver(default=0.0, unit=Label('mm'))
             beads = Bead().repeat(4)
 
             fan = earth.drives(beads.travel)
@@ -662,7 +663,7 @@ class FanOutTest(BaseNodeTest):
                             for record in records))
 
         class Empty(AssemblyNode):
-            earth = Driver(default=0.0, unit='mm')
+            earth = Driver(default=0.0, unit=Label('mm'))
             count = Count(0, min=0)
             beads = Bead().repeat(count)
 
@@ -674,7 +675,7 @@ class FanOutTest(BaseNodeTest):
 
     def test_a_zero_count_broadcast_binds_nothing_and_refuses_nothing(self):
         class Column(AssemblyNode):
-            earth = Driver(default=0.0, unit='mm')
+            earth = Driver(default=0.0, unit=Label('mm'))
             count = Count(0, min=0)
             beads = Bead().repeat(count)
 
@@ -687,7 +688,7 @@ class FanOutTest(BaseNodeTest):
 
     def test_omitted_copies_are_still_driven(self):
         class Column(AssemblyNode):
-            earth = Driver(default=0.0, unit='mm')
+            earth = Driver(default=0.0, unit=Label('mm'))
             beads = Bead().repeat(4)
 
             earth.drives(beads.travel)
@@ -705,7 +706,7 @@ class FanOutTest(BaseNodeTest):
 
     def test_the_second_run_re_solves(self):
         class Column(AssemblyNode):
-            earth = Driver(default=0.0, unit='mm')
+            earth = Driver(default=0.0, unit=Label('mm'))
             beads = Bead().repeat(4)
 
             earth.drives(beads.travel)
@@ -825,9 +826,9 @@ class FanOutTest(BaseNodeTest):
         ordinary relation -- is bound in the same pass, with a repeated
         wired child alongside it."""
         class Column(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             pulley = Pulley()
-            earth = TranslationalPort(unit='mm')
+            earth = TranslationalPort(unit=Label('mm'))
             beads = Bead(travel=earth).repeat(3)
 
             pulley.turn.drives(earth, ratio=2.0)
@@ -849,10 +850,10 @@ class GroupRod(Solid2Node):
     the delta printer's rod, whose four freedoms come from one law of
     three sources."""
 
-    spin = Revolute(axis=(0, 0, 1), unit='deg')
-    lean = Revolute(axis=(1, 0, 0), unit='deg')
-    swing = Revolute(axis=(0, 1, 0), unit='deg')
-    rise = Prismatic(axis=(0, 0, 1), unit='mm')
+    spin = Revolute(axis=(0, 0, 1))
+    lean = Revolute(axis=(1, 0, 0))
+    swing = Revolute(axis=(0, 1, 0))
+    rise = Prismatic(axis=(0, 0, 1))
 
     def render(self):
         return cube(1, center=True)
@@ -862,8 +863,8 @@ class GroupLeg(Solid2Node):
     """Two joints -- OpenFlexure's leg, whose lean and tilt come from one
     law of two sources."""
 
-    lean = Revolute(axis=(1, 0, 0), unit='deg')
-    tilt = Revolute(axis=(0, 1, 0), unit='deg')
+    lean = Revolute(axis=(1, 0, 0))
+    tilt = Revolute(axis=(0, 1, 0))
 
     def render(self):
         return cube(1, center=True)
@@ -873,9 +874,9 @@ class GroupMachine(AssemblyNode):
     """Three drivers, a broadcast of six rods and one plain rod: the
     fixture most tests below state their own relation on."""
 
-    x = Driver(default=0.0, unit='mm')
-    y = Driver(default=0.0, unit='mm')
-    z = Driver(default=0.0, unit='mm')
+    x = Driver(default=0.0, unit=Label('mm'))
+    y = Driver(default=0.0, unit=Label('mm'))
+    z = Driver(default=0.0, unit=Label('mm'))
     rods = GroupRod().repeat(6)
     rod = GroupRod()
 
@@ -1179,7 +1180,7 @@ class GroupRefusalTest(BaseNodeTest):
             class Bad(AssemblyNode):
                 a = SignalPort()
                 b = SignalPort()
-                power = Driver(default=0.0, unit='deg')
+                power = Driver(default=0.0, unit=Label('deg'))
                 child = GroupRod()
 
                 (a & b).drives((child.spin, power), law=lambda *x: (
@@ -1187,8 +1188,8 @@ class GroupRefusalTest(BaseNodeTest):
 
         def two_joint_node():
             class TwoJoints(Solid2Node):
-                one = Revolute(axis=(0, 0, 1), unit='deg')
-                two = Revolute(axis=(0, 1, 0), unit='deg')
+                one = Revolute(axis=(0, 0, 1))
+                two = Revolute(axis=(0, 1, 0))
 
                 def render(self):
                     return cube(1, center=True)
@@ -1203,7 +1204,7 @@ class GroupRefusalTest(BaseNodeTest):
 
         def multi_coordinate_joint():
             class Floater(Solid2Node):
-                pose = Free(angle_unit='deg', length_unit='mm')
+                pose = Free()
 
                 def render(self):
                     return cube(1, center=True)
@@ -1684,9 +1685,9 @@ class GroupFanOutTest(BaseNodeTest):
 
     def test_the_named_relation_reads_as_six_records_in_copy_order(self):
         class Delta(AssemblyNode):
-            x = Driver(default=0.0, unit='mm')
-            y = Driver(default=0.0, unit='mm')
-            z = Driver(default=0.0, unit='mm')
+            x = Driver(default=0.0, unit=Label('mm'))
+            y = Driver(default=0.0, unit=Label('mm'))
+            z = Driver(default=0.0, unit=Label('mm'))
             rods = GroupRod().repeat(6)
 
             fan = (x & y & z).drives(
@@ -1706,9 +1707,9 @@ class GroupFanOutTest(BaseNodeTest):
 
     def test_a_doubly_bound_copy_is_refused_naming_that_copy_alone(self):
         class Delta(AssemblyNode):
-            x = Driver(default=0.0, unit='mm')
-            y = Driver(default=0.0, unit='mm')
-            z = Driver(default=0.0, unit='mm')
+            x = Driver(default=0.0, unit=Label('mm'))
+            y = Driver(default=0.0, unit=Label('mm'))
+            z = Driver(default=0.0, unit=Label('mm'))
             rods = GroupRod().repeat(3)
 
             (x & y & z).drives(
@@ -1728,9 +1729,9 @@ class GroupFanOutTest(BaseNodeTest):
 
     def test_several_sources_one_driven_end_over_a_repeat(self):
         class Towers(AssemblyNode):
-            x = Driver(default=0.0, unit='mm')
-            y = Driver(default=0.0, unit='mm')
-            z = Driver(default=0.0, unit='mm')
+            x = Driver(default=0.0, unit=Label('mm'))
+            y = Driver(default=0.0, unit=Label('mm'))
+            z = Driver(default=0.0, unit=Label('mm'))
             towers = GroupLeg().repeat(3)
 
             (x & y & z).drives(
@@ -1747,9 +1748,9 @@ class GroupFanOutTest(BaseNodeTest):
 
     def test_a_zero_count_repeat_with_several_driven_ends_is_zero_records(self):
         class Delta(AssemblyNode):
-            x = Driver(default=0.0, unit='mm')
-            y = Driver(default=0.0, unit='mm')
-            z = Driver(default=0.0, unit='mm')
+            x = Driver(default=0.0, unit=Label('mm'))
+            y = Driver(default=0.0, unit=Label('mm'))
+            z = Driver(default=0.0, unit=Label('mm'))
             count = Count(0, min=0)
             rods = GroupRod().repeat(count)
 
@@ -1766,7 +1767,7 @@ class GroupFanOutTest(BaseNodeTest):
 
     def test_copy_is_the_node_the_repeat_realized_not_a_further_descendant(self):
         class Femur(Solid2Node):
-            lift = Prismatic(axis=(0, 0, 1), unit='mm')
+            lift = Prismatic(axis=(0, 0, 1))
 
             def render(self):
                 return cube(1, center=True)
@@ -1776,8 +1777,8 @@ class GroupFanOutTest(BaseNodeTest):
             tibia = Femur()
 
         class Hexapod(AssemblyNode):
-            drive = Driver(default=0.0, unit='mm')
-            other = Driver(default=0.0, unit='mm')
+            drive = Driver(default=0.0, unit=Label('mm'))
+            other = Driver(default=0.0, unit=Label('mm'))
             legs = SplitLeg().repeat(4)
 
             fan = (drive & other).drives(
@@ -1843,7 +1844,7 @@ class AffineShorthandTest(BaseNodeTest):
     def test_a_ratio_token_resolves_per_instance(self):
         class Geared(AssemblyNode):
             teeth = Count(4, min=1)
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             driver = Pulley()
             driven = Pulley()
 
@@ -1886,8 +1887,8 @@ class LawProtocolTest(BaseNodeTest):
             return Affine(ratio=1.0)
 
         class Machine(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
-            spin = RotationalPort(unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
+            spin = RotationalPort(unit=Label('deg'))
             upper = Upper()
             pulley = Pulley()
             belt = Belt()
@@ -1920,8 +1921,8 @@ class LawProtocolTest(BaseNodeTest):
 
         class Wheel(AssemblyNode):
             teeth = Count(10, min=1)
-            angle = Driver(default=0.0, unit='deg')
-            spin = RotationalPort(unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
+            spin = RotationalPort(unit=Label('deg'))
             driven = Pulley()
 
             spin.drives(
@@ -1947,7 +1948,7 @@ class LawProtocolTest(BaseNodeTest):
 
     def test_a_returned_plain_function_is_forward_only(self):
         class Machine(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             a = Pulley()
             b = Pulley()
 
@@ -1985,7 +1986,7 @@ class LawProtocolTest(BaseNodeTest):
             return Affine(ratio=2.0)
 
         class Machine(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             a = Pulley()
             b = Pulley()
 
@@ -2009,8 +2010,8 @@ class DerivedCoordinateTest(BaseNodeTest):
 
     def test_the_linear_forms_build_one(self):
         class Formulas(AssemblyNode):
-            a = Revolute(axis=(0, 0, 1), unit='deg')
-            b = Revolute(axis=(0, 0, 1), unit='deg')
+            a = Revolute(axis=(0, 0, 1))
+            b = Revolute(axis=(0, 0, 1))
 
             difference = a - b
             weighted = a + 2 * b
@@ -2025,8 +2026,8 @@ class DerivedCoordinateTest(BaseNodeTest):
     def test_a_product_of_two_coordinates_is_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Bad(AssemblyNode):
-                wrist = Revolute(axis=(0, 0, 1), unit='deg')
-                tool = Revolute(axis=(0, 1, 0), unit='deg')
+                wrist = Revolute(axis=(0, 0, 1))
+                tool = Revolute(axis=(0, 1, 0))
 
                 bad = wrist * tool
 
@@ -2038,7 +2039,7 @@ class DerivedCoordinateTest(BaseNodeTest):
     def test_a_function_of_a_coordinate_is_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Bad(AssemblyNode):
-                wrist = Revolute(axis=(0, 0, 1), unit='deg')
+                wrist = Revolute(axis=(0, 0, 1))
 
                 bad = math.sin(wrist)
 
@@ -2047,8 +2048,8 @@ class DerivedCoordinateTest(BaseNodeTest):
     def test_terms_of_different_domains_are_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Bad(AssemblyNode):
-                turn = Revolute(axis=(0, 0, 1), unit='deg')
-                slide = Prismatic(axis=(1, 0, 0), unit='mm')
+                turn = Revolute(axis=(0, 0, 1))
+                slide = Prismatic(axis=(1, 0, 0))
 
                 bad = turn - slide
 
@@ -2060,8 +2061,8 @@ class DerivedCoordinateTest(BaseNodeTest):
     def test_terms_of_different_units_are_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Bad(AssemblyNode):
-                degrees = RotationalPort(unit='deg')
-                radians = RotationalPort(unit='rad')
+                degrees = RotationalPort(unit=Label('deg'))
+                radians = RotationalPort(unit=Label('rad'))
 
                 bad = degrees - radians
 
@@ -2098,8 +2099,8 @@ class DerivedCoordinateTest(BaseNodeTest):
 
     def test_a_term_is_solved_from_the_derived_value(self):
         class Anchored(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
-            shoulder = Revolute(axis=(0, 0, 1), unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
+            shoulder = Revolute(axis=(0, 0, 1))
             art3 = Pulley()
             source = Pulley()
 
@@ -2119,7 +2120,7 @@ class DerivedCoordinateTest(BaseNodeTest):
 
     def test_a_formula_written_straight_into_a_relation_solves(self):
         class Anonymous(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             a = Pulley()
             b = Pulley()
             pulley = Pulley()
@@ -2137,7 +2138,7 @@ class DerivedCoordinateTest(BaseNodeTest):
 
     def test_two_unknown_terms_are_refused(self):
         class TooLoose(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             a = Pulley()
             b = Pulley()
             source = Pulley()
@@ -2194,7 +2195,7 @@ class FreshnessTest(BaseNodeTest):
         case (an unconditional rest-default guard that DOES rebind every
         run, and therefore never hits this)."""
         class Occasional(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             hand = Pulley()
             driven = Pulley()
 
@@ -2222,9 +2223,9 @@ class WiringInTheFixpointTest(BaseNodeTest):
 
     def test_a_wiring_whose_source_a_relation_solves_binds(self):
         class Solved(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             source = Pulley()
-            turn = RotationalPort(unit='deg')
+            turn = RotationalPort(unit=Label('deg'))
 
             wheel = Wheel(turn=turn)
             rod = Rod(turn=turn)
@@ -2243,7 +2244,7 @@ class WiringInTheFixpointTest(BaseNodeTest):
 
     def test_an_unbound_wiring_source_still_raises_cycle_twos_error(self):
         class Never(AssemblyNode):
-            turn = RotationalPort(unit='deg')
+            turn = RotationalPort(unit=Label('deg'))
             wheel = Wheel(turn=turn)
 
         machine = Never()
@@ -2257,8 +2258,8 @@ class WiringInTheFixpointTest(BaseNodeTest):
 
     def test_a_relation_reaching_a_wired_child_end_is_doubly_bound(self):
         class Both(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
-            turn = RotationalPort(unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
+            turn = RotationalPort(unit=Label('deg'))
             source = Pulley()
 
             wheel = Wheel(turn=turn)
@@ -2279,7 +2280,7 @@ class WiringInTheFixpointTest(BaseNodeTest):
 
     def test_a_hand_binding_of_a_wired_coordinate_is_still_refused(self):
         class Top(AssemblyNode):
-            turn = RotationalPort(unit='deg')
+            turn = RotationalPort(unit=Label('deg'))
             wheel = Wheel(turn=turn)
 
             def simulate(self):
@@ -2352,7 +2353,7 @@ class SolverTest(BaseNodeTest):
         # The declared count is what the law reads; a fresh tree with a
         # different count is the honest comparison.
         class Recut(AssemblyNode):
-            escape_angle = Driver(default=0.0, unit='deg')
+            escape_angle = Driver(default=0.0, unit=Label('deg'))
             power = Arbor(index=0, wheel_teeth=60, pinion_teeth=8)
             centre = Arbor(index=1, wheel_teeth=48, pinion_teeth=10,
                            registration=3.0)
@@ -2383,7 +2384,7 @@ class SolverTest(BaseNodeTest):
 
     def test_a_relation_on_a_repeated_assembly_solves_per_instance(self):
         class Stage(AssemblyNode):
-            drive = RotationalPort(unit='deg')
+            drive = RotationalPort(unit=Label('deg'))
             a = Pulley()
             b = Pulley()
 
@@ -2391,9 +2392,9 @@ class SolverTest(BaseNodeTest):
             a.turn.drives(b.turn, ratio=2.0)
 
         class Bank(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             count = Count(3, min=1)
-            turn = RotationalPort(unit='deg')
+            turn = RotationalPort(unit=Label('deg'))
 
             stages = Stage(drive=turn).repeat(count)
 
@@ -2439,7 +2440,7 @@ class RefusalTest(BaseNodeTest):
 
     def test_an_author_binding_and_a_relation_are_two_binders(self):
         class Twice(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             a = Pulley()
             b = Pulley()
 
@@ -2459,7 +2460,7 @@ class RefusalTest(BaseNodeTest):
 
     def test_two_relations_reaching_one_coordinate_are_refused(self):
         class Redundant(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             a = Pulley()
             b = Pulley()
             c = Pulley()
@@ -2482,7 +2483,7 @@ class RefusalTest(BaseNodeTest):
 
     def test_a_non_invertible_law_needed_backwards_is_refused(self):
         class Backwards(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             a = Pulley()
             b = Pulley()
 
@@ -2500,7 +2501,7 @@ class RefusalTest(BaseNodeTest):
 
     def test_a_zero_ratio_needed_backwards_is_refused(self):
         class Stuck(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             a = Pulley()
             b = Pulley()
 
@@ -2515,7 +2516,7 @@ class RefusalTest(BaseNodeTest):
 
     def test_the_same_forward_only_law_used_forwards_passes(self):
         class Forwards(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             a = Pulley()
             b = Pulley()
 
@@ -2622,8 +2623,8 @@ class SymbolicFaceTest(BaseNodeTest):
 
     def test_a_derived_formula_solved_backwards_stays_symbolic(self):
         class Anchored(AssemblyNode):
-            knob = Driver(default=0.0, unit='deg')
-            shoulder = Revolute(axis=(0, 0, 1), unit='deg')
+            knob = Driver(default=0.0, unit=Label('deg'))
+            shoulder = Revolute(axis=(0, 0, 1))
             art3 = Pulley()
             source = Pulley()
 
@@ -2660,13 +2661,13 @@ class CrossCycleTest(BaseNodeTest):
 
     def test_a_relation_into_a_scaled_port_converts_once(self):
         class Scaled(Solid2Node):
-            turn = RotationalPort(unit='mm', scale=2.0)
+            turn = RotationalPort(unit=Label('mm'), scale=2.0)
 
             def render(self):
                 return cube(1, center=True)
 
         class Top(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             source = Pulley()
             scaled = Scaled()
 
@@ -2682,13 +2683,13 @@ class CrossCycleTest(BaseNodeTest):
 
     def test_a_relation_past_a_joints_range_is_refused(self):
         class Ranged(Solid2Node):
-            turn = Revolute(axis=(0, 0, 1), range=(-135, 135), unit='deg')
+            turn = Revolute(axis=(0, 0, 1), range=(-135, 135))
 
             def render(self):
                 return cube(1, center=True)
 
         class Top(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             source = Pulley()
             ranged = Ranged()
 
@@ -2711,7 +2712,7 @@ class CrossCycleTest(BaseNodeTest):
         from .flexible_project.spring import Spring
 
         class Rig(AssemblyNode):
-            lift = Driver(default=0.0, unit='mm')
+            lift = Driver(default=0.0, unit=Label('mm'))
             pulley = Pulley()
             spring = Spring()
 
@@ -2757,7 +2758,7 @@ class Chassis(Solid2Node):
     """A floating body: one joint, six coordinates, each reached by the
     dotted name the port enumerator reports it under."""
 
-    pose = Free(angle_unit='deg', length_unit='mm')
+    pose = Free()
 
     def render(self):
         return cube(2, center=True)
@@ -2785,8 +2786,8 @@ class MultiCoordinateEndTest(BaseNodeTest):
 
     def test_a_relation_reaches_one_coordinate_by_path(self):
         class Rig(AssemblyNode):
-            tilt = Driver(default=0.0, unit='deg')
-            lift = Driver(default=0.0, unit='mm')
+            tilt = Driver(default=0.0, unit=Label('deg'))
+            lift = Driver(default=0.0, unit=Label('mm'))
 
             chassis = Chassis()
 
@@ -2836,7 +2837,7 @@ class MultiCoordinateEndTest(BaseNodeTest):
 
     def test_a_relation_is_stated_in_the_joints_own_class_body(self):
         class Floater(AssemblyNode):
-            pose = Free(angle_unit='deg', length_unit='mm')
+            pose = Free()
 
             pulley = Pulley()
 
@@ -2860,7 +2861,7 @@ class MultiCoordinateEndTest(BaseNodeTest):
         """`shoulder.chassis.pose.yaw`: two segments naming children and
         two naming the coordinate. The walk must stop at `chassis`."""
         class Rig(AssemblyNode):
-            spin = Driver(default=0.0, unit='deg')
+            spin = Driver(default=0.0, unit=Label('deg'))
 
             shoulder = Shoulder()
 
@@ -2881,7 +2882,7 @@ class MultiCoordinateEndTest(BaseNodeTest):
     def test_the_joint_itself_is_not_an_end(self):
         with self.assertRaises(TypeError) as raised:
             class Bad(AssemblyNode):
-                tilt = Driver(default=0.0, unit='deg')
+                tilt = Driver(default=0.0, unit=Label('deg'))
                 chassis = Chassis()
 
                 tilt.drives(chassis.pose)
@@ -2894,7 +2895,7 @@ class MultiCoordinateEndTest(BaseNodeTest):
     def test_a_part_the_joint_does_not_own_is_refused_by_name(self):
         with self.assertRaises(TypeError) as raised:
             class Bad(AssemblyNode):
-                tilt = Driver(default=0.0, unit='deg')
+                tilt = Driver(default=0.0, unit=Label('deg'))
                 chassis = Chassis()
 
                 tilt.drives(chassis.pose.twist)
@@ -2910,7 +2911,7 @@ class MultiCoordinateEndTest(BaseNodeTest):
         error."""
         with self.assertRaises(TypeError) as raised:
             class Bad(AssemblyNode):
-                tilt = Driver(default=0.0, unit='deg')
+                tilt = Driver(default=0.0, unit=Label('deg'))
                 chassis = Chassis()
 
                 tilt.drives(chassis)
@@ -2925,7 +2926,7 @@ class MultiCoordinateEndTest(BaseNodeTest):
         dotted name `setattr(node, 'pose.roll', value)` creates an
         instance attribute and binds nothing."""
         class Rig(AssemblyNode):
-            tilt = Driver(default=0.0, unit='deg')
+            tilt = Driver(default=0.0, unit=Label('deg'))
 
             chassis = Chassis()
 
@@ -2959,10 +2960,8 @@ class SiteCoordinatePathTest(BaseNodeTest):
 
     def test_a_relation_names_a_site_coordinate_by_path_both_ends(self):
         class Top(AssemblyNode):
-            left = SiteCoordinateLeaf(travel=Prismatic(axis=(0, 0, 1),
-                                                       unit='mm'))
-            right = SiteCoordinateLeaf(travel=Prismatic(axis=(0, 0, 1),
-                                                        unit='mm'))
+            left = SiteCoordinateLeaf(travel=Prismatic(axis=(0, 0, 1)))
+            right = SiteCoordinateLeaf(travel=Prismatic(axis=(0, 0, 1)))
 
             left.travel.drives(right.travel)
 
@@ -2974,9 +2973,9 @@ class SiteCoordinatePathTest(BaseNodeTest):
 
     def test_a_broadcast_names_a_site_coordinate_through_a_repeat(self):
         class Top(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             pins = SiteCoordinateLeaf(
-                orbit=Orbit(axis=(0, 0, 1), unit='deg')).repeat(3)
+                orbit=Orbit(axis=(0, 0, 1))).repeat(3)
 
             angle.drives(pins.orbit)
 
@@ -2994,9 +2993,8 @@ class SiteCoordinatePathTest(BaseNodeTest):
 
     def test_a_bare_child_end_means_its_one_site_joint(self):
         class Top(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
-            leaf = SiteCoordinateLeaf(turn=Revolute(axis=(0, 0, 1),
-                                                    unit='deg'))
+            angle = Driver(default=0.0, unit=Label('deg'))
+            leaf = SiteCoordinateLeaf(turn=Revolute(axis=(0, 0, 1)))
 
             angle.drives(leaf)
 
@@ -3007,15 +3005,15 @@ class SiteCoordinatePathTest(BaseNodeTest):
 
     def test_a_child_with_a_class_joint_and_a_different_site_joint_is_refused_as_an_end(self):
         class TwoJoints(Solid2Node):
-            spin = Revolute(axis=(0, 0, 1), unit='deg')
+            spin = Revolute(axis=(0, 0, 1))
 
             def render(self):
                 return cube(1, center=True)
 
         with self.assertRaises(TypeError) as raised:
             class Top(AssemblyNode):
-                angle = Driver(default=0.0, unit='deg')
-                leaf = TwoJoints(lift=Prismatic(axis=(0, 0, 1), unit='mm'))
+                angle = Driver(default=0.0, unit=Label('deg'))
+                leaf = TwoJoints(lift=Prismatic(axis=(0, 0, 1)))
 
                 angle.drives(leaf)
 
@@ -3027,8 +3025,7 @@ class SiteCoordinatePathTest(BaseNodeTest):
     def test_a_path_naming_a_keyword_no_site_passed_is_refused_at_class_definition(self):
         with self.assertRaises(SidewaysReadError) as raised:
             class Top(AssemblyNode):
-                leaf = SiteCoordinateLeaf(turn=Revolute(axis=(0, 0, 1),
-                                                        unit='deg'))
+                leaf = SiteCoordinateLeaf(turn=Revolute(axis=(0, 0, 1)))
                 sibling = SiteCoordinateLeaf(other=leaf.spin)
 
         message = str(raised.exception)
@@ -3041,7 +3038,7 @@ class SiteCoordinatePathTest(BaseNodeTest):
 # whole-tree-fixpoint, task 1: the tree fixpoint
 
 class FixLeaf(Solid2Node):
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cube(1, center=True)
@@ -3073,7 +3070,7 @@ class FixAxis(AssemblyNode):
     """openflexure's shape: the ancestor sources from a coordinate THIS
     class's own relation solves."""
 
-    steps = RotationalPort(unit='deg')
+    steps = RotationalPort(unit=Label('deg'))
     column = FixLeaf()
 
     steps.drives(column.turn, ratio=0.5)
@@ -3083,7 +3080,7 @@ class FixAxis(AssemblyNode):
 
 
 class FixStrut(Solid2Node):
-    swing = Revolute(axis=(1, 0, 0), unit='deg')
+    swing = Revolute(axis=(1, 0, 0))
 
     def render(self):
         return cube(1, center=True)
@@ -3103,8 +3100,8 @@ class RFAxis(AssemblyNode):
     `set_state` calls and so cannot expose a value carried over from the
     wrong enumeration."""
 
-    z = Driver(default=0.0, unit='deg')
-    steps = RotationalPort(unit='deg')
+    z = Driver(default=0.0, unit=Label('deg'))
+    steps = RotationalPort(unit=Label('deg'))
     column = FixLeaf()
 
     steps.drives(column.turn, ratio=0.5)
@@ -3228,7 +3225,7 @@ class TreeFixpointTest(BaseNodeTest):
         """task 1.5. A wiring whose source only a descendant's relation
         reaches: deferred and applied in the fixpoint."""
         class Down(AssemblyNode):
-            steps = RotationalPort(unit='deg')
+            steps = RotationalPort(unit=Label('deg'))
             column = FixLeaf()
 
             steps.drives(column.turn, ratio=1.0)
@@ -3237,7 +3234,7 @@ class TreeFixpointTest(BaseNodeTest):
                 self.steps = 40.0
 
         class Top(AssemblyNode):
-            turn = RotationalPort(unit='mm')
+            turn = RotationalPort(unit=Label('mm'))
             down = Down()
             wheel = Wheel(turn=turn)
 
@@ -3253,7 +3250,7 @@ class TreeFixpointTest(BaseNodeTest):
         solves: all four bind. A fifth tree where one copy's driven end
         is independently bound refuses NotInvertible naming that copy."""
         class Down(AssemblyNode):
-            steps = RotationalPort(unit='deg')
+            steps = RotationalPort(unit=Label('deg'))
             column = FixLeaf()
 
             steps.drives(column.turn, ratio=1.0)
@@ -3277,7 +3274,7 @@ class TreeFixpointTest(BaseNodeTest):
             # this record can only ever be resolved BACKWARDS, which a
             # broadcast never is. A single copy isolates the refusal
             # from the OTHER copies' ordinary "neither end bound" defer.
-            driver = RotationalPort(unit='deg')
+            driver = RotationalPort(unit=Label('deg'))
             beads = Bead().repeat(1)
 
             driver.drives(beads.travel)
@@ -3296,13 +3293,13 @@ class TreeFixpointTest(BaseNodeTest):
         ran = []
 
         class Descendant(AssemblyNode):
-            turn = RotationalPort(unit='deg')
+            turn = RotationalPort(unit=Label('deg'))
 
             def simulate(self):
                 ran.append('Descendant')
 
         class Both(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             a = Pulley()
             b = Pulley()
             descendant = Descendant()
@@ -3374,8 +3371,8 @@ class ReadRefusalTest(BaseNodeTest):
     def test_a_class_reading_its_own_derived_coordinate_is_refused(self):
         """task 2.1, from probe_own_read.py's Art4."""
         class Art4(AssemblyNode):
-            wrist = RotationalPort(unit='deg')
-            tool = RotationalPort(unit='deg')
+            wrist = RotationalPort(unit=Label('deg'))
+            tool = RotationalPort(unit=Label('deg'))
             left = wrist + 2 * tool
             pulley = Pulley()
 
@@ -3394,7 +3391,7 @@ class ReadRefusalTest(BaseNodeTest):
     def test_a_class_reading_a_coordinate_its_own_relation_binds(self):
         """task 2.2, from probe_own_read.py's Actuator."""
         class Actuator(AssemblyNode):
-            steps = RotationalPort(unit='deg')
+            steps = RotationalPort(unit=Label('deg'))
             rotor = FixLeaf()
 
             steps.drives(rotor.turn, ratio=0.5)
@@ -3430,7 +3427,7 @@ class ReadRefusalTest(BaseNodeTest):
     def test_an_ancestor_reading_a_descendant_solved_coordinate_is_refused(self):
         """task 2.3."""
         class Child(AssemblyNode):
-            steps = RotationalPort(unit='deg')
+            steps = RotationalPort(unit=Label('deg'))
             column = FixLeaf()
 
             steps.drives(column.turn, ratio=1.0)
@@ -3470,8 +3467,8 @@ class ReadRefusalTest(BaseNodeTest):
     def test_the_message_carries_the_reads_source_location(self):
         """task 2.6."""
         class Art4(AssemblyNode):
-            wrist = RotationalPort(unit='deg')
-            tool = RotationalPort(unit='deg')
+            wrist = RotationalPort(unit=Label('deg'))
+            tool = RotationalPort(unit=Label('deg'))
             left = wrist + 2 * tool
             pulley = Pulley()
 
@@ -3491,7 +3488,7 @@ class ReadRefusalTest(BaseNodeTest):
 # whole-tree-fixpoint, task 4: a subclass replaces a named relation
 
 class ReplaceBase(AssemblyNode):
-    input_angle = RotationalPort(unit='deg')
+    input_angle = RotationalPort(unit=Label('deg'))
     rotor = Pulley()
 
     drive = input_angle.drives(rotor.turn, ratio=8.0)
@@ -3506,7 +3503,7 @@ class SubclassReplacesRelationTest(BaseNodeTest):
         """task 4.1: the subclass enumerates ONE `drive`, an instance
         binds from the SUBCLASS's own source, nothing is refused."""
         class Preview(ReplaceBase):
-            free_run = RotationalPort(unit='deg')
+            free_run = RotationalPort(unit=Label('deg'))
             drive = free_run.drives(ReplaceBase.rotor.turn, ratio=1.0)
 
             def simulate(self):
@@ -3522,7 +3519,7 @@ class SubclassReplacesRelationTest(BaseNodeTest):
     def test_the_base_is_unaffected(self):
         """task 4.2."""
         class Preview(ReplaceBase):
-            free_run = RotationalPort(unit='deg')
+            free_run = RotationalPort(unit=Label('deg'))
             drive = free_run.drives(ReplaceBase.rotor.turn, ratio=1.0)
 
             def simulate(self):
@@ -3539,9 +3536,9 @@ class SubclassReplacesRelationTest(BaseNodeTest):
         """task 4.3: base declares a, drive, b; subclass replaces drive;
         the enumeration order is a, drive, b."""
         class Ordered(AssemblyNode):
-            a_port = RotationalPort(unit='deg')
-            b_port = RotationalPort(unit='deg')
-            input_angle = RotationalPort(unit='deg')
+            a_port = RotationalPort(unit=Label('deg'))
+            b_port = RotationalPort(unit=Label('deg'))
+            input_angle = RotationalPort(unit=Label('deg'))
             sink = Pulley()
             other = Pulley()
 
@@ -3550,7 +3547,7 @@ class SubclassReplacesRelationTest(BaseNodeTest):
             b = b_port.drives(sink.turn, ratio=2.0)
 
         class OrderedSub(Ordered):
-            free_run = RotationalPort(unit='deg')
+            free_run = RotationalPort(unit=Label('deg'))
             drive = free_run.drives(Ordered.other.turn, ratio=3.0)
 
         names = [relation.name for relation in declared_relations(OrderedSub)]
@@ -3562,13 +3559,13 @@ class SubclassReplacesRelationTest(BaseNodeTest):
         """task 4.4: a bare relation and a differently-named one are
         never replaced."""
         class Based(AssemblyNode):
-            a_port = RotationalPort(unit='deg')
+            a_port = RotationalPort(unit=Label('deg'))
             sink = Pulley()
 
             named = a_port.drives(sink.turn)
 
         class Extended(Based):
-            b_port = RotationalPort(unit='deg')
+            b_port = RotationalPort(unit=Label('deg'))
             other = Pulley()
 
             b_port.drives(other.turn)
@@ -3579,7 +3576,7 @@ class SubclassReplacesRelationTest(BaseNodeTest):
     def test_reading_the_name(self):
         """task 4.5."""
         class Preview(ReplaceBase):
-            free_run = RotationalPort(unit='deg')
+            free_run = RotationalPort(unit=Label('deg'))
             drive = free_run.drives(ReplaceBase.rotor.turn, ratio=1.0)
 
             def simulate(self):
@@ -3700,7 +3697,7 @@ class SelfReadTest(BaseNodeTest):
 
     def test_a_coordinate_on_both_sides_is_read_not_refused(self):
         class Clearing(AssemblyNode):
-            rack = Driver(default=0.0, unit='deg')
+            rack = Driver(default=0.0, unit=Label('deg'))
             wheel = Arbor(index=0)
 
             clearing = (rack & wheel.turn).drives(wheel.turn,
@@ -3745,7 +3742,7 @@ class SelfReadTest(BaseNodeTest):
 
         class Register(AssemblyNode):
             time = Time.running()
-            ring = Driver(default=0.0, unit='deg')
+            ring = Driver(default=0.0, unit=Label('deg'))
             wheels = Bead().repeat(4)
 
             clearing = (ring & wheels.travel).drives(wheels.travel, law=gate)
@@ -3778,7 +3775,7 @@ class SelfReadTest(BaseNodeTest):
 
     def test_a_self_read_under_no_running_root_is_refused(self):
         class Untimed(AssemblyNode):
-            rack = Driver(default=0.0, unit='deg')
+            rack = Driver(default=0.0, unit=Label('deg'))
             wheel = Arbor(index=0)
 
             (rack & wheel.turn).drives(wheel.turn, law=SelfReadTest.gate)
@@ -3816,7 +3813,7 @@ class SelfReadTest(BaseNodeTest):
 
         def own_port():
             class Ported(AssemblyNode):
-                turn = RotationalPort(unit='deg')
+                turn = RotationalPort(unit=Label('deg'))
                 turn.drives(turn)
 
         def inferred():
@@ -3826,7 +3823,7 @@ class SelfReadTest(BaseNodeTest):
 
         class Axled(Solid2Node):
             axle = Frame()
-            turn = Revolute(axis=(0, 0, 1), unit='deg')
+            turn = Revolute(axis=(0, 0, 1))
 
             def render(self):
                 return cube(2, center=True)
@@ -3854,7 +3851,7 @@ class SelfReadTest(BaseNodeTest):
     def test_the_end_checks_and_the_read_stand_beside_it(self):
         def driver_self():
             class Cranked(AssemblyNode):
-                crank = Driver(default=0.0, unit='deg')
+                crank = Driver(default=0.0, unit=Label('deg'))
                 crank.drives(crank)
 
         def repeat_self():
@@ -3870,7 +3867,7 @@ class SelfReadTest(BaseNodeTest):
                           self._class_body(repeat_self))
 
         class Pair(AssemblyNode):
-            rack = Driver(default=0.0, unit='deg')
+            rack = Driver(default=0.0, unit=Label('deg'))
             wheel = OneTurn()
 
             (rack & wheel.turn).drives(wheel.turn, law=SelfReadTest.gate)
@@ -3882,7 +3879,7 @@ class OneTurn(Solid2Node):
     """One joint: the node a relation of one coordinate at each end
     names (OpenSpec change ``name-what-is-refused``)."""
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cube(2, center=True)

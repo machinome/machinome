@@ -20,6 +20,7 @@ from machinome.math import floor
 from machinome.motion.joints import Bound, Prismatic
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 from .parts import Dial, Plate, Slide
 
@@ -41,14 +42,14 @@ class Outside(AssemblyNode):
     binds. The plate is declared first, because a body can only read
     what it has already named."""
 
-    crank = Driver(default=0.0, unit='deg')
-    feed = Driver(default=0.0, unit='mm')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    feed = Driver(default=0.0, unit=Label('mm'))
     count = State(default=0, dtype=int)
 
     dial = Dial()
     plate = Plate()
     slide = Slide(travel=Prismatic(
-        axis=(1, 0, 0), unit='mm',
+        axis=(1, 0, 0),
         range=(None, Bound(lambda travel, lift: LIMIT - lift,
                            reads=(plate.lift,)))))
 

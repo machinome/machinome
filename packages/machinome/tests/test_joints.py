@@ -46,6 +46,7 @@ from machinome.node.assembly import _rest_children, _sweep
 from machinome.core.serializer import serialize_node
 from machinome.parameters import Count, Length, ParameterError
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .import_probe import probe
@@ -78,8 +79,7 @@ def numbers(serialized_translation):
 class Hinge(Solid2Node):
     """The smallest joint declaration: plain numbers, no parameters."""
 
-    swing = Revolute(axis=(0, 0, 1), at=(0, 10, 0), range=(-90, 90),
-                     unit='deg')
+    swing = Revolute(axis=(0, 0, 1), at=(0, 10, 0), range=(-90, 90))
 
     def render(self):
         return cube(2, center=True)
@@ -88,14 +88,13 @@ class Hinge(Solid2Node):
 class WideHinge(Hinge):
     """A subclass redeclaring the inherited joint."""
 
-    swing = Revolute(axis=(0, 0, 1), at=(0, 10, 0), range=(-180, 180),
-                     unit='deg')
+    swing = Revolute(axis=(0, 0, 1), at=(0, 10, 0), range=(-180, 180))
 
 
 class Slider(Solid2Node):
 
-    travel = Prismatic(axis=(1, 0, 0), range=(0, 200), unit='mm')
-    spin = Revolute(axis=(0, 0, 1), unit='deg')
+    travel = Prismatic(axis=(1, 0, 0), range=(0, 200))
+    spin = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cube(2, center=True)
@@ -104,8 +103,8 @@ class Slider(Solid2Node):
 class Mixed(Solid2Node):
     """A plain port beside a joint: the enumerator reports both."""
 
-    lift = TranslationalPort(unit='mm', scale=2.0)
-    swing = Revolute(axis=(0, 0, 1), at=(0, 10, 0), unit='deg')
+    lift = TranslationalPort(unit=Label('mm'), scale=2.0)
+    swing = Revolute(axis=(0, 0, 1), at=(0, 10, 0))
 
     def render(self):
         return cube(2, center=True)
@@ -166,7 +165,7 @@ class JointDeclarationTest(BaseNodeTest):
         with self.assertRaises(TypeError) as raised:
             class Clash(Solid2Node):
                 turn = Revolute(axis=(0, 0, 1))
-                turn = RotationalPort(unit='deg')
+                turn = RotationalPort(unit=Label('deg'))
 
                 def render(self):
                     return cube(1, center=True)
@@ -179,7 +178,7 @@ class JointDeclarationTest(BaseNodeTest):
 
     def test_a_joint_shadowing_an_inherited_port_is_refused(self):
         class Base(Solid2Node):
-            turn = RotationalPort(unit='deg')
+            turn = RotationalPort(unit=Label('deg'))
 
             def render(self):
                 return cube(1, center=True)
@@ -256,7 +255,7 @@ class JointCoordinateTest(BaseNodeTest):
                 # An instance attribute: a port is a data descriptor, so
                 # a CLASS attribute would already have handed back a
                 # bound slot rather than the declaration.
-                self.coordinate = RotationalPort(unit='deg')
+                self.coordinate = RotationalPort(unit=Label('deg'))
 
         class Odd(Solid2Node):
             hinge = Pairish()
@@ -281,7 +280,7 @@ class OwnFrameTest(BaseNodeTest):
         does not have to know where to."""
 
         class Pinion(Solid2Node):
-            turn = Revolute(axis=(0, 0, 1), unit='deg')
+            turn = Revolute(axis=(0, 0, 1))
 
             def render(self):
                 return cube(2, center=True)
@@ -314,7 +313,7 @@ class OwnFrameTest(BaseNodeTest):
         placed origin."""
 
         class Gear(Solid2Node):
-            turn = Revolute(axis=(0, 0, 1), unit='deg')
+            turn = Revolute(axis=(0, 0, 1))
 
             def render(self):
                 return cube(2, center=True)
@@ -350,7 +349,7 @@ class OwnFrameTest(BaseNodeTest):
         line is the body's own, not the parent's."""
 
         class Cog(Solid2Node):
-            spin = Revolute(axis=(0, 0, 1), unit='deg')
+            spin = Revolute(axis=(0, 0, 1))
 
             def render(self):
                 return cube(2, center=True)
@@ -374,7 +373,7 @@ class OwnFrameTest(BaseNodeTest):
     def test_two_instances_placed_differently_resolve_identical_arguments(
             self):
         class Leaf(Solid2Node):
-            turn = Revolute(axis=(0, 1, 0), at=(0, 0, 10), unit='deg')
+            turn = Revolute(axis=(0, 1, 0), at=(0, 0, 10))
 
             def render(self):
                 return cube(2, center=True)
@@ -410,7 +409,7 @@ class OwnFrameTest(BaseNodeTest):
 
     def test_a_joints_line_survives_a_change_to_the_rest_placement(self):
         class Leaf(Solid2Node):
-            turn = Revolute(axis=(0, 1, 0), at=(0, 0, 10), unit='deg')
+            turn = Revolute(axis=(0, 1, 0), at=(0, 0, 10))
 
             def render(self):
                 return cube(2, center=True)
@@ -432,7 +431,7 @@ class OwnFrameTest(BaseNodeTest):
         nothing inverts it."""
 
         class Leaf(Solid2Node):
-            turn = Revolute(axis=(0, 0, 1), unit='deg')
+            turn = Revolute(axis=(0, 0, 1))
 
             def render(self):
                 return cube(2, center=True)
@@ -574,7 +573,7 @@ class NumericHygieneTest(BaseNodeTest):
     def test_a_prismatic_anchor_changes_nothing(self):
         class Moved(Carriage):
             travel = Prismatic(axis=(1, 0, 0), at=(50, 60, 70),
-                               range=(0, 200), unit='mm')
+                               range=(0, 200))
 
         class MovedGantry(Gantry):
             carriage = Moved()
@@ -595,13 +594,13 @@ class NumericHygieneTest(BaseNodeTest):
         double precision -- publishes no `e-` and no residue either."""
 
         class Scaled(Solid2Node):
-            turn = Revolute(axis=(0, 0, 3), unit='deg')
+            turn = Revolute(axis=(0, 0, 3))
 
             def render(self):
                 return cube(2, center=True)
 
         class Formulaic(Solid2Node):
-            turn = Revolute(axis=(1 / 3 * 3, 0, 0), unit='deg')
+            turn = Revolute(axis=(1 / 3 * 3, 0, 0))
 
             def render(self):
                 return cube(2, center=True)
@@ -624,8 +623,8 @@ class NumericHygieneTest(BaseNodeTest):
         (snap-keeps-the-triad-unit keeps what the snap gave)."""
 
         class Axial(Solid2Node):
-            turn = Revolute(axis=(0, 0, 3), unit='deg')
-            tilt = Revolute(axis=(1e-12, 1, 0), unit='deg')
+            turn = Revolute(axis=(0, 0, 3))
+            tilt = Revolute(axis=(1e-12, 1, 0))
 
             def render(self):
                 return cube(2, center=True)
@@ -648,7 +647,7 @@ class NumericHygieneTest(BaseNodeTest):
         declared = (0, -0.9999999999799858, 6.326794896668469e-06)
 
         class Tilted(Solid2Node):
-            turn = Revolute(axis=declared, unit='deg')
+            turn = Revolute(axis=declared)
 
             def render(self):
                 return cube(2, center=True)
@@ -670,14 +669,13 @@ class NumericHygieneTest(BaseNodeTest):
         reaches the document unrounded."""
 
         class NearZero(Solid2Node):
-            turn = Revolute(axis=(0, 0, 1), at=(3e-17, 0, 0), unit='deg')
+            turn = Revolute(axis=(0, 0, 1), at=(3e-17, 0, 0))
 
             def render(self):
                 return cube(2, center=True)
 
         class Unrounded(Solid2Node):
-            turn = Revolute(axis=(0, 0, 1), at=(0, 0, 81.49999999999999),
-                            unit='deg')
+            turn = Revolute(axis=(0, 0, 1), at=(0, 0, 81.49999999999999))
 
             def render(self):
                 return cube(2, center=True)
@@ -701,7 +699,7 @@ class NumericHygieneTest(BaseNodeTest):
 class Bench(AssemblyNode):
     """Binds a child's joint and turns the same child by hand."""
 
-    angle = Driver(default=0.0, unit='deg')
+    angle = Driver(default=0.0, unit=Label('deg'))
 
     hinge = Hinge()
 
@@ -716,9 +714,9 @@ class Bench(AssemblyNode):
 class SelfTurning(AssemblyNode):
     """An assembly binding its OWN joint from a value it was handed."""
 
-    angle = Driver(default=0.0, unit='deg')
+    angle = Driver(default=0.0, unit=Label('deg'))
 
-    swing = Revolute(axis=(0, 0, 1), at=(0, 0, 0), unit='deg')
+    swing = Revolute(axis=(0, 0, 1), at=(0, 0, 0))
 
     box = Hinge()
 
@@ -871,7 +869,7 @@ class MotionDisciplineTest(BaseNodeTest):
 # with its motion.
 
 class RestDefaultCarriage(Solid2Node):
-    travel = Prismatic(axis=(1, 0, 0), unit='mm')
+    travel = Prismatic(axis=(1, 0, 0))
 
     def render(self):
         return cube([2, 2, 2])
@@ -893,7 +891,7 @@ class NonZeroGuardedWinch(AssemblyNode):
     """hangprinter's shape, its default made non-zero so the masked
     defect is visible: binding happens INSIDE the guard."""
 
-    rotor = Revolute(axis=(0, 0, 1), unit='deg')
+    rotor = Revolute(axis=(0, 0, 1))
 
     def simulate(self):
         if self.rotor.value is None:
@@ -901,7 +899,7 @@ class NonZeroGuardedWinch(AssemblyNode):
 
 
 class RelayCarriage(Solid2Node):
-    travel = Prismatic(axis=(1, 0, 0), unit='mm')
+    travel = Prismatic(axis=(1, 0, 0))
 
     def render(self):
         return cube([2, 2, 2])
@@ -914,7 +912,7 @@ class RelayBench(AssemblyNode):
     question 2's shape -- the permanent ghost `clear_solved` now closes
     (`checkpoint-the-joint`)."""
 
-    push = Driver(default=0.0, unit='mm')
+    push = Driver(default=0.0, unit=Label('mm'))
     carriage = RelayCarriage()
 
     push.drives(carriage.travel)
@@ -1079,8 +1077,8 @@ class TwoFreedom(Solid2Node):
     fixture ever stops exercising the question.
     """
 
-    pivot = Revolute(axis=(0, 0, 1), at=PIVOT_AT, unit='deg')
-    slide = Prismatic(axis=(0, 1, 0), unit='mm')
+    pivot = Revolute(axis=(0, 0, 1), at=PIVOT_AT)
+    slide = Prismatic(axis=(0, 1, 0))
 
     def render(self):
         return cube(2, center=True)
@@ -1096,8 +1094,8 @@ def _two_freedom_pose(angle, offset):
 class PivotFirstBench(AssemblyNode):
     """Binds the first-declared joint first."""
 
-    angle = Driver(default=0.0, unit='deg')
-    offset = Driver(default=0.0, unit='mm')
+    angle = Driver(default=0.0, unit=Label('deg'))
+    offset = Driver(default=0.0, unit=Label('mm'))
 
     body = TwoFreedom()
 
@@ -1128,8 +1126,8 @@ ORBIT_AT = (0, 0, -6)
 
 class Disk(Solid2Node):
 
-    spin = Revolute(axis=(0, 1, 0), at=SPIN_AT, unit='deg')
-    orbit = Revolute(axis=(0, 1, 0), at=ORBIT_AT, unit='deg')
+    spin = Revolute(axis=(0, 1, 0), at=SPIN_AT)
+    orbit = Revolute(axis=(0, 1, 0), at=ORBIT_AT)
 
     def render(self):
         return cube(2, center=True)
@@ -1137,7 +1135,7 @@ class Disk(Solid2Node):
 
 class Cycloidal(AssemblyNode):
 
-    shaft = Driver(default=0.0, unit='deg')
+    shaft = Driver(default=0.0, unit=Label('deg'))
 
     disk = Disk()
 
@@ -1153,7 +1151,7 @@ class CycloidalSwapped(AssemblyNode):
     other way round: the class body's joints are unchanged, so the pose
     must be unchanged."""
 
-    shaft = Driver(default=0.0, unit='deg')
+    shaft = Driver(default=0.0, unit=Label('deg'))
 
     disk = Disk()
 
@@ -1174,8 +1172,8 @@ C_AT = (0, 0, 6)
 
 class ThreeBase(Solid2Node):
 
-    a = Revolute(axis=(0, 0, 1), at=BASE_A_AT, unit='deg')
-    b = Prismatic(axis=(0, 1, 0), unit='mm')
+    a = Revolute(axis=(0, 0, 1), at=BASE_A_AT)
+    b = Prismatic(axis=(0, 1, 0))
 
     def render(self):
         return cube(2, center=True)
@@ -1183,8 +1181,8 @@ class ThreeBase(Solid2Node):
 
 class ThreeSub(ThreeBase):
 
-    a = Revolute(axis=(0, 0, 1), at=SUB_A_AT, unit='deg')
-    c = Revolute(axis=(1, 0, 0), at=C_AT, unit='deg')
+    a = Revolute(axis=(0, 0, 1), at=SUB_A_AT)
+    c = Revolute(axis=(1, 0, 0), at=C_AT)
 
 
 class OrderedBench(AssemblyNode):
@@ -1199,8 +1197,8 @@ class OrderedBench(AssemblyNode):
     """
 
     order = Driver(default=0.0)
-    angle = Driver(default=0.0, unit='deg')
-    offset = Driver(default=0.0, unit='mm')
+    angle = Driver(default=0.0, unit=Label('deg'))
+    offset = Driver(default=0.0, unit=Label('mm'))
 
     body = TwoFreedom()
 
@@ -1243,9 +1241,9 @@ class ThreeSlot(Solid2Node):
     """A prismatic, a three-operation revolute, and a second revolute:
     the contiguity guard the stacked cycles rely on."""
 
-    lift = Prismatic(axis=(0, 0, 1), unit='mm')
-    swing = Revolute(axis=(0, 0, 1), at=(0, 30, -4), unit='deg')
-    twist = Revolute(axis=(0, 1, 0), unit='deg')
+    lift = Prismatic(axis=(0, 0, 1))
+    swing = Revolute(axis=(0, 0, 1), at=(0, 30, -4))
+    twist = Revolute(axis=(0, 1, 0))
 
     def render(self):
         return cube(2, center=True)
@@ -1272,7 +1270,7 @@ class BothSidesBench(AssemblyNode):
     is innermost and the two hand-written calls keep their call order
     outside it."""
 
-    angle = Driver(default=0.0, unit='deg')
+    angle = Driver(default=0.0, unit=Label('deg'))
 
     hinge = Hinge()
 
@@ -1300,12 +1298,12 @@ class SpunAndCarried(Solid2Node):
     commute -- `test_the_two_joints_of_the_orbit_fixture_do_not_commute`
     fails loudly if they ever do."""
 
-    spin = Revolute(axis=(0, 0, 1), at=SPUN_SPIN_AT, unit='deg')
+    spin = Revolute(axis=(0, 0, 1), at=SPUN_SPIN_AT)
     # `at` is the OWN-FRAME point that lands on the world's origin once
     # `render()` applies `SPUN_LIFT` -- the parent's axis, restated in
     # this body's own frame so the fixture's world-frame line is
     # unchanged; `carries` keeps its default, the disk's own origin.
-    carry = Orbit(axis=(0, 0, 1), at=(0, 2.5, 0), unit='deg')
+    carry = Orbit(axis=(0, 0, 1), at=(0, 2.5, 0))
 
     def render(self):
         return cube(2, center=True)
@@ -1324,8 +1322,8 @@ def _spun_and_carried_pose(angle, carry):
 class SpinFirstBench(AssemblyNode):
     """Binds the first-declared joint first."""
 
-    angle = Driver(default=0.0, unit='deg')
-    carry = Driver(default=0.0, unit='deg')
+    angle = Driver(default=0.0, unit=Label('deg'))
+    carry = Driver(default=0.0, unit=Label('deg'))
 
     disk = SpunAndCarried()
 
@@ -1349,14 +1347,14 @@ class SlideSwingCarry(Solid2Node):
     """A prismatic, a three-operation revolute and an orbit: the
     contiguity case cycle 1's task 1.8 wrote the guard for."""
 
-    lift = Prismatic(axis=(0, 0, 1), unit='mm')
-    swing = Revolute(axis=(0, 0, 1), at=(0, 30, -4), unit='deg')
+    lift = Prismatic(axis=(0, 0, 1))
+    swing = Revolute(axis=(0, 0, 1), at=(0, 30, -4))
     # `at`, own-frame, is the point that lands on the world's origin
     # once `render()` translates by `[0, 0, 4]`; `carries` keeps its
     # default, the disk's own origin -- the same nonzero radius the
     # fixture always had, now stated rather than inherited by accident
     # of the rest placement.
-    carry = Orbit(axis=(0, 1, 0), at=(0, 0, -4), unit='deg')
+    carry = Orbit(axis=(0, 1, 0), at=(0, 0, -4))
 
     def render(self):
         return cube(2, center=True)
@@ -1393,9 +1391,9 @@ class SlideFloatSpin(Solid2Node):
     """A one-operation prismatic, a free joint and a three-operation
     revolute, in that declaration order."""
 
-    slide = Prismatic(axis=(1, 0, 0), unit='mm')
-    pose = Free(angle_unit='deg', length_unit='mm')
-    spin = Revolute(axis=(0, 0, 1), at=STACK_SPIN_AT, unit='deg')
+    slide = Prismatic(axis=(1, 0, 0))
+    pose = Free()
+    spin = Revolute(axis=(0, 0, 1), at=STACK_SPIN_AT)
 
     def render(self):
         return cube(2, center=True)
@@ -1446,11 +1444,11 @@ class FloatAndCarry(Solid2Node):
     the orbit's single translation stays outside the free joint's
     run."""
 
-    pose = Free(angle_unit='deg', length_unit='mm')
+    pose = Free()
     # Own-frame `at`, the point that lands on the world's origin once
     # `render()` translates by `SPUN_LIFT` -- the same nonzero radius as
     # `SpunAndCarried.carry`, stated rather than inherited by accident.
-    carry = Orbit(axis=(0, 0, 1), at=(0, 2.5, 0), unit='deg')
+    carry = Orbit(axis=(0, 0, 1), at=(0, 2.5, 0))
 
     def render(self):
         return cube(2, center=True)
@@ -1882,7 +1880,7 @@ class CarriedDisk(Solid2Node):
     the actuator's axis, restated where the body's own frame states
     it."""
 
-    orbit = Orbit(axis=(0, 0, 1), at=(0, 2.5, 0), unit='deg')
+    orbit = Orbit(axis=(0, 0, 1), at=(0, 2.5, 0))
 
     def render(self):
         return cube(2, center=True)
@@ -1897,7 +1895,7 @@ class BoredDisk(Solid2Node):
     entry states as `(0, 0, 0)` in the world, restated here directly."""
 
     orbit = Orbit(axis=(0, 1, 0), at=DISK_AXIS_POINT,
-                 carries=BORE_AXIS_POINT, unit='deg')
+                 carries=BORE_AXIS_POINT)
 
     def render(self):
         return cube(2, center=True)
@@ -1955,7 +1953,7 @@ class OrbitTest(BaseNodeTest):
         placement."""
 
         class Disk(Solid2Node):
-            orbit = Orbit(axis=(0, 0, 1), unit='deg')
+            orbit = Orbit(axis=(0, 0, 1))
 
             def render(self):
                 return cube(2, center=True)
@@ -1970,7 +1968,7 @@ class OrbitTest(BaseNodeTest):
         states, wherever its parent places it."""
 
         class Disk(Solid2Node):
-            orbit = Orbit(axis=(0, 0, 1), at=(0, 2.5, 0), unit='deg')
+            orbit = Orbit(axis=(0, 0, 1), at=(0, 2.5, 0))
 
             def render(self):
                 return cube(2, center=True)
@@ -2063,8 +2061,7 @@ class OrbitTest(BaseNodeTest):
         position; the attitude still is."""
 
         class StatedFlat(Solid2Node):
-            orbit = Orbit(axis=(0, 0, 1), carries=tuple(ORBIT_LIFT),
-                          unit='deg')
+            orbit = Orbit(axis=(0, 0, 1), carries=tuple(ORBIT_LIFT))
 
             def render(self):
                 return cube(2, center=True)
@@ -2075,7 +2072,7 @@ class OrbitTest(BaseNodeTest):
         TURNED_AT = DISK_AXIS_POINT
 
         class DefaultTurned(Solid2Node):
-            orbit = Orbit(axis=(0, 1, 0), at=TURNED_AT, unit='deg')
+            orbit = Orbit(axis=(0, 1, 0), at=TURNED_AT)
 
             def render(self):
                 return cube(2, center=True)
@@ -2084,7 +2081,7 @@ class OrbitTest(BaseNodeTest):
             # `carries=(0, 0, 0)`, own-frame: the SAME point the default
             # resolves to -- the body's own origin -- written out.
             orbit = Orbit(axis=(0, 1, 0), at=TURNED_AT,
-                          carries=(0.0, 0.0, 0.0), unit='deg')
+                          carries=(0.0, 0.0, 0.0))
 
             def render(self):
                 return cube(2, center=True)
@@ -2125,7 +2122,7 @@ class OrbitTest(BaseNodeTest):
         class Raised(Solid2Node):
             # `(0, 2.5, 40)`: the same own-frame LINE `CarriedDisk`
             # states -- `x=0, y=2.5` -- at a different point along it.
-            orbit = Orbit(axis=(0, 0, 1), at=(0, 2.5, 40), unit='deg')
+            orbit = Orbit(axis=(0, 0, 1), at=(0, 2.5, 40))
 
             def render(self):
                 return cube(2, center=True)
@@ -2150,7 +2147,7 @@ class OrbitTest(BaseNodeTest):
         not move and the author meant `carries`."""
 
         class ConRod(Solid2Node):
-            orbit = Orbit(axis=(1, 0, 0), unit='deg')
+            orbit = Orbit(axis=(1, 0, 0))
 
             def render(self):
                 return cube(2, center=True)
@@ -2198,8 +2195,7 @@ class OrbitTest(BaseNodeTest):
                 built.clear()
 
                 class Bad(AssemblyNode):
-                    orbit = Orbit(axis=(0, 0, 1), carries=carries,
-                                  unit='deg')
+                    orbit = Orbit(axis=(0, 0, 1), carries=carries)
 
                     watched = Watcher()
 
@@ -2257,13 +2253,13 @@ class OrbitTest(BaseNodeTest):
 
     def test_a_relation_drives_an_orbit_and_inverts(self):
         class Shaft(Solid2Node):
-            turn = Revolute(axis=(0, 0, 1), unit='deg')
+            turn = Revolute(axis=(0, 0, 1))
 
             def render(self):
                 return cube(2, center=True)
 
         class Machine(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
 
             shaft = Shaft()
             disk = CarriedDisk()
@@ -2277,7 +2273,7 @@ class OrbitTest(BaseNodeTest):
                 self.shaft.turn = self.angle
 
         class Geared(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
 
             shaft = Shaft()
             disk = CarriedDisk()
@@ -2294,7 +2290,7 @@ class OrbitTest(BaseNodeTest):
             """The DRIVEN end bound, so the relation is solved
             backwards through the orbit's coordinate."""
 
-            carry = Driver(default=0.0, unit='deg')
+            carry = Driver(default=0.0, unit=Label('deg'))
 
             shaft = Shaft()
             disk = CarriedDisk()
@@ -2332,8 +2328,7 @@ class OrbitTest(BaseNodeTest):
         behaviour on this kind."""
 
         class Limited(Solid2Node):
-            orbit = Orbit(axis=(0, 0, 1), at=(0, 2.5, 0), range=(-90, 90),
-                         unit='deg')
+            orbit = Orbit(axis=(0, 0, 1), at=(0, 2.5, 0), range=(-90, 90))
 
             def render(self):
                 return cube(2, center=True)
@@ -2409,14 +2404,13 @@ class ProjectAlgebraTest(BaseNodeTest):
             # stated in the disk's OWN frame -- the project's own spec
             # literal, BORE_AXIS_POINT -- rather than the rest-placement
             # -derived DISK_1_BORE_CENTRE the two forms below reconcile.
-            spin = Revolute(axis=(0, 1, 0), at=BORE_AXIS_POINT,
-                            unit='deg')
+            spin = Revolute(axis=(0, 1, 0), at=BORE_AXIS_POINT)
             # `at`, own-frame: the actuator axis passes through the
             # world's origin, restated as the point that lands there
             # once this disk's own rest placement is applied.
             orbit = Orbit(axis=(0, 1, 0),
                           at=DISK_AXIS_POINT,
-                          carries=BORE_AXIS_POINT, unit='deg')
+                          carries=BORE_AXIS_POINT)
 
             def render(self):
                 return cube(2, center=True)
@@ -2504,8 +2498,7 @@ class ProjectAlgebraTest(BaseNodeTest):
             chassis = (0.0, pivot[0], pivot[1])
 
             class Shin(Solid2Node):
-                carry = Orbit(axis=(1, 0, 0), at=chassis, carries=knee,
-                              unit='deg')
+                carry = Orbit(axis=(1, 0, 0), at=chassis, carries=knee)
 
                 def render(self):
                     return cube(2, center=True)
@@ -2593,7 +2586,7 @@ FREE_POSES = [
 ]
 
 # The six names, in declaration order, with the domain and the unit each
-# carries under `angle_unit='deg'` and `length_unit='mm'`.
+# carries under its default labels, `deg` and `mm`.
 FREE_COORDINATES = (
     ('pose.roll', 'rotational', 'deg'),
     ('pose.pitch', 'rotational', 'deg'),
@@ -2609,7 +2602,7 @@ class FloatingChassis(Solid2Node):
     placement is the identity and the default anchor is both the
     parent's origin and the body's own placed origin."""
 
-    pose = Free(angle_unit='deg', length_unit='mm')
+    pose = Free()
 
     def render(self):
         return cube(2, center=True)
@@ -2619,10 +2612,10 @@ class FloatingBench(AssemblyNode):
     """Binds the four freedoms the hexapod binds, in the order its own
     `simulate()` writes them, and leaves `x` and `y` alone."""
 
-    roll = Driver(default=0.0, unit='deg')
-    pitch = Driver(default=0.0, unit='deg')
-    yaw = Driver(default=0.0, unit='deg')
-    height = Driver(default=0.0, unit='mm')
+    roll = Driver(default=0.0, unit=Label('deg'))
+    pitch = Driver(default=0.0, unit=Label('deg'))
+    yaw = Driver(default=0.0, unit=Label('deg'))
+    height = Driver(default=0.0, unit=Label('mm'))
 
     chassis = FloatingChassis()
 
@@ -2661,7 +2654,7 @@ class AnchoredFloat(Solid2Node):
     OWN rest frame that is not its own origin -- stated directly, and
     unaffected by whatever its parent's `render()` does to place it."""
 
-    pose = Free(at=FREE_AT, angle_unit='deg', length_unit='mm')
+    pose = Free(at=FREE_AT)
 
     def render(self):
         return cube(2, center=True)
@@ -2677,7 +2670,7 @@ class PlainFloat(Solid2Node):
     origin and does emit the pair, which is the default `at` doing
     exactly what every other joint's does."""
 
-    pose = Free(angle_unit='deg', length_unit='mm')
+    pose = Free()
 
     def render(self):
         return cube(2, center=True)
@@ -2983,7 +2976,7 @@ class FreeJointTest(BaseNodeTest):
         exactly, unaffected by whatever the parent did."""
 
         class Loose(Solid2Node):
-            pose = Free(angle_unit='deg', length_unit='mm')
+            pose = Free()
 
             def render(self):
                 return cube(2, center=True)
@@ -3013,7 +3006,7 @@ class FreeJointTest(BaseNodeTest):
         along whatever the rotated body's parent would call x."""
 
         class Loose(Solid2Node):
-            pose = Free(angle_unit='deg', length_unit='mm')
+            pose = Free()
 
             def render(self):
                 return cube(2, center=True)
@@ -3046,7 +3039,7 @@ class FreeJointTest(BaseNodeTest):
         and emitted one."""
 
         class Loose(Solid2Node):
-            pose = Free(angle_unit='deg', length_unit='mm')
+            pose = Free()
 
             def render(self):
                 return cube(2, center=True)
@@ -3139,8 +3132,7 @@ class FreeJointTest(BaseNodeTest):
         class Parametric(AssemblyNode):
             reach = Length(30.0)
 
-            pose = Free(at=(0, reach, 2 * reach), angle_unit='deg',
-                        length_unit='mm')
+            pose = Free(at=(0, reach, 2 * reach))
 
             box = Hinge()
 
@@ -3160,7 +3152,7 @@ class FreeJointTest(BaseNodeTest):
                 calls.append(node)
                 return (1.0, 2.0, 3.0)
 
-            pose = Free(at=_anchor, angle_unit='deg', length_unit='mm')
+            pose = Free(at=_anchor)
 
             box = Hinge()
 
@@ -3182,7 +3174,7 @@ class FreeJointTest(BaseNodeTest):
                           ('a callable that raises', raising)):
             with self.subTest(anchor=label):
                 class Bad(AssemblyNode):
-                    pose = Free(at=at, angle_unit='deg', length_unit='mm')
+                    pose = Free(at=at)
 
                     box = Hinge()
 
@@ -3280,7 +3272,7 @@ class SymbolicJointTest(BaseNodeTest):
         from machinome.core.serializer import symbolic_drivers
 
         class Driven(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             hinge = Hinge()
 
             def simulate(self):
@@ -3344,7 +3336,7 @@ class RangeTest(BaseNodeTest):
 
     def test_a_joint_with_no_range_accepts_anything(self):
         class Free(Solid2Node):
-            spin = Revolute(axis=(0, 0, 1), unit='deg')
+            spin = Revolute(axis=(0, 0, 1))
 
             def render(self):
                 return cube(1, center=True)
@@ -3365,7 +3357,7 @@ class RangeTest(BaseNodeTest):
 
     def test_an_open_bound_accepts_anything_on_its_side(self):
         class HalfOpen(Solid2Node):
-            spin = Revolute(axis=(0, 0, 1), range=(0, None), unit='deg')
+            spin = Revolute(axis=(0, 0, 1), range=(0, None))
 
             def render(self):
                 return cube(1, center=True)
@@ -3384,8 +3376,7 @@ class RangeTest(BaseNodeTest):
     def test_an_expression_bound_is_carried_through_realization(self):
         class Ratchet(Solid2Node):
             turn = Revolute(axis=(1, 0, 0),
-                            range=(lambda turn: 36 * floor(turn / 36), None),
-                            unit='deg')
+                            range=(lambda turn: 36 * floor(turn / 36), None))
 
             def render(self):
                 return cube(1, center=True)
@@ -3398,8 +3389,7 @@ class RangeTest(BaseNodeTest):
     def test_a_self_referential_bound_is_evaluated_at_the_value(self):
         class Ratchet(Solid2Node):
             turn = Revolute(axis=(1, 0, 0),
-                            range=(lambda turn: 36 * floor(turn / 36), None),
-                            unit='deg')
+                            range=(lambda turn: 36 * floor(turn / 36), None))
 
             def render(self):
                 return cube(1, center=True)
@@ -3413,8 +3403,7 @@ class RangeTest(BaseNodeTest):
 
     def test_a_bound_no_value_can_satisfy_is_refused_by_name(self):
         class Impossible(Solid2Node):
-            turn = Revolute(axis=(1, 0, 0), range=(lambda turn: turn + 1, None),
-                            unit='deg')
+            turn = Revolute(axis=(1, 0, 0), range=(lambda turn: turn + 1, None))
 
             def render(self):
                 return cube(1, center=True)
@@ -3432,8 +3421,7 @@ class RangeTest(BaseNodeTest):
 
     def test_a_bound_evaluating_to_something_else_is_refused_by_name(self):
         class Wrong(Solid2Node):
-            turn = Revolute(axis=(1, 0, 0), range=(None, lambda turn: 'far'),
-                            unit='deg')
+            turn = Revolute(axis=(1, 0, 0), range=(None, lambda turn: 'far'))
 
             def render(self):
                 return cube(1, center=True)
@@ -3447,7 +3435,7 @@ class RangeTest(BaseNodeTest):
     def test_a_reversed_evaluated_pair_is_refused_by_name(self):
         class Backwards(Solid2Node):
             turn = Revolute(axis=(1, 0, 0),
-                            range=(lambda turn: 10.0, 5.0), unit='deg')
+                            range=(lambda turn: 10.0, 5.0))
 
             def render(self):
                 return cube(1, center=True)
@@ -3475,7 +3463,7 @@ class ArgumentResolutionTest(BaseNodeTest):
                 calls.append(node)
                 return (0.0, BEARING_PITCH * node.index, 0.0)
 
-            turn = Revolute(axis=(0, 0, 1), at=_anchor, unit='deg')
+            turn = Revolute(axis=(0, 0, 1), at=_anchor)
 
             box = Hinge()
 
@@ -3514,8 +3502,7 @@ class ArgumentResolutionTest(BaseNodeTest):
         elsewhere._name = 'elsewhere'
 
         class Bad(AssemblyNode):
-            swing = Revolute(axis=(0, 0, 1), at=(0, elsewhere, 0),
-                             unit='deg')
+            swing = Revolute(axis=(0, 0, 1), at=(0, elsewhere, 0))
 
             box = Hinge()
 
@@ -3537,7 +3524,7 @@ class ArgumentResolutionTest(BaseNodeTest):
         for label, arguments in cases.items():
             with self.subTest(label=label):
                 class Bad(AssemblyNode):
-                    swing = Revolute(unit='deg', **arguments)
+                    swing = Revolute(**arguments)
 
                     box = Hinge()
 
@@ -3557,7 +3544,7 @@ class ArgumentResolutionTest(BaseNodeTest):
                 return cube(1, center=True)
 
         class Bad(AssemblyNode):
-            swing = Revolute(axis=(0, 0, 0), unit='deg')
+            swing = Revolute(axis=(0, 0, 0))
 
             watched = Watcher()
 
@@ -3573,8 +3560,7 @@ class ArgumentResolutionTest(BaseNodeTest):
             the same printed part."""
 
             swing = Revolute(axis=(0, 0, 1),
-                             at=lambda node: (0.0, float(len(node.name)), 0.0),
-                             unit='deg')
+                             at=lambda node: (0.0, float(len(node.name)), 0.0))
 
             def render(self):
                 return cube(1, center=True)
@@ -3622,8 +3608,8 @@ class WiringTest(BaseNodeTest):
 
     def test_a_repeated_wired_child_is_bound_per_instance(self):
         class Many(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
-            turn = Revolute(axis=(0, 0, 1), unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
+            turn = Revolute(axis=(0, 0, 1))
 
             wheels = Wheel(turn=turn).repeat(3)
 
@@ -3639,12 +3625,12 @@ class WiringTest(BaseNodeTest):
 
     def test_a_wiring_reaches_two_levels_down(self):
         class Middle(AssemblyNode):
-            turn = RotationalPort(unit='deg')
+            turn = RotationalPort(unit=Label('deg'))
             wheel = Wheel(turn=turn)
 
         class Top(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
-            turn = RotationalPort(unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
+            turn = RotationalPort(unit=Label('deg'))
             middle = Middle(turn=turn)
 
             def simulate(self):
@@ -3657,14 +3643,14 @@ class WiringTest(BaseNodeTest):
 
     def test_a_wired_scale_converts(self):
         class Scaled(Solid2Node):
-            turn = RotationalPort(unit='mm', scale=2.0)
+            turn = RotationalPort(unit=Label('mm'), scale=2.0)
 
             def render(self):
                 return cube(1, center=True)
 
         class Top(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
-            turn = RotationalPort(unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
+            turn = RotationalPort(unit=Label('deg'))
             scaled = Scaled(turn=turn)
 
             def simulate(self):
@@ -3677,7 +3663,7 @@ class WiringTest(BaseNodeTest):
 
     def test_an_unbound_source_is_refused_by_name(self):
         class Top(AssemblyNode):
-            turn = RotationalPort(unit='deg')
+            turn = RotationalPort(unit=Label('deg'))
             wheel = Wheel(turn=turn)
 
         top = Top()
@@ -3691,7 +3677,7 @@ class WiringTest(BaseNodeTest):
 
     def test_binding_a_wired_child_end_by_hand_is_refused(self):
         class Top(AssemblyNode):
-            turn = RotationalPort(unit='deg')
+            turn = RotationalPort(unit=Label('deg'))
             wheel = Wheel(turn=turn)
 
             def simulate(self):
@@ -3716,7 +3702,7 @@ class WiringRefusalTest(BaseNodeTest):
     def test_a_keyword_the_child_cannot_receive_fails_at_definition(self):
         with self.assertRaises(TypeError) as raised:
             class Top(AssemblyNode):
-                turn = RotationalPort(unit='deg')
+                turn = RotationalPort(unit=Label('deg'))
                 link = Wheel(spin=turn)
 
         message = str(raised.exception)
@@ -3745,7 +3731,7 @@ class WiringRefusalTest(BaseNodeTest):
 
     def test_a_wiring_is_absent_from_parameters_and_identity(self):
         class Arm2(AssemblyNode):
-            turn = RotationalPort(unit='deg')
+            turn = RotationalPort(unit=Label('deg'))
             spool = Spool(turn=turn)
 
         one = Arm2()
@@ -3932,7 +3918,7 @@ class SiteAnchorTest(BaseNodeTest):
                 return cube(1, center=True)
 
         class Carrier(AssemblyNode):
-            child = Screw(orbit=Revolute(axis=(0, 0, 1), unit='deg'))
+            child = Screw(orbit=Revolute(axis=(0, 0, 1)))
 
             def render(self):
                 self.child.translate([0.0, 3.9, 0.0])
@@ -3967,8 +3953,7 @@ class SiteRepeatOppositeAxisTest(BaseNodeTest):
                 return cube(1, center=True)
 
         class Frame(AssemblyNode):
-            guides = Guide(spin=Revolute(axis=(0, 1, 0),
-                                         unit='deg')).repeat(2)
+            guides = Guide(spin=Revolute(axis=(0, 1, 0))).repeat(2)
 
             def render(self):
                 self.guides[0].rotate(90, [1, 0, 0])
@@ -4011,16 +3996,16 @@ class SiteSlotOrderTest(BaseNodeTest):
     def test_a_site_joint_composes_at_its_own_slot_inside_the_rest(self):
         class ReferenceDisk(Solid2Node):
             # Both on the class: ProjectAlgebraTest's own fixture.
-            spin = Revolute(axis=(0, 1, 0), at=BORE_AXIS_POINT, unit='deg')
+            spin = Revolute(axis=(0, 1, 0), at=BORE_AXIS_POINT)
             orbit = Orbit(axis=(0, 1, 0), at=DISK_AXIS_POINT,
-                         carries=BORE_AXIS_POINT, unit='deg')
+                         carries=BORE_AXIS_POINT)
 
             def render(self):
                 return cube(2, center=True)
 
         class SiteDisk(Solid2Node):
             # `spin` stays on the class; `orbit` moves to the SITE.
-            spin = Revolute(axis=(0, 1, 0), at=BORE_AXIS_POINT, unit='deg')
+            spin = Revolute(axis=(0, 1, 0), at=BORE_AXIS_POINT)
 
             def render(self):
                 return cube(2, center=True)
@@ -4033,8 +4018,7 @@ class SiteSlotOrderTest(BaseNodeTest):
             # bore -- not `BORE_AXIS_POINT`, which is the disk's OWN
             # frame spec literal the CLASS-declared form uses directly.
             disk = SiteDisk(orbit=Orbit(axis=(0, 1, 0),
-                                        carries=DISK_1_BORE_CENTRE,
-                                        unit='deg'))
+                                        carries=DISK_1_BORE_CENTRE))
 
             def render(self):
                 self.disk.rotate(DISK_REST_ANGLE, [0, 1, 0])
@@ -4077,16 +4061,16 @@ class SiteRedeclareSlotTest(BaseNodeTest):
 
     def test_a_site_redeclaration_of_both_joints_keeps_their_slots(self):
         class Phalanx(Solid2Node):
-            pip = Revolute(axis=(1, 0, 0), at=(0, 10, 0), unit='deg')
-            mcp = Revolute(axis=(1, 0, 0), at=(0, 20, 0), unit='deg')
+            pip = Revolute(axis=(1, 0, 0), at=(0, 10, 0))
+            mcp = Revolute(axis=(1, 0, 0), at=(0, 20, 0))
 
             def render(self):
                 return cube(2, center=True)
 
         class Finger(AssemblyNode):
             middle = Phalanx(
-                pip=Revolute(axis=(1, 0, 0), at=(0, 30, 0), unit='deg'),
-                mcp=Revolute(axis=(1, 0, 0), unit='deg'))
+                pip=Revolute(axis=(1, 0, 0), at=(0, 30, 0)),
+                mcp=Revolute(axis=(1, 0, 0)))
 
         finger = Finger()
 
@@ -4113,14 +4097,14 @@ class SiteNewJointOrderTest(BaseNodeTest):
 
     def test_new_site_joints_come_after_the_class_in_keyword_order(self):
         class Body(Solid2Node):
-            spin = Revolute(axis=(0, 0, 1), unit='deg')
+            spin = Revolute(axis=(0, 0, 1))
 
             def render(self):
                 return cube(2, center=True)
 
         class Carrier(AssemblyNode):
-            body = Body(orbit=Orbit(axis=(0, 0, 1), unit='deg'),
-                       lift=Prismatic(axis=(0, 0, 1), unit='mm'))
+            body = Body(orbit=Orbit(axis=(0, 0, 1)),
+                       lift=Prismatic(axis=(0, 0, 1)))
 
         carrier = Carrier()
 
@@ -4138,10 +4122,10 @@ class SiteJointSymbolicRefusalTest(BaseNodeTest):
         # which AssemblyNode inherits unedited, is the strict one every
         # `_carry` refusal is measured against.
         class Body(AssemblyNode):
-            spin = Revolute(axis=(0, 0, 1), unit='deg')
+            spin = Revolute(axis=(0, 0, 1))
 
         class Carrier(AssemblyNode):
-            body = Body(lift=Prismatic(axis=(0, 0, 1), unit='mm'))
+            body = Body(lift=Prismatic(axis=(0, 0, 1)))
 
         carrier = Carrier()
         # A rest operation the framework cannot evaluate: no driver, no
@@ -4172,7 +4156,7 @@ class SiteFreeFrameTest(BaseNodeTest):
                 return cube(2, center=True)
 
         class Carrier(AssemblyNode):
-            chassis = Chassis(pose=Free(angle_unit='deg', length_unit='mm'))
+            chassis = Chassis(pose=Free())
 
             def render(self):
                 self.chassis.rotate(90, [0, 1, 0])
@@ -4197,10 +4181,8 @@ class SitePrismaticAnchorInertTest(BaseNodeTest):
                 return cube(2, center=True)
 
         class Carrier(AssemblyNode):
-            near = Slide(travel=Prismatic(axis=(1, 0, 0), at=(5, 6, 7),
-                                          unit='mm'))
-            far = Slide(travel=Prismatic(axis=(1, 0, 0), at=(-40, 0, 12),
-                                         unit='mm'))
+            near = Slide(travel=Prismatic(axis=(1, 0, 0), at=(5, 6, 7)))
+            far = Slide(travel=Prismatic(axis=(1, 0, 0), at=(-40, 0, 12)))
 
             def render(self):
                 self.near.rotate(90, [0, 0, 1])
@@ -4230,7 +4212,7 @@ class SiteOrbitDefaultCarriesTest(BaseNodeTest):
 
     def test_a_defaulted_site_carries_is_the_childs_own_origin(self):
         """OpenCycloid's disk: a parent translating a disk off-axis and
-        declaring `Orbit(axis=..., unit='deg')` with BOTH `at` and
+        declaring `Orbit(axis=...)` with BOTH `at` and
         `carries` defaulted. `at` is the PARENT's own origin; `carries`
         is still the CHILD's own origin, so the two do not collapse
         onto one point and the joint binds at a real radius."""
@@ -4240,7 +4222,7 @@ class SiteOrbitDefaultCarriesTest(BaseNodeTest):
                 return cube(2, center=True)
 
         class Carrier(AssemblyNode):
-            disk = Disk(orbit=Orbit(axis=(0, 0, 1), unit='deg'))
+            disk = Disk(orbit=Orbit(axis=(0, 0, 1)))
 
             def render(self):
                 self.disk.translate([0.0, -2.5, 0.0])
@@ -4289,8 +4271,8 @@ class SiteOrbitRepeatDerivedPhaseTest(BaseNodeTest):
             # states on its own account, doubling the angle this test
             # measures. The relation and the orbit mechanics this test
             # is about are unchanged either way.
-            carrier_turn = RotationalPort(unit='deg')
-            pins = Pin(orbit=Orbit(axis=(0, 0, 1), unit='deg')).repeat(6)
+            carrier_turn = RotationalPort(unit=Label('deg'))
+            pins = Pin(orbit=Orbit(axis=(0, 0, 1))).repeat(6)
 
             carrier_turn.drives(pins.orbit)
 
@@ -4351,8 +4333,7 @@ class SiteOrbitWrittenCarriesTest(BaseNodeTest):
             # `BORE_AXIS_POINT`, the disk's OWN-frame spec literal the
             # class-declared form uses directly.
             disk = Disk(orbit=Orbit(axis=(0, 1, 0),
-                                    carries=DISK_1_BORE_CENTRE,
-                                    unit='deg'))
+                                    carries=DISK_1_BORE_CENTRE))
 
             def render(self):
                 self.disk.rotate(DISK_REST_ANGLE, [0, 1, 0])
@@ -4386,7 +4367,7 @@ class SiteOrbitOnAxisRefusalTest(BaseNodeTest):
             # `at` defaults to the parent's origin; the parent places
             # the disk exactly ON that line, so the defaulted `carries`
             # (the disk's own origin) lies on it too.
-            disk = Disk(orbit=Orbit(axis=(0, 0, 1), unit='deg'))
+            disk = Disk(orbit=Orbit(axis=(0, 0, 1)))
 
         carrier = Carrier()
 
@@ -4412,7 +4393,7 @@ class SiteDescriptorProtocolTest(BaseNodeTest):
                 return cube(1, center=True)
 
         class Top(AssemblyNode):
-            leaf = Leaf(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+            leaf = Leaf(turn=Revolute(axis=(0, 0, 1)))
 
         top = Top()
 
@@ -4432,7 +4413,7 @@ class SiteDescriptorProtocolTest(BaseNodeTest):
                 return cube(1, center=True)
 
         class Top(AssemblyNode):
-            chassis = Chassis(pose=Free(angle_unit='deg', length_unit='mm'))
+            chassis = Chassis(pose=Free())
 
         top = Top()
         top.chassis.pose.roll = 10.0
@@ -4459,7 +4440,7 @@ class SiteCarryImportCostTest(TestCase):
         "    name = 'fake'\n"
         '    operations = []\n'
         '\n'
-        "joint = Revolute(axis=(1, 0, 0), unit='deg')\n"
+        "joint = Revolute(axis=(1, 0, 0))\n"
         'joint._declared_at_site = True\n'
         "joint.name = 'turn'\n"
         'node = FakeNode()\n'
@@ -4494,7 +4475,7 @@ class BoundDeclarationTest(BaseNodeTest):
             class Listed(AssemblyNode):
                 pins = [_BoundPin(), _BoundPin()]
                 plug = _BoundArbor(turn=Revolute(
-                    axis=(0, 0, 1), unit='deg',
+                    axis=(0, 0, 1),
                     range=(0, Bound(lambda turn, lift: 90 * lift,
                                     reads=(pins[0].lift,)))))
         message = str(caught.exception)
@@ -4506,7 +4487,7 @@ class BoundDeclarationTest(BaseNodeTest):
             class Repeated(AssemblyNode):
                 pins = _BoundPin().repeat(3)
                 plug = _BoundArbor(turn=Revolute(
-                    axis=(0, 0, 1), unit='deg',
+                    axis=(0, 0, 1),
                     range=(0, Bound(lambda turn, lift: 90 * lift,
                                     reads=(pins.lift,)))))
         message = str(caught.exception)
@@ -4518,7 +4499,7 @@ class BoundDeclarationTest(BaseNodeTest):
             class TwoJointed(AssemblyNode):
                 block = _TwoJoints()
                 plug = _BoundArbor(turn=Revolute(
-                    axis=(0, 0, 1), unit='deg',
+                    axis=(0, 0, 1),
                     range=(0, Bound(lambda turn, lift: 90 * lift,
                                     reads=(block,)))))
         message = str(caught.exception)
@@ -4531,7 +4512,7 @@ class BoundDeclarationTest(BaseNodeTest):
             class Sideways(AssemblyNode):
                 inner = _DriverHolder()
                 plug = _BoundArbor(turn=Revolute(
-                    axis=(0, 0, 1), unit='deg',
+                    axis=(0, 0, 1),
                     range=(0, Bound(lambda turn, feed: 90 * feed,
                                     reads=(inner.feed,)))))
         self.assertIn('feed', str(caught.exception))
@@ -4539,7 +4520,7 @@ class BoundDeclarationTest(BaseNodeTest):
     def test_a_read_of_the_bounded_coordinate_by_name_is_refused(self):
         with self.assertRaises(TypeError) as caught:
             class SelfNamed(AssemblyNode):
-                spin = Revolute(axis=(0, 0, 1), unit='deg')
+                spin = Revolute(axis=(0, 0, 1))
                 spin.range = (0, Bound(lambda own, again: 90 * again,
                                        reads=(spin,)))
         message = str(caught.exception)
@@ -4614,29 +4595,29 @@ def _lift_of(node, name):
 
 
 class _BoundPin(Solid2Node):
-    lift = Prismatic(axis=(0, 0, 1), unit='mm')
+    lift = Prismatic(axis=(0, 0, 1))
 
     def render(self):
         return cube([2, 2, 2], center=True)
 
 
 class _BoundArbor(Solid2Node):
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cube([4, 4, 4], center=True)
 
 
 class _TwoJoints(Solid2Node):
-    lift = Prismatic(axis=(0, 0, 1), unit='mm')
-    spin = Revolute(axis=(0, 0, 1), unit='deg')
+    lift = Prismatic(axis=(0, 0, 1))
+    spin = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cube([4, 4, 4], center=True)
 
 
 class _DriverHolder(AssemblyNode):
-    feed = Driver(default=0.0, unit='mm')
+    feed = Driver(default=0.0, unit=Label('mm'))
     pin = _BoundPin()
 
     feed.drives(pin.lift, ratio=1.0)
@@ -4802,7 +4783,7 @@ class AxislessRevoluteTest(BaseNodeTest):
     def test_an_axisless_class_joint_is_refused_naming_the_mate(self):
         with self.assertRaises(TypeError) as raised:
             class Loose(Solid2Node):
-                turn = Revolute(unit='deg')
+                turn = Revolute()
 
                 def render(self):
                     return cube(1, center=True)
@@ -4853,7 +4834,7 @@ class AxislessKindTest(BaseNodeTest):
     def test_a_class_body_prismatic_without_an_axis_names_its_kind(self):
         with self.assertRaises(TypeError) as raised:
             class Loose(Solid2Node):
-                slide = Prismatic(axis=None, unit='mm')
+                slide = Prismatic(axis=None)
 
                 def render(self):
                     return cube(1, center=True)

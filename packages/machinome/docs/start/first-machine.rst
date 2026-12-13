@@ -62,7 +62,9 @@ Three things happened in those twenty lines:
   modelling library, and the framework builds the part from it.
 * ``Lifter`` is an **assembly**. ``block = Block()`` declares a child; the
   assembly places it. ``lift`` is a **driver**: a named input with a
-  default, a range for the slider, and a unit.
+  default, a range for the slider, and a unit, ``units.label.Label('mm')``:
+  a label the slider prints beside the number, never used in a
+  calculation.
 * ``simulate()`` is where the input is read. It runs on every instant with
   ``self.lift`` bound to whatever the slider holds, and the translation
   it applies is that instant's motion. The expression travels into the

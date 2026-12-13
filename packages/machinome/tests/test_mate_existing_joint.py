@@ -11,6 +11,7 @@ from machinome.motion.joints import Bound, Free, Orbit, Prismatic, Revolute, dec
 from machinome.motion.ports import RotationalPort, Time, declared_ports
 from machinome.motion.couplings import DoublyBound, declared_relations, coordinate_ref
 from machinome.simulation import Driver, Sim, Turn, Slide, Button, Instruction
+from machinome.units.label import Label
 from .base import BaseNodeTest
 from .test_mates import matrix_of
 
@@ -54,7 +55,7 @@ class ExistingJointTest(BaseNodeTest):
                     return cube(1)
             class Mount(AssemblyNode):
                 time = Time.running()
-                request = Driver(default=0, unit='mm')
+                request = Driver(default=0, unit=Label('mm'))
                 seat = Frame(at=(10, 0, 0))
                 body = Carriage(travel=Prismatic(axis=lambda node: calls.append(node) or (1, 0, 0),
                                                 at=lambda node: (0, 0, 0), range=(0, 8))) if site else Carriage()
@@ -228,7 +229,7 @@ class ExistingJointTest(BaseNodeTest):
             time = Time.running()
             request = Driver(default=0)
             release = Driver(default=0)
-            relief = RotationalPort(unit='deg')  # deliberate parent same-name trap
+            relief = RotationalPort(unit=Label('deg'))  # deliberate same-name trap
             seat = Frame(at=(10, 0, 0))
             body = ScopedDial()
             mount = body.axle.on(seat, body.turn)
@@ -471,7 +472,7 @@ class ExistingJointTest(BaseNodeTest):
 
     def test_existing_author_wiring_keeps_sole_binder(self):
         class Mount(AssemblyNode):
-            angle = RotationalPort(unit='deg')
+            angle = RotationalPort(unit=Label('deg'))
             seat = Frame()
             body = Dial(turn=angle)
             mount = body.axle.on(seat, body.turn)
@@ -488,7 +489,7 @@ class ExistingJointTest(BaseNodeTest):
         for inferred in (False, True):
             with self.subTest(inferred=inferred), self.assertRaisesRegex(TypeError, 'twice'):
                 class Wrong(AssemblyNode):
-                    request = RotationalPort(unit='deg')
+                    request = RotationalPort(unit=Label('deg'))
                     seat = Frame()
                     body = Dial()
                     mount = body.axle.on(seat, body.turn)

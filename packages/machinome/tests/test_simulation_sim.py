@@ -25,6 +25,7 @@ snapshot. Geometry is the scenario tests' subject.
 
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Instruction, Sim
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .meta_project.machine import Machine
@@ -42,7 +43,7 @@ class Carriage(AssemblyNode):
 
     # DESIGN-unit travel (240mm) beside native state, as ADR-056 stage
     # 3c pins it; the instruction targets below read the same way.
-    motor = Driver(default=8000, range=(0, 240.0), unit='ustep', dtype=int,
+    motor = Driver(default=8000, range=(0, 240.0), unit=Label('ustep'), dtype=int,
                    scale=MM_PER_USTEP)
 
     instructions = {

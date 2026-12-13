@@ -12,6 +12,7 @@ from machinome.motion.joints import Bound, JointRangeError, Prismatic
 from machinome.motion.ports import Time, TranslationalPort
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Follow, Sim, UnsupportedLaw
+from machinome.units.label import Label
 
 
 class Ball(AssemblyNode):
@@ -68,7 +69,7 @@ class WiredSource(AssemblyNode):
     time = Time.running()
     low = Driver(0.0)
     high = Driver(3.0)
-    relay = TranslationalPort(unit='mm')
+    relay = TranslationalPort(unit=Label('mm'))
     source = Ball(slide=relay)
     ball = Ball()
     low.drives(relay, ratio=2.0)

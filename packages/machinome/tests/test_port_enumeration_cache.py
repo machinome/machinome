@@ -7,6 +7,7 @@ from unittest import TestCase
 from machinome.motion.joints import Bound, Prismatic, Revolute
 from machinome.motion.ports import Port, RotationalPort, declared_ports
 from machinome.node.assembly import AssemblyNode
+from machinome.units.label import Label
 
 
 class PortEnumerationCacheTest(TestCase):
@@ -20,7 +21,7 @@ class PortEnumerationCacheTest(TestCase):
                 raise AttributeError(name)
 
         class Base(AssemblyNode):
-            drive = RotationalPort(unit='deg')
+            drive = RotationalPort(unit=Label('deg'))
 
         class Child(Base):
             other = Probe()
@@ -39,7 +40,7 @@ class PortEnumerationCacheTest(TestCase):
             pass
 
         class Parent(AssemblyNode):
-            child = Leaf(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+            child = Leaf(turn=Revolute(axis=(0, 0, 1)))
 
         specialized = Parent.child.node_class
         self.assertIsInstance(declared_ports(specialized)['turn'], Port)

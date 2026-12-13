@@ -4,6 +4,7 @@ from machinome.motion.joints import Prismatic, Revolute
 from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Sim, Turn
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .running_project.machine import DialArbor
@@ -11,14 +12,14 @@ from .running_project.machine import DialArbor
 
 class BaseMachine(AssemblyNode):
     time = Time.running()
-    hand = Driver(default=0.0, unit='deg')
+    hand = Driver(default=0.0, unit=Label('deg'))
     body = DialArbor()
     hand.drives(body.turn)
     controls = {'turn dial': Turn(body.dial, hand, coordinate=body.turn)}
 
 
 class SpecializedArbor(DialArbor):
-    turn = Revolute(axis=(0, 1, 0), unit='deg')
+    turn = Revolute(axis=(0, 1, 0))
 
 
 class InheritedReplacedChildControlsTest(BaseNodeTest):
@@ -90,7 +91,7 @@ class InheritedReplacedChildControlsTest(BaseNodeTest):
 
     def test_an_incompatible_same_name_replacement_is_refused(self):
         class OtherBody(AssemblyNode):
-            turn = Revolute(axis=(0, 1, 0), unit='deg')
+            turn = Revolute(axis=(0, 1, 0))
             dial = DialArbor()
 
         with self.assertRaisesRegex(TypeError, 'turn dial'):
@@ -100,7 +101,7 @@ class InheritedReplacedChildControlsTest(BaseNodeTest):
 
     def test_effective_joint_domain_is_still_checked(self):
         class SlidingArbor(DialArbor):
-            turn = Prismatic(axis=(0, 1, 0), unit='mm')
+            turn = Prismatic(axis=(0, 1, 0))
 
         class WrongDomain(BaseMachine):
             body = SlidingArbor()
@@ -116,7 +117,7 @@ class InheritedReplacedChildControlsTest(BaseNodeTest):
 
         class Original(AssemblyNode):
             time = Time.running()
-            hand = Driver(default=0.0, unit='deg')
+            hand = Driver(default=0.0, unit=Label('deg'))
             body = TwoArbors()
             hand.drives(body.left.turn)
             hand.drives(body.right.turn)
@@ -139,7 +140,7 @@ class InheritedReplacedChildControlsTest(BaseNodeTest):
 
         class OuterMachine(AssemblyNode):
             time = Time.running()
-            hand = Driver(default=0.0, unit='deg')
+            hand = Driver(default=0.0, unit=Label('deg'))
             body = Outer()
             controls = {'turn dial': Turn(body.inner.dial, hand,
                                          coordinate=body.inner.turn)}
@@ -163,7 +164,7 @@ class InheritedReplacedChildControlsTest(BaseNodeTest):
 
         class Original(AssemblyNode):
             time = Time.running()
-            hand = Driver(default=0.0, unit='deg')
+            hand = Driver(default=0.0, unit=Label('deg'))
             body = Outer()
             controls = {'turn inner': Turn(body.inner, hand,
                                           coordinate=body.inner.turn)}

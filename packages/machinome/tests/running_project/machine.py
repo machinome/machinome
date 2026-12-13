@@ -43,6 +43,7 @@ from machinome.node.assembly import AssemblyNode
 from machinome.parameters import Angle, Flag
 from machinome.simulation import (Button, Driver, Instruction, Play, Slide,
                                   Turn)
+from machinome.units.label import Label
 
 from .parts import (Arbor, Block, Carriage, Dial, Floater, PenSpring, Pin,
                     Wheel)
@@ -205,10 +206,10 @@ def stdlib_law(source, target):
 class TrainBody(AssemblyNode):
     """The machine, with no time base of its own."""
 
-    crank = Driver(default=0.0, unit='deg')
-    lever = Driver(default=100.0, range=(100, 140), unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    lever = Driver(default=100.0, range=(100, 140), unit=Label('deg'))
 
-    spindle = Revolute(axis=(0, 0, 1), unit='deg')
+    spindle = Revolute(axis=(0, 0, 1))
 
     first = Arbor()
     second = Arbor()
@@ -250,7 +251,7 @@ class Backwards(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
 
     first = Arbor()
     second = Arbor()
@@ -268,11 +269,11 @@ class Differential(AssemblyNode):
 
     time = Time.running()
 
-    wrist_in = Driver(default=0.0, unit='deg')
-    sum_in = Driver(default=0.0, unit='deg')
+    wrist_in = Driver(default=0.0, unit=Label('deg'))
+    sum_in = Driver(default=0.0, unit=Label('deg'))
 
-    wrist = Revolute(axis=(0, 0, 1), unit='deg')
-    tool = Revolute(axis=(0, 1, 0), unit='deg')
+    wrist = Revolute(axis=(0, 0, 1))
+    tool = Revolute(axis=(0, 1, 0))
 
     left = wrist + 2 * tool
 
@@ -288,7 +289,7 @@ class Stepped(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
 
     crank.drives(first.turn, law=periodic_window)
@@ -297,7 +298,7 @@ class Stepped(AssemblyNode):
 class SteppedBody(AssemblyNode):
     """The same machine with no time base: it poses untimed unchanged."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
 
     crank.drives(first.turn, law=periodic_window)
@@ -308,7 +309,7 @@ class Stdlib(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
 
     crank.drives(first.turn, law=stdlib_law)
@@ -317,7 +318,7 @@ class Stdlib(AssemblyNode):
 class StdlibBody(AssemblyNode):
     """The same machine with no time base."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
 
     crank.drives(first.turn, law=stdlib_law)
@@ -329,7 +330,7 @@ class HandBound(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
 
     def simulate(self):
@@ -342,7 +343,7 @@ class Guarded(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
     slide = Carriage()
 
@@ -380,8 +381,8 @@ class Opaque(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
-    relay = RotationalPort(unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    relay = RotationalPort(unit=Label('deg'))
     first = Arbor()
 
     relay.drives(first.turn, ratio=1.0)
@@ -393,8 +394,8 @@ class Opaque(AssemblyNode):
 class OpaqueBody(AssemblyNode):
     """The same machine with no time base."""
 
-    crank = Driver(default=0.0, unit='deg')
-    relay = RotationalPort(unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    relay = RotationalPort(unit=Label('deg'))
     first = Arbor()
 
     relay.drives(first.turn, ratio=1.0)
@@ -407,8 +408,8 @@ class RangedBody(AssemblyNode):
     """The same machine untimed, where a range still REFUSES a binding
     outside it: the control cycle 3 does not move."""
 
-    crank = Driver(default=0.0, unit='deg')
-    first = Arbor(turn=Revolute(axis=(0, 0, 1), range=(-90, 90), unit='deg'))
+    crank = Driver(default=0.0, unit=Label('deg'))
+    first = Arbor(turn=Revolute(axis=(0, 0, 1), range=(-90, 90)))
 
     crank.drives(first.turn, ratio=2.0)
 
@@ -428,8 +429,8 @@ class Ranged(RangedBody):
 class RangedExactBody(AssemblyNode):
     """`Ranged`'s machine resting one tick short of its bound."""
 
-    crank = Driver(default=40.0, unit='deg')
-    first = Arbor(turn=Revolute(axis=(0, 0, 1), range=(-90, 90), unit='deg'))
+    crank = Driver(default=40.0, unit=Label('deg'))
+    first = Arbor(turn=Revolute(axis=(0, 0, 1), range=(-90, 90)))
 
     crank.drives(first.turn, ratio=2.0)
 
@@ -447,7 +448,7 @@ class Unbound(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
     idle = Arbor()
 
@@ -470,10 +471,10 @@ class Sixfree(AssemblyNode):
 
     time = Time.running()
 
-    lift = Driver(default=0.0, unit='mm')
-    surge = Driver(default=0.0, unit='mm')
-    sway = Driver(default=0.0, unit='mm')
-    heading = Driver(default=0.0, unit='deg')
+    lift = Driver(default=0.0, unit=Label('mm'))
+    surge = Driver(default=0.0, unit=Label('mm'))
+    sway = Driver(default=0.0, unit=Label('mm'))
+    heading = Driver(default=0.0, unit=Label('deg'))
 
     chassis = Chassis()
 
@@ -491,7 +492,7 @@ class FloatingBody(AssemblyNode):
     many-operation-placement tests need this instead (`evidence/bench/
     machine.py`'s `floater` is the shape)."""
 
-    rise = Driver(default=0.0, unit='mm')
+    rise = Driver(default=0.0, unit=Label('mm'))
 
     floater = Floater()
 
@@ -513,8 +514,8 @@ class Readout(AssemblyNode):
     """The Pascaline module's idiom: a plain port an author's
     `simulate()` keeps in step with a coordinate an ANCESTOR bound."""
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
-    readout = RotationalPort(unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
+    readout = RotationalPort(unit=Label('deg'))
 
     block = Block()
 
@@ -527,7 +528,7 @@ class Follower(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
 
     first = Arbor()
     gauge = Readout()
@@ -546,7 +547,7 @@ class BackDriven(AssemblyNode):
     double binding. No time base: the rule is the binder's, not the
     base's."""
 
-    gauge = RotationalPort(unit='deg')
+    gauge = RotationalPort(unit=Label('deg'))
     first = Arbor()
 
     first.turn.drives(gauge, ratio=1.0)
@@ -567,7 +568,7 @@ class WindowBody(AssemblyNode):
     """The pilot's illustration, untimed: a crank and a pinion that
     turns 72 degrees once per revolution."""
 
-    crank = Driver(default=100.0, unit='deg')
+    crank = Driver(default=100.0, unit=Label('deg'))
     pinion = Arbor()
 
     crank.drives(pinion.turn, law=periodic_window)
@@ -582,7 +583,7 @@ class Window(WindowBody):
 class RemainderBody(AssemblyNode):
     """The same window written with `%`."""
 
-    crank = Driver(default=100.0, unit='deg')
+    crank = Driver(default=100.0, unit=Label('deg'))
     pinion = Arbor()
 
     crank.drives(pinion.turn, law=remainder_window)
@@ -595,7 +596,7 @@ class Remainder(RemainderBody):
 class WrappedBody(AssemblyNode):
     """A `wrap`, which is a `ceil`."""
 
-    crank = Driver(default=100.0, unit='deg')
+    crank = Driver(default=100.0, unit=Label('deg'))
     pinion = Arbor()
 
     crank.drives(pinion.turn, law=wrapped)
@@ -608,7 +609,7 @@ class Wrapped(WrappedBody):
 class ReverserBody(AssemblyNode):
     """A `sign` whose crossing contributes nothing."""
 
-    crank = Driver(default=40.0, unit='deg')
+    crank = Driver(default=40.0, unit=Label('deg'))
     pinion = Arbor()
 
     crank.drives(pinion.turn, law=reversing)
@@ -621,7 +622,7 @@ class Reverser(ReverserBody):
 class KinkedBody(AssemblyNode):
     """Its continuous twin, with no jump node at all."""
 
-    crank = Driver(default=40.0, unit='deg')
+    crank = Driver(default=40.0, unit=Label('deg'))
     pinion = Arbor()
 
     crank.drives(pinion.turn, law=kinked)
@@ -634,7 +635,7 @@ class Kinked(KinkedBody):
 class ThrowingBody(AssemblyNode):
     """A `sign` that genuinely jumps."""
 
-    crank = Driver(default=40.0, unit='deg')
+    crank = Driver(default=40.0, unit=Label('deg'))
     pinion = Arbor()
 
     crank.drives(pinion.turn, law=throwing)
@@ -660,8 +661,8 @@ class Alternating(AlternatingBody):
 class ClutchBody(AssemblyNode):
     """The gate factor, over two sources and one joint path."""
 
-    shaft = Driver(default=10.0, unit='deg')
-    sleeve = Driver(default=0.0, unit='mm')
+    shaft = Driver(default=10.0, unit=Label('deg'))
+    sleeve = Driver(default=0.0, unit=Label('mm'))
     wheel = Arbor()
 
     (shaft & sleeve).drives(wheel.turn, law=clutch)
@@ -675,8 +676,8 @@ class CarryBody(AssemblyNode):
     """The Pascaline module's own shape: one driver and one JOINT
     COORDINATE as the two sources of a column's carry law."""
 
-    column = Driver(default=100.0, unit='deg')
-    tens_entry = Driver(default=0.0, unit='digit')
+    column = Driver(default=100.0, unit=Label('deg'))
+    tens_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = Arbor()
     tens = Arbor()
@@ -696,8 +697,8 @@ class CarryLeadBody(AssemblyNode):
     """The same carry with the module's own lead, which makes the law
     jump at the window boundary."""
 
-    column = Driver(default=100.0, unit='deg')
-    tens_entry = Driver(default=0.0, unit='digit')
+    column = Driver(default=100.0, unit=Label('deg'))
+    tens_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = Arbor()
     tens = Arbor()
@@ -718,8 +719,8 @@ class PortDrivenBody(AssemblyNode):
     Pascaline module's committed shape, and the one design.md section 9a
     refuses under a running root."""
 
-    crank = Driver(default=100.0, unit='deg')
-    register = RotationalPort(unit='deg')
+    crank = Driver(default=100.0, unit=Label('deg'))
+    register = RotationalPort(unit=Label('deg'))
     first = Arbor()
 
     register.drives(first.turn, ratio=1.0)
@@ -734,8 +735,8 @@ class PortDrivenJointBody(AssemblyNode):
     """The same relation stated into the joint coordinate the run owns,
     with the port following it: the migration the refusal asks for."""
 
-    crank = Driver(default=100.0, unit='deg')
-    register = RotationalPort(unit='deg')
+    crank = Driver(default=100.0, unit=Label('deg'))
+    register = RotationalPort(unit=Label('deg'))
     first = Arbor()
 
     crank.drives(first.turn, law=periodic_window)
@@ -750,8 +751,8 @@ class PortDrivenSmoothBody(AssemblyNode):
     """A CONTINUOUS law driving the same plain port: it compiles, so the
     refusal above is shown to be the jump's and not the port's."""
 
-    crank = Driver(default=100.0, unit='deg')
-    register = RotationalPort(unit='deg')
+    crank = Driver(default=100.0, unit=Label('deg'))
+    register = RotationalPort(unit=Label('deg'))
     first = Arbor()
 
     register.drives(first.turn, ratio=1.0)
@@ -856,7 +857,7 @@ def phase_coupling(source, target):
 class BackwardJumpBody(AssemblyNode):
     """A relation the rest render solves BACKWARD, whose inverse jumps."""
 
-    crank = Driver(default=100.0, unit='deg')
+    crank = Driver(default=100.0, unit=Label('deg'))
 
     first = Arbor()
     second = Arbor()
@@ -879,7 +880,7 @@ class SmoothBody(AssemblyNode):
     (`evidence/probe_cost.py`), which needs the two machines identical
     in everything but the `floor`."""
 
-    crank = Driver(default=100.0, unit='deg')
+    crank = Driver(default=100.0, unit=Label('deg'))
     pinion = Arbor()
 
     crank.drives(pinion.turn, law=tooth_window)
@@ -935,10 +936,9 @@ class RatchetBody(AssemblyNode):
     every `v`: the bound is evaluated at the value being bound.
     """
 
-    arbor = Driver(default=40.0, unit='deg')
+    arbor = Driver(default=40.0, unit=Label('deg'))
     wheel = Arbor(turn=Revolute(
-        axis=(1, 0, 0), range=(lambda turn: 36 * floor(turn / 36), None),
-        unit='deg'))
+        axis=(1, 0, 0), range=(lambda turn: 36 * floor(turn / 36), None)))
 
     arbor.drives(wheel.turn, ratio=1.0)
 
@@ -952,10 +952,9 @@ class ImpossibleBoundBody(AssemblyNode):
     the declaration forbids every value and says so at the first
     binding."""
 
-    arbor = Driver(default=40.0, unit='deg')
+    arbor = Driver(default=40.0, unit=Label('deg'))
     wheel = Arbor(turn=Revolute(axis=(1, 0, 0),
-                                range=(lambda turn: turn + 1, None),
-                                unit='deg'))
+                                range=(lambda turn: turn + 1, None)))
 
     arbor.drives(wheel.turn, ratio=1.0)
 
@@ -963,8 +962,8 @@ class ImpossibleBoundBody(AssemblyNode):
 class OpenLowBody(AssemblyNode):
     """One open bound: `(0, None)` accepts anything above zero."""
 
-    arbor = Driver(default=10.0, unit='deg')
-    wheel = Arbor(turn=Revolute(axis=(1, 0, 0), range=(0, None), unit='deg'))
+    arbor = Driver(default=10.0, unit=Label('deg'))
+    wheel = Arbor(turn=Revolute(axis=(1, 0, 0), range=(0, None)))
 
     arbor.drives(wheel.turn, ratio=1.0)
 
@@ -974,11 +973,10 @@ class SweptBody(AssemblyNode):
     an unrelated motor runs its full tick. Two inputs, two groups,
     nothing shared."""
 
-    steer = Driver(default=45.0, unit='mm')
-    motor = Driver(default=0.0, unit='deg')
+    steer = Driver(default=45.0, unit=Label('mm'))
+    motor = Driver(default=0.0, unit=Label('deg'))
 
-    rack = Carriage(travel=Prismatic(axis=(1, 0, 0), range=(None, 50.0),
-                                     unit='mm'))
+    rack = Carriage(travel=Prismatic(axis=(1, 0, 0), range=(None, 50.0)))
     wheel = Arbor()
 
     steer.drives(rack.travel, ratio=1.0)
@@ -1000,8 +998,7 @@ class SweptWideBody(SweptBody):
     """The same machine with the rack's bound MOVED and nothing else, so
     a snapshot of one cannot restore into the other."""
 
-    rack = Carriage(travel=Prismatic(axis=(1, 0, 0), range=(None, 80.0),
-                                     unit='mm'))
+    rack = Carriage(travel=Prismatic(axis=(1, 0, 0), range=(None, 80.0)))
 
 
 class SweptWide(SweptWideBody):
@@ -1012,7 +1009,7 @@ class StepperBody(AssemblyNode):
     """An INTEGER input: a rate's cumulative travel is truncated toward
     zero, so a negative rate rounds like a positive one."""
 
-    step = Driver(default=0, dtype=int, unit='step')
+    step = Driver(default=0, dtype=int, unit=Label('step'))
     carriage = Carriage()
 
     step.drives(carriage.travel, ratio=1.0)
@@ -1032,11 +1029,11 @@ class StoppedDifferentialBody(AssemblyNode):
     nothing.
     """
 
-    wrist_in = Driver(default=0.0, unit='deg')
-    sum_in = Driver(default=0.0, unit='deg')
+    wrist_in = Driver(default=0.0, unit=Label('deg'))
+    sum_in = Driver(default=0.0, unit=Label('deg'))
 
-    wrist = Revolute(axis=(0, 0, 1), range=(None, 5.0), unit='deg')
-    tool = Revolute(axis=(0, 1, 0), unit='deg')
+    wrist = Revolute(axis=(0, 0, 1), range=(None, 5.0))
+    tool = Revolute(axis=(0, 1, 0))
 
     left = wrist + 2 * tool
 
@@ -1056,10 +1053,10 @@ class SharedBody(AssemblyNode):
     goes on moving on what `b_in` contributes after `a_in` is stopped by
     `c.turn`'s bound."""
 
-    a_in = Driver(default=8.0, unit='deg')
-    b_in = Driver(default=0.0, unit='deg')
+    a_in = Driver(default=8.0, unit=Label('deg'))
+    b_in = Driver(default=0.0, unit=Label('deg'))
 
-    c = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 10.0), unit='deg'))
+    c = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 10.0)))
     d = Arbor()
 
     a_in.drives(c.turn, ratio=1.0)
@@ -1077,13 +1074,11 @@ class TwoStopsBody(AssemblyNode):
     """Two independent groups reaching two bounds at two fractions of
     one tick."""
 
-    lever_in = Driver(default=18.0, unit='deg')
-    steer = Driver(default=45.0, unit='mm')
+    lever_in = Driver(default=18.0, unit=Label('deg'))
+    steer = Driver(default=45.0, unit=Label('mm'))
 
-    lever = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 20.0),
-                                unit='deg'))
-    rack = Carriage(travel=Prismatic(axis=(1, 0, 0), range=(None, 50.0),
-                                     unit='mm'))
+    lever = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 20.0)))
+    rack = Carriage(travel=Prismatic(axis=(1, 0, 0), range=(None, 50.0)))
 
     lever_in.drives(lever.turn, ratio=1.0)
     steer.drives(rack.travel, ratio=1.0)
@@ -1106,12 +1101,11 @@ class OpenGateBody(AssemblyNode):
     same tick stops both.
     """
 
-    push = Driver(default=15.0, unit='deg')
-    crank = Driver(default=0.0, unit='deg')
+    push = Driver(default=15.0, unit=Label('deg'))
+    crank = Driver(default=0.0, unit=Label('deg'))
     gate = Driver(default=0.0)
 
-    wheel = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 20.0),
-                                unit='deg'))
+    wheel = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 20.0)))
     flywheel = Arbor()
 
     (push & crank & gate).drives(wheel.turn, law=gated)
@@ -1130,10 +1124,9 @@ class StopAndJumpBody(AssemblyNode):
     `145` falls after the `wrap` fold at `135`, so the crossing is
     located inside segment A and recorded at its fraction OF THE TICK."""
 
-    crank = Driver(default=130.0, unit='deg')
+    crank = Driver(default=130.0, unit=Label('deg'))
 
-    first = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 145.0),
-                                unit='deg'))
+    first = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 145.0)))
     folder = Arbor()
 
     crank.drives(first.turn, ratio=1.0)
@@ -1152,9 +1145,8 @@ class CurvedBody(AssemblyNode):
     `40 * sin(x)` reaches `20` at `x == 30`, and the run has to SEARCH
     for that fraction rather than solve for it."""
 
-    crank = Driver(default=0.0, unit='deg')
-    dial = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 20.0),
-                               unit='deg'))
+    crank = Driver(default=0.0, unit=Label('deg'))
+    dial = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 20.0)))
 
     crank.drives(dial.turn, law=curved)
 
@@ -1168,7 +1160,7 @@ class Curved(CurvedBody):
 # and the shape the general form would take is
 #
 #     class InputArbor(AssemblyNode):
-#         lift = Revolute(axis=(0, 1, 0), unit='deg')
+#         lift = Revolute(axis=(0, 1, 0))
 #         turn = Revolute(
 #             axis=(1, 0, 0),
 #             range=(Bound(lambda turn, lift: -inf if lift > 1 else
@@ -1195,7 +1187,7 @@ class ClockedBody(AssemblyNode):
     """A machine whose `simulate()` reads the clock: untimed, that read
     is the bare animation variable it always was."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
 
     first = Arbor()
     flag = Block()
@@ -1225,9 +1217,9 @@ class ThreeCarriesBody(AssemblyNode):
     lives in another repository. This is that machine, here.
     """
 
-    units_entry = Driver(default=0.0, unit='digit')
-    tens_entry = Driver(default=0.0, unit='digit')
-    hundreds_entry = Driver(default=0.0, unit='digit')
+    units_entry = Driver(default=0.0, unit=Label('digit'))
+    tens_entry = Driver(default=0.0, unit=Label('digit'))
+    hundreds_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = Arbor()
     tens = Arbor()
@@ -1255,8 +1247,8 @@ class WiredBody(AssemblyNode):
     site hands the child's own coordinate the parent's plain port, and
     the relation driving that port reaches the bank through it."""
 
-    crank = Driver(default=0.0, unit='deg')
-    relay = RotationalPort(unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    relay = RotationalPort(unit=Label('deg'))
 
     first = Arbor(turn=relay)
 
@@ -1272,11 +1264,11 @@ class DerivedBody(AssemblyNode):
     then drives a joint the run owns: the formula edge, with the
     coefficients a consumer evaluates it by."""
 
-    wrist_in = Driver(default=0.0, unit='deg')
-    tool_in = Driver(default=0.0, unit='deg')
+    wrist_in = Driver(default=0.0, unit=Label('deg'))
+    tool_in = Driver(default=0.0, unit=Label('deg'))
 
-    wrist = Revolute(axis=(0, 0, 1), unit='deg')
-    tool = Revolute(axis=(0, 1, 0), unit='deg')
+    wrist = Revolute(axis=(0, 0, 1))
+    tool = Revolute(axis=(0, 1, 0))
 
     left = wrist + 2 * tool
 
@@ -1300,12 +1292,12 @@ class SixboundBody(AssemblyNode):
     """A `Free` joint every one of whose six coordinates a relation
     drives, so the whole floating placement publishes."""
 
-    lift = Driver(default=0.0, unit='mm')
-    surge = Driver(default=0.0, unit='mm')
-    sway = Driver(default=0.0, unit='mm')
-    heading = Driver(default=0.0, unit='deg')
-    pitching = Driver(default=0.0, unit='deg')
-    rolling = Driver(default=0.0, unit='deg')
+    lift = Driver(default=0.0, unit=Label('mm'))
+    surge = Driver(default=0.0, unit=Label('mm'))
+    sway = Driver(default=0.0, unit=Label('mm'))
+    heading = Driver(default=0.0, unit=Label('deg'))
+    pitching = Driver(default=0.0, unit=Label('deg'))
+    rolling = Driver(default=0.0, unit=Label('deg'))
 
     chassis = Chassis()
 
@@ -1326,7 +1318,7 @@ class Needle(AssemblyNode):
     readout idiom, where the register's angle turns something no joint
     carries."""
 
-    angle = RotationalPort(unit='deg')
+    angle = RotationalPort(unit=Label('deg'))
 
     hand = Block()
 
@@ -1341,7 +1333,7 @@ class GaugedBody(AssemblyNode):
     """A running root whose readout poses geometry from an
     INTERMEDIATE."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
 
     first = Arbor()
     gauge = Needle()
@@ -1377,7 +1369,7 @@ class DialArbor(AssemblyNode):
     hanging under the node whose joint poses it.
     """
 
-    turn = Revolute(axis=(1, 0, 0), unit='deg')
+    turn = Revolute(axis=(1, 0, 0))
 
     dial = Dial()
 
@@ -1395,8 +1387,8 @@ class Columns(AssemblyNode):
 
     time = Time.running()
 
-    units_entry = Driver(default=0.0, unit='digit')
-    tens_entry = Driver(default=0.0, unit='digit')
+    units_entry = Driver(default=0.0, unit=Label('digit'))
+    tens_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = DialArbor()
     tens = DialArbor()
@@ -1428,8 +1420,8 @@ class ColumnsBare(AssemblyNode):
 
     time = Time.running()
 
-    units_entry = Driver(default=0.0, unit='digit')
-    tens_entry = Driver(default=0.0, unit='digit')
+    units_entry = Driver(default=0.0, unit=Label('digit'))
+    tens_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = DialArbor()
     tens = DialArbor()
@@ -1452,7 +1444,7 @@ class OffCentreArbor(AssemblyNode):
     """A dial on a joint whose line does NOT run through the node's own
     placed origin."""
 
-    turn = Revolute(axis=(1, 0, 0), at=(0, 3, 0), unit='deg')
+    turn = Revolute(axis=(1, 0, 0), at=(0, 3, 0))
 
     dial = Dial()
 
@@ -1463,7 +1455,7 @@ class OffCentre(AssemblyNode):
 
     time = Time.running()
 
-    units_entry = Driver(default=0.0, unit='digit')
+    units_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = OffCentreArbor()
 
@@ -1496,10 +1488,9 @@ class SiteTurned(AssemblyNode):
 
     time = Time.running()
 
-    entry = Driver(default=0.0, unit='digit')
+    entry = Driver(default=0.0, unit=Label('digit'))
 
-    holder = PlainDial(turn=Revolute(axis=(0, 0, 1), at=(0, 6, 0),
-                                     unit='deg'))
+    holder = PlainDial(turn=Revolute(axis=(0, 0, 1), at=(0, 6, 0)))
 
     entry.drives(holder.turn, ratio=-36.0)
 
@@ -1523,7 +1514,7 @@ class DialHolder(AssemblyNode):
 
 
 class DeepArbor(AssemblyNode):
-    turn = Revolute(axis=(1, 0, 0), unit='deg')
+    turn = Revolute(axis=(1, 0, 0))
 
     holder = DialHolder()
 
@@ -1534,7 +1525,7 @@ class DeepColumn(AssemblyNode):
 
     time = Time.running()
 
-    entry = Driver(default=0.0, unit='digit')
+    entry = Driver(default=0.0, unit=Label('digit'))
 
     deep = DeepArbor()
 
@@ -1553,7 +1544,7 @@ class Column(AssemblyNode):
     """A CHILD that declares its own driver, instruction and controls:
     everything about it qualifies through its instance path."""
 
-    entry = Driver(default=0.0, unit='digit')
+    entry = Driver(default=0.0, unit=Label('digit'))
 
     arbor = DialArbor()
 
@@ -1582,7 +1573,7 @@ class Unposed(AssemblyNode):
 
     time = Time.running()
 
-    units_entry = Driver(default=0.0, unit='digit')
+    units_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = DialArbor()
     frame = Block()
@@ -1601,7 +1592,7 @@ class Unposed(AssemblyNode):
 
 
 class SlideDial(AssemblyNode):
-    travel = Prismatic(axis=(1, 0, 0), unit='mm')
+    travel = Prismatic(axis=(1, 0, 0))
 
     plate = Dial()
 
@@ -1612,7 +1603,7 @@ class Sliding(AssemblyNode):
 
     time = Time.running()
 
-    feed = Driver(default=0.0, unit='mm')
+    feed = Driver(default=0.0, unit=Label('mm'))
 
     carriage = SlideDial()
 
@@ -1632,8 +1623,8 @@ class Unreached(AssemblyNode):
 
     time = Time.running()
 
-    units_entry = Driver(default=0.0, unit='digit')
-    tens_entry = Driver(default=0.0, unit='digit')
+    units_entry = Driver(default=0.0, unit=Label('digit'))
+    tens_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = DialArbor()
     tens = DialArbor()
@@ -1659,8 +1650,8 @@ class Unmoved(AssemblyNode):
 
     time = Time.running()
 
-    units_entry = Driver(default=0.0, unit='digit')
-    tens_entry = Driver(default=0.0, unit='digit')
+    units_entry = Driver(default=0.0, unit=Label('digit'))
+    tens_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = DialArbor()
     tens = DialArbor()
@@ -1684,7 +1675,7 @@ class Unnamed(AssemblyNode):
 
     time = Time.running()
 
-    units_entry = Driver(default=0.0, unit='digit')
+    units_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = DialArbor()
 
@@ -1701,8 +1692,8 @@ class Unnamed(AssemblyNode):
 class TwoJointed(AssemblyNode):
     """A body two joints compose one motion for."""
 
-    swing = Revolute(axis=(1, 0, 0), unit='deg')
-    lift = Revolute(axis=(0, 1, 0), unit='deg')
+    swing = Revolute(axis=(1, 0, 0))
+    lift = Revolute(axis=(0, 1, 0))
 
     dial = Dial()
 
@@ -1713,8 +1704,8 @@ class TwoJoints(AssemblyNode):
 
     time = Time.running()
 
-    entry = Driver(default=0.0, unit='digit')
-    elevation = Driver(default=0.0, unit='deg')
+    entry = Driver(default=0.0, unit=Label('digit'))
+    elevation = Driver(default=0.0, unit=Label('deg'))
 
     stack = TwoJointed()
 
@@ -1742,12 +1733,12 @@ class FreePosed(AssemblyNode):
 
     time = Time.running()
 
-    lift = Driver(default=0.0, unit='mm')
-    surge = Driver(default=0.0, unit='mm')
-    sway = Driver(default=0.0, unit='mm')
-    heading = Driver(default=0.0, unit='deg')
-    pitching = Driver(default=0.0, unit='deg')
-    rolling = Driver(default=0.0, unit='deg')
+    lift = Driver(default=0.0, unit=Label('mm'))
+    surge = Driver(default=0.0, unit=Label('mm'))
+    sway = Driver(default=0.0, unit=Label('mm'))
+    heading = Driver(default=0.0, unit=Label('deg'))
+    pitching = Driver(default=0.0, unit=Label('deg'))
+    rolling = Driver(default=0.0, unit=Label('deg'))
 
     floating = FreeDial()
 
@@ -1769,7 +1760,7 @@ class FreePosed(AssemblyNode):
 class NotRunning(AssemblyNode):
     """The same controls under NO time base."""
 
-    units_entry = Driver(default=0.0, unit='digit')
+    units_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = DialArbor()
 
@@ -1800,7 +1791,7 @@ class OmittableArbor(AssemblyNode):
 
     fitted = Flag(True)
 
-    turn = Revolute(axis=(1, 0, 0), unit='deg')
+    turn = Revolute(axis=(1, 0, 0))
 
     dial = Dial()
 
@@ -1817,7 +1808,7 @@ class OmittedControl(AssemblyNode):
 
     fitted = Flag(True)
 
-    units_entry = Driver(default=0.0, unit='digit')
+    units_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = DialArbor()
     spare = OmittableArbor(fitted=fitted)
@@ -1846,7 +1837,7 @@ class Stepping(AssemblyNode):
 
     time = Time.running()
 
-    feed = Driver(default=0, dtype=int, scale=0.0125, unit='mm')
+    feed = Driver(default=0, dtype=int, scale=0.0125, unit=Label('mm'))
 
     units = DialArbor()
 
@@ -1871,7 +1862,7 @@ class KinkedControl(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=50.0, unit='deg')
+    crank = Driver(default=50.0, unit=Label('deg'))
 
     units = DialArbor()
 
@@ -1892,7 +1883,7 @@ class SmoothControl(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=89.0, unit='deg')
+    crank = Driver(default=89.0, unit=Label('deg'))
 
     units = DialArbor()
 
@@ -1923,7 +1914,7 @@ class SlideKnob(AssemblyNode):
     """A selector body sliding along one line, with the knob a hand
     takes hold of beneath it."""
 
-    travel = Prismatic(axis=(0, 1, 0), unit='mm')
+    travel = Prismatic(axis=(0, 1, 0))
 
     knob = Dial()
 
@@ -1936,7 +1927,7 @@ class Selector(AssemblyNode):
 
     time = Time.running()
 
-    setting = Driver(default=0.0, unit='step')
+    setting = Driver(default=0.0, unit=Label('step'))
 
     selector = SlideKnob()
 
@@ -1960,8 +1951,8 @@ class CrankBody(AssemblyNode):
     the three operations a centred one would be one of.
     """
 
-    turn = Revolute(axis=(0, 0, 1), at=(0, 12, 0), unit='deg')
-    lift = Prismatic(axis=(0, 0, 1), unit='mm')
+    turn = Revolute(axis=(0, 0, 1), at=(0, 12, 0))
+    lift = Prismatic(axis=(0, 0, 1))
 
     handle = Dial()
 
@@ -1972,8 +1963,8 @@ class Crank(AssemblyNode):
 
     time = Time.running()
 
-    rotation = Driver(default=0.0, unit='turn')
-    elevation = Driver(default=0.0, unit='mm')
+    rotation = Driver(default=0.0, unit=Label('turn'))
+    elevation = Driver(default=0.0, unit=Label('mm'))
 
     crank = CrankBody()
 
@@ -2000,8 +1991,8 @@ class CrankBare(AssemblyNode):
 
     time = Time.running()
 
-    rotation = Driver(default=0.0, unit='turn')
-    elevation = Driver(default=0.0, unit='mm')
+    rotation = Driver(default=0.0, unit=Label('turn'))
+    elevation = Driver(default=0.0, unit=Label('mm'))
 
     crank = CrankBody()
 
@@ -2022,8 +2013,8 @@ class AmbiguousCrank(AssemblyNode):
 
     time = Time.running()
 
-    rotation = Driver(default=0.0, unit='turn')
-    elevation = Driver(default=0.0, unit='mm')
+    rotation = Driver(default=0.0, unit=Label('turn'))
+    elevation = Driver(default=0.0, unit=Label('mm'))
 
     crank = CrankBody()
 
@@ -2048,8 +2039,8 @@ class TiltedBody(AssemblyNode):
     joint's pivot point.
     """
 
-    swing = Revolute(axis=(1, 0, 0), unit='deg')
-    shift = Prismatic(axis=(0, 1, 0), unit='mm')
+    swing = Revolute(axis=(1, 0, 0))
+    shift = Prismatic(axis=(0, 1, 0))
 
     plate = Dial()
 
@@ -2061,8 +2052,8 @@ class Tilted(AssemblyNode):
 
     time = Time.running()
 
-    angle = Driver(default=0.0, unit='deg')
-    reach = Driver(default=0.0, unit='mm')
+    angle = Driver(default=0.0, unit=Label('deg'))
+    reach = Driver(default=0.0, unit=Label('mm'))
 
     stack = TiltedBody()
 
@@ -2084,7 +2075,7 @@ class Tilted(AssemblyNode):
 class MarkerDial(AssemblyNode):
     """A marker that turns, with the knob a hand takes hold of."""
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     knob = Dial()
 
@@ -2092,7 +2083,7 @@ class MarkerDial(AssemblyNode):
 class CarriageBody(AssemblyNode):
     """A carriage that slides, carrying a marker that turns."""
 
-    travel = Prismatic(axis=(1, 0, 0), unit='mm')
+    travel = Prismatic(axis=(1, 0, 0))
 
     marker = MarkerDial()
 
@@ -2104,8 +2095,8 @@ class Register(AssemblyNode):
 
     time = Time.running()
 
-    shift = Driver(default=0.0, unit='mm')
-    spin = Driver(default=0.0, unit='deg')
+    shift = Driver(default=0.0, unit=Label('mm'))
+    spin = Driver(default=0.0, unit=Label('deg'))
 
     register = CarriageBody()
 
@@ -2132,9 +2123,9 @@ class Sideways(AssemblyNode):
 
     time = Time.running()
 
-    rotation = Driver(default=0.0, unit='turn')
-    elevation = Driver(default=0.0, unit='mm')
-    setting = Driver(default=0.0, unit='step')
+    rotation = Driver(default=0.0, unit=Label('turn'))
+    elevation = Driver(default=0.0, unit=Label('mm'))
+    setting = Driver(default=0.0, unit=Label('step'))
 
     crank = CrankBody()
     selector = SlideKnob()
@@ -2158,12 +2149,12 @@ class FreeSelected(AssemblyNode):
 
     time = Time.running()
 
-    lift = Driver(default=0.0, unit='mm')
-    surge = Driver(default=0.0, unit='mm')
-    sway = Driver(default=0.0, unit='mm')
-    heading = Driver(default=0.0, unit='deg')
-    pitching = Driver(default=0.0, unit='deg')
-    rolling = Driver(default=0.0, unit='deg')
+    lift = Driver(default=0.0, unit=Label('mm'))
+    surge = Driver(default=0.0, unit=Label('mm'))
+    sway = Driver(default=0.0, unit=Label('mm'))
+    heading = Driver(default=0.0, unit=Label('deg'))
+    pitching = Driver(default=0.0, unit=Label('deg'))
+    rolling = Driver(default=0.0, unit=Label('deg'))
 
     floating = FreeDial()
 
@@ -2201,9 +2192,9 @@ class DerivedSelected(AssemblyNode):
 
     time = Time.running()
 
-    left_entry = Driver(default=0.0, unit='deg')
-    right_entry = Driver(default=0.0, unit='deg')
-    body_entry = Driver(default=0.0, unit='deg')
+    left_entry = Driver(default=0.0, unit=Label('deg'))
+    right_entry = Driver(default=0.0, unit=Label('deg'))
+    body_entry = Driver(default=0.0, unit=Label('deg'))
 
     pair = DerivedPair()
 
@@ -2226,7 +2217,7 @@ class SlidingTurn(AssemblyNode):
 
     time = Time.running()
 
-    units_entry = Driver(default=0.0, unit='digit')
+    units_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = DialArbor()
 
@@ -2278,13 +2269,13 @@ class GateBody(AssemblyNode):
     can only read what it has already named.
     """
 
-    feed = Driver(default=10.0, unit='mm')
-    twist = Driver(default=0.0, unit='deg')
+    feed = Driver(default=10.0, unit=Label('mm'))
+    twist = Driver(default=0.0, unit=Label('deg'))
 
     p1 = Pin()
     p2 = Pin()
     plug = Arbor(turn=Revolute(
-        axis=(0, 0, 1), unit='deg',
+        axis=(0, 0, 1),
         range=(0, Bound(lambda turn, a, b: 90 * cleared(a) * cleared(b),
                         reads=(p1.lift, p2.lift)))))
     key = Carriage()
@@ -2326,13 +2317,13 @@ class GateWideBody(AssemblyNode):
     identity control, so a snapshot of one cannot restore into the
     other."""
 
-    feed = Driver(default=10.0, unit='mm')
-    twist = Driver(default=0.0, unit='deg')
+    feed = Driver(default=10.0, unit=Label('mm'))
+    twist = Driver(default=0.0, unit=Label('deg'))
 
     p1 = Pin()
     p2 = Pin()
     plug = Arbor(turn=Revolute(
-        axis=(0, 0, 1), unit='deg',
+        axis=(0, 0, 1),
         range=(0, Bound(lambda turn, a, b: (90 * cleared(a, 0.5)
                                             * cleared(b, 0.5)),
                         reads=(p1.lift, p2.lift)))))
@@ -2363,17 +2354,17 @@ class CapturedBody(AssemblyNode):
     after the plug that reads it.
     """
 
-    feed = Driver(default=20.0, unit='mm')
-    twist = Driver(default=0.0, unit='deg')
+    feed = Driver(default=20.0, unit=Label('mm'))
+    twist = Driver(default=0.0, unit=Label('deg'))
 
     p1 = Pin()
     p2 = Pin()
     plug = Arbor(turn=Revolute(
-        axis=(0, 0, 1), unit='deg',
+        axis=(0, 0, 1),
         range=(0, Bound(lambda turn, a, b: 90 * cleared(a) * cleared(b),
                         reads=(p1.lift, p2.lift)))))
     key = Carriage(travel=Prismatic(
-        axis=(1, 0, 0), unit='mm',
+        axis=(1, 0, 0),
         range=(Bound(lambda travel, turn: 20 * (turn > 0),
                      reads=(plug.turn,)), 20)))
 
@@ -2402,12 +2393,12 @@ class PawlRatchetBody(AssemblyNode):
     reverse and one that clears after it does not.
     """
 
-    arbor = Driver(default=40.0, unit='deg')
-    hoist = Driver(default=0.0, unit='mm')
+    arbor = Driver(default=40.0, unit=Label('deg'))
+    hoist = Driver(default=0.0, unit=Label('mm'))
 
     pawl = Pin()
     wheel = Arbor(turn=Revolute(
-        axis=(1, 0, 0), unit='deg',
+        axis=(1, 0, 0),
         range=(Bound(lambda turn, lift: (36 * floor(turn / 36)
                                          - 1000 * (lift >= 1)),
                      reads=(pawl.lift,)), None)))
@@ -2431,7 +2422,7 @@ class Plug(AssemblyNode):
 
     p1 = Pin()
     p2 = Pin()
-    turn = Revolute(axis=(0, 0, 1), unit='deg',
+    turn = Revolute(axis=(0, 0, 1),
                     range=(0, Bound(lambda turn, a, b:
                                     90 * cleared(a) * cleared(b),
                                     reads=(p1.lift, p2.lift))))
@@ -2443,8 +2434,8 @@ class Plug(AssemblyNode):
 class ClassGateBody(AssemblyNode):
     """`GateBody` with the constraint declared inside the plug."""
 
-    feed = Driver(default=10.0, unit='mm')
-    twist = Driver(default=0.0, unit='deg')
+    feed = Driver(default=10.0, unit=Label('mm'))
+    twist = Driver(default=0.0, unit=Label('deg'))
 
     plug = Plug()
     key = Carriage()
@@ -2468,12 +2459,12 @@ class PortReadBody(AssemblyNode):
     `Sim` construction, because a bound reads the state and a port is a
     calculation the enumeration recomputes from it."""
 
-    feed = Driver(default=0.0, unit='deg')
-    twist = Driver(default=0.0, unit='deg')
+    feed = Driver(default=0.0, unit=Label('deg'))
+    twist = Driver(default=0.0, unit=Label('deg'))
 
     dial = Wheel()
     plug = Arbor(turn=Revolute(
-        axis=(0, 0, 1), unit='deg',
+        axis=(0, 0, 1),
         range=(0, Bound(lambda turn, angle: 90 * (angle >= 1),
                         reads=(dial.turn,)))))
 
@@ -2493,13 +2484,13 @@ class ConstantBoundBody(AssemblyNode):
     and reads nothing, so it is refused at `Sim` construction rather
     than carried as a constraint with no expression to evaluate."""
 
-    feed = Driver(default=0.0, unit='mm')
-    twist = Driver(default=0.0, unit='deg')
+    feed = Driver(default=0.0, unit=Label('mm'))
+    twist = Driver(default=0.0, unit=Label('deg'))
 
     key = Carriage()
     p1 = Pin()
     plug = Arbor(turn=Revolute(
-        axis=(0, 0, 1), unit='deg',
+        axis=(0, 0, 1),
         range=(0, Bound(lambda turn, a: 45, reads=(p1.lift,)))))
 
     feed.drives(key.travel, ratio=1.0)
@@ -2520,14 +2511,14 @@ class UnusedReadBody(AssemblyNode):
     declaration says it reads what it does not, and is refused at `Sim`
     construction naming the read it never uses."""
 
-    feed = Driver(default=0.0, unit='mm')
-    twist = Driver(default=0.0, unit='deg')
+    feed = Driver(default=0.0, unit=Label('mm'))
+    twist = Driver(default=0.0, unit=Label('deg'))
 
     key = Carriage()
     p1 = Pin()
     p2 = Pin()
     plug = Arbor(turn=Revolute(
-        axis=(0, 0, 1), unit='deg',
+        axis=(0, 0, 1),
         range=(0, Bound(lambda turn, a, b: 90 * (a <= 0.05),
                         reads=(p1.lift, p2.lift)))))
 
@@ -2550,12 +2541,12 @@ class UnreadGateBody(AssemblyNode):
     """`GateBody` with nothing driving the pins: at the close of the
     enumeration the reads hold NO value, so the bound is not judged."""
 
-    twist = Driver(default=0.0, unit='deg')
+    twist = Driver(default=0.0, unit=Label('deg'))
 
     p1 = Pin()
     p2 = Pin()
     plug = Arbor(turn=Revolute(
-        axis=(0, 0, 1), unit='deg',
+        axis=(0, 0, 1),
         range=(0, Bound(lambda turn, a, b: 90 * cleared(a) * cleared(b),
                         reads=(p1.lift, p2.lift)))))
 
@@ -2576,10 +2567,10 @@ class DriverGateBody(AssemblyNode):
     does.
     """
 
-    push = Driver(default=0.0, unit='deg')
+    push = Driver(default=0.0, unit=Label('deg'))
     gate = Driver(default=2.0)
 
-    spin = Revolute(axis=(0, 0, 1), unit='deg',
+    spin = Revolute(axis=(0, 0, 1),
                     range=(None, Bound(lambda spin, gate: 90 * (gate >= 1),
                                        reads=(gate,))))
 
@@ -2604,7 +2595,7 @@ class SpringBankBody(AssemblyNode):
     kept the ends it had already registered for it, which refused
     publication naming a name no copy can carry qualified."""
 
-    lift = Driver(default=0.0, unit='mm')
+    lift = Driver(default=0.0, unit=Label('mm'))
 
     slider = Carriage()
     springs = PenSpring().repeat(3)
@@ -2631,7 +2622,7 @@ class OptionalBody(AssemblyNode):
 
     fitted = Flag(True)
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
 
     first = Arbor()
     spare = Arbor()
@@ -2661,7 +2652,7 @@ class OptionalRead(AssemblyNode):
 
     fitted = Flag(True)
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
 
     first = Arbor()
     spare = Arbor()
@@ -2701,7 +2692,7 @@ class StatedBelowBody(AssemblyNode):
     """The root reading what the child stated, with no time base: the
     untimed twin, which has always published."""
 
-    push = Driver(default=0.0, unit='mm')
+    push = Driver(default=0.0, unit=Label('mm'))
 
     plug = StatedPlug()
     d1 = Pin()
@@ -2727,7 +2718,7 @@ class StatedBelowOpaque(AssemblyNode):
 
     time = Time.running()
 
-    push = Driver(default=0.0, unit='mm')
+    push = Driver(default=0.0, unit=Label('mm'))
 
     plug = StatedPlug()
     d1 = Pin()
@@ -2822,8 +2813,8 @@ class ClearingBody(AssemblyNode):
 
     digit = Angle(108.0)
 
-    setter = Driver(default=0.0, unit='deg')
-    ring = Driver(default=0.0, unit='deg')
+    setter = Driver(default=0.0, unit=Label('deg'))
+    ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
 
     (setter & ring & wheel.turn).drives(wheel.turn, law=missing_tooth)
@@ -2860,8 +2851,8 @@ class PlainClearing(AssemblyNode):
 
     time = Time.running()
 
-    setter = Driver(default=0.0, unit='deg')
-    ring = Driver(default=0.0, unit='deg')
+    setter = Driver(default=0.0, unit=Label('deg'))
+    ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
 
     (setter & ring).drives(wheel.turn, law=plain_tooth)
@@ -2881,8 +2872,8 @@ class UnrestedClearing(AssemblyNode):
 
     time = Time.running()
 
-    setter = Driver(default=0.0, unit='deg')
-    ring = Driver(default=0.0, unit='deg')
+    setter = Driver(default=0.0, unit=Label('deg'))
+    ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
 
     (setter & ring & wheel.turn).drives(wheel.turn, law=missing_tooth)
@@ -2893,7 +2884,7 @@ class ContinuousRead(AssemblyNode):
 
     time = Time.running()
 
-    ring = Driver(default=0.0, unit='deg')
+    ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
 
     (ring & wheel.turn).drives(wheel.turn, law=continuous_read)
@@ -2908,7 +2899,7 @@ class RemainderRead(AssemblyNode):
 
     time = Time.running()
 
-    ring = Driver(default=0.0, unit='deg')
+    ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
 
     (ring & wheel.turn).drives(wheel.turn, law=remainder_read)
@@ -2924,7 +2915,7 @@ class PortSelfRead(AssemblyNode):
 
     time = Time.running()
 
-    ring = Driver(default=0.0, unit='deg')
+    ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Wheel()
 
     (ring & wheel.turn).drives(wheel.turn, law=missing_tooth_pair)
@@ -2937,7 +2928,7 @@ class KnifeEdge(AssemblyNode):
 
     digit = Angle(108.0)
 
-    ring = Driver(default=0.0, unit='deg')
+    ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
 
     (ring & wheel.turn).drives(wheel.turn, law=knife_edge)
@@ -2997,7 +2988,7 @@ class ClearingRow(AssemblyNode):
 
     time = Time.running()
 
-    ring = Driver(default=0.0, unit='deg')
+    ring = Driver(default=0.0, unit=Label('deg'))
 
     first = Arbor()
     second = Arbor()
@@ -3033,7 +3024,7 @@ class CrowdedClearing(AssemblyNode):
 
     time = Time.running()
 
-    ring = Driver(default=0.0, unit='deg')
+    ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
 
     (ring & wheel.turn).drives(wheel.turn, law=crowded_gate)
@@ -3049,7 +3040,7 @@ class SlidingRead(AssemblyNode):
 
     time = Time.running()
 
-    ring = Driver(default=0.0, unit='deg')
+    ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
 
     (ring & wheel.turn).drives(wheel.turn, law=sliding_gate)
@@ -3066,13 +3057,13 @@ class LatchedClearing(AssemblyNode):
 
     time = Time.running()
 
-    setter = Driver(default=0.0, unit='deg')
-    ring = Driver(default=0.0, unit='deg')
-    push = Driver(default=0.0, unit='mm')
+    setter = Driver(default=0.0, unit=Label('deg'))
+    ring = Driver(default=0.0, unit=Label('deg'))
+    push = Driver(default=0.0, unit=Label('mm'))
 
     wheel = Arbor()
 
-    latch = Prismatic(axis=(1, 0, 0), unit='mm',
+    latch = Prismatic(axis=(1, 0, 0),
                       range=(None, Bound(lambda travel, angle:
                                          20.0 * (angle < 180.0),
                                          reads=(wheel.turn,))))
@@ -3094,15 +3085,15 @@ class RefusedClearing(AssemblyNode):
 
     time = Time.running()
 
-    setter = Driver(default=0.0, unit='deg')
-    ring = Driver(default=0.0, unit='deg')
-    wrist_in = Driver(default=0.0, unit='deg')
-    sum_in = Driver(default=0.0, unit='deg')
+    setter = Driver(default=0.0, unit=Label('deg'))
+    ring = Driver(default=0.0, unit=Label('deg'))
+    wrist_in = Driver(default=0.0, unit=Label('deg'))
+    sum_in = Driver(default=0.0, unit=Label('deg'))
 
     wheel = Arbor()
 
-    wrist = Revolute(axis=(0, 0, 1), unit='deg')
-    tool = Revolute(axis=(0, 1, 0), unit='deg')
+    wrist = Revolute(axis=(0, 0, 1))
+    tool = Revolute(axis=(0, 1, 0))
 
     left = wrist + 2 * tool
 
@@ -3125,11 +3116,10 @@ class RangedClearing(AssemblyNode):
 
     time = Time.running()
 
-    setter = Driver(default=0.0, unit='deg')
-    ring = Driver(default=0.0, unit='deg')
+    setter = Driver(default=0.0, unit=Label('deg'))
+    ring = Driver(default=0.0, unit=Label('deg'))
 
-    wheel = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 300.0),
-                                unit='deg'))
+    wheel = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 300.0)))
 
     (setter & ring & wheel.turn).drives(wheel.turn, law=missing_tooth)
 
@@ -3145,10 +3135,9 @@ class BlockedRing(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
 
-    ring = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 200.0),
-                               unit='deg'))
+    ring = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 200.0)))
     wheel = Arbor()
 
     crank.drives(ring.turn, ratio=1.0)
@@ -3174,14 +3163,12 @@ class StoppedClearing(AssemblyNode):
 
     time = Time.running()
 
-    setter = Driver(default=0.0, unit='deg')
-    ring = Driver(default=0.0, unit='deg')
-    gauge_in = Driver(default=0.0, unit='deg')
+    setter = Driver(default=0.0, unit=Label('deg'))
+    ring = Driver(default=0.0, unit=Label('deg'))
+    gauge_in = Driver(default=0.0, unit=Label('deg'))
 
-    wheel = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 400.0),
-                                unit='deg'))
-    gauge = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 40.0),
-                                unit='deg'))
+    wheel = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 400.0)))
+    gauge = Arbor(turn=Revolute(axis=(0, 0, 1), range=(None, 40.0)))
 
     (setter & ring & wheel.turn).drives(wheel.turn, law=missing_tooth)
     gauge_in.drives(gauge.turn, ratio=1.0)
@@ -3220,9 +3207,9 @@ class HeldAngle(AssemblyNode):
 
     time = Time.running()
 
-    setter = Driver(default=72.0, unit='deg')
-    lift = Driver(default=0.0, unit='mm')
-    ring = Driver(default=0.0, unit='deg')
+    setter = Driver(default=72.0, unit=Label('deg'))
+    lift = Driver(default=0.0, unit=Label('mm'))
+    ring = Driver(default=0.0, unit=Label('deg'))
 
     wheel = Arbor()
 
@@ -3247,10 +3234,9 @@ class KinkedStopBody(AssemblyNode):
     `Edge.cuts` used to return `()` and `Run._locate` used to search.
     """
 
-    lever = Driver(default=100.0, unit='deg')
+    lever = Driver(default=100.0, unit=Label('deg'))
 
-    slide = Carriage(travel=Prismatic(axis=(1, 0, 0), range=(None, 40.0),
-                                      unit='mm'))
+    slide = Carriage(travel=Prismatic(axis=(1, 0, 0), range=(None, 40.0)))
 
     lever.drives(slide.travel, law=tooth_window)
 
@@ -3287,8 +3273,8 @@ def capped_count(source, target):
 class ClampedGateBody(AssemblyNode):
     """A jump level that is kinked: the crossing this cycle solves."""
 
-    crank = Driver(default=0.0, unit='deg')
-    lever = Driver(default=5.0, unit='mm')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    lever = Driver(default=5.0, unit=Label('mm'))
 
     wheel = Arbor()
 
@@ -3305,7 +3291,7 @@ class ClampedGate(ClampedGateBody):
 class CappedCountBody(AssemblyNode):
     """A kinked jump level whose surface lands ON the breakpoint."""
 
-    lever = Driver(default=15.0, unit='mm')
+    lever = Driver(default=15.0, unit=Label('mm'))
 
     dial = Arbor()
 
@@ -3320,11 +3306,10 @@ class PlayCorpus(AssemblyNode):
     """Three backlash gaps, a downstream stop, and an ordinary observer."""
 
     time = Time.running()
-    dial = Driver(default=0.0, unit='deg')
+    dial = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
     second = Arbor()
-    third = Arbor(turn=Revolute(axis=(0, 0, 1), range=(-20.0, 20.0),
-                                unit='deg'))
+    third = Arbor(turn=Revolute(axis=(0, 0, 1), range=(-20.0, 20.0)))
     observer = Arbor()
 
     (dial & first.turn).drives(first.turn,
@@ -3345,7 +3330,7 @@ class MeasuredPlayCorpus(AssemblyNode):
     """Non-integer contacts and split/reversed requests."""
 
     time = Time.running()
-    dial = Driver(default=0.0, unit='deg')
+    dial = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
     (dial & wheel.turn).drives(
         wheel.turn, law=Play(low=-328.7788108, high=3.2757369))

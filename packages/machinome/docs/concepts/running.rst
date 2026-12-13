@@ -421,7 +421,7 @@ carries a ``Follow`` edge, or 13 when a ``Bound`` uses profile contact
 (the profile data then travels once as ``program.profiles``), and
 carries a ``program``
 beside the geometry: the coordinate table with each bank id's kind, rest
-value, unit and domain, the compiled edges in program order with their
+value, unit (a label's text, :doc:`values`) and domain, the compiled edges in program order with their
 expressions and jump plans, the candidate table of which inputs reach
 what, the program identity and the clock name. Every joint's placement is
 published as its own coordinate's id, so a consumer poses the geometry

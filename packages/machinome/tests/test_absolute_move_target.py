@@ -11,6 +11,7 @@ from machinome.motion.ports import Time
 from machinome.math import sqrt
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Play, Sim
+from machinome.units.label import Label
 
 from .running_project.parts import Carriage
 from .test_running_follow import TwoSurfaces
@@ -23,18 +24,18 @@ LOW = -5.0
 
 class LiteralLimit(AssemblyNode):
     time = Time.running()
-    lever = Driver(default=0.0, unit='mm')
-    carriage = Carriage(travel=Prismatic(axis=(1, 0, 0), unit='mm',
+    lever = Driver(default=0.0, unit=Label('mm'))
+    carriage = Carriage(travel=Prismatic(axis=(1, 0, 0),
                                          range=(LOW, HIGH)))
     lever.drives(carriage.travel, ratio=1.0)
 
 
 class ReadingLimit(AssemblyNode):
     time = Time.running()
-    lever = Driver(default=0.0, unit='mm')
-    high = Driver(default=HIGH, unit='mm')
+    lever = Driver(default=0.0, unit=Label('mm'))
+    high = Driver(default=HIGH, unit=Label('mm'))
     carriage = Carriage(travel=Prismatic(
-        axis=(1, 0, 0), unit='mm',
+        axis=(1, 0, 0),
         range=(LOW, Bound(lambda own, high: high, reads=(high,)))))
     lever.drives(carriage.travel, ratio=1.0)
 

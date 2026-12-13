@@ -29,7 +29,7 @@ own `render()` states its geometry in::
 
     class Forearm(AssemblyNode):
         elbow = Revolute(axis=(0, 1, 0), at=(0, 0, 81.5),
-                         range=(-135, 135), unit='deg')
+                         range=(-135, 135))
 
 A joint is stated in the frame of whoever declares it, and there are
 two declarers. A class body is the body's own statement about itself,
@@ -50,7 +50,7 @@ PARENT's statement about a child it is placing -- URDF's rule, where a
 `<joint><origin>` is a point of the parent link's frame::
 
     class Rack(AssemblyNode):
-        screw = ZScrew(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+        screw = ZScrew(turn=Revolute(axis=(0, 0, 1)))
 
 `axis` and `at` are read in the DECLARING PARENT's own frame this time,
 and `at` defaults to `(0, 0, 0)`, the PARENT's own origin -- the same
@@ -83,10 +83,10 @@ not show. A class read from top to bottom therefore reads a machine from
 the body outward::
 
     class Chassis(AssemblyNode):
-        roll  = Revolute(axis=(1, 0, 0), unit='deg')   # innermost
-        pitch = Revolute(axis=(0, 1, 0), unit='deg')
-        yaw   = Revolute(axis=(0, 0, 1), unit='deg')
-        lift  = Prismatic(axis=(0, 0, 1), unit='mm')   # outermost
+        roll  = Revolute(axis=(1, 0, 0))   # innermost
+        pitch = Revolute(axis=(0, 1, 0))
+        yaw   = Revolute(axis=(0, 0, 1))
+        lift  = Prismatic(axis=(0, 0, 1))  # outermost
 
 `declared_joints` is that order, and the whole of it: base classes
 before the subclass, written order within a class body, a redeclared
@@ -106,9 +106,10 @@ under the joint's name so every consumer of a node's connection points
 sees it without knowing what a joint is, and `declared_joints` here is
 the sibling for the code that needs the axis and the anchor.
 
-Module scope imports `machinome.motion.ports` and nothing else: a joint
-owns a port, so that cost is unavoidable, and everything from the node
-package -- the operations, the placement seam, the tree -- is reached
+Module scope imports `machinome.motion.ports`, and the unit check of
+`machinome.units.label`, which imports nothing of machinome, and nothing
+else: a joint owns a port, so that cost is unavoidable, and everything
+from the node package -- the operations, the placement seam, the tree -- is reached
 inside the method that needs it, exactly as `Time` reaches
 `AssemblyNode`. Importing this module pulls no CAD backend, no B-rep
 stack and no `trimesh`; the `matrix()` calls that pull `trimesh` happen
@@ -120,6 +121,7 @@ import math
 from machinome.motion.ports import (BoundPort, Coordinate, Port,
                                      RotationalPort, TranslationalPort,
                                      bind, clocked_owned, get_coordinate)
+from machinome.units.label import _declared
 
 
 __all__ = ['Bound', 'Free', 'Joint', 'JointRangeError', 'Orbit',
@@ -343,6 +345,14 @@ class Joint(Coordinate):
     metadata like a port declaration: the bound value lives in the
     instance's own port slot, and the resolved axis, anchor and range
     live in the instance's own `_joint_arguments`.
+
+    `unit` is a label, `units.label.Label('deg')`: text printed beside
+    the coordinate's value and published with it, never used in a
+    calculation, so a `range` is in whatever the coordinate's numbers
+    are and nothing is converted. Left out it is the subclass's
+    `default_unit`, `'deg'` on a `Revolute` and an `Orbit` and `'mm'` on
+    a `Prismatic`; a string is the deprecated spelling of the same label
+    and warns (`machinome.units.label`).
     """
 
     # The port kind the subclass's coordinate is, and the unit it
@@ -360,6 +370,10 @@ class Joint(Coordinate):
         self.axis = axis
         self.at = at
         self.range = range
+        # A label (`machinome.units.label`), checked as written, before the
+        # default stands in for a unit left out, so the default is never
+        # taken for an author's string.
+        _declared(self, 'unit', unit, self.default_unit)
         self.unit = self.default_unit if unit is None else unit
         self.name = None
         self.owner = None
@@ -1230,10 +1244,14 @@ class Free(Joint):
     joint read on an instance::
 
         class Chassis(AssemblyNode):
-            pose = Free(angle_unit='deg', length_unit='mm')
+            pose = Free()
 
         chassis.pose.roll = 12.0
         chassis.pose.z = 165.0
+
+    `angle_unit` labels the three angles and `length_unit` the three
+    translations, each a `units.label.Label`; left out, or `None`, they
+    are `'deg'` and `'mm'`. A label is printed and never converted.
 
     Each of the six is an ordinary coordinate: bindable by assignment,
     nameable at either end of `drives`, readable by a driver or an
@@ -1283,7 +1301,13 @@ class Free(Joint):
     _ROTATIONS = ('roll', 'pitch', 'yaw')
     _TRANSLATIONS = ('x', 'y', 'z')
 
-    def __init__(self, at=(0, 0, 0), angle_unit='deg', length_unit='mm',
+    # The labels the six carry when the declaration states none. `None` in
+    # the signature stands for them, so a unit left out is never taken for
+    # an author's string.
+    default_angle_unit = 'deg'
+    default_length_unit = 'mm'
+
+    def __init__(self, at=(0, 0, 0), angle_unit=None, length_unit=None,
                  **refused):
         if refused:
             raise TypeError(
@@ -1292,6 +1316,12 @@ class Free(Joint):
                 f"body turns about the three directions of the frame it is "
                 f"stated in, so it declares no axis, and it has no travel to "
                 f"bound, so it declares no range.")
+        _declared(self, 'angle_unit', angle_unit, self.default_angle_unit)
+        _declared(self, 'length_unit', length_unit, self.default_length_unit)
+        if angle_unit is None:
+            angle_unit = self.default_angle_unit
+        if length_unit is None:
+            length_unit = self.default_length_unit
         self.axis = None
         self.at = at
         self.range = None

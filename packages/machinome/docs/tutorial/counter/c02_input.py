@@ -1,6 +1,7 @@
 """Chapter 2: an input moves a body."""
 import cadquery as cq
 
+from machinome import units
 from machinome.node.assembly import AssemblyNode
 from machinome.node.cadquery import CadQueryNode
 from machinome.motion.joints import Revolute
@@ -14,7 +15,7 @@ class Crank(CadQueryNode):
 
     color = '#c8553d'
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         shaft = (cq.Workplane('XY').workplane(offset=-8)
@@ -28,7 +29,8 @@ class Crank(CadQueryNode):
 
 class Counter(AssemblyNode):
 
-    crank = Driver(default=0.0, range=(0.0, 3600.0), unit='deg')
+    crank = Driver(default=0.0, range=(0.0, 3600.0),
+                   unit=units.label.Label('deg'))
 
     base = Base()
     handle = Crank()

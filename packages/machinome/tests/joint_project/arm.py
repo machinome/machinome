@@ -32,6 +32,7 @@ from machinome.motion.joints import Revolute
 from machinome.node.assembly import AssemblyNode
 from machinome.parameters import Count, Length
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .parts import Carriage, Link, Rod, Wheel
 
@@ -51,7 +52,7 @@ class Forearm(AssemblyNode):
     reach = Length(ELBOW_ALONG_ARM, min=0)
 
     elbow = Revolute(axis=(0, 1, 0), at=(0, 0, ELBOW_ACROSS_ARM),
-                     range=(-135, 135), unit='deg')
+                     range=(-135, 135))
 
     link = Link()
 
@@ -62,7 +63,7 @@ class Arm(AssemblyNode):
 
     reach = Length(ELBOW_ALONG_ARM, min=0)
 
-    angle = Driver(default=0.0, unit='deg')
+    angle = Driver(default=0.0, unit=Label('deg'))
 
     forearm = Forearm(reach=reach)
 
@@ -90,13 +91,13 @@ class SiteArm(AssemblyNode):
 
     reach = Length(ELBOW_ALONG_ARM, min=0)
 
-    angle = Driver(default=0.0, unit='deg')
+    angle = Driver(default=0.0, unit=Label('deg'))
 
     forearm = Forearm(
         reach=reach,
         elbow=Revolute(axis=(0, 0, 1),
                        at=(0, ELBOW_ALONG_ARM, ELBOW_HEIGHT),
-                       range=(-135, 135), unit='deg'))
+                       range=(-135, 135)))
 
     def render(self):
         self.forearm.rotate(90, [1, 0, 0])
@@ -136,10 +137,9 @@ class Arbor(AssemblyNode):
     index = Count(0, min=0)
     count = Count(3, min=1)
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
     pin = Revolute(axis=(1, 0, 0),
-                    at=lambda node: node.built.pin[node.index],
-                    unit='deg')
+                    at=lambda node: node.built.pin[node.index])
 
     wheel = Wheel(turn=turn)
     rod = Rod(turn=turn)
@@ -153,7 +153,7 @@ class ArborStack(AssemblyNode):
     """Two arbors, each placed at its own bearing, so each joint runs
     through the body's placed origin."""
 
-    rotation = Driver(default=0.0, unit='deg')
+    rotation = Driver(default=0.0, unit=Label('deg'))
 
     arbors = [Arbor(index=0), Arbor(index=1)]
 
@@ -170,7 +170,7 @@ class Gantry(AssemblyNode):
     """The slide, turned a quarter turn by its rest placement so the
     carry has something to do."""
 
-    offset = Driver(default=0.0, unit='mm')
+    offset = Driver(default=0.0, unit=Label('mm'))
 
     carriage = Carriage()
 

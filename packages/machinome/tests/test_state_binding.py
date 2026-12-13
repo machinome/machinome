@@ -28,6 +28,7 @@ builds STLs, because only a mesh can answer it.
 from machinome.node.assembly import AssemblyNode
 from machinome.node.qualified import DriverIdError
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .meta_project.machine import Axis, ListMachine
@@ -46,8 +47,8 @@ class Machine(AssemblyNode):
     advancing the rotor 0.001mm per step, and a lift height in mm.
     Neither is derivable from `$t` -- that is the whole point."""
 
-    motor = Driver(default=0, unit='ustep')
-    lift = Driver(default=0.0, unit='mm')
+    motor = Driver(default=0, unit=Label('ustep'))
+    lift = Driver(default=0.0, unit=Label('mm'))
 
     def __init__(self):
         self.rotor = Cube()
@@ -66,8 +67,8 @@ class Idle(AssemblyNode):
     by entry -- a render reading an entry not yet bound would fail
     loudly, which is a different requirement."""
 
-    motor = Driver(default=0, unit='ustep')
-    lift = Driver(default=0.0, unit='mm')
+    motor = Driver(default=0, unit=Label('ustep'))
+    lift = Driver(default=0.0, unit=Label('mm'))
 
     def __init__(self):
         self.cube = Cube()

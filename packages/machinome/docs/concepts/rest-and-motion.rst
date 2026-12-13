@@ -38,7 +38,8 @@ it inside either is refused with an error naming the attributes to use.
         caps = MainBearingCap(clearance=clearance).repeat(5)
         crank = Crankshaft()
 
-        angle = Driver(default=0.0, range=(0.0, 720.0), unit='deg')
+        angle = Driver(default=0.0, range=(0.0, 720.0),
+                       unit=units.label.Label('deg'))
 
         def render(self):
             for cap, x in zip(self.caps, BEARING_CENTERS):

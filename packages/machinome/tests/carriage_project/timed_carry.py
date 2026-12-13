@@ -13,6 +13,7 @@ from machinome.motion.ports import Time
 from machinome.motion.joints import Bound, Revolute
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from ..running_project.parts import Arbor, Carriage
 
@@ -20,10 +21,10 @@ from ..running_project.parts import Arbor, Carriage
 def timed_carry(*, later=False, nonuniform=False, bound=None, contact=False):
     class TimedCarry(AssemblyNode):
         time = Time.running()
-        crank = Driver(default=0.0, unit='deg')
+        crank = Driver(default=0.0, unit=Label('deg'))
         shift = Driver(default=0.0, unit=None)
         lower = Arbor()
-        higher = Arbor(turn=Revolute(axis=(0, 0, 1), unit='deg',
+        higher = Arbor(turn=Revolute(axis=(0, 0, 1),
                                     range=(None, bound)))
         carry = Carriage()
         if contact:
@@ -68,7 +69,7 @@ def timed_carry(*, later=False, nonuniform=False, bound=None, contact=False):
 class InheritedCrossings(AssemblyNode):
     """Three surfaces split across harmless inherited kink boundaries."""
     time = Time.running()
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     lower = Arbor()
     higher = Arbor()
     observer = Arbor()

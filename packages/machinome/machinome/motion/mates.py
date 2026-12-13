@@ -604,9 +604,9 @@ def _check_freedom(name, mate):
             f"neither a Revolute nor a Prismatic: a mate accepts a "
             f"Revolute or a Prismatic in this version, or no freedom at "
             f"all for a part that is held, and Orbit and Free are not "
-            f"mate freedoms. Write Revolute(range=(lo, hi), unit='deg') "
+            f"mate freedoms. Write Revolute(range=(lo, hi)) "
             f"to turn the part about a line, Prismatic(axis=(x, y, z), "
-            f"range=(lo, hi), unit='mm') to slide it along one, or "
+            f"range=(lo, hi)) to slide it along one, or "
             f"...on(<fixed>) to hold it.")
     slides = isinstance(freedom, Prismatic)
     if mate.freedom_in_body or freedom.owner is not None:

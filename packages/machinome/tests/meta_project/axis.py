@@ -22,6 +22,7 @@ written, and the build/test loader binds them.
 
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Instruction
+from machinome.units.label import Label
 
 from .parts import Cube
 
@@ -34,7 +35,7 @@ class Axis(AssemblyNode):
 
     # 100mm of declared travel, in DESIGN units like the instruction
     # targets below; the default of 800 microsteps is 10mm along it.
-    x = Driver(default=800, range=(0, 100), unit='ustep', dtype=int,
+    x = Driver(default=800, range=(0, 100), unit=Label('ustep'), dtype=int,
                scale=MM_PER_USTEP)
 
     instructions = {

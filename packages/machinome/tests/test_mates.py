@@ -36,6 +36,7 @@ from machinome.node.solid2 import Solid2Node
 from machinome.node.declarative import SidewaysReadError
 from machinome.node.frames import Frame
 from machinome.parameters import Angle, Length
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 
@@ -82,7 +83,7 @@ class JointedPin(Solid2Node):
     """A part with a connector and a joint of its own."""
 
     seat = Frame(at=(0, 0, 3))
-    spin = Revolute(axis=(0, 0, 1), unit='deg')
+    spin = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cube(2, center=True)
@@ -149,7 +150,7 @@ class FrameReferenceTest(BaseNodeTest):
     def test_a_frame_reference_is_not_a_driven_end_either(self):
         with self.assertRaises(TypeError) as raised:
             class Arm(AssemblyNode):
-                turn = RotationalPort(unit='deg')
+                turn = RotationalPort(unit=Label('deg'))
                 forearm = Pin()
                 turn.drives(forearm.hinge)
 
@@ -460,7 +461,7 @@ class RefusalTest(BaseNodeTest):
                 bolted = servo.ears.on(servo_seat)
 
             class Root(AssemblyNode):
-                angle = Driver(default=0.0, unit='deg')
+                angle = Driver(default=0.0, unit=Label('deg'))
                 shin = HeldShin()
                 angle.drives(shin.bolted)
 
@@ -543,10 +544,9 @@ class RefusalTest(BaseNodeTest):
     # state-the-mate-line 2.1: the refusal of a stated line is gone.
     def test_a_freedom_may_state_its_line(self):
         for label, freedom in (
-                ('axis', lambda: Revolute(axis=(0, 0, 1), unit='deg')),
-                ('at', lambda: Revolute(at=(0, 0, 0), unit='deg')),
-                ('both', lambda: Revolute(axis=(0, 0, 1), at=(0, 0, 0),
-                                          unit='deg'))):
+                ('axis', lambda: Revolute(axis=(0, 0, 1))),
+                ('at', lambda: Revolute(at=(0, 0, 0))),
+                ('both', lambda: Revolute(axis=(0, 0, 1), at=(0, 0, 0)))):
             with self.subTest(label=label):
                 class Stated(AssemblyNode):
                     pin = Frame()
@@ -658,7 +658,7 @@ class RefusalTest(BaseNodeTest):
             pin = Frame()
             part = Pin()
             swing = part.hinge.on(
-                pin, Revolute(range=(-90, lambda own: 90), unit='deg'))
+                pin, Revolute(range=(-90, lambda own: 90)))
 
         self.assertEqual(list(mates_module().declared_mates(Ranged)),
                          ['swing'])
@@ -668,7 +668,7 @@ class RefusalTest(BaseNodeTest):
             class Reused(AssemblyNode):
                 pin = Frame()
                 part = Pin()
-                free = Revolute(unit='deg')
+                free = Revolute()
                 swing = part.hinge.on(pin, free)
 
         def elsewhere():
@@ -765,7 +765,7 @@ class RelationNamesTheMateTest(BaseNodeTest):
             pin = Frame()
             part = Pin()
             belt = JointedPin()
-            swing = part.hinge.on(pin, Revolute(unit='deg'))
+            swing = part.hinge.on(pin, Revolute())
             swing.drives(belt.spin, ratio=2)
 
         self.assertEqual(list(mates_module().declared_mates(Belted)),
@@ -891,7 +891,7 @@ class RestPlacementTest(BaseNodeTest):
             base = Stiff()
             housing = fixtures().Turret()
 
-            yaw = housing.origin.on(base.seat, Revolute(unit='deg'))
+            yaw = housing.origin.on(base.seat, Revolute())
 
             def render(self):
                 self.base.translate(['x', 0, 0])
@@ -908,7 +908,7 @@ class RestPlacementTest(BaseNodeTest):
         class Flush(AssemblyNode):
             pin = Frame(at=(0, 0, -5), z=(0, 0, -1))
             part = Pin()
-            swing = part.foot.on(pin, Revolute(unit='deg'))
+            swing = part.foot.on(pin, Revolute())
 
         resting = Flush()
         resting.render()
@@ -963,7 +963,7 @@ class RestPlacementTest(BaseNodeTest):
         MatedArm = fixtures().MatedArm
 
         class Legacy(MatedArm):
-            lift = Driver(default=0.0, unit='mm')
+            lift = Driver(default=0.0, unit=Label('mm'))
 
             def render(self):
                 self.lift  # a read: a legacy render, re-run per binding
@@ -1077,7 +1077,7 @@ class MateCoordinateTest(BaseNodeTest):
         MatedArm = fixtures().MatedArm
 
         class Root(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             arm = MatedArm()
             angle.drives(arm.elbow)
 
@@ -1171,7 +1171,7 @@ class MateCoordinateTest(BaseNodeTest):
         MatedArm = fixtures().MatedArm
 
         class Root(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             arm = MatedArm()
             angle.drives(arm.forearm.elbow)
 
@@ -1190,7 +1190,7 @@ class MateCoordinateTest(BaseNodeTest):
         Dial = fixtures().Dial
 
         class Root(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             arm = MatedArm()
             dial = Dial()
             angle.drives(arm.elbow)
@@ -1206,7 +1206,7 @@ class MateCoordinateTest(BaseNodeTest):
             pin = Frame()
             part = Pin()
             belt = JointedPin()
-            swing = part.hinge.on(pin, Revolute(unit='deg'))
+            swing = part.hinge.on(pin, Revolute())
             swing.drives(belt.spin, ratio=2)
 
         belted = Belted()
@@ -1788,7 +1788,7 @@ class Swinging(AssemblyNode):
 
     part = Swung()
 
-    swing = part.hinge.on(pin, Revolute(axis=(0, 0, 2), unit='deg'))
+    swing = part.hinge.on(pin, Revolute(axis=(0, 0, 2)))
 
 
 class MateReadTest(BaseNodeTest):
@@ -2011,12 +2011,12 @@ class HandedFreedomTest(BaseNodeTest):
         HandedMount = handed_fixtures().HandedMount
 
         class LeftRoot(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             mount = HandedMount(left=True)
             angle.drives(mount.turn)
 
         class RightRoot(AssemblyNode):
-            angle = Driver(default=0.0, unit='deg')
+            angle = Driver(default=0.0, unit=Label('deg'))
             mount = HandedMount(left=False)
             angle.drives(mount.turn)
 
@@ -2078,11 +2078,10 @@ class HandedFreedomTest(BaseNodeTest):
             return (-90, 90)
 
         class Counted(AssemblyNode):
-            angle = Driver(default=10.0, unit='deg')
+            angle = Driver(default=10.0, unit=Label('deg'))
             pin = Frame()
             part = Pin()
-            swing = part.hinge.on(pin, Revolute(axis=axis, range=span,
-                                                unit='deg'))
+            swing = part.hinge.on(pin, Revolute(axis=axis, range=span))
             angle.drives(swing)
 
         mounts = [Counted(), Counted()]
@@ -2107,7 +2106,7 @@ class HandedFreedomTest(BaseNodeTest):
             pin = Frame(at=(0, 0, 9))
             base = Swung()
             part = Pin()
-            swing = part.hinge.on(pin, Revolute(axis=axis, unit='deg'))
+            swing = part.hinge.on(pin, Revolute(axis=axis))
 
         based = Based()
 
@@ -2134,8 +2133,7 @@ class HandedFreedomTest(BaseNodeTest):
         class Refusing(AssemblyNode):
             pin = Frame()
             link = HandedLink()
-            turn = link.origin.on(pin, Revolute(unit='deg',
-                                                **{argument: function}))
+            turn = link.origin.on(pin, Revolute(**{argument: function}))
 
         return Refusing
 
@@ -2143,7 +2141,7 @@ class HandedFreedomTest(BaseNodeTest):
         held = []
 
         class Gated(AssemblyNode):
-            gate = RotationalPort(unit='deg')
+            gate = RotationalPort(unit=Label('deg'))
             held.append(Bound(lambda own, gate: gate, reads=gate))
 
         def raising():
@@ -2190,8 +2188,7 @@ class HandedFreedomTest(BaseNodeTest):
         class Counted(AssemblyNode):
             pin = Frame()
             part = Pin()
-            swing = part.hinge.on(pin, Revolute(axis=axis, range=span,
-                                                unit='deg'))
+            swing = part.hinge.on(pin, Revolute(axis=axis, range=span))
 
         freedom = mates_module().declared_mates(Counted)['swing'].freedom
         self.assertIs(freedom.axis, axis)
@@ -2439,7 +2436,7 @@ class SlidingMateTest(BaseNodeTest):
                 seat = Frame(at=(10, 0, 0))
                 finger = Finger()
                 grip = finger.origin.on(seat, Prismatic(
-                    axis=None, range=(-11, 20), unit='mm'))
+                    axis=None, range=(-11, 20)))
 
         message = str(raised.exception)
         for fragment in ('Palm.grip', "the mate's freedom", 'Prismatic',
@@ -2477,16 +2474,16 @@ class SlidingMateTest(BaseNodeTest):
         Finger = slide_fixtures().Finger
 
         class PortGatedPalm(AssemblyNode):
-            gate = TranslationalPort(unit='mm')
+            gate = TranslationalPort(unit=Label('mm'))
             seat = Frame(at=(10, 0, 0))
             finger = Finger()
             grip = finger.origin.on(seat, Prismatic(
-                axis=(1, 0, 0), unit='mm',
+                axis=(1, 0, 0),
                 range=(0, Bound(lambda own, gate: gate, reads=(gate,)))))
 
         class HeldGate(AssemblyNode):
-            gate = Driver(default=0.0, unit='mm')
-            push = Driver(default=0.0, unit='mm')
+            gate = Driver(default=0.0, unit=Label('mm'))
+            push = Driver(default=0.0, unit=Label('mm'))
             palm = PortGatedPalm()
             gate.drives(palm.gate)
             push.drives(palm.grip)
@@ -2647,7 +2644,7 @@ class SlidingTwinTest(BaseNodeTest):
         # positionally on a class, bound to 10, places exactly the
         # operations it placed at the base.
         class Carriage(Solid2Node):
-            travel = Prismatic((0, 1, 0), range=(-11, 20), unit='mm')
+            travel = Prismatic((0, 1, 0), range=(-11, 20))
 
             def render(self):
                 return cube(2, center=True)

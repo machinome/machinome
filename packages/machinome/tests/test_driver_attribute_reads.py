@@ -23,6 +23,7 @@ from machinome.core.serializer import symbolic_drivers
 from machinome.node.assembly import AssemblyNode
 from machinome.node.qualified import DriverToken, declared_drivers_of
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .meta_project.machine import Machine as QualifiedMachine
@@ -36,7 +37,7 @@ class Lift(AssemblyNode):
     """One declared driver, read as an attribute by the render that
     depends on it."""
 
-    height = Driver(default=0.0, unit='mm')
+    height = Driver(default=0.0, unit=Label('mm'))
 
     def __init__(self, *args, **kwargs):
         self.platform = Cube(size=2.0)
@@ -51,7 +52,7 @@ class TallLift(Lift):
     """A subclass redeclaring an inherited driver: legal, and the
     subclass's declaration is the one discovery finds."""
 
-    height = Driver(default=100.0, unit='mm')
+    height = Driver(default=100.0, unit=Label('mm'))
 
 
 class IdleLift(AssemblyNode):
@@ -60,7 +61,7 @@ class IdleLift(AssemblyNode):
     the moment clear_state re-renders it, which is the loud-unbound
     contract doing its job rather than something to test around."""
 
-    height = Driver(default=0.0, unit='mm')
+    height = Driver(default=0.0, unit=Label('mm'))
 
     def __init__(self, *args, **kwargs):
         self.platform = Cube(size=2.0)

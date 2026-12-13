@@ -26,6 +26,12 @@ same kind of qualified id. Everything that differs is about **who writes
 it**: no slider, no ``set_state``, no instruction. A state is written by
 the machine, at an event, through a committing relation.
 
+The class body now binds the name ``units`` to the units register, so
+``units.label.Label`` would name the register's attribute on every line
+after it. The module imports the class from its own module instead,
+``from machinome.units.label import Label``, and writes
+``unit=Label('deg')``: the same label under its other address.
+
 The pose reads the memory
 -------------------------
 

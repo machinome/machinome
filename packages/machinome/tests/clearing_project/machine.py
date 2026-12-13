@@ -38,6 +38,7 @@ from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.parameters import Angle
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from ..running_project.parts import Arbor
 
@@ -232,23 +233,23 @@ class DetentReader(AssemblyNode):
 
     time = Time.running()
 
-    drive = Driver(default=0.0, unit='deg')
-    sibling_00 = Driver(default=11.0, unit='deg')
-    sibling_01 = Driver(default=23.0, unit='deg')
-    sibling_02 = Driver(default=37.0, unit='deg')
-    sibling_03 = Driver(default=41.0, unit='deg')
-    sibling_04 = Driver(default=53.0, unit='deg')
-    sibling_05 = Driver(default=61.0, unit='deg')
-    sibling_06 = Driver(default=71.0, unit='deg')
-    sibling_07 = Driver(default=83.0, unit='deg')
-    sibling_08 = Driver(default=97.0, unit='deg')
-    sibling_09 = Driver(default=101.0, unit='deg')
-    sibling_10 = Driver(default=113.0, unit='deg')
-    sibling_11 = Driver(default=127.0, unit='deg')
-    sibling_12 = Driver(default=131.0, unit='deg')
-    sibling_13 = Driver(default=149.0, unit='deg')
-    sibling_14 = Driver(default=151.0, unit='deg')
-    sibling_15 = Driver(default=163.0, unit='deg')
+    drive = Driver(default=0.0, unit=Label('deg'))
+    sibling_00 = Driver(default=11.0, unit=Label('deg'))
+    sibling_01 = Driver(default=23.0, unit=Label('deg'))
+    sibling_02 = Driver(default=37.0, unit=Label('deg'))
+    sibling_03 = Driver(default=41.0, unit=Label('deg'))
+    sibling_04 = Driver(default=53.0, unit=Label('deg'))
+    sibling_05 = Driver(default=61.0, unit=Label('deg'))
+    sibling_06 = Driver(default=71.0, unit=Label('deg'))
+    sibling_07 = Driver(default=83.0, unit=Label('deg'))
+    sibling_08 = Driver(default=97.0, unit=Label('deg'))
+    sibling_09 = Driver(default=101.0, unit=Label('deg'))
+    sibling_10 = Driver(default=113.0, unit=Label('deg'))
+    sibling_11 = Driver(default=127.0, unit=Label('deg'))
+    sibling_12 = Driver(default=131.0, unit=Label('deg'))
+    sibling_13 = Driver(default=149.0, unit=Label('deg'))
+    sibling_14 = Driver(default=151.0, unit=Label('deg'))
+    sibling_15 = Driver(default=163.0, unit=Label('deg'))
 
     wheel = Arbor()
 

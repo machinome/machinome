@@ -15,10 +15,11 @@ from machinome.motion.ports import Time, get_coordinate
 from machinome.node.assembly import AssemblyNode
 from machinome.node.base import _compose_world_matrix
 from machinome.simulation import Driver, Sim
+from machinome.units.label import Label
 
 
 class Wheel(AssemblyNode):
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def simulate(self):
         if self.turn.value is None:
@@ -30,21 +31,21 @@ class Ring(AssemblyNode):
 
 
 class Carrier(AssemblyNode):
-    ring = Ring(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+    ring = Ring(turn=Revolute(axis=(0, 0, 1)))
 
 
 class NestedOwners(AssemblyNode):
     time = Time.running()
-    carrier_input = Driver(default=10.0, unit='deg')
-    ring_input = Driver(default=-20.0, unit='deg')
-    carrier = Carrier(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+    carrier_input = Driver(default=10.0, unit=Label('deg'))
+    ring_input = Driver(default=-20.0, unit=Label('deg'))
+    carrier = Carrier(turn=Revolute(axis=(0, 0, 1)))
 
     carrier_input.drives(carrier.turn)
     ring_input.drives(carrier.ring.turn)
 
 
 class DrivenWheel(Wheel):
-    trim = Driver(default=5.0, unit='deg')
+    trim = Driver(default=5.0, unit=Label('deg'))
 
 
 class DrivenRing(AssemblyNode):
@@ -52,34 +53,33 @@ class DrivenRing(AssemblyNode):
 
 
 class DrivenCarrier(AssemblyNode):
-    ring = DrivenRing(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+    ring = DrivenRing(turn=Revolute(axis=(0, 0, 1)))
 
 
 class DriversAndOwners(AssemblyNode):
     time = Time.running()
-    carrier_input = Driver(default=10.0, unit='deg')
-    ring_input = Driver(default=-20.0, unit='deg')
-    carrier = DrivenCarrier(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+    carrier_input = Driver(default=10.0, unit=Label('deg'))
+    ring_input = Driver(default=-20.0, unit=Label('deg'))
+    carrier = DrivenCarrier(turn=Revolute(axis=(0, 0, 1)))
 
     carrier_input.drives(carrier.turn)
     ring_input.drives(carrier.ring.turn)
 
 
 class DriverClaim(AssemblyNode):
-    turn = Driver(default=4.0, unit='deg')
+    turn = Driver(default=4.0, unit=Label('deg'))
 
 
 class DriverCollisionCarrier(AssemblyNode):
-    ring = Ring(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+    ring = Ring(turn=Revolute(axis=(0, 0, 1)))
     claimant = DriverClaim()
 
 
 class CoordinateDriverCollision(AssemblyNode):
     time = Time.running()
-    carrier_input = Driver(default=10.0, unit='deg')
-    ring_input = Driver(default=-20.0, unit='deg')
-    carrier = DriverCollisionCarrier(turn=Revolute(axis=(0, 0, 1),
-                                                   unit='deg'))
+    carrier_input = Driver(default=10.0, unit=Label('deg'))
+    ring_input = Driver(default=-20.0, unit=Label('deg'))
+    carrier = DriverCollisionCarrier(turn=Revolute(axis=(0, 0, 1)))
 
     carrier_input.drives(carrier.turn)
     ring_input.drives(carrier.ring.turn)
@@ -92,18 +92,18 @@ class SiteWheel(AssemblyNode):
 
 
 class SiteRing(AssemblyNode):
-    wheel = SiteWheel(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+    wheel = SiteWheel(turn=Revolute(axis=(0, 0, 1)))
 
 
 class SiteCarrier(AssemblyNode):
-    ring = SiteRing(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+    ring = SiteRing(turn=Revolute(axis=(0, 0, 1)))
 
 
 class SiteOwners(AssemblyNode):
     time = Time.running()
-    carrier_input = Driver(default=11.0, unit='deg')
-    ring_input = Driver(default=-17.0, unit='deg')
-    carrier = SiteCarrier(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+    carrier_input = Driver(default=11.0, unit=Label('deg'))
+    ring_input = Driver(default=-17.0, unit=Label('deg'))
+    carrier = SiteCarrier(turn=Revolute(axis=(0, 0, 1)))
 
     carrier_input.drives(carrier.turn)
     ring_input.drives(carrier.ring.turn)
@@ -117,7 +117,7 @@ def rest_free(node, values):
 
 
 class FloatingChild(AssemblyNode):
-    pose = Free(angle_unit='deg', length_unit='mm')
+    pose = Free()
 
     def simulate(self):
         rest_free(self, dict(x=7.0, y=8.0, z=9.0,
@@ -125,7 +125,7 @@ class FloatingChild(AssemblyNode):
 
 
 class FloatingParent(AssemblyNode):
-    pose = Free(angle_unit='deg', length_unit='mm')
+    pose = Free()
     child = FloatingChild()
 
     def simulate(self):

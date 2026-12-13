@@ -29,6 +29,7 @@ from machinome.core.serializer import instructions_table
 from machinome.motion.couplings import DoublyBound
 from machinome.motion.ports import get_coordinate
 from machinome.simulation import Instruction, RunConflict, Sim, UnsupportedLaw
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .running_project.machine import (Backwards, Clearing, ContinuousRead,
@@ -1166,7 +1167,7 @@ class SelfReadRestTest(BaseNodeTest):
         class Aliased(AssemblyNode):
             time = Time.running()
             digit = Angle(108.0)
-            ring = Driver(default=0.0, unit='deg')
+            ring = Driver(default=0.0, unit=Label('deg'))
             wheel = Arbor()
 
             (ring & wheel).drives(wheel.turn, law=missing_tooth_pair)

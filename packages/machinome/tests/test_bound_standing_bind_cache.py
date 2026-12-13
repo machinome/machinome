@@ -10,6 +10,7 @@ from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Sim
 from machinome.simulation.program import _PathValue
+from machinome.units.label import Label
 
 from .running_project.parts import Arbor
 
@@ -28,9 +29,9 @@ def bits(value):
 
 class RunningStandingBound(AssemblyNode):
     time = Time.running()
-    crank = Driver(default=0.0, unit='deg')
-    gap = Driver(default=2.0, unit='deg')
-    wheel = Arbor(turn=Revolute(axis=(0, 0, 1), unit='deg', range=(
+    crank = Driver(default=0.0, unit=Label('deg'))
+    gap = Driver(default=2.0, unit=Label('deg'))
+    wheel = Arbor(turn=Revolute(axis=(0, 0, 1), range=(
         None, Bound(lambda own, crank, gap: crank + gap + 100,
                     reads=(crank, gap)))))
     crank.drives(wheel.turn, ratio=1.0)

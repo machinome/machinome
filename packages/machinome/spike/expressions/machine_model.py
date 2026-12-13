@@ -37,6 +37,7 @@ from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.motion.ports import TranslationalPort
 from machinome.simulation import Driver, Instruction
+from machinome.units.label import Label
 
 # GT2 belt on a 20-tooth pulley: 40 mm/rev; 200 full steps x 16 microsteps.
 USTEPS_PER_REV = 200 * 16
@@ -93,9 +94,9 @@ class Axis(AssemblyNode):
     # far end of which is the native home position beside it. Declared
     # so the live browser drive has slider bounds to exercise -- a
     # rangeless driver could only prove the numeric-input fallback.
-    motor = Driver(default=HOME_USTEPS, range=(0, 100), unit='ustep',
+    motor = Driver(default=HOME_USTEPS, range=(0, 100), unit=Label('ustep'),
                    dtype=int, scale=MM_PER_USTEP)
-    position = TranslationalPort(unit='mm', scale=MM_PER_USTEP)
+    position = TranslationalPort(unit=Label('mm'), scale=MM_PER_USTEP)
 
     instructions = {
         'Home': Instruction({'motor': 0.0}, duration=2.0),

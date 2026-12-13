@@ -19,6 +19,7 @@ from machinome.motion.joints import Revolute
 from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Sim, State
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .clocked_project.counter import (Counter, DIGIT, Stateless, advance,
@@ -40,11 +41,11 @@ def restated(stop=324.0, law=advance):
     or the commit law differs."""
 
     class Counter(AssemblyNode):
-        crank = Driver(default=0, unit='deg')
+        crank = Driver(default=0, unit=Label('deg'))
         units = State(default=0, range=(0, 9), dtype=int)
         tens = State(default=0, range=(0, 9), dtype=int)
 
-        units_dial = Dial(turn=Revolute(axis=(0, 0, 1), unit='deg',
+        units_dial = Dial(turn=Revolute(axis=(0, 0, 1),
                                         range=(0, stop)))
         tens_dial = Dial()
 
@@ -62,7 +63,7 @@ class RunningStateless(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0, unit='deg')
+    crank = Driver(default=0, unit=Label('deg'))
 
     units_dial = Dial()
 

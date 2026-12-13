@@ -22,6 +22,7 @@ after.
 from unittest import TestCase
 
 from solid2 import cube
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .import_probe import probe
@@ -45,7 +46,7 @@ class MotionPortsExportsTest(BaseNodeTest):
         from machinome.node.solid2 import Solid2Node
 
         class Shaft(Solid2Node):
-            angle = RotationalPort(out=True, unit='deg')
+            angle = RotationalPort(out=True, unit=Label('deg'))
 
             def render(self):
                 return cube(1, center=True)
@@ -152,10 +153,11 @@ PORT_SNIPPET = '''
 from solid2 import cube
 from machinome.motion.ports import RotationalPort
 from machinome.node.solid2 import Solid2Node
+from machinome.units.label import Label
 
 
 class Shaft(Solid2Node):
-    angle = RotationalPort(out=True, unit='deg')
+    angle = RotationalPort(out=True, unit=Label('deg'))
 
     def render(self):
         return cube(1, center=True)

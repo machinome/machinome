@@ -12,16 +12,16 @@ composes the motion the joint describes onto the node's rest placement.
 
 The four joints, from ``machinome.motion.joints``:
 
-``Revolute(axis, at=(0, 0, 0), range=None, unit='deg')``
+``Revolute(axis, at=(0, 0, 0), range=None, unit=None)``
     turns the body about the line through ``at`` along ``axis``.
 
-``Prismatic(axis, at=(0, 0, 0), range=None, unit='mm')``
+``Prismatic(axis, at=(0, 0, 0), range=None, unit=None)``
     slides the body along ``axis``. ``at`` does not affect the placement,
     a translation along a line is the same wherever the line is taken to
     pass; it is carried as the declared position of the slide for a
     reader or a consumer.
 
-``Orbit(axis, at=(0, 0, 0), carries=(0, 0, 0), range=None, unit='deg')``
+``Orbit(axis, at=(0, 0, 0), carries=(0, 0, 0), range=None, unit=None)``
     carries a point of the body round a line while the body's own
     attitude stays fixed: a cycloidal disk on its eccentric, a
     connecting rod's big end. The eccentric radius and the starting
@@ -30,7 +30,7 @@ The four joints, from ``machinome.motion.joints``:
     line derives a radius of zero and is refused by name at the first
     binding.
 
-``Free(at=(0, 0, 0), angle_unit='deg', length_unit='mm')``
+``Free(at=(0, 0, 0), angle_unit=None, length_unit=None)``
     floats a body on all six freedoms: ``pose.roll``, ``pose.pitch``,
     ``pose.yaw``, ``pose.x``, ``pose.y``, ``pose.z``, each an ordinary
     coordinate reached by its dotted name and bound by assignment or by
@@ -43,6 +43,16 @@ The four joints, from ``machinome.motion.joints``:
     ``axis`` and no ``range``: a free body has no travel to bound. Three
     angles gimbal-lock at ``pitch = ±90°``, as any three-angle attitude
     does.
+
+A joint's ``unit``, and a ``Free``'s ``angle_unit`` and ``length_unit``,
+is a label (:doc:`values`): text printed beside the coordinate's value
+and published with it, never used in a calculation, so nothing is
+converted because of it and a ``range`` is in the coordinate's own
+numbers. Left out, a ``Revolute`` and an ``Orbit`` carry ``deg``, a
+``Prismatic`` ``mm``, and a ``Free`` ``deg`` for its three angles and
+``mm`` for its three translations; another label is written
+``unit=units.label.Label('rad')``. The joints below write none, since
+each one's default is what it would state.
 
 The frame rule
 --------------
@@ -63,10 +73,10 @@ attitudes, states one declaration and gets the right line everywhere.
 
     class Forearm(AssemblyNode):
         elbow = Revolute(axis=(0, 1, 0), at=(0, 0, 81.5),
-                         range=(-135, 135), unit='deg')
+                         range=(-135, 135))
 
     class Arm(AssemblyNode):
-        angle = Driver(default=0.0, unit='deg')
+        angle = Driver(default=0.0, unit=units.label.Label('deg'))
         forearm = Forearm()
 
         def render(self):
@@ -92,11 +102,11 @@ frame, with ``at`` defaulting to the parent's origin:
 .. code-block:: python
 
     class Rack(AssemblyNode):
-        screw = ZScrew(turn=Revolute(axis=(0, 0, 1), unit='deg'))
+        screw = ZScrew(turn=Revolute(axis=(0, 0, 1)))
 
     class MotorDrive(AssemblyNode):
         gear_screws = GearLockScrew(
-            orbit=Revolute(axis=(0, 0, 1), unit='deg')).repeat(2)
+            orbit=Revolute(axis=(0, 0, 1))).repeat(2)
 
 This is for the bought bearing, the fastener, the shared catalogue class
 that carries no joint of its own: where the parent's origin already is
@@ -161,8 +171,7 @@ that moves:
 
         forearm = Forearm()
 
-        elbow = forearm.hinge.on(elbow_pin,
-                                 Revolute(range=(-135, 135), unit='deg'))
+        elbow = forearm.hinge.on(elbow_pin, Revolute(range=(-135, 135)))
 
 There is no ``render()`` and no joint on ``Forearm``. The mate compiles,
 when the arm is built, to three things this page already describes (a
@@ -225,8 +234,7 @@ across the joint line, the line being the link's own ``z``:
 
         shoulder = link.bore.on(
             shoulder_pin,
-            Revolute(axis=(0, 0, 1), at=(0, 0, 0), range=(-90, 90),
-                     unit='deg'))
+            Revolute(axis=(0, 0, 1), at=(0, 0, 0), range=(-90, 90)))
 
 The frames still place the link, connector onto connector: it rests
 turned 180 degrees about ``(0, 0.7071, 0.7071)`` and translated to
@@ -445,8 +453,7 @@ function too, of the assembly that states the mate:
 
         turn = link.origin.on(pin, Revolute(
             axis=lambda node: (0, 1, 0) if node.left else (0, -1, 0),
-            range=lambda node: (-200, 80) if node.left else (-80, 200),
-            unit='deg'))
+            range=lambda node: (-200, 80) if node.left else (-80, 200)))
 
     left, right = Mount(left=True), Mount(left=False)
 
@@ -490,9 +497,9 @@ may be a ``Prismatic``:
         right_finger = Finger()
 
         left_grip = left_finger.origin.on(
-            left_seat, Prismatic(axis=(0, 1, 0), range=(-11, 20), unit='mm'))
+            left_seat, Prismatic(axis=(0, 1, 0), range=(-11, 20)))
         right_grip = right_finger.origin.on(
-            right_seat, Prismatic(axis=(0, -1, 0), range=(-11, 20), unit='mm'))
+            right_seat, Prismatic(axis=(0, -1, 0), range=(-11, 20)))
 
         left_grip.drives(right_grip)
 
@@ -505,8 +512,8 @@ an ``axis`` or a ``range`` may be one function of the assembly. A
 ``at`` moves nothing on a slide, since a translation along a line is the
 same wherever the line is taken to pass; it is carried as the joint's
 anchor. The mate gives the finger a ``Prismatic`` joint, and the
-coordinate on the palm is a length, in ``'mm'`` unless the freedom
-states a unit. The two coordinates are related like any others, so
+coordinate on the palm is a length, labelled ``'mm'`` unless the
+freedom states another label. The two coordinates are related like any others, so
 binding ``palm.left_grip = 10`` moves the left finger 10 along
 ``(0, 1, 0)`` and the right one 10 along ``(0, -1, 0)``, each from its
 seat.
@@ -567,7 +574,8 @@ declared is handed that parent instead.
 Range
 -----
 
-``range=(lo, hi)`` in ``unit``. Either bound may be ``None`` (unbounded
+``range=(lo, hi)``, in the coordinate's own numbers; the ``unit`` label
+is printed beside them and converts nothing. Either bound may be ``None`` (unbounded
 on that side), a one-argument callable over the joint's own coordinate,
 or ``Bound(expression, reads=(...))``, a callable over that coordinate
 and the coordinates it names:
@@ -662,10 +670,10 @@ first**, whatever order their coordinates are bound in:
 .. code-block:: python
 
     class Chassis(AssemblyNode):
-        roll  = Revolute(axis=(1, 0, 0), unit='deg')   # innermost
-        pitch = Revolute(axis=(0, 1, 0), unit='deg')
-        yaw   = Revolute(axis=(0, 0, 1), unit='deg')
-        lift  = Prismatic(axis=(0, 0, 1), unit='mm')   # outermost
+        roll  = Revolute(axis=(1, 0, 0))   # innermost
+        pitch = Revolute(axis=(0, 1, 0))
+        yaw   = Revolute(axis=(0, 0, 1))
+        lift  = Prismatic(axis=(0, 0, 1))  # outermost
 
 Base-class joints come before a subclass's, and a subclass redeclaring
 an inherited joint keeps the position the base gave it. There is no
@@ -684,7 +692,7 @@ coordinate by naming a port or joint the child declares:
 .. code-block:: python
 
     class Arbor(AssemblyNode):
-        turn = Revolute(axis=(0, 0, 1), unit='deg')
+        turn = Revolute(axis=(0, 0, 1))
 
         wheel = Wheel(turn=turn)
         pinion = Pinion(turn=turn)

@@ -77,6 +77,7 @@ from machinome.node.qualified import (
 from machinome.motion.ports import CLOCK_NAME, declared_time
 from machinome.expression_graph import symbol
 from machinome.simulation.enumeration import tree_declares_drivers
+from machinome.units.label import _published
 
 
 DOCUMENT_FORMAT = 'machinome-export'
@@ -412,7 +413,8 @@ def drivers_table(declarations):
     """The document's ``drivers`` table: each qualified id's declaration.
 
     ``dtype`` is published by name because a document is JSON and a Python
-    type is not; everything else travels verbatim.  A declaration's
+    type is not, and ``unit``, a label, as its text; everything else
+    travels verbatim.  A declaration's
     ``range`` is carried for presentation only -- nothing in the framework
     or the viewer clamps to it -- and is carried in the DESIGN units it
     was declared in, beside a ``default`` that is native.  The producer
@@ -426,7 +428,7 @@ def drivers_table(declarations):
             'default': declaration.default,
             'range': (list(declaration.range)
                       if declaration.range is not None else None),
-            'unit': declaration.unit,
+            'unit': _published(declaration.unit),
             'dtype': (declaration.dtype.__name__
                       if declaration.dtype is not None else None),
             'scale': declaration.scale,
@@ -443,7 +445,7 @@ def states_table(states):
     their meanings, so the two tables follow ONE rule and this delegates
     rather than restating it: ``default`` NATIVE, ``range`` in DESIGN
     units and never a clamp, ``dtype`` by name because a document is
-    JSON, ``unit`` and ``scale`` verbatim, keys sorted.
+    JSON, ``unit`` as its text, ``scale`` verbatim, keys sorted.
 
     They are TWO tables and not one, and the SPLIT is the handle rule:
     every key of ``drivers`` is an input a person may move, and no key

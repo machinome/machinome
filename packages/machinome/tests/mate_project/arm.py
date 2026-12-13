@@ -36,6 +36,7 @@ from machinome.node.solid2 import Solid2Node
 from machinome.node.frames import Frame
 from machinome.parameters import Length
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from ..joint_project.parts import Link
 
@@ -85,7 +86,7 @@ class MatedArm(AssemblyNode):
     forearm = MatedForearm(reach=reach)
 
     elbow = forearm.hinge.on(elbow_pin,
-                             Revolute(range=(-135, 135), unit='deg'))
+                             Revolute(range=(-135, 135)))
 
 
 class DefaultXArm(AssemblyNode):
@@ -97,7 +98,7 @@ class DefaultXArm(AssemblyNode):
 
     forearm = DefaultXForearm(reach=reach)
 
-    elbow = forearm.hinge.on(elbow_pin, Revolute(unit='deg'))
+    elbow = forearm.hinge.on(elbow_pin, Revolute())
 
 
 class MatedHousing(AssemblyNode):
@@ -109,7 +110,7 @@ class MatedHousing(AssemblyNode):
 
     art2 = MatedArm()
 
-    shoulder = art2.bore.on(shoulder_pin, Revolute(unit='deg'))
+    shoulder = art2.bore.on(shoulder_pin, Revolute())
 
     drive = shoulder + 5.85 * art2.elbow
 
@@ -139,7 +140,7 @@ class Pedestal(AssemblyNode):
     base = Seat()
     housing = Turret()
 
-    yaw = housing.origin.on(base.seat, Revolute(unit='deg'))
+    yaw = housing.origin.on(base.seat, Revolute())
 
     def render(self):
         self.base.translate([0, 0, 10])
@@ -148,7 +149,7 @@ class Pedestal(AssemblyNode):
 class SpinningWheel(Solid2Node):
     """A wheel spinning on a joint of its own, with a hub connector."""
 
-    spin = Revolute(axis=(0, 1, 0), unit='deg')
+    spin = Revolute(axis=(0, 1, 0))
 
     hub = Frame(at=(0, 0, 0), z=(0, 0, 1), x=(1, 0, 0))
 
@@ -164,14 +165,14 @@ class Knuckle(AssemblyNode):
 
     wheel = SpinningWheel()
 
-    steer = wheel.hub.on(knuckle, Revolute(unit='deg'))
+    steer = wheel.hub.on(knuckle, Revolute())
 
 
 class Dial(Solid2Node):
     """A part taking an angle on a plain port, for a mate's coordinate
     to be wired into."""
 
-    turn = RotationalPort(unit='deg')
+    turn = RotationalPort(unit=Label('deg'))
 
     def render(self):
         return cylinder(r=10, h=2)
@@ -185,7 +186,7 @@ class GaugedArm(AssemblyNode):
 
     forearm = MatedForearm()
 
-    elbow = forearm.hinge.on(elbow_pin, Revolute(unit='deg'))
+    elbow = forearm.hinge.on(elbow_pin, Revolute())
 
     gauge = Dial(turn=elbow)
 
@@ -194,7 +195,7 @@ class MatedElbowMachine(AssemblyNode):
     """A root over the mated upper arm, driven the way Thor drives its
     elbow: one driver, stated onto the mate's coordinate."""
 
-    angle = Driver(default=0.0, unit='deg')
+    angle = Driver(default=0.0, unit=Label('deg'))
 
     arm = MatedArm()
 
@@ -206,8 +207,8 @@ class MatedShoulderMachine(AssemblyNode):
     shoulder, whose moving frame sits 68 up its line (so its installed
     joint carries a centring pair), and the upper arm's elbow."""
 
-    shoulder_angle = Driver(default=15.0, unit='deg')
-    elbow_angle = Driver(default=25.0, unit='deg')
+    shoulder_angle = Driver(default=15.0, unit=Label('deg'))
+    elbow_angle = Driver(default=25.0, unit=Label('deg'))
 
     housing = MatedHousing()
 

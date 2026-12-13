@@ -19,6 +19,7 @@ and the target is named through the path `dial.digit`.
 
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 from .parts import Dial
 
@@ -67,7 +68,7 @@ class Clearer(AssemblyNode):
     """The ring and one dial: the relation belongs to the assembly that
     can see both ends, and names its target through a path."""
 
-    ring = Driver(default=0.0, unit='deg')
+    ring = Driver(default=0.0, unit=Label('deg'))
 
     dial = Wheel()
 

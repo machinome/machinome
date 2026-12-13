@@ -5,6 +5,7 @@
 """Enigma I's measured public release event, without CAD geometry."""
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 START = 6.442137473829186
 THRESHOLD = 1.0571271006818843
@@ -25,7 +26,7 @@ def machine(form=0, strict=False, direction=-1):
     def law(sources, targets):
         return lambda press, count: count + 1
     class Release(AssemblyNode):
-        press = Driver(default=-direction * START, unit='mm')
+        press = Driver(default=-direction * START, unit=Label('mm'))
         count = State(default=0, dtype=int)
         (press & count).commits(count, at=at, law=law)
     return Release

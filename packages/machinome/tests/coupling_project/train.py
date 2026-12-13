@@ -26,6 +26,7 @@ from machinome.motion.joints import Revolute
 from machinome.node.assembly import AssemblyNode
 from machinome.parameters import Angle, Count
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .parts import Belt, Link, Pulley, Rod, Wheel
 
@@ -58,8 +59,7 @@ class Arbor(AssemblyNode):
     registration = Angle(0.0)
 
     turn = Revolute(axis=(0, 0, 1),
-                    at=lambda node: (0.0, BEARING_PITCH * node.index, 0.0),
-                    unit='deg')
+                    at=lambda node: (0.0, BEARING_PITCH * node.index, 0.0))
 
     wheel = Wheel(turn=turn)
     rod = Rod(turn=turn)
@@ -72,7 +72,7 @@ class Arbor(AssemblyNode):
 class Train(AssemblyNode):
     """Three arbors, meshed power-first, driven from the escapement."""
 
-    escape_angle = Driver(default=0.0, unit='deg')
+    escape_angle = Driver(default=0.0, unit=Label('deg'))
 
     power = Arbor(index=0, wheel_teeth=60, pinion_teeth=8)
     centre = Arbor(index=1, wheel_teeth=48, pinion_teeth=8, registration=3.0)
@@ -89,7 +89,7 @@ class BackwardsTrain(AssemblyNode):
     """The same train, its relations written escape-first: the fixpoint
     makes the two indistinguishable."""
 
-    escape_angle = Driver(default=0.0, unit='deg')
+    escape_angle = Driver(default=0.0, unit=Label('deg'))
 
     power = Arbor(index=0, wheel_teeth=60, pinion_teeth=8)
     centre = Arbor(index=1, wheel_teeth=48, pinion_teeth=8, registration=3.0)
@@ -105,7 +105,7 @@ class BackwardsTrain(AssemblyNode):
 class Art3(AssemblyNode):
     """The forearm: one joint, reached from the root by path."""
 
-    elbow = Revolute(axis=(0, 0, 1), unit='deg')
+    elbow = Revolute(axis=(0, 0, 1))
 
     link = Link()
 
@@ -114,7 +114,7 @@ class Upper(AssemblyNode):
     """The upper arm: its own shoulder joint, the forearm below it, and
     the elbow belt anchored on the shoulder housing."""
 
-    shoulder = Revolute(axis=(0, 0, 1), unit='deg')
+    shoulder = Revolute(axis=(0, 0, 1))
 
     art3 = Art3()
     pulley = Pulley()
@@ -130,9 +130,9 @@ class Arm(AssemblyNode):
     """The root: three drivers, one of which reaches a joint two levels
     down with no port forwarded on the way."""
 
-    shoulder_driver = Driver(default=0.0, unit='deg')
-    elbow_driver = Driver(default=0.0, unit='deg')
-    tool_driver = Driver(default=0.0, unit='deg')
+    shoulder_driver = Driver(default=0.0, unit=Label('deg'))
+    elbow_driver = Driver(default=0.0, unit=Label('deg'))
+    tool_driver = Driver(default=0.0, unit=Label('deg'))
 
     upper = Upper()
 
@@ -143,11 +143,11 @@ class Arm(AssemblyNode):
 class Wrist(AssemblyNode):
     """Thor's differential: two formulas over the same pair."""
 
-    wrist_angle = Driver(default=0.0, unit='deg')
-    tool_angle = Driver(default=0.0, unit='deg')
+    wrist_angle = Driver(default=0.0, unit=Label('deg'))
+    tool_angle = Driver(default=0.0, unit=Label('deg'))
 
-    wrist = Revolute(axis=(0, 0, 1), unit='deg')
-    tool = Revolute(axis=(0, 1, 0), unit='deg')
+    wrist = Revolute(axis=(0, 0, 1))
+    tool = Revolute(axis=(0, 1, 0))
 
     left = wrist + 2 * tool
     right = wrist - 2 * tool

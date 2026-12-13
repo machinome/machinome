@@ -19,6 +19,7 @@ implementation.
 import json
 
 from machinome.simulation import Sim
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 
@@ -448,7 +449,7 @@ class PublishedRemainderTest(BaseNodeTest):
         from .clocked_project.parts import Dial
 
         class Remainders(AssemblyNode):
-            crank = Driver(default=0.0, unit='deg')
+            crank = Driver(default=0.0, unit=Label('deg'))
             count = State(default=0, dtype=int)
             dial = Dial()
 
@@ -541,11 +542,11 @@ class OwnNameTest(BaseNodeTest):
         from .clocked_project.pawl import PITCH
 
         class Named(AssemblyNode):
-            _own = Driver(default=0.0, unit='deg')
+            _own = Driver(default=0.0, unit=Label('deg'))
             count = State(default=0, dtype=int)
 
             dial = Dial(turn=Revolute(
-                axis=(0, 0, 1), unit='deg',
+                axis=(0, 0, 1),
                 range=(lambda turn: PITCH * floor(turn / PITCH), None)))
 
             (_own & count).commits(
@@ -934,7 +935,7 @@ class ClockAndAnimationVariableTest(BaseNodeTest):
         from .clocked_project.parts import Dial
 
         class Controlled(AssemblyNode):
-            crank = Driver(default=0, unit='deg')
+            crank = Driver(default=0, unit=Label('deg'))
             units = State(default=0, range=(0, 9), dtype=int)
             tens = State(default=0, range=(0, 9), dtype=int)
 
@@ -987,7 +988,7 @@ def _instructed(declare=True):
     from .clocked_project.parts import Dial
 
     class Instructed(AssemblyNode):
-        crank = Driver(default=0, unit='deg')
+        crank = Driver(default=0, unit=Label('deg'))
         units = State(default=0, range=(0, 9), dtype=int)
         tens = State(default=0, range=(0, 9), dtype=int)
 
@@ -1075,7 +1076,7 @@ class InstructionsUnderAClockedRootTest(BaseNodeTest):
         from .clocked_project.parts import Dial
 
         class Wrong(AssemblyNode):
-            crank = Driver(default=0, unit='deg')
+            crank = Driver(default=0, unit=Label('deg'))
             units = State(default=0, range=(0, 9), dtype=int)
             tens = State(default=0, range=(0, 9), dtype=int)
 

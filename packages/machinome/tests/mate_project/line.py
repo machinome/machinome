@@ -16,6 +16,7 @@ from machinome.motion.joints import Revolute
 from machinome.node.assembly import AssemblyNode
 from machinome.node.frames import Frame
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .arm import MatedArm
 from .verbatim import Art2, Art4, Art56
@@ -27,11 +28,11 @@ class VerbatimShoulder(AssemblyNode):
     art2 = Art2()
 
     shoulder = art2.bore.on(
-        shoulder_pin, Revolute(axis=(0, 0, 1), at=(0, 0, 0), unit='deg'))
+        shoulder_pin, Revolute(axis=(0, 0, 1), at=(0, 0, 0)))
 
 
 class VerbatimShoulderMachine(AssemblyNode):
-    angle = Driver(default=30.0, unit='deg')
+    angle = Driver(default=30.0, unit=Label('deg'))
 
     housing = VerbatimShoulder()
 
@@ -43,7 +44,7 @@ class VerbatimWrist(AssemblyNode):
 
     art56 = Art56()
 
-    wrist = art56.bore.on(wrist_pin, Revolute(axis=(1, 0, 0), unit='deg'))
+    wrist = art56.bore.on(wrist_pin, Revolute(axis=(1, 0, 0)))
 
 
 class VerbatimYaw(AssemblyNode):
@@ -51,7 +52,7 @@ class VerbatimYaw(AssemblyNode):
 
     art4 = Art4()
 
-    yaw = art4.bore.on(yaw_pin, Revolute(axis=(0, 0, 1), unit='deg'))
+    yaw = art4.bore.on(yaw_pin, Revolute(axis=(0, 0, 1)))
 
 
 class AnchoredHousing(AssemblyNode):
@@ -64,4 +65,4 @@ class AnchoredHousing(AssemblyNode):
     art2 = MatedArm()
 
     shoulder = art2.bore.on(shoulder_pin,
-                            Revolute(at=(0, 0, 0), unit='deg'))
+                            Revolute(at=(0, 0, 0)))

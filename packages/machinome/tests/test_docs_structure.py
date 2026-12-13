@@ -885,6 +885,69 @@ class UpgradingPageTest(unittest.TestCase):
                 self.assertIn(spelled, part)
 
 
+class UnitLabelTest(unittest.TestCase):
+    """A unit is a label, and no example teaches it as a string (change
+    `write-a-unit-as-a-label`). History keeps its spelling: ADRs, release
+    notes and the changelog's released sections are not read."""
+
+    STRING_UNIT = re.compile(r'''\b(angle_|length_)?unit\s*=\s*['"]''')
+
+    #: The pages that teach what a unit is.
+    TEACHING = ('tutorial/02-input.rst', 'concepts/values.rst',
+                'concepts/joints.rst', 'concepts/relations.rst')
+
+    def sources(self):
+        """Every reader-facing page and example module under docs/."""
+        for path in sorted(DOCS.rglob('*')):
+            relative = path.relative_to(DOCS).as_posix()
+            if (path.suffix not in ('.rst', '.py')
+                    or relative.startswith(('_build', 'adrs/', 'releases/'))
+                    or relative == 'conf.py'):
+                continue
+            text = path.read_text()
+            if relative == 'project/changelog.rst':
+                text = text[:text.index('\nMachinome ')]
+            yield relative, text
+
+    def test_no_example_writes_a_unit_as_a_string(self):
+        """Outside the one passage that shows the deprecated spelling
+        beside its warning."""
+        for relative, text in self.sources():
+            lines = text.splitlines()
+            passages, last = 0, None
+            for number, line in enumerate(lines):
+                if not self.STRING_UNIT.search(line):
+                    continue
+                near = '\n'.join(lines[max(0, number - 12):number + 13])
+                with self.subTest(page=relative, line=number + 1):
+                    self.assertIn('FutureWarning', near, line)
+                if last is None or number - last > 25:
+                    passages += 1
+                last = number
+            with self.subTest(page=relative):
+                self.assertLessEqual(passages, 1)
+
+    def test_the_teaching_pages_say_a_unit_is_a_label(self):
+        for relative in self.TEACHING:
+            text = ' '.join((DOCS / relative).read_text().split())
+            with self.subTest(page=relative):
+                self.assertIn('label', text)
+                self.assertRegex(text, r'(?i)never converted|nothing is '
+                                       r'converted|converts nothing')
+                self.assertNotIn('unit-tagged', text)
+
+    def test_the_manual_teaches_both_imports(self):
+        manual = '\n'.join(text for _relative, text in self.sources())
+        self.assertIn('from machinome import units', manual)
+        self.assertIn('units.label.Label(', manual)
+        self.assertIn('from machinome.units.label import Label', manual)
+
+    def test_the_api_reference_documents_the_label(self):
+        api = (DOCS / 'reference' / 'api.rst').read_text()
+        self.assertIn('.. autoclass:: machinome.units.label.Label', api)
+        self.assertIn('``machinome.units`` exports no name', api)
+
+
 if __name__ == '__main__':
     unittest.main()
 

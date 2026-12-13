@@ -94,6 +94,7 @@ from machinome.simulation.driver import Driver  # noqa: E402
 from machinome.simulation.enumeration import (  # noqa: E402
     bind_declared_defaults,
 )
+from machinome.units.label import Label  # noqa: E402
 
 import machinome.math as sn_math  # noqa: E402
 
@@ -316,9 +317,10 @@ def uncovered_builtins(cases, bindings=()):
 
 
 def conversions():
-    axis = Driver(default=8000, unit='ustep', dtype=int, scale=40.0 / 3200)
-    whole = Driver(default=0, unit='step', dtype=int)
-    free = Driver(default=0.0, unit='deg', dtype=float)
+    axis = Driver(default=8000, unit=Label('ustep'), dtype=int,
+                  scale=40.0 / 3200)
+    whole = Driver(default=0, unit=Label('step'), dtype=int)
+    free = Driver(default=0.0, unit=Label('deg'), dtype=float)
     published = drivers_table({'scaled': axis, 'whole': whole, 'free': free})
     cases = []
     for name, declaration in (('scaled', axis), ('whole', whole),

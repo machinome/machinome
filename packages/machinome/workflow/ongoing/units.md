@@ -309,7 +309,19 @@ will be refused in the next version.
 1. **`units.label`** — the label, the string as its deprecated spelling,
    and the second form of the warning. Framework change
    `write-a-unit-as-a-label`, opened 13 December 2026. No project changes a
-   number, a readout or a test result.
+   number, a readout or a test result. **Implemented** by
+   `write-a-unit-as-a-label` on 13 December 2026: `units.label.Label`, the
+   string warning in the second form at its author's line, the empty
+   string in its own wording, a unit of another type refused, `Free`'s
+   units `None` in its signature; the joints' and `Free`'s defaults stay
+   the strings `'deg'` and `'mm'` until strings are refused. Still
+   written as strings, and re-pinned by the change that refuses strings:
+   the movie's fixture project (`machinome-movie/tests/fixtures/project`,
+   pinned by revision and a line-numbered cue,
+   `scripts/pin-fixture-project.mjs`) and the viewer's pose-admission
+   fixture (`receipt.json` pins the SHA-256 of `model.py`).
+   `spike/axis/axis_model.py` and the one file under `workflow/archive/`
+   that writes a unit string are history and are left.
 2. **`units.angle`**, `degree` and `radian` — real units, and the first form
    of the warning. Not opened. Under the approved label a joint's default
    is a label and a label is never converted, so a joint converts against a
@@ -425,10 +437,14 @@ no second unit yet.
 ## The words that are not units
 
 `'digit'`, `'step'`, `'cycle'`, `'play'`, `'flap'`, `'stage'`, `'ratio'` and
-`''`: about 105 lines in 14 projects, every one on a `Driver` or a `State`.
-The pilot first set them out of the plan. His later ruling that a string
-does nothing brings them back in: each warns that machinome has no such
-unit, keeps its text on the readout, and is refused in the next version.
+`''`: about 105 lines in 14 projects, every one on a `Driver` or a `State`
+but one: `Robots/hexapod_spiderbot_model/simulation/spiderbot.py:135`
+writes `wave = SignalPort(unit='')`, a port (found by the catalogue check
+of `write-a-unit-as-a-label`, 13 December 2026).
+Each of these words is a label. Written as a string it warns in the
+second form, keeps its text on the readout, and is refused as a string in
+the next version; its migration is `units.label.Label('digit')`, and the
+two `unit=''` lines leave the argument out.
 
 What each is, and what it counts:
 

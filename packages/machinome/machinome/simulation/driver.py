@@ -34,6 +34,7 @@ node that declares no driver never pulls the simulation layer in.
 from dataclasses import dataclass
 
 from machinome.node.qualified import DriverDeclaration, declared_drivers_of
+from machinome.units.label import _declared
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,12 @@ class Driver(DriverDeclaration):
     its declared travel is a crash, which is a thing a simulation must
     be able to show rather than silently prevent.
 
+    `unit` is a label, `units.label.Label('digit')`: text the readout
+    prints beside the value and the document publishes, never used in a
+    calculation, so nothing is converted because of it. Left out, the
+    driver shows no unit; a string is the deprecated spelling of the same
+    label and warns (`machinome.units.label`).
+
     It subclasses the node layer's `DriverDeclaration` marker, and the
     dependency still runs one way: the node layer has to RECOGNIZE a
     declaration to qualify it and deliver a state entry to it, while
@@ -72,11 +79,12 @@ class Driver(DriverDeclaration):
 
     default: object
     range: tuple = None
-    unit: str = None
+    unit: object = None
     dtype: type = None
     scale: float = None
 
     def __post_init__(self):
+        _declared(self, 'unit', self.unit)
         if self.dtype not in (None, int, float):
             raise TypeError(
                 f'driver dtype must be int, float or None, not {self.dtype!r}')

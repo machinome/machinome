@@ -8,6 +8,21 @@ Changelog
 Unreleased
 ----------
 
+* **A unit is a label**, ``machinome.units.label.Label``:
+  ``unit=units.label.Label('digit')`` after ``from machinome import
+  units``, on a driver, a state, a port, a joint or a mate's freedom, and
+  ``angle_unit=`` and ``length_unit=`` on a ``Free``. A label is text
+  printed beside the number and published beside it, never used in a
+  calculation (:doc:`/concepts/values`). A string is now the label's
+  deprecated spelling: it keeps working, reads back as the string and
+  publishes the same text, and its declaration issues one
+  ``FutureWarning`` at its own line, saying to write the label; a string
+  will be refused in the next version. A unit of any other type is now
+  refused with ``TypeError`` where it is declared, and ``Free``'s
+  signature is ``Free(at=(0, 0, 0), angle_unit=None, length_unit=None)``,
+  ``None`` standing for ``'deg'`` and ``'mm'``, so an explicit ``None``
+  now reads back those defaults instead of no unit.
+
 * ``machinome.color.color_when`` selects two fixed colors on an existing
   body from model state, with ordinary publication, controls and
   reset/restore/replay. Conditional live colors require document 14 and

@@ -45,6 +45,7 @@ under ``[tool.machinome]`` as its ``model``:
 
 .. code-block:: python
 
+    from machinome import units
     from machinome.node.freecad import FreeCADAssemblyNode, FreeCADJoint
     from machinome.motion.ports import Time
     from machinome.simulation import Driver, Sim
@@ -53,7 +54,7 @@ under ``[tool.machinome]`` as its ``model``:
         freecad_source = "cad/MA_Dum_E_v2_Assembly.FCStd"
         time = Time.running()
         turntable = FreeCADJoint("Joint001")
-        turn = Driver(default=0, unit="deg")
+        turn = Driver(default=0, unit=units.label.Label("deg"))
         turn.drives(turntable)
 
     node = DumE()

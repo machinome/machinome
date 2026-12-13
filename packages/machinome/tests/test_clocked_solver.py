@@ -30,6 +30,7 @@ from machinome.simulation.clocked import TooManyEvents
 from machinome.math import floor, min as sym_min
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .clocked_project.counter import Counter, KinkedCounter, Reverse
@@ -229,7 +230,7 @@ def bump(sources, targets):
 
 
 class Endless(AssemblyNode):
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 
@@ -238,7 +239,7 @@ class Endless(AssemblyNode):
 
 
 class Stopping(AssemblyNode):
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 

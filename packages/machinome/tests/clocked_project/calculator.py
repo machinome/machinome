@@ -36,6 +36,7 @@ from machinome.motion.joints import Bound, Prismatic, Revolute
 from machinome.motion.ports import TranslationalPort
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Instruction, State
+from machinome.units.label import Label
 
 from .freeze import rest
 from .parts import Dial, Plate, Slide
@@ -168,11 +169,11 @@ class Calculator(AssemblyNode):
     only read what it has already named.
     """
 
-    crank = Driver(default=0, unit='deg')
-    ring = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0, unit=Label('deg'))
+    ring = Driver(default=0.0, unit=Label('deg'))
     operand = Driver(default=1, range=(0, 9), dtype=int)
-    setting = Driver(default=0.0, unit='digit')
-    feed = Driver(default=0.0, unit='mm')
+    setting = Driver(default=0.0, unit=Label('digit'))
+    feed = Driver(default=0.0, unit=Label('mm'))
 
     halved = State(default=0, dtype=int)
 
@@ -198,19 +199,19 @@ class Calculator(AssemblyNode):
     #: coordinate, read at the value it HELD when the request started,
     #: so the tooth is the tooth the request began on (`pawl.py`).
     crank_dial = Dial(turn=Revolute(
-        axis=(0, 0, 1), unit='deg',
+        axis=(0, 0, 1),
         range=(lambda turn: TOOTH * floor(turn / TOOTH), None)))
 
     #: The selector reaches the knob through a PLAIN PORT, which is how
     #: the Curta's selectors are wired -- and what makes the knob's
     #: chain a composition the published document must have traversed.
-    shaft = TranslationalPort(unit='mm')
+    shaft = TranslationalPort(unit=Label('mm'))
 
     #: The FREEZE: both bounds read the coordinate's own committed
     #: value, so at rest the pair is `(0, TRAVEL)` and off rest the knob
     #: may not move in either direction (`freeze.py`).
     knob = Slide(travel=Prismatic(
-        axis=(0, 1, 0), unit='mm',
+        axis=(0, 1, 0),
         range=(Bound(lambda travel, turn: travel * (1 - rest(turn)),
                      reads=(crank_dial.turn,)),
                Bound(lambda travel, turn: (travel
@@ -258,14 +259,14 @@ class Standing(AssemblyNode):
     has already named.
     """
 
-    crank = Driver(default=0.0, unit='deg')
-    feed = Driver(default=0.0, unit='mm')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    feed = Driver(default=0.0, unit=Label('mm'))
     count = State(default=0, dtype=int)
 
     dial = Dial()
     plate = Plate()
     slide = Slide(travel=Prismatic(
-        axis=(1, 0, 0), unit='mm',
+        axis=(1, 0, 0),
         range=(Bound(lambda travel, lift: FLOOR + lift,
                      reads=(plate.lift,)), None)))
 
@@ -278,7 +279,7 @@ class Standing(AssemblyNode):
 class Ceiling(AssemblyNode):
     """A `ceil` event, which no fixture of cycles 1 to 3 states."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     count = State(default=0, dtype=int)
 
     dial = Dial()
@@ -292,7 +293,7 @@ class Signed(AssemblyNode):
     """A `sign` event, which no fixture of cycles 1 to 3 states: a
     shuttle that starts on one side of its centre and crosses it."""
 
-    shuttle = Driver(default=-5.0, unit='mm')
+    shuttle = Driver(default=-5.0, unit=Label('mm'))
     count = State(default=0, dtype=int)
 
     slide = Slide()
@@ -310,7 +311,7 @@ class Conflict(AssemblyNode):
     commit nothing.
     """
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     count = State(default=0, dtype=int)
 
     dial = Dial()

@@ -69,12 +69,14 @@ part.
 
 .. code-block:: python
 
+    from machinome import units
     from machinome.node.assembly import AssemblyNode
     from machinome.simulation import Driver
 
     class VolumeControl(AssemblyNode):
 
-        level = Driver(default=0.0, range=(0.0, 270.0), unit='deg')
+        level = Driver(default=0.0, range=(0.0, 270.0),
+                       unit=units.label.Label('deg'))
 
         panel = Panel()
         knob = Knob()

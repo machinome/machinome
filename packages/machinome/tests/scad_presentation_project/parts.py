@@ -24,6 +24,7 @@ from machinome.node.molejo import MolejoNode
 from machinome.node.openscad import OpenScadNode
 from machinome.node.solid2 import Solid2Node
 from machinome.node.stl import StlNode
+from machinome.units.label import Label
 
 
 class ColouredCube(Solid2Node):
@@ -97,7 +98,7 @@ class Fused(FusionNode):
 class Coil(MolejoNode):
     """A flexible part, numerically bound by its parent."""
 
-    height = TranslationalPort(unit='mm')
+    height = TranslationalPort(unit=Label('mm'))
 
     def render(self):
         return Shape(

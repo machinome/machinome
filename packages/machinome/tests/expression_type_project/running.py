@@ -19,6 +19,7 @@ from solid2.core.object_base import scad_inline
 from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from tests.running_project.parts import Arbor
 
@@ -48,7 +49,7 @@ class LegacyLeft(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
 
     crank.drives(first.turn, law=legacy_left)
@@ -59,7 +60,7 @@ class LegacyTime(AssemblyNode):
 
     time = Time.running()
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
 
     crank.drives(first.turn, law=legacy_time)

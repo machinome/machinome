@@ -29,6 +29,7 @@ from machinome.node.base import _compose_world_matrix
 from machinome.node.declarative import StructureError
 from machinome.parameters import Flag, Length
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 
@@ -43,7 +44,7 @@ class Box(Solid2Node):
 
 class Rotor(Box):
 
-    angle = RotationalPort(unit='deg')
+    angle = RotationalPort(unit=Label('deg'))
 
 
 def serialized(node):
@@ -62,7 +63,7 @@ def origin(node):
 class Arm(AssemblyNode):
     """Rest placement in render(), motion in simulate()."""
 
-    angle = Driver(default=0.0, unit='deg')
+    angle = Driver(default=0.0, unit=Label('deg'))
 
     box = Box()
 
@@ -168,7 +169,7 @@ class LegacyTime(AssemblyNode):
 
 class LegacyDriver(AssemblyNode):
 
-    motor = Driver(default=0, unit='ustep')
+    motor = Driver(default=0, unit=Label('ustep'))
 
     def __init__(self):
         self.box = Box()

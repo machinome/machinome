@@ -28,6 +28,7 @@ from machinome.math import floor, max as sym_max
 from machinome.motion.joints import Bound, Prismatic
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
+from machinome.units.label import Label
 
 from .parts import Dial, Slide
 
@@ -57,13 +58,13 @@ class Lock(AssemblyNode):
     """The note's sketch. The crank dial is declared BEFORE the knob,
     because a body can only read what it has already named."""
 
-    crank = Driver(default=0.0, unit='deg')
-    selector = Driver(default=0.0, unit='digit')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    selector = Driver(default=0.0, unit=Label('digit'))
     count = State(default=0, dtype=int)
 
     crank_dial = Dial()
     knob = Slide(travel=Prismatic(
-        axis=(0, 1, 0), unit='mm',
+        axis=(0, 1, 0),
         range=(0, Bound(
             lambda travel, turn: SPAN * (turn - 360 * floor(turn / 360) < 1),
             reads=(crank_dial.turn,)))))
@@ -85,13 +86,13 @@ class Kinked(AssemblyNode):
     with it: the knob's 18 mm is reached at exactly 36 degrees.
     """
 
-    crank = Driver(default=0.0, unit='deg')
-    selector = Driver(default=0.0, unit='digit')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    selector = Driver(default=0.0, unit=Label('digit'))
     count = State(default=0, dtype=int)
 
     crank_dial = Dial()
     knob = Slide(travel=Prismatic(
-        axis=(0, 1, 0), unit='mm',
+        axis=(0, 1, 0),
         range=(None, Bound(lambda travel, turn: SPAN - sym_max(turn, KINK),
                            reads=(crank_dial.turn,)))))
 

@@ -29,6 +29,7 @@ from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.node.frames import Frame
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 HALF = math.sqrt(0.5)
 
@@ -56,7 +57,7 @@ class Art2(Link):
 
 
 class HandArt2(Link):
-    shoulder = Revolute(axis=(0, 0, 1), unit='deg')
+    shoulder = Revolute(axis=(0, 0, 1))
 
 
 class HandShoulder(AssemblyNode):
@@ -70,7 +71,7 @@ class HandShoulder(AssemblyNode):
 
 
 class HandShoulderMachine(AssemblyNode):
-    angle = Driver(default=30.0, unit='deg')
+    angle = Driver(default=30.0, unit=Label('deg'))
 
     housing = HandShoulder()
 
@@ -84,7 +85,7 @@ class Art56(Link):
 
 
 class HandArt56(Link):
-    wrist = Revolute(axis=(1, 0, 0), unit='deg')
+    wrist = Revolute(axis=(1, 0, 0))
 
 
 class HandWrist(AssemblyNode):
@@ -102,7 +103,7 @@ class Art4(Link):
 
 
 class HandArt4(Link):
-    yaw = Revolute(axis=(0, 0, 1), unit='deg')
+    yaw = Revolute(axis=(0, 0, 1))
 
 
 class HandYaw(AssemblyNode):
@@ -121,4 +122,4 @@ class ReversedYawByFrame(AssemblyNode):
 
     art4 = Art4()
 
-    yaw = art4.bore.on(yaw_pin, Revolute(unit='deg'))
+    yaw = art4.bore.on(yaw_pin, Revolute())

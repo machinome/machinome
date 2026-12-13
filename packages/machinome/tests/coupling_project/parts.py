@@ -18,12 +18,13 @@ from machinome.motion.joints import Revolute
 from machinome.motion.ports import RotationalPort, TranslationalPort
 from machinome.node.solid2 import Solid2Node
 from machinome.parameters import Length
+from machinome.units.label import Label
 
 
 class Wheel(Solid2Node):
     """The part whose angle arrives on a plain port."""
 
-    turn = RotationalPort(unit='deg')
+    turn = RotationalPort(unit=Label('deg'))
 
     def render(self):
         return cylinder(r=30, h=6)
@@ -33,7 +34,7 @@ class Rod(Solid2Node):
     """The part whose angle arrives on a joint, so the framework places
     the body about the rod's own line."""
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cube([4, 40, 4], center=True)
@@ -53,7 +54,7 @@ class Pulley(Solid2Node):
     """A pulley turning on its own axis: one joint, so a node end may
     stand for it."""
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cylinder(r=20, h=8)
@@ -62,7 +63,7 @@ class Pulley(Solid2Node):
 class Belt(Solid2Node):
     """A belt: what travels when the pulley turns."""
 
-    travel = TranslationalPort(unit='mm')
+    travel = TranslationalPort(unit=Label('mm'))
 
     def render(self):
         return cube([4, 200, 6], center=True)

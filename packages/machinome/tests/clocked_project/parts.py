@@ -18,7 +18,7 @@ from machinome.node.solid2 import Solid2Node
 class Dial(Solid2Node):
     """A numbered wheel: one revolute joint on a LEAF."""
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cylinder(r=10, h=3)
@@ -32,7 +32,7 @@ class Slide(Solid2Node):
     on this joint (OpenSpec change ``a-bound-stops-the-request``).
     """
 
-    travel = Prismatic(axis=(1, 0, 0), unit='mm')
+    travel = Prismatic(axis=(1, 0, 0))
 
     def render(self):
         return cube([20, 6, 6], center=True)
@@ -42,7 +42,7 @@ class Plate(Solid2Node):
     """A plate rising in its guide: the same joint under the name a
     LIFT answers to, so a fixture can read one and travel the other."""
 
-    lift = Prismatic(axis=(0, 0, 1), unit='mm')
+    lift = Prismatic(axis=(0, 0, 1))
 
     def render(self):
         return cube([12, 12, 3], center=True)

@@ -22,6 +22,7 @@ from machinome.node.assembly import AssemblyNode
 from machinome.node.molejo import MolejoNode
 from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 
 class Block(Solid2Node):
@@ -34,7 +35,7 @@ class Block(Solid2Node):
 class Coil(MolejoNode):
     """A short helix whose height is the one thing the machine moves."""
 
-    height = TranslationalPort(unit='mm')
+    height = TranslationalPort(unit=Label('mm'))
 
     def render(self):
         return Shape(
@@ -48,7 +49,7 @@ class Coil(MolejoNode):
 class SharedMotion(AssemblyNode):
     """Time and a driver, composed once and read in four places."""
 
-    drive = Driver(default=0, range=(0, 90), unit='deg')
+    drive = Driver(default=0, range=(0, 90), unit=Label('deg'))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

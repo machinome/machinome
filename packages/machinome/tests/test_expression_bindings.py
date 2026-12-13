@@ -36,6 +36,7 @@ from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver
 from machinome.simulation.enumeration import bind_declared_defaults
 import machinome.math as m
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .flexible_project.spring import Engine as SpringEngine
@@ -54,7 +55,7 @@ class CrossNodeSharedTree(AssemblyNode):
     """One `$t`-and-driver-derived value, reused whole in one operation,
     as a subexpression in another, and doubled (self-reuse) in a third."""
 
-    drive = Driver(default=0, range=(0, 100), unit='step', dtype=int)
+    drive = Driver(default=0, range=(0, 100), unit=Label('step'), dtype=int)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -74,7 +75,7 @@ class BareLeavesRepeatTree(AssemblyNode):
     """A literal and a driver id each occur many times; neither is a
     compound expression, so neither should ever be bound."""
 
-    knob = Driver(default=0, range=(0, 100), unit='step', dtype=int)
+    knob = Driver(default=0, range=(0, 100), unit=Label('step'), dtype=int)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -90,7 +91,7 @@ class UnderscoreBDriverTree(AssemblyNode):
     """A driver whose qualified id collides with the default binding
     prefix -- `_b0` -- beside a genuinely shared subexpression."""
 
-    _b0 = Driver(default=0, range=(0, 100), unit='step', dtype=int)
+    _b0 = Driver(default=0, range=(0, 100), unit=Label('step'), dtype=int)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

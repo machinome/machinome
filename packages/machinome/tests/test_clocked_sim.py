@@ -21,6 +21,7 @@ from machinome.node.assembly import AssemblyNode
 from machinome.expression_graph import GraphValue
 from machinome.simulation import Sim
 from machinome.simulation.clocked import ClockedError
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .clocked_project.counter import Counter, Stateless
@@ -545,7 +546,7 @@ class TriggerTest(BaseNodeTest):
 
         def root(duration):
             class Timed(AssemblyNode):
-                crank = Driver(default=0, unit='deg')
+                crank = Driver(default=0, unit=Label('deg'))
                 units = State(default=0, range=(0, 9), dtype=int)
                 tens = State(default=0, range=(0, 9), dtype=int)
 
@@ -593,7 +594,7 @@ class TriggerTest(BaseNodeTest):
         from .clocked_project.parts import Dial
 
         class Wheel(AssemblyNode):
-            crank = Driver(default=0, unit='deg')
+            crank = Driver(default=0, unit=Label('deg'))
             units = State(default=0, range=(0, 9), dtype=int)
             tens = State(default=0, range=(0, 9), dtype=int)
 

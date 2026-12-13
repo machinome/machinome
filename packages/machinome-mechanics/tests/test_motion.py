@@ -13,10 +13,11 @@ from machinome.motion.joints import Prismatic
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver
 from machinome.mechanics import piston_height
+from machinome.units.label import Label
 
 
 class Piston(AssemblyNode):
-    rise = Prismatic(axis=(0, 0, 1), unit="mm")
+    rise = Prismatic(axis=(0, 0, 1))
 
 
 def slider_crank(crank, piston):
@@ -24,7 +25,7 @@ def slider_crank(crank, piston):
 
 
 class Engine(AssemblyNode):
-    crank = Driver(default=0.0, unit="deg")
+    crank = Driver(default=0.0, unit=Label("deg"))
     piston = Piston()
     crank.drives(piston.rise, law=slider_crank)
 

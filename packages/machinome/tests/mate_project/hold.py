@@ -30,6 +30,7 @@ from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.node.frames import Frame
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 
 SEAT = dict(at=(-0.98, -4, -7), z=(1, 0, 0), x=(0, 0, 1))
@@ -131,11 +132,11 @@ class Leg(AssemblyNode):
     shin = Shin()
 
     knee = shin.knee_bore.on(knee_pin,
-                             Revolute(range=(-90, 90), unit='deg'))
+                             Revolute(range=(-90, 90)))
 
 
 class Robot(AssemblyNode):
-    angle = Driver(default=0.0, range=(-90.0, 90.0), unit='deg')
+    angle = Driver(default=0.0, range=(-90.0, 90.0), unit=Label('deg'))
 
     leg = Leg()
 
@@ -146,7 +147,7 @@ class Robot(AssemblyNode):
 # The hand-placed twin
 
 class TwinShin(AssemblyNode):
-    knee = Revolute(axis=(0, 1, 0), range=(-90, 90), unit='deg')
+    knee = Revolute(axis=(0, 1, 0), range=(-90, 90))
 
     servo = Servo()
 
@@ -192,7 +193,7 @@ class TwinLeg(AssemblyNode):
 
 
 class TwinRobot(AssemblyNode):
-    angle = Driver(default=0.0, range=(-90.0, 90.0), unit='deg')
+    angle = Driver(default=0.0, range=(-90.0, 90.0), unit=Label('deg'))
 
     leg = TwinLeg()
 

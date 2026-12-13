@@ -32,11 +32,11 @@ bare number in a module or class body is invisible to the framework,
 because Python already provides constants. Placement arithmetic, lookup
 tables and naming logic are constants and ordinary code in ``render()``.
 
-Ports are the third layer: a unit-tagged value slot a node declares and
-its parent binds on every ``simulate()``, by ``connect()`` or by
-assignment, with the sink's scale applied. A driver is an input to the
-machine; a port is a connection point between parts. A joint's
-coordinate is a port the joint owns (:doc:`joints`).
+Ports are the third layer: a value slot a node declares and its parent
+binds on every ``simulate()``, by ``connect()`` or by assignment, with
+the sink's scale applied. A driver is an input to the machine; a port is
+a connection point between parts. A joint's coordinate is a port the
+joint owns (:doc:`joints`).
 
 Three further class-body declarations are none of the three: the root's
 time base, ``time = Time(loop=...)``, ``Time.running()`` or
@@ -48,6 +48,43 @@ z=..., x=...)``, a named connector in the node's own frame that an
 assembly mates another part onto, which is neither identity nor geometry
 (:doc:`joints`).
 
+Units are labels
+----------------
+
+A driver, a state, a port and a joint may carry a unit, and the unit is
+a **label**: text printed beside the number on a readout and published
+beside it in the document, never used in a calculation. Nothing is
+converted because of a label; a ``scale``, a ``ratio`` or a law is what
+converts. A label is written with the ``units`` package:
+
+.. code-block:: python
+
+    from machinome import units
+
+    digit = Driver(default=0, range=(0, 9), unit=units.label.Label('digit'))
+    wrap = RotationalPort(unit=units.label.Label('rad'))
+
+A module whose class body already binds the name ``units``, a register
+declared as ``units = State(...)`` say, imports the class from its own
+module instead: ``from machinome.units.label import Label``, then
+``unit=Label('digit')``. ``machinome.units`` exports no name of its own,
+so ``units.label.Label`` is the one address.
+
+Two labels of the same text are the same label. Left out, a driver, a
+state and a port show no unit, a ``Revolute`` and an ``Orbit`` show
+``deg``, a ``Prismatic`` ``mm``, and a ``Free`` ``deg`` and ``mm``; write
+a joint's label only when it is not its default. To show no unit, leave
+``unit`` out: an empty label is refused, as is a unit of any type but a
+label.
+
+A string is the label's deprecated spelling. ``unit='digit'`` still
+works, reads back as the string and publishes the same text, and its
+declaration warns once, at its own line::
+
+    FutureWarning: unit='digit' is a string. Write
+    unit=units.label.Label('digit') to keep it as the label it is. A
+    string will be refused in the next version.
+
 Where names come from
 ---------------------
 
@@ -58,8 +95,9 @@ module that defines it (``machinome.node.assembly``,
 ``machinome.node.cadquery``, ...); ports and the declared time base
 from ``machinome.motion.ports``; joints from ``machinome.motion.joints``;
 drivers, states, instructions and the simulation from
-``machinome.simulation``. A module's import block therefore says which of
-its names build the machine, which move it, and which drive it:
+``machinome.simulation``; units from the ``machinome.units`` package. A
+module's import block therefore says which of its names build the
+machine, which move it, and which drive it:
 
 .. code-block:: python
 
@@ -69,6 +107,7 @@ its names build the machine, which move it, and which drive it:
     from machinome.motion.ports import RotationalPort, Time
     from machinome.motion.joints import Revolute
     from machinome.simulation import Driver, State
+    from machinome import units
 
 Kinds
 -----

@@ -132,7 +132,7 @@ A linear formula over coordinates is itself a coordinate of the class:
 .. code-block:: python
 
     class Art2(AssemblyNode):
-        shoulder = Revolute(axis=(0, 0, 1), unit='deg')
+        shoulder = Revolute(axis=(0, 0, 1))
         art3 = Art3()
 
         relative_elbow = art3.elbow - shoulder
@@ -144,7 +144,10 @@ one, is refused where it is written and pointed at ``law=``. It reads on
 an instance as a bound port slot, is reported by ``declared_ports``, takes
 its domain and unit from its terms, and solves in both directions: from
 its terms when they are all bound, and for its one remaining term when it
-is bound itself.
+is bound itself. Its terms' units are labels (:doc:`values`), compared by
+their text: terms labelled ``deg`` and ``degrees`` are refused, because
+nothing is converted between two labels, and a relation whose ratio is the
+conversion is what relates them.
 
 Broadcasts over a repeated child
 --------------------------------

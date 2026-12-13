@@ -22,6 +22,7 @@ from machinome.simulation.enumeration import (bind_declared_defaults,
                                                declared_states,
                                                qualified_states)
 from machinome.node.qualified import DriverIdError, declared_drivers_of
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .clocked_project.counter import Counter, Stateless
@@ -50,7 +51,7 @@ class StateDeclarationTest(TestCase):
     """Task 2.1: the declaration itself."""
 
     def test_state_carries_the_declarations_five_fields(self):
-        declaration = State(default=3, range=(0, 9), unit='digit',
+        declaration = State(default=3, range=(0, 9), unit=Label('digit'),
                             dtype=int, scale=2.0)
         self.assertEqual(declaration.default, 3)
         self.assertEqual(declaration.range, (0, 9))

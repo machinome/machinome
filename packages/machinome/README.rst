@@ -76,7 +76,7 @@ on a frame; the framework's own test suite builds it:
         units_seat = Frame(at=(0, 0, UNITS_SEAT))
         tens_seat = Frame(at=(0, 0, TENS_SEAT))
 
-        crank = Driver(default=0.0, range=(0.0, 3600.0), unit='deg')
+        crank = Driver(default=0.0, range=(0.0, 3600.0), unit=Label('deg'))
 
         base = Base(bore=bore, post_offset=post_offset, post_height=post_height)
         handle = Crank(diameter=shaft, arm_length=arm_length,

@@ -1,6 +1,7 @@
 """Chapter 4: one coordinate drives another."""
 import cadquery as cq
 
+from machinome import units
 from machinome.math import clamp01, floor
 from machinome.node.assembly import AssemblyNode
 from machinome.node.cadquery import CadQueryNode
@@ -24,7 +25,7 @@ class Drum(CadQueryNode):
 
     bore = Length(8.2, min=1)
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     digits = Marking(
         Svg('digits.svg'),
@@ -50,7 +51,8 @@ class RatioCounter(AssemblyNode):
 
     bore = shaft + 2 * clearance
 
-    crank = Driver(default=0.0, range=(0.0, 3600.0), unit='deg')
+    crank = Driver(default=0.0, range=(0.0, 3600.0),
+                   unit=units.label.Label('deg'))
 
     base = Base(bore=bore, post_offset=post_offset, post_height=post_height)
     handle = Crank(diameter=shaft, arm_length=arm_length,
@@ -97,7 +99,8 @@ class Counter(AssemblyNode):
 
     bore = shaft + 2 * clearance
 
-    crank = Driver(default=0.0, range=(0.0, 3600.0), unit='deg')
+    crank = Driver(default=0.0, range=(0.0, 3600.0),
+                   unit=units.label.Label('deg'))
 
     base = Base(bore=bore, post_offset=post_offset, post_height=post_height)
     handle = Crank(diameter=shaft, arm_length=arm_length,

@@ -11,6 +11,7 @@ from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Sim
 from machinome.simulation.profile import ConvexProfile, profile_overlap
+from machinome.units.label import Label
 
 from .running_project.parts import Arbor
 from .test_running_document import bound, document
@@ -24,9 +25,9 @@ SQUARE = ConvexProfile((
 def profile_bank(profile):
     class ProfileBank(AssemblyNode):
         time = Time.running()
-        crank = Driver(default=0.0, unit='deg')
+        crank = Driver(default=0.0, unit=Label('deg'))
         wheel = Arbor(turn=Revolute(
-            axis=(0, 0, 1), unit='deg',
+            axis=(0, 0, 1),
             range=(None, Bound(
                 lambda own, crank: 10.0 - 9.5 * profile_overlap(
                     SQUARE, profile, 0.0, 0.0, right_xy=(crank, 0.0)),
@@ -39,9 +40,9 @@ def profile_bank(profile):
 
 class ContactBound(AssemblyNode):
     time = Time.running()
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor(turn=Revolute(
-        axis=(0, 0, 1), unit='deg',
+        axis=(0, 0, 1),
         range=(None, Bound(
             lambda own, crank: 10.0 - 9.5 * profile_overlap(
                 SQUARE, SQUARE, 0.0, 0.0, right_xy=(crank, 0.0)),

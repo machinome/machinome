@@ -70,14 +70,14 @@ def limited_machine(high=90, running=True, clocked=False):
 
 class NativeDrive(AssemblyNode):
     fixed = Block()
-    disc = Arbor(turn=Revolute(axis=(0, 0, 1), range=(0, 90), unit='deg'))
+    disc = Arbor(turn=Revolute(axis=(0, 0, 1), range=(0, 90)))
 
 
 class ScopedDrive(AssemblyNode):
     phase = Driver(default=5)
     request = Driver(default=0)
     fixed = Block()
-    disc = Arbor(turn=Revolute(axis=(0, 0, 1), range=(0, 90), unit='deg'))
+    disc = Arbor(turn=Revolute(axis=(0, 0, 1), range=(0, 90)))
     request.drives(disc.turn)
     disc.turn.constrain(range=(None, Bound(
         lambda own, limit: 10+limit, reads=(phase,))))
@@ -91,10 +91,10 @@ class TwoCopies(AssemblyNode):
 
 
 class LocalDrive(AssemblyNode):
-    setting = Revolute(axis=(0, 0, 1), unit='deg')
+    setting = Revolute(axis=(0, 0, 1))
     fixed = Block()
     disc = Arbor(turn=Revolute(axis=(0, 0, 1), range=(0, Bound(
-        lambda own, phase: 80+phase, reads=(setting,))), unit='deg'))
+        lambda own, phase: 80+phase, reads=(setting,)))))
 
 
 class SeveralScopes(AssemblyNode):

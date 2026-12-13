@@ -55,7 +55,8 @@ string is accepted where a unit is taken, as the deprecated spelling of a
 label, a label SHALL be equal to a string of the same text, from either
 side of `==` and `!=`, with a hash equal to that string's.
 `str()` of a label, and a label formatted into a message, SHALL be its
-text; its `repr` SHALL be `Label('<text>')`. A label SHALL survive
+text, under a format specification as that text would be (`f'{unit:>5}'`
+reads `'  deg'` for `Label('deg')`); its `repr` SHALL be `Label('<text>')`. A label SHALL survive
 `copy.copy`, `copy.deepcopy` and pickling as a label of the same text.
 
 #### Scenario: Labels compare by their text

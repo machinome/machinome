@@ -36,6 +36,7 @@ from machinome.node.frames import Frame
 from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver, Sim, State
 from machinome.simulation.clocked import TooManyEvents
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .clocked_project.bounds_unsupported import (Chattering, Curved,
@@ -162,13 +163,13 @@ class MatedShut(AssemblyNode):
     """`tests/clocked_project/gate.py`'s `Shut`, its shutter placed by a
     mate whose freedom carries the range."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     shutting = State(default=0, dtype=int)
 
     seat = Frame()
     shutter = MatedCarriage()
     travel = shutter.origin.on(seat, Prismatic(
-        axis=(1, 0, 0), unit='mm',
+        axis=(1, 0, 0),
         range=(0, Bound(lambda travel, shut: 3 - 3 * shut,
                         reads=(shutting,)))))
 

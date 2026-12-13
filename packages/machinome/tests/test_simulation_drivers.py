@@ -20,6 +20,7 @@ answering a single question asked below.
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, RampProgram
 from machinome.simulation.driver import declared_drivers, driver_states
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .meta_project.parts import Cube
@@ -36,9 +37,9 @@ class Axis(AssemblyNode):
 
     # 240mm of travel, stated in DESIGN units beside a native default:
     # the two readings the `scale` relates.
-    motor = Driver(default=8000, range=(0, 240.0), unit='ustep', dtype=int,
+    motor = Driver(default=8000, range=(0, 240.0), unit=Label('ustep'), dtype=int,
                    scale=MM_PER_USTEP)
-    lift = Driver(default=2.5, unit='mm')
+    lift = Driver(default=2.5, unit=Label('mm'))
 
     def __init__(self):
         self.cube = Cube()
@@ -53,7 +54,7 @@ class LongAxis(Axis):
     """A subclass redeclaring an inherited driver: the base-first walk
     must let this one win without disturbing the base class."""
 
-    motor = Driver(default=0, range=(0, 480.0), unit='ustep', dtype=int,
+    motor = Driver(default=0, range=(0, 480.0), unit=Label('ustep'), dtype=int,
                    scale=MM_PER_USTEP)
 
 
@@ -122,7 +123,7 @@ class DriverDeclarationTest(BaseNodeTest):
         """`scale` is what makes design and native units differ; with
         none declared the two readings are the same numbers, which is
         why the rule costs an unscaled declaration nothing."""
-        lift = Driver(default=2.5, range=(0, 40.0), unit='mm')
+        lift = Driver(default=2.5, range=(0, 40.0), unit=Label('mm'))
 
         self.assertEqual(lift.native(lift.range[1]), 40.0)
 

@@ -62,6 +62,7 @@ from dataclasses import dataclass
 
 from machinome.node.phase import (current, current_enumeration, note_bound,
                                    note_read, note_unbound_read)
+from machinome.units.label import _declared
 
 #: The one snapshot entry that is global by contract, and the free name a
 #: running document publishes its clock under. Declared here, beside
@@ -223,6 +224,12 @@ class Port(Coordinate):
     and a node builds its children before calling super().__init__(),
     so there is no single point where instance ports could be created
     reliably. __get__ materializes the instance's slot lazily instead.
+
+    `unit` is a label, `units.label.Label('mm')`: text printed beside the
+    port's value and published with it, never used in a calculation, so
+    nothing is converted because of it -- `scale` is what converts. Left
+    out, the port shows no unit; a string is the deprecated spelling of
+    the same label and warns (`machinome.units.label`).
     """
 
     # Set by each subclass: what kind of quantity this port carries.
@@ -237,7 +244,9 @@ class Port(Coordinate):
         # `scale` is design units per native unit of whatever drives
         # this port -- millimetres per microstep, say. It belongs to
         # the SINK because the sink is what knows its own design units;
-        # a source has no idea what it will be wired to.
+        # a source has no idea what it will be wired to. `unit` is a
+        # label (`machinome.units.label`), kept exactly as written.
+        _declared(self, 'unit', unit)
         self.unit = unit
         self.out = out
         self.scale = scale

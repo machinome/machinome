@@ -18,6 +18,7 @@ from machinome.motion.joints import Revolute
 from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver, Instruction, State
+from machinome.units.label import Label
 
 from .parts import Dial
 
@@ -67,7 +68,7 @@ def two_values(sources, targets):
 
 
 class Textual(AssemblyNode):
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 
@@ -76,7 +77,7 @@ class Textual(AssemblyNode):
 
 
 class Curved(AssemblyNode):
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 
@@ -85,7 +86,7 @@ class Curved(AssemblyNode):
 
 
 class Compound(AssemblyNode):
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 
@@ -94,7 +95,7 @@ class Compound(AssemblyNode):
 
 
 class Remainder(AssemblyNode):
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 
@@ -103,7 +104,7 @@ class Remainder(AssemblyNode):
 
 
 class Arithmetic(AssemblyNode):
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 
@@ -114,7 +115,7 @@ class Arithmetic(AssemblyNode):
 class WrongShape(AssemblyNode):
     """One target, a law returning two values."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 
@@ -125,7 +126,7 @@ class WrongShape(AssemblyNode):
 class Unwritten(AssemblyNode):
     """A state no committing relation targets."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     spare = State(default=0, dtype=int)
     face = Dial()
@@ -138,7 +139,7 @@ class Writable(AssemblyNode):
     """A child that writes its own state."""
 
     digit = State(default=0, dtype=int)
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     face = Dial()
 
     (crank & digit).commits(digit, at=stroke, law=bump)
@@ -149,7 +150,7 @@ class TwoWriters(AssemblyNode):
     """The root writes the child's state too: two writers for one value,
     which no single class body can see."""
 
-    ring = Driver(default=0.0, unit='deg')
+    ring = Driver(default=0.0, unit=Label('deg'))
     child = Writable()
 
     (ring & child.digit).commits(child.digit, at=stroke, law=bump)
@@ -158,7 +159,7 @@ class TwoWriters(AssemblyNode):
 class Instructed(AssemblyNode):
     """An instruction naming a state among its targets."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 
@@ -178,8 +179,8 @@ class TwoInputs(AssemblyNode):
     section 2).
     """
 
-    crank = Driver(default=0.0, unit='deg')
-    ring = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    ring = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 
@@ -194,7 +195,7 @@ class NoInput(AssemblyNode):
     """An instruction naming NO driver at all: a button that would move
     nothing, refused where the two-driver one is."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 
@@ -207,7 +208,7 @@ class NoInput(AssemblyNode):
 class Stop(Solid2Node):
     """A dial that cannot turn past a quarter."""
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg', range=(0.0, 90.0))
+    turn = Revolute(axis=(0, 0, 1), range=(0.0, 90.0))
 
     def render(self):
         from solid2 import cylinder
@@ -224,7 +225,7 @@ class Bounded(AssemblyNode):
     already fired. This fixture RECORDS that gap rather than hiding it.
     """
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Stop()
 
@@ -249,7 +250,7 @@ def explode(sources, targets):
 
 
 class Exploding(AssemblyNode):
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 
@@ -276,7 +277,7 @@ class Unreachable(AssemblyNode):
     (C4) refuses it at simulation construction instead.
     """
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     shadow = State(default=0, dtype=int)
     face = Dial()
@@ -300,7 +301,7 @@ class Conflicting(AssemblyNode):
     landing.
     """
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 
@@ -325,8 +326,8 @@ class Apart(AssemblyNode):
     """The same two writers on two DIFFERENT inputs and two different
     events -- the Curta's own shape, and admitted."""
 
-    crank = Driver(default=0.0, unit='deg')
-    ring = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
+    ring = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 
@@ -354,7 +355,7 @@ def not_a_number(sources, targets):
 class Infinite(AssemblyNode):
     """A FLOAT state whose commit law computes an infinity."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0.0)
     face = Dial()
 
@@ -365,7 +366,7 @@ class Infinite(AssemblyNode):
 class NotANumber(AssemblyNode):
     """A FLOAT state whose commit law computes a NaN."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0.0)
     face = Dial()
 
@@ -379,7 +380,7 @@ class InfiniteCount(AssemblyNode):
     infinity and `ValueError` on a NaN -- neither of which names the
     relation, the state or the value."""
 
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     value = State(default=0, dtype=int)
     face = Dial()
 

@@ -47,6 +47,7 @@ from machinome.simulation.program import (_BISECTION_ROUNDS,
                                            _CROSSING_TOLERANCE,
                                            _MAX_CROSSINGS, _SUBDIVISIONS)
 from machinome.simulation.run import _TOLERANCE
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .source_timing_compatibility import without_semantic_upgrade
@@ -1396,8 +1397,8 @@ class SelectedPlacementTest(BaseNodeTest):
         """The export delta's refusal, reached through a SLIDE."""
         class Disengaged(AssemblyNode):
             time = Time.running()
-            setting = Driver(default=0.0, unit='step')
-            spare = Driver(default=0.0, unit='step')
+            setting = Driver(default=0.0, unit=Label('step'))
+            spare = Driver(default=0.0, unit=Label('step'))
             selector = SlideKnob()
             (setting & spare).drives(selector.travel,
                                      law=lambda source, target:

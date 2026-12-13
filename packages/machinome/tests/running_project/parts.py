@@ -22,12 +22,13 @@ from solid2 import cube, cylinder
 from machinome.motion.joints import Free, Prismatic, Revolute
 from machinome.motion.ports import RotationalPort, TranslationalPort
 from machinome.node.solid2 import Solid2Node
+from machinome.units.label import Label
 
 
 class Arbor(Solid2Node):
     """A shaft turning about its own axis: one joint, on a LEAF."""
 
-    turn = Revolute(axis=(0, 0, 1), unit='deg')
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cylinder(r=10, h=4)
@@ -36,7 +37,7 @@ class Arbor(Solid2Node):
 class Carriage(Solid2Node):
     """A carriage travelling along one line."""
 
-    travel = Prismatic(axis=(1, 0, 0), unit='mm')
+    travel = Prismatic(axis=(1, 0, 0))
 
     def render(self):
         return cube([20, 6, 6], center=True)
@@ -46,7 +47,7 @@ class Wheel(Solid2Node):
     """The part whose angle arrives on a PLAIN port: not a joint, so
     never in the run's bank."""
 
-    turn = RotationalPort(unit='deg')
+    turn = RotationalPort(unit=Label('deg'))
 
     def render(self):
         return cylinder(r=20, h=6)
@@ -56,7 +57,7 @@ class PenSpring(Solid2Node):
     """A spring copy: a plain TRANSLATIONAL port, no joint of its own --
     a `.repeat()` fixture's element, since only a leaf can be one."""
 
-    height = TranslationalPort(unit='mm')
+    height = TranslationalPort(unit=Label('mm'))
 
     def render(self):
         return cylinder(r=1, h=4)
@@ -84,7 +85,7 @@ class Pin(Solid2Node):
     """A pin rising and falling in its chamber: one prismatic joint on a
     LEAF, the shape the constraint fixtures read from a bound."""
 
-    lift = Prismatic(axis=(0, 0, 1), unit='mm')
+    lift = Prismatic(axis=(0, 0, 1))
 
     def render(self):
         return cylinder(r=2, h=12)

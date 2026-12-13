@@ -15,11 +15,16 @@ States
 .. code-block:: python
 
     from machinome.simulation import Driver, State
+    from machinome.units.label import Label
 
     class Counter(AssemblyNode):
-        crank = Driver(default=0, unit='deg')
+        crank = Driver(default=0, unit=Label('deg'))
         units = State(default=0, range=(0, 9), dtype=int)
         tens = State(default=0, range=(0, 9), dtype=int)
+
+The class body binds ``units``, so the crank's label is imported from
+its own module, ``from machinome.units.label import Label``
+(:doc:`values`).
 
 ``State`` takes exactly ``Driver``'s arguments with their meanings, is
 declared on any assembly where a driver may be, is read ``self.units``
@@ -178,7 +183,7 @@ read the coordinate's own committed value:
         return turn - 360 * floor(turn / 360) < 1
 
     knob = Selector(travel=Prismatic(
-        axis=(1, 0, 0), unit='mm',
+        axis=(1, 0, 0),
         range=(Bound(lambda travel, turn: travel * (1 - rest(turn)),
                      reads=(crank_dial.turn,)),
                Bound(lambda travel, turn: travel + (54 - travel) * rest(turn),

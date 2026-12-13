@@ -8,6 +8,7 @@ from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Sim
 from machinome.simulation.run import Run
+from machinome.units.label import Label
 
 from .running_project.parts import Arbor
 
@@ -18,10 +19,10 @@ def retained(_sources, _target):
 
 class BoundOnlyRetained(AssemblyNode):
     time = Time.running()
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     pawl = Arbor()
     wheel = Arbor(turn=Revolute(
-        axis=(0, 0, 1), unit='deg',
+        axis=(0, 0, 1),
         range=(None, Bound(lambda turn, pawl: 90.0 + pawl,
                            reads=(pawl.turn,)))))
 
@@ -39,10 +40,10 @@ def interior_singularity(_source, _target):
 
 class InactiveBoundWithInteriorLaw(AssemblyNode):
     time = Time.running()
-    crank = Driver(default=0.0, unit='deg')
+    crank = Driver(default=0.0, unit=Label('deg'))
     pawl = Arbor()
     wheel = Arbor(turn=Revolute(
-        axis=(0, 0, 1), unit='deg',
+        axis=(0, 0, 1),
         range=(None, Bound(lambda turn, pawl: 90.0 + pawl,
                            reads=(pawl.turn,)))))
 

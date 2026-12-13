@@ -34,6 +34,7 @@ import machinome.math as m
 from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver
+from machinome.units.label import Label
 
 #: The driver's native units per design unit: 100 native units is one
 #: full sweep, so `self.drive * SCALE` runs 0..1 over the range.
@@ -57,7 +58,7 @@ class Marker(Solid2Node):
 class Vocabulary(AssemblyNode):
     """One driver, three markers, and one operation slot per function."""
 
-    drive = Driver(default=0, range=(0, 100), unit='step', dtype=int,
+    drive = Driver(default=0, range=(0, 100), unit=Label('step'), dtype=int,
                    scale=SCALE)
 
     def __init__(self, *args, **kwargs):
