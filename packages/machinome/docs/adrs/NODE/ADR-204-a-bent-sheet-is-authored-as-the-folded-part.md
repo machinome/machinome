@@ -170,7 +170,9 @@ repository (the FreeCAD node and three stand-ins).
   `CUT` alone; R12 output, kerf, bend tables and nesting are not offered.
 - Neutral: the flat sheet node is unchanged; its DXF is removed by a build
   that publishes a new document (`workflow/warts.md`, recorded by this
-  change, not fixed by it).
+  change, not fixed by it). Fixed on 13 December 2026 by
+  `keep-the-cut-file`: the flat sheet node declares its DXF as its kept
+  artifact, so this decision's rule covers it.
 - Neutral: the production export recognises sheet parts by `SheetLeafNode`
   and so treats a bent sheet as an ordinary rigid piece.
 

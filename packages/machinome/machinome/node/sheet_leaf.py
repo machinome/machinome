@@ -31,7 +31,9 @@ class SheetLeafNode(BrepLeafNode):
     The *rules* -- one planar face, one part per leaf, on the XY plane, a
     positive thickness -- are here, so every sheet backend rejects the same
     authoring mistakes with the same wording, and so is the DXF's
-    publication. A project subclasses a concrete sheet adapter; a sheet
+    publication: the cut file is the one artifact the leaf keeps
+    (`kept_artifacts()`), so a build keeps it and a lost one alone is
+    written again. A project subclasses a concrete sheet adapter; a sheet
     backend subclasses this.
 
     Declared members: `profile`, `profile_faces`, `lies_on_xy_plane`,
@@ -59,7 +61,8 @@ class SheetLeafNode(BrepLeafNode):
         super().__init__(*args, **kwargs)
 
         # The cut file joins the STL and the BREP in this node's artifact
-        # set, under the same basename and the same freshness rules.
+        # set, under the same basename and the same freshness rules, as
+        # the artifact it keeps (`kept_artifacts`).
         self.dxf_file = f'{self.basepath}.dxf'
 
         # The validated profile of this render, kept because present() needs
@@ -161,11 +164,17 @@ class SheetLeafNode(BrepLeafNode):
     ##############################################
     # The cut file, in the artifact lifecycle
 
-    def _prepare_can_be_skipped(self):
-        return (
-            super()._prepare_can_be_skipped()
-            and self._up_to_date(self.dxf_file)
-        )
+    def kept_artifacts(self):
+        """The cut file, `dxf_file`: the artifact this leaf keeps beyond
+        its STL and BREP.
+
+        Kept by a build's sweep while the part is in the published tree,
+        and, under the B-rep base's rule for kept artifacts, in the leaf's
+        currency: the leaf is prepared again while the cut file is missing
+        or stale, which writes it again (OpenSpec change
+        `keep-the-cut-file`).
+        """
+        return (self.dxf_file,)
 
     def materialize(self, rendered):
         """The B-rep adapter's STL and BREP, plus this part's cut file.

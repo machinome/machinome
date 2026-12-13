@@ -8,9 +8,8 @@ beside them, regenerated when stale, and not rewritten when current. The
 DXF SHALL be in the build directory after every successful build of a model
 that holds the sheet leaf, whether or not that build published a new
 document, and SHALL stay there while the leaf is in the built model. A build
-SHALL NOT take its published model as current while a sheet leaf's DXF is
-missing or stale, and SHALL then write the DXF again without rewriting a
-current STL or BREP. The build SHALL treat the sheet leaf's work as
+that finds a sheet leaf's DXF missing or stale SHALL write it again, without
+rewriting a current STL or BREP. The build SHALL treat the sheet leaf's work as
 skippable only when the DXF is current along with the other artifacts.
 
 The DXF SHALL be nominal: the authored profile's boundary and holes at model

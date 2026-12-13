@@ -32,8 +32,10 @@ it"). It is a conformance bug in an existing promise, not a new feature.
   file, so the sheet base's own private override of the preparation check,
   which said the same for the DXF alone, is removed.
 - A build that finds the cut file missing while the `.stl` and `.brep` are
-  current no longer reports the model "already current" before writing the
-  file again.
+  current writes it again without rewriting them, as it did before
+  (corrected at implementation: an earlier wording said the build would no
+  longer log "already current"; it still does, because the model's
+  assembly writes the file before that check; design.md Decision 2).
 - Records: the warts entry closed, an `Unreleased` bullet in both
   changelogs, a note on ADR-053 and on ADR-204's consequence that recorded
   the bug.
@@ -54,8 +56,10 @@ None.
 - `sheet-parts`: the requirement "A nominal DXF artifact is built beside the
   solid" states that the cut file is in the build directory after every
   successful build of a model holding the part, whether or not the build
-  published a new document, and that a build does not take its model as
-  current while the cut file is missing or stale.
+  published a new document, and that a build that finds the cut file
+  missing or stale writes it again without rewriting a current STL or BREP
+  (reworded at the implementation checkpoint; design.md, "Review at the
+  implementation checkpoint").
 
 ## Impact
 

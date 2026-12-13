@@ -120,8 +120,7 @@ scenarios held while a build broke the promise.
 - After every successful `machinome build` of a model that holds a sheet
   leaf, the leaf's `.dxf` and its record are in the build directory.
 - A build that finds the `.dxf` missing or stale while the `.stl` and
-  `.brep` are current writes it again, without rewriting them, and does not
-  report the model current before doing so.
+  `.brep` are current writes it again, without rewriting them.
 - Proved by a real `machinome build` in a subprocess, red first.
 
 **Non-Goals:**
@@ -180,10 +179,17 @@ builder's "already current" check, which already reads a rigid B-rep node's
 `kept_artifacts()`, covers the cut file with no edit.
 
 So `machinome/node/brep_leaf.py` and `machinome/core/builder.py` are not
-changed. What a user sees change is the build's verdict: a build that finds
-the DXF missing no longer logs "Published artifacts are already current"
-and goes through publication; the document it publishes has the same bytes
-when nothing else changed, so only transient files are swept.
+changed.
+
+*Corrected at implementation (departure 1, evidence.md section 4):* this
+paragraph first said that a build finding the DXF missing would no longer
+log "Published artifacts are already current". It still does, before and
+after the fix. `Builder.build` runs the currency check after the model's
+assembly, and the assembly has already prepared the leaf and written the
+DXF again, so the check, which now reads it, finds it current. What a user
+sees change is only that the cut file stays: after a build that publishes a
+new document it is kept, and a lost one comes back on the next build as it
+did before (hand build 5, before and after).
 
 **What `_materialized()` now means for a sheet leaf.** The B-rep base's
 check runs after a leaf's `materialize` has returned and refuses a kept
@@ -314,9 +320,6 @@ and `tests`, compared with the base.
   docstring says the base keeps the DXF.
 - [A sheet class whose `materialize` skips the base's is now refused] →
   Decision 2: none exists, and the refusal names the node and the path.
-- [Builds that found a lost DXF used to report "already current"; now they
-  publish] → The published document is byte-equal when nothing else
-  changed, so only the transient sweep runs; the cost is one publication.
 - [The new test spends about 25 s of subprocess builds in the default
   suite] → It is the only test that runs the path the bug lived on; the
   bent sheet's equivalent runs only on OCP 8.
@@ -359,3 +362,30 @@ Two additions:
 - **Closing tasks** in tasks.md: the stop for review, the archive,
   `openspec validate --specs --strict`, the completed evidence, the one
   implementation commit, nothing pushed.
+
+## Review at the implementation checkpoint
+
+The repository agent (the orchestrator) read the whole diff, ran
+`tests/test_sheet_leaf.py` on the pinned kernel (40 passed), and checked
+that with `kept_artifacts()` returning nothing two of its tests fail (the
+new build test and the missing-DXF one). Its rulings, under the pilot's
+standing delegation and not by the pilot's own reading:
+
+1. **One spec sentence reworded.** Departure 1 shows that a user cannot
+   observe "A build SHALL NOT take its published model as current while a
+   sheet leaf's DXF is missing or stale": the build still logs "already
+   current", because its check runs after the assembly has written the
+   file again. In the `sheet-parts` delta that sentence and the one after
+   it become one observable sentence: a build that finds a sheet leaf's DXF
+   missing or stale SHALL write it again, without rewriting a current STL or
+   BREP. The two new scenarios stay as they are. `kept_artifacts()`'s
+   docstring and the proposal's summary of the delta now say only what was
+   measured: the leaf is prepared again while the cut file is missing or
+   stale, which writes it again.
+2. Accepted as they are: design.md and proposal.md as corrected for
+   departure 1, going in with the implementation commit; the bent sheet's
+   `HISTORY.rst` sentence (departure 2); the fused children's `.stl`
+   behaviour, recorded only.
+3. `tests/test_layers.py::PageTest::test_x1_the_exported_page_shows_one_layer_through_its_own_app`,
+   red at the base and after, is out of scope and stays named in
+   evidence.md as red at the base.

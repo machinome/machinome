@@ -682,7 +682,8 @@ SCAD, through the leaf base's former SCAD hook, is handed to no tool and
 refused for producing no STL (ADR-178). A sheet leaf writes one artifact
 the others do not: a nominal DXF of its profile, in millimeters with arcs
 preserved, beside its `.stl` and `.brep` and under the same freshness rules,
-which its skip guard also requires. A flexible leaf writes another: a
+declared in `kept_artifacts()`, so a build keeps it and, as every B-rep
+leaf's kept artifact, it is in the leaf's currency (ADR-204). A flexible leaf writes another: a
 per-binding snapshot STL when its description is composed, so the root's
 SCAD the fixed-pose OpenSCAD snapshot renderer draws stays complete (a build
 composes no description and writes none) — a snapshot camera, never
