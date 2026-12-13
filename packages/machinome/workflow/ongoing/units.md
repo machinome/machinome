@@ -70,6 +70,11 @@ way.
   a label that is written on the control and is not used in calculations.
   Proposed by him on 13 December 2026 after concluding that `unit` is a
   label; see "The label".
+- **The label's points and the warning's new wording are approved**, as
+  written under "The label". 13 December 2026.
+- **Real units still go ahead**, beside the label. 13 December 2026.
+- **Implementation is ordered**, by an Opus subagent proposing and applying
+  and the workspace conversation reviewing. 13 December 2026.
 - `units.length` and `units.angle` are reviewed, by his word of
   13 December 2026.
 - The work starts with `units.angle.degree` and `units.angle.radian`.
@@ -267,7 +272,7 @@ on the readout, the same published document, and no number changed. The
 words under "The words that are not units" become labels and keep their
 readouts.
 
-What follows from it, proposed by this note:
+What follows from it, approved by the pilot:
 
 - **Two labels are equal when their text is equal.** That keeps the three
   refusals exactly as they are (`'deg'` beside `'degrees'` in one derived
@@ -283,9 +288,9 @@ What follows from it, proposed by this note:
 - **The joints' default stays the text it is**, `deg` or `mm`. The 586
   joint lines that restate it can drop the argument.
 
-One thing it changes: the approved warning tells the developer to write a
-real unit, and says the port "is in degrees, its default". With the label
-its advice has two ends, and it needs the pilot's approval again:
+The warning, approved by the pilot in this wording. The first form is for a
+string that names a real unit and waits for that unit to exist; the second
+is for every other string:
 
 ```
 simulation/textile.py:43: FutureWarning: unit='rad' is a string. Today it is
@@ -298,6 +303,19 @@ simulation/curta.py:101: FutureWarning: unit='digit' is a string. Write
 unit=units.label.Label('digit') to keep it as the label it is. A string
 will be refused in the next version.
 ```
+
+## The turns
+
+1. **`units.label`** — the label, the string as its deprecated spelling,
+   and the second form of the warning. Framework change
+   `write-a-unit-as-a-label`, opened 13 December 2026. No project changes a
+   number, a readout or a test result.
+2. **`units.angle`**, `degree` and `radian` — real units, and the first form
+   of the warning. Not opened. Under the approved label a joint's default
+   is a label and a label is never converted, so a joint converts against a
+   radian port only when it states `units.angle.degree` itself; that
+   consequence and the points of "What a unit does" that concern real units
+   go to the pilot before this turn opens.
 
 ## The submodules
 
@@ -437,9 +455,8 @@ it. They are counts and fractions, which have no unit of measure.
 - The proposal under "What a unit does", point by point.
 - The contents of each submodule, by the rule above, and the order of the
   turns after the first.
-- The points proposed under "The label", and the warning's new wording.
-- Whether the real units of "What a unit does" still go ahead beside the
-  label, and in which order.
+- For the real units: the points of "What a unit does", read against the
+  approved label.
 
 ## Cost
 
