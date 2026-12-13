@@ -23,7 +23,7 @@ operations (`BuildSheet`, `flange`, `bend`, `thicken`, `unfold`), which run
 on OCP 8; the framework declares build123d 0.10 on OCP 7.8, and the change
 `run-on-ocp-8` made the B-rep engine and the STEP node run on OCP 8 without
 moving a pin. The pilot settled the interface in
-`workflow/ongoing/bent-sheet.md`: the author writes `render()`, the folding
+`workflow/archive/bent-sheet-2026-12-13/plan.md`: the author writes `render()`, the folding
 and unfolding are build123d's, no provisional folding of the framework's,
 and the dependencies do not change.
 
