@@ -97,8 +97,8 @@ crank = Driver(default=0, range=(0, 1), unit=units.angle.turn)
   its symbol, the text printed and published, and the group it belongs to.
 - The published symbols are today's spellings, so the document and every
   viewer label are unchanged and no document version moves.
-- A unit has no size. It does not know that a turn is 360 degrees; a
-  relation's ratio stays the conversion.
+- Whether a unit has a size is undecided (see "Open decisions"). Today
+  nothing converts: a relation's ratio is the only conversion.
 - A `RotationalPort` takes only a unit of `units.angle` and a
   `TranslationalPort` only one of `units.length`, refused at the
   declaration. The catalogue already complies. `Driver`, `State`, `Port` and
@@ -165,10 +165,15 @@ decisions": whether a unit has a size.
 Folding `'rev'` into `turn` changes what a person reads: the Curta's and
 the sawmill's readouts would say `turn`.
 
-**What the pilot locked.** `radian` is a label, not a conversion. A port
-takes it, which is where the catalogue uses it truthfully. A joint refuses
-the `radian` object, because a joint turns in degrees. The string `'rad'`
-on a joint keeps today's behaviour and only warns.
+**What the pilot locked.** `units.angle.radian` exists. A port takes it,
+which is where the catalogue uses it truthfully. A joint refuses the
+`radian` object, because a joint turns in degrees. The string `'rad'` on a
+joint keeps today's behaviour and only warns.
+
+The pilot did not decide that `radian` is a label. That it converts nothing
+is what the probes below found of the string today. An earlier version of
+this note recorded it as his ruling, and he corrected that the same day.
+Whether a radian converts is part of the open question of a unit's size.
 
 **Neither string changes a number.** Probed 13 December 2026 on `main`:
 
@@ -239,8 +244,10 @@ range in millimetres, where `unit` is documented as the design unit.
   that no catalogue declaration uses. With one (`inch` is 25.4
   millimetres), `30 * units.length.thou` can replace the conversion
   constants the catalogue writes into values, and a driver stated in inches
-  could drive a millimetre joint without a hand-written ratio. A size on
-  length units reopens the same question for `radian`, locked as a label.
+  could drive a millimetre joint without a hand-written ratio. The same
+  question stands for `radian`: with a size, a radian port could convert
+  against a degree joint, and a joint could take radians truthfully, which
+  would revisit the lock that a joint refuses them.
 - The joints, beyond the lock that a joint refuses the `radian` object.
   Either `Revolute`, `Prismatic` and `Orbit` stop taking `unit`, since all
   586 catalogue declarations restate the default, or they keep it and refuse
