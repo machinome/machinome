@@ -87,6 +87,29 @@ The only thing the text does is refuse: three places compare its spelling
 `motion/mechanical.py:101`), and the refusal tells the author to "convert
 with a relation, whose ratio is the conversion".
 
+**What the text is used for, in full.** Checked 13 December 2026:
+
+- It is printed. A throwaway model with `Driver(unit='deg')`,
+  `Driver(unit='digit')` and a driver with no unit was built, served and
+  photographed: the viewer's driver panel shows `30.0000 deg`,
+  `3.0000 digit` and a bare `0.5000`, and the accessible labels read
+  "angle (deg)" and "digit (digit)". A state's value is followed by its
+  word the same way, and a few refusals of a joint's range name it.
+- It refuses, in the three places above.
+- Nothing else. No number is computed from it anywhere in the framework or
+  the viewer.
+
+**Where it came from.** `unit` arrived on 25 August 2026 with ADR-056
+(`docs/adrs/NODE/ADR-056-…`): "Declarations carry default, range, and unit
+— that metadata is what makes the app UI derivable". It was display
+metadata for the generated panel. The same record leaves its meaning open
+under "Unit-story unification": `unit` named the native unit while the
+value beside it was in design units, so its spike's axis "honestly reads
+`50 ustep` for 50 millimetres of travel"; the `State` docstring says the
+opposite, that `unit` names the design unit. The refusal of two spellings
+came with the motion layer on 9 September 2026 (`5e0e5a61`). No decision
+ever gave a unit a size.
+
 So the catalogue converts by hand:
 
 - in relation ratios: `ratio=360` or `ratio=-360` 17 times, `ratio=1/360`
