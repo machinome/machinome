@@ -195,6 +195,9 @@ test and build settings still carry the pre-rename `SOLID_` prefix
 
 ## 6. Unit strings
 
+Taken up on 13 December 2026 in [units.md](units.md), which supersedes the
+remedy shape below.
+
 `unit='deg'`, `unit='mm'` on `Driver`, `State`, the three port kinds,
 `Revolute`, `Prismatic`, `Orbit` and mate freedoms, and
 `angle_unit`/`length_unit` on `Free`
