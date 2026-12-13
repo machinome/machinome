@@ -22,6 +22,10 @@ before it is implemented, and the submodules are implemented one at a
 turn.** Nothing in a submodule's section below is settled until the pilot
 has reviewed that section, and no turn opens a second submodule.
 
+Later the same day the pilot said that more than one turn may perhaps be
+taken at a time. That is a possibility he raised, not a change he made; the
+review of each submodule stands either way.
+
 ## What the pilot settled
 
 - A unit is an object, written `units.length.millimeter`,
@@ -32,6 +36,10 @@ has reviewed that section, and no turn opens a second submodule.
   by the framework; a project does not mint one.
 - The strings that are not units are out of this plan (see "Out of this
   plan").
+- A string stays supported, with a deprecation warning, beside the
+  objects.
+- `units.angle.degree` and `units.angle.radian` exist, as locked in the
+  `units.angle` section below.
 
 ## The finding
 
@@ -109,8 +117,9 @@ name `units` is bound in six of the files, each as a class-body name
 module under another name or the unit itself
 (`from machinome.units.angle import degree`).
 
-Because the submodules arrive one at a turn, `unit=` accepts a string
-beside the objects for as long as the plan runs.
+A string that has a unit object is still accepted and warns, naming the
+object. A string that has none yet, or is out of this plan, is accepted
+silently.
 
 ## The submodules
 
@@ -123,16 +132,77 @@ shared part of the shape above.
 | --- | --- | --- | --- |
 | `millimeter` | `mm` | `'mm'` | 4,103 lines |
 
-### `units.angle` — awaiting review
+Millimetres are fixed by the framework, as degrees are: a `Length` is a
+number of millimetres and takes no unit, a `Prismatic` translates by its
+value in millimetres, and the DXF export states millimetres. The string
+changes no number. Probed 13 December 2026:
 
-| Unit | Symbol | Replaces | Catalogue |
-| --- | --- | --- | --- |
-| `degree` | `deg` | `'deg'` | 1,033 lines |
-| `radian` | `rad` | `'rad'` | 22 lines: Voron-2, Leonardo |
-| `turn` | `turn` | `'turn'`, `'rev'` | 56 and 14 lines: the clocks, the Enigma, the hexapod; the Curta, Leonardo |
+| Probe | Result |
+| --- | --- |
+| `Prismatic(unit='inch')` driven to 1 | holds `1.0`, moves one millimetre |
+| an `'inch'` driver `.drives()` a `'mm'` `Prismatic`, no ratio | accepted; the joint reads `1.0` |
+| the same with `ratio=25.4` | the joint reads `25.4` |
+| `'mm'` + `'m'` in one derived coordinate | refused as two units |
+
+Every length unit stated in the catalogue is `'mm'`. Other units appear
+only as constants inside values: the split-flap's flap thickness in
+thousandths of an inch, reBot's gear in diametral pitch, the clocks' chain
+and drop in inches (`INCH = 25.4 * MM` in their vendored `cq_warehouse`),
+Metamaquina's `inch` constant, Faze4's URDF origins in metres times 1000.
+
+On 13 December 2026 the pilot said he thinks several length units need
+support. Undecided, and it turns on one question, held under "Open
+decisions": whether a unit has a size.
+
+### `units.angle` — `degree` and `radian` locked, `turn` awaiting review
+
+| Unit | Symbol | Replaces | Catalogue | Status |
+| --- | --- | --- | --- | --- |
+| `degree` | `deg` | `'deg'` | 1,033 lines | locked 13 December 2026 |
+| `radian` | `rad` | `'rad'` | 22 lines: Voron-2, Leonardo | locked 13 December 2026 |
+| `turn` | `turn` | `'turn'`, `'rev'` | 56 and 14 lines: the clocks, the Enigma, the hexapod; the Curta, Leonardo | awaiting review |
 
 Folding `'rev'` into `turn` changes what a person reads: the Curta's and
 the sawmill's readouts would say `turn`.
+
+**What the pilot locked.** `radian` is a label, not a conversion. A port
+takes it, which is where the catalogue uses it truthfully. A joint refuses
+the `radian` object, because a joint turns in degrees. The string `'rad'`
+on a joint keeps today's behaviour and only warns.
+
+**Neither string changes a number.** Probed 13 December 2026 on `main`:
+
+| Probe | Result |
+| --- | --- |
+| a 90 degree driver `.drives()` a `RotationalPort(unit='rad')`, no ratio | accepted; the port reads `90.0`, labelled rad |
+| `Revolute(unit='rad')` driven to pi/2 | holds `1.5707963`, turns 1.57 degrees |
+| `'deg'` + `'degrees'` in one derived coordinate | refused as two units |
+| `'deg'` + a port with no unit | accepted |
+| `Revolute(unit='radians')`, `RotationalPort(unit='mm')`, `Prismatic(unit='deg')` | accepted |
+
+**State the change meets.**
+
+- A unit enters at `Port.__init__`, the `Driver` and `State` fields, the
+  joints' `__init__` and `Free`.
+- The framework writes `'deg'` itself: the default of `Revolute` and
+  `Orbit`, `Free`'s default `angle_unit`, and the mate-freedom fallback
+  (`motion/mates.py:372`). These become the object.
+- `.unit` is read back and compared with a string: 33 assertions in 13
+  framework test files and about 16 in the catalogue.
+- Three places publish the unit: `core/serializer.py:429`,
+  `simulation/program.py:3242`, `simulation/clocked.py:2035`. They publish
+  the symbol.
+- The framework's precedent for a warning a maker must see is
+  `FutureWarning` (`node/phase.py:218`), because Python hides
+  `DeprecationWarning` outside `__main__` and test runners.
+- 948 `'deg'` and `'rad'` lines in 332 files of 55 projects would warn, once
+  a line: the Enigma up to 106, the Curta 93, the clocks 85. In the
+  framework: 756 lines in 67 test files, 41 in the manual, 16 in the
+  studio's two skills, 10 in source.
+- `openspec/specs/mates/spec.md` spells `unit='deg'` in about fifteen
+  requirement and scenario lines and names `'deg'` or `'mm'` as the unit a
+  mate's coordinate takes when it states none; `export/spec.md` defines the
+  published `unit`.
 
 ### `units.time` — awaiting review
 
@@ -165,12 +235,21 @@ range in millimetres, where `unit` is documented as the design unit.
 
 - The contents of each submodule, by the rule above.
 - The order of the turns.
-- The joints. Either `Revolute`, `Prismatic` and `Orbit` stop taking
-  `unit`, since all 586 catalogue declarations restate the default, or they
-  keep it and refuse any unit but their own. `Free`'s `angle_unit` and
-  `length_unit` follow the same choice. It touches the `angle` and `length`
-  turns.
-- Whether a string is finally refused. It cannot be while the strings under
+- Whether a unit has a size. Without one, a second length unit is a label
+  that no catalogue declaration uses. With one (`inch` is 25.4
+  millimetres), `30 * units.length.thou` can replace the conversion
+  constants the catalogue writes into values, and a driver stated in inches
+  could drive a millimetre joint without a hand-written ratio. A size on
+  length units reopens the same question for `radian`, locked as a label.
+- The joints, beyond the lock that a joint refuses the `radian` object.
+  Either `Revolute`, `Prismatic` and `Orbit` stop taking `unit`, since all
+  586 catalogue declarations restate the default, or they keep it and refuse
+  any unit but their own. `Free`'s `angle_unit` and `length_unit` follow the
+  same choice.
+- What `.unit` reads back when a string was written: the object the string
+  stands for, or the string.
+- The warning's category.
+- When a string is finally refused. It cannot be while the strings under
   "Out of this plan" stand.
 
 ## Cost
