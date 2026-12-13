@@ -78,7 +78,7 @@ import to write. It SHALL NOT re-export, alias or forward any name.
   second returns the class that module defines, and no class name the table
   lists is in `machinome.node.__all__`
 
-#### Scenario: The types in one module stay distinct
+#### Scenario: Two types in one module stay distinct
 
 - **WHEN** `Build123dNode`, `Build123dSheetNode` and `Build123dBentSheetNode`,
   all defined in `machinome.node.build123d`, are tested against each other

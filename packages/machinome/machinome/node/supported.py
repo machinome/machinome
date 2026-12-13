@@ -40,7 +40,8 @@ class NodeType:
 
 NODE_TYPES = {
     'cadquery': NodeType(('CadQueryNode',)),
-    'build123d': NodeType(('Build123dNode', 'Build123dSheetNode')),
+    'build123d': NodeType(('Build123dNode', 'Build123dSheetNode',
+                           'Build123dBentSheetNode')),
     'step': NodeType(('StepNode',), commands=('import-step',)),
     'molejo': NodeType(('MolejoNode',)),
     'solid2': NodeType(('Solid2Node',)),

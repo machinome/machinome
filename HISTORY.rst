@@ -65,6 +65,25 @@ Unreleased
   OCP 7.8 among them, and so is every artifact on it; OCP 8 is not a
   supported or declared dependency. Change ``run-on-ocp-8``.
 
+* **A part folded from sheet stock, experimental.**
+  ``Build123dBentSheetNode`` in ``machinome.node.build123d``: ``render()``
+  returns build123d's ``BuildSheet`` builder, or the folded ``Shell`` with
+  one ``SheetMetalParameters`` declared on the class under any name and
+  found by its type; the node thickens the sheet into its solid (``.brep``
+  and ``.stl``) and unfolds it into its flat, one DXF 2013 file whose
+  layers ``CUT``, ``BEND_UP``, ``BEND_DOWN`` and ``NOTES`` carry the
+  outline and holes, the bend centre lines, and each bend's angle and
+  inside radius with the thickness and K-factor. A B-rep leaf's kept
+  artifacts now join its currency, so the flat is written only when stale
+  and a lost one alone comes back, and a kept artifact a B-rep leaf's
+  ``materialize`` leaves stale is refused naming it; no other B-rep leaf
+  keeps one. It needs
+  build123d 0.14 on OCP 8.0, which Machinome does not declare: elsewhere
+  defining one raises ``ImportError`` naming the versions, and continuous
+  integration does not fold a sheet. No part has been produced from it and
+  no cutting or bending software has read its flat. Change
+  ``bend-a-sheet``, ADR-204.
+
 Machinome 0.9.0 (2026-10-31)
 ----------------------------
 

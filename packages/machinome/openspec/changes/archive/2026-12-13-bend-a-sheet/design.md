@@ -452,11 +452,16 @@ Decision 4, to the temporary path `publish_artifact` gives it:
 
 - **Writer.** build123d's `ExportDXF(version='AC1027', unit=Unit.MM)` (DXF
   2013 in millimetres, as the flat sheet node writes), the four layers added
-  in this order with a continuous line type and a viewing colour that means
-  nothing: `CUT` 7, `BEND_UP` 5, `BEND_DOWN` 1, `NOTES` 8. The cut face is
-  added on `CUT`, each bend line on `BEND_UP` (`up` true) or `BEND_DOWN`;
-  `write` writes the file. Then ezdxf reads that file back, adds the texts on
-  `NOTES` and saves it in place, its version unchanged. build123d writes
+  in this order with a continuous line type. The cut face is added on
+  `CUT`, each bend line on `BEND_UP` (`up` true) or `BEND_DOWN`; `write`
+  writes the file. Then ezdxf reads that file back, sets each layer's
+  viewing colour index, which means nothing (`CUT` 7, `BEND_UP` 5,
+  `BEND_DOWN` 1, `NOTES` 8), adds the texts on `NOTES` and saves it in
+  place, its version unchanged. (Revised on implementation evidence: the
+  colours were first given to `add_layer` as `ColorIndex` values, which
+  build123d 0.14 deprecates with a `DeprecationWarning` for true colours;
+  set by ezdxf, the layers keep a colour index, which any DXF reader
+  shows. evidence.md, departure 1.) build123d writes
   lines, circles and arcs as such, so a round hole is a `CIRCLE` at its
   modelled radius.
 - **`CUT`**: the one cut face's outer wire and its holes, from the fused
@@ -586,7 +591,11 @@ each gaining `Build123dBentSheetNode` in its `build123d` row and nothing
 else; each is run red against the unchanged table first, and `evidence.md`
 says what changed in each and why it is the roster moving. A docs test
 pinning the class count of `backends.rst`, if one is found, is treated the
-same way and named there.
+same way and named there. (Found at implementation: a third roster,
+`tests/test_node_root_exports_nothing.py`'s list of the table's classes
+that were never names of the node root, which gains the bent sheet beside
+the FreeCAD classes; evidence.md, departure 2. No docs test pins the class
+count of `backends.rst`.)
 
 The runs:
 
@@ -775,3 +784,32 @@ Corrections:
 
 The docs test red at the base (`test_released_status_changelog_and_history`)
 stays red and is not touched.
+
+## Review at the implementation checkpoint
+
+Reviewed on 13 December 2026 by the repository agent (the orchestrator)
+under the pilot's standing delegation; its finding and rulings, not the
+pilot's. Accepted with five fixes, made before the implementation commit:
+
+1. **A build that never ends** (the orchestrator's finding). With
+   Decision 5, a B-rep leaf that names in `kept_artifacts()` a path its
+   `materialize` does not make current stays unskippable and its build never
+   current, and `machinome build` retried without end (observed past 8
+   minutes with a planted fault). Ruling: refuse it loudly. The core now
+   calls a private hook, `_materialized()`, once a node's own
+   `materialize`, a subclass's extension included, has returned in its
+   preparation; it does nothing on the node base, and on `BrepLeafNode`
+   raises `RuntimeError: <name> (<Class>) declares <path> in
+   kept_artifacts(), and its materialize left it not current: a kept
+   artifact is published in materialize through publish_artifact`. A mesh
+   leaf's kept `.scad` still decides nothing. The `leaf-contract` delta
+   gains the guarantee and a scenario; the build of such a leaf ends with a
+   failed exit carrying the sentence (evidence.md, section 9).
+2. `HISTORY.rst`: "no other B-rep leaf keeps one", not "no other leaf"
+   (the OpenSCAD family keeps its `.scad`).
+3. The two-radius test asserts which fold is on which layer, by its side of
+   the plate, and which note is beside it.
+4. A hood test asserts the opening is cut centred on (−31, 23) in both
+   modes: the flat is the part seen from above, not mirrored.
+5. The module and class docstrings of `machinome.node.build123d` say that
+   defining a bent sheet subclass imports build123d at the class statement.

@@ -19,6 +19,11 @@ For a subclass that keeps to the contract, the core SHALL guarantee:
   `kept_artifacts()` is not current, so a kept artifact lost or stale alone is
   produced again by the leaf's `materialize`; a mesh leaf's kept artifacts do
   not decide when it is prepared;
+- for a B-rep leaf, that a path it declares in `kept_artifacts()` which is
+  still not current once its preparation's `materialize` has returned is
+  refused, with an error naming the node, its class and the path and saying
+  that a kept artifact is published in `materialize` through
+  `publish_artifact`, so its build fails and never retries without end;
 - for a B-rep leaf, `brep` true, `shape()` in the node's local frame in the
   engine's currency, reloaded from a current `.brep` without rendering, and
   never a stale shape for a replaced `.brep` (the `brep-geometry`
@@ -47,6 +52,16 @@ these guarantees.
 - **THEN** the leaf is not skipped when prepared, the artifact is written
   again while its `.brep` and `.stl` are not, and until then a build does not
   report its published model current
+
+#### Scenario: A declared kept artifact that materialize leaves stale is refused naming it
+
+- **WHEN** a B-rep leaf declares in `kept_artifacts()` a path its
+  `materialize` never publishes, and it is assembled, or its project is
+  built with `machinome build`
+- **THEN** the assembly raises naming the node, its class and the path and
+  saying that a kept artifact is published in `materialize` through
+  `publish_artifact`, and the build ends with a failed exit carrying that
+  sentence
 
 #### Scenario: A leaf keeping nothing is skipped as before
 

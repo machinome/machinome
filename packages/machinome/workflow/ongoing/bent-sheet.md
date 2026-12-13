@@ -110,8 +110,9 @@ class Hood(Build123dBentSheetNode):
 
 One object was chosen over separate `thickness` and `k_factor` attributes
 because the parameters hold a third sheet-wide value, the reference surface
-(`sheet_surface`: which surface the drawn sheet stands for), and both the
-thickening and the unfolding depend on it. An object found by its type
+(`sheet_surface`: which surface the drawn sheet stands for), which places
+the solid about the drawn sheet; in the cases `bend-a-sheet` measured it did
+not change the flat. An object found by its type
 reserves no name on the node, which is the rule for a new declaration.
 
 **The bend radius belongs to each fold**, as `radius=` on `flange` and
@@ -240,6 +241,7 @@ Two, in this order, on the bench `bent-sheet`:
    `run-on-ocp-8`).
 2. `bend-a-sheet`: `Build123dBentSheetNode`, its refusal on the pinned
    kernel, the flat file, the manual page and the public-contract skill.
+   Implemented on the bench, not integrated (change `bend-a-sheet`).
 
 ## Working assumptions
 

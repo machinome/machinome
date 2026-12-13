@@ -579,6 +579,20 @@ parameter. The extrusion is an ordinary backend solid, so a sheet part is an
 B-rep leaf in every respect above — the B-rep path needed no change, and a
 fusion may mix a sheet part with any other B-rep child.
 
+A part *folded* from sheet stock goes the other way round
+(`Build123dBentSheetNode`, ADR-204, experimental): no core base, a
+`BrepLeafNode` whose author writes `render()` returning build123d's
+`BuildSheet` builder or the folded `Shell`, with one `SheetMetalParameters`
+declared on the class and found by its type in the second case. Validation
+develops the render once — thickened into the solid, unfolded into the flat,
+by build123d — so every refusal comes before any artifact; the conversion
+hook rewraps the derived solid, and `materialize` publishes the flat, one
+layered DXF, beside the `.brep` and `.stl`. The flat is the node's one kept
+artifact, and a B-rep leaf's kept artifacts are in its currency, both where
+it is prepared and in the build's "already current" check, so a lost flat
+alone comes back. It needs build123d 0.14 on OCP 8.0, which the framework
+does not declare; elsewhere a subclass is refused when it is defined.
+
 One leaf kind carries no solid at all. `FlexibleNode` — a declared base,
 `MolejoNode` its v1 adapter, which implements its five public backend hooks
 — is a part whose *geometry*, not merely whose

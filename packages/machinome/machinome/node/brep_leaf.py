@@ -25,7 +25,13 @@ class BrepLeafNode(LeafNode):
     without rendering, and never serves a shape from a replaced one, so no
     subclass ever evicts a cache. A subclass may declare its tessellation
     precision, and may extend `materialize` by calling it; it never
-    overrides `shape`.
+    overrides `shape`. An artifact a subclass publishes beyond its `.brep`
+    and `.stl` and declares in `kept_artifacts()` joins its currency: the
+    leaf is prepared again, and a build does not take its published model
+    as current, while that artifact is not current; and a kept artifact the
+    leaf's `materialize` leaves not current is refused, naming the node and
+    the path, since a kept artifact is published in `materialize` through
+    `publish_artifact`.
 
     Declared members: `shape_from_rendered`, `linear_deflection`,
     `angular_deflection`, `brep`, `shape`, `brep_file`.
@@ -81,6 +87,38 @@ class BrepLeafNode(LeafNode):
         rendered = self.render()
         self.validate(rendered)
         return self._converted(rendered)
+
+    def _prepare_can_be_skipped(self):
+        """The leaf's own artifacts, and every artifact it keeps, current.
+
+        A kept artifact is one the leaf publishes in `materialize` beyond
+        its `.brep` and `.stl`; without this, a lost one alone would never
+        be produced again, since a leaf whose `.brep` and `.stl` are current
+        is not prepared (OpenSpec change `bend-a-sheet`). A mesh leaf's kept
+        artifacts do not decide its preparation.
+        """
+        return (
+            super()._prepare_can_be_skipped()
+            and all(self._up_to_date(path)
+                    for path in self.kept_artifacts())
+        )
+
+    def _materialized(self):
+        """Refuse a kept artifact this leaf's `materialize` left stale.
+
+        Run by the core once the leaf's own `materialize`, a subclass's
+        extension included, has returned. A kept artifact that is still not
+        current would keep the leaf unskippable and its build never current,
+        so a build would retry without end; it is refused instead, naming
+        the node, its class and the path.
+        """
+        for path in self.kept_artifacts():
+            if not self._up_to_date(path):
+                raise RuntimeError(
+                    f'{self.name} ({type(self).__qualname__}) declares '
+                    f'{path} in kept_artifacts(), and its materialize left '
+                    f'it not current: a kept artifact is published in '
+                    f'materialize through publish_artifact')
 
     def shape_from_rendered(self, rendered):
         """The engine's currency for one validated render result.
