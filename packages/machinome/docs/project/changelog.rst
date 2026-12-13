@@ -29,6 +29,12 @@ Unreleased
   refused naming the versions. No part has been produced from it and no
   cutting or bending software has read its flat.
 
+* ``machinome build`` keeps a sheet part's cut file: the ``.dxf`` of a
+  ``Build123dSheetNode`` is in the build directory after every successful
+  build, where a build that published a new document, a first build or one
+  after a source edit, used to remove it (:doc:`/howto/sheet-parts`). A
+  lost one is written again by the next build.
+
 Machinome 0.9.0
 ---------------
 

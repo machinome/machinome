@@ -12,8 +12,11 @@ where the sheet leaf extends it: the DXF joins the artifact set, and the
 profile has a contract of its own that a generic render result does not.
 """
 
+import glob
 import math
 import os
+import subprocess
+import sys
 import tempfile
 from unittest import TestCase
 from unittest.mock import patch
@@ -435,6 +438,113 @@ class SheetDxfArtifactTest(BuildDirTestCase):
         self.assertTrue(node._up_to_date(node.stl_file))
         self.assertTrue(node._up_to_date(node.brep_file))
         self.assertIn(node.local_stl, str(assembled))
+
+
+#: The one-part project of the finding the next test reproduces: a panel
+#: with a round hole, its model one `Build123dSheetNode`.
+CUT_FILE_PROJECT = {
+    'pyproject.toml': '[tool.machinome]\nmodel = "panel:Panel"\n',
+    'panel.py': (
+        'from build123d import Circle, Rectangle\n'
+        'from machinome.node.build123d import Build123dSheetNode\n'
+        '\n'
+        '\n'
+        'class Panel(Build123dSheetNode):\n'
+        '    thickness = 3\n'
+        '\n'
+        '    def profile(self):\n'
+        '        return Rectangle(60, 40) - Circle(5)\n'),
+}
+
+
+class SheetCutFileBuildTest(TestCase):
+    """`machinome build` leaves the cut file in the build directory after
+    every build (OpenSpec change `keep-the-cut-file`, capability
+    `sheet-parts`).
+
+    The other tests of this module call `assemble()`, which prepares a leaf
+    but never publishes a document or sweeps the build directory. That is
+    what hid the bug this test was written red for: a build that published
+    a new document -- a first build, or one after the source was touched --
+    swept the `.dxf` and its record away, while every `assemble()` test
+    passed (`workflow/warts.md`, the finding from `bend-a-sheet`). So this
+    one runs the real command in a subprocess, through that finding's
+    sequence.
+    """
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.project = directory.name
+        for name, text in CUT_FILE_PROJECT.items():
+            with open(os.path.join(self.project, name), 'w') as handle:
+                handle.write(text)
+        self.build_dir = os.path.join(self.project, '_build')
+
+    def build(self):
+        # The project's own build directory, whatever an earlier test of
+        # the same process left in the environment.
+        environment = {key: value for key, value in os.environ.items()
+                       if key != 'SOLID_BUILD_DIR'}
+        result = subprocess.run(
+            [sys.executable, '-c',
+             'from machinome.cli import manage; manage()', 'build'],
+            cwd=self.project, capture_output=True, text=True,
+            env=environment)
+        self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+
+    def artifacts(self, suffix):
+        return sorted(glob.glob(os.path.join(self.build_dir,
+                                             f'panel-Panel-*{suffix}')))
+
+    def cut_file(self):
+        """Whether the build directory holds the one cut file and its
+        record."""
+        cut_files = self.artifacts('.dxf')
+        return (len(cut_files) == 1
+                and os.path.isfile(f'{cut_files[0]}.sources'))
+
+    def test_the_cut_file_is_there_after_every_build(self):
+        seen = []
+
+        self.build()
+        seen.append(('first build', self.cut_file()))
+
+        self.build()
+        seen.append(('unchanged', self.cut_file()))
+
+        source = os.path.join(self.project, 'panel.py')
+        status = os.stat(source)
+        os.utime(source, ns=(status.st_atime_ns,
+                             status.st_mtime_ns + 1_000_000_000))
+        self.build()
+        seen.append(('source touched', self.cut_file()))
+
+        self.build()
+        seen.append(('unchanged', self.cut_file()))
+
+        stl, brep = self.artifacts('.stl'), self.artifacts('.brep')
+        self.assertEqual((len(stl), len(brep)), (1, 1))
+        solid = [observed(path) for path in (*stl, *brep)]
+        for path in self.artifacts('.dxf'):
+            os.remove(path)
+        self.build()
+        seen.append(('cut file deleted', self.cut_file()))
+
+        self.assertEqual(seen, [
+            ('first build', True),
+            ('unchanged', True),
+            ('source touched', True),
+            ('unchanged', True),
+            ('cut file deleted', True),
+        ])
+        self.assertEqual([observed(path) for path in (*stl, *brep)], solid)
+
+
+def observed(path):
+    """What a rewrite of the file at `path` would change."""
+    status = os.stat(path)
+    return status.st_ino, status.st_mtime_ns, status.st_size
 
 
 class SheetAdapterContractTest(BuildDirTestCase):

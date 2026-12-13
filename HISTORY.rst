@@ -76,13 +76,22 @@ Unreleased
   inside radius with the thickness and K-factor. A B-rep leaf's kept
   artifacts now join its currency, so the flat is written only when stale
   and a lost one alone comes back, and a kept artifact a B-rep leaf's
-  ``materialize`` leaves stale is refused naming it; no other B-rep leaf
-  keeps one. It needs
+  ``materialize`` leaves stale is refused naming it; the flat sheet node's
+  cut file is the one other kept artifact of a B-rep leaf. It needs
   build123d 0.14 on OCP 8.0, which Machinome does not declare: elsewhere
   defining one raises ``ImportError`` naming the versions, and continuous
   integration does not fold a sheet. No part has been produced from it and
   no cutting or bending software has read its flat. Change
   ``bend-a-sheet``, ADR-204.
+
+* **A build keeps a sheet part's cut file.** ``machinome build`` removed
+  the ``.dxf`` of a ``Build123dSheetNode`` after every build that published
+  a new document, a first build or one after a source edit, and wrote it
+  again only at the next unchanged build. The cut file is now in the build
+  directory after every successful build while the part is in the model,
+  and a lost one is written again by the next build without rewriting the
+  part's ``.stl`` or ``.brep``. Nothing a project writes changes. Change
+  ``keep-the-cut-file``.
 
 Machinome 0.9.0 (2026-10-31)
 ----------------------------

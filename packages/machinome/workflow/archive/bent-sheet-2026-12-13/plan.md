@@ -1,12 +1,17 @@
 # Bent sheet: a part folded from sheet stock, and its flat
 
-**Status:** interface settled by the pilot in discussion on 2026-12-13;
-nothing here is implemented, ratified as an OpenSpec change or released.
-This is the pre-spec record of that discussion and the plan two changes are
-cut from. Where it disagrees with a baseline spec or an accepted ADR, the
-spec or the ADR is right and this note is stale. It does *not* claim that a
-bent part has been produced, that any shop has read the flat file it
-describes, or that any project has been migrated. The points marked
+**Status:** implemented, not released. The interface was settled by the
+pilot in discussion on 2026-12-13; both changes this note plans,
+`run-on-ocp-8` and `bend-a-sheet`, are archived
+(`openspec/changes/archive/2026-12-13-run-on-ocp-8/`,
+`openspec/changes/archive/2026-12-13-bend-a-sheet/`) and were integrated
+into main by the merge commit `7f60aa35` on 13 December 2026, so the note
+left `workflow/ongoing/` for this archive. The archived changes, the
+baseline specs and ADR-204 are the authority; this is the pre-spec record of
+that discussion and the plan the two changes were cut from, kept as it was
+apart from these status lines and those of "The changes". It does *not*
+claim that a bent part has been produced, that any shop has read the flat
+file it describes, or that any project has been migrated. The points marked
 "working assumption" are the agent's, not the pilot's.
 
 ## The need
@@ -237,11 +242,12 @@ Two, in this order, on the bench `bent-sheet`:
 
 1. `run-on-ocp-8`: the B-rep engine and the STEP node run on OCP 7.8 and on
    OCP 8, with the pins unchanged and every artifact on the pinned kernel
-   unchanged. Implemented on the bench, not integrated (change
-   `run-on-ocp-8`).
+   unchanged. Implemented and archived (change `run-on-ocp-8`, commits
+   `12db0e54` and `2f5266e2`), integrated into main at `7f60aa35`.
 2. `bend-a-sheet`: `Build123dBentSheetNode`, its refusal on the pinned
    kernel, the flat file, the manual page and the public-contract skill.
-   Implemented on the bench, not integrated (change `bend-a-sheet`).
+   Implemented and archived (change `bend-a-sheet`, commits `ef955e8b` and
+   `8359c007`), integrated into main at `7f60aa35`.
 
 ## Working assumptions
 

@@ -1,6 +1,6 @@
 # ADR-053: The authored profile is a sheet part's single source of truth
 
-**Status:** Accepted ("framework-internal base" superseded in part by [ADR-163](ADR-163-the-leaf-bases-are-declared-extension-points.md), 2026-10-03: `SheetLeafNode` is a declared extension point and its backend hooks are public, `profile_faces`, `lies_on_xy_plane`, `extrude`, `write_dxf(face, path)`; everything else below stands)
+**Status:** Accepted ("framework-internal base" superseded in part by [ADR-163](ADR-163-the-leaf-bases-are-declared-extension-points.md), 2026-10-03: `SheetLeafNode` is a declared extension point and its backend hooks are public, `profile_faces`, `lies_on_xy_plane`, `extrude`, `write_dxf(face, path)`; everything else below stands. Note, 2026-12-13, change `keep-the-cut-file`: the DXF's guard, which this decision put in the skip check, is since then its declaration as the sheet leaf's kept artifact (`kept_artifacts()`) under ADR-204's rule that a B-rep leaf's kept artifacts join its currency, and a build keeps it by that declaration; before, a build that published a new document swept it away)
 
 **Date:** 2026-08-22
 

@@ -23,7 +23,7 @@ operations (`BuildSheet`, `flange`, `bend`, `thicken`, `unfold`), which run
 on OCP 8; the framework declares build123d 0.10 on OCP 7.8, and the change
 `run-on-ocp-8` made the B-rep engine and the STEP node run on OCP 8 without
 moving a pin. The pilot settled the interface in
-`workflow/ongoing/bent-sheet.md`: the author writes `render()`, the folding
+`workflow/archive/bent-sheet-2026-12-13/plan.md`: the author writes `render()`, the folding
 and unfolding are build123d's, no provisional folding of the framework's,
 and the dependencies do not change.
 
@@ -170,7 +170,9 @@ repository (the FreeCAD node and three stand-ins).
   `CUT` alone; R12 output, kerf, bend tables and nesting are not offered.
 - Neutral: the flat sheet node is unchanged; its DXF is removed by a build
   that publishes a new document (`workflow/warts.md`, recorded by this
-  change, not fixed by it).
+  change, not fixed by it). Fixed on 13 December 2026 by
+  `keep-the-cut-file`: the flat sheet node declares its DXF as its kept
+  artifact, so this decision's rule covers it.
 - Neutral: the production export recognises sheet parts by `SheetLeafNode`
   and so treats a bent sheet as an ordinary rigid piece.
 
