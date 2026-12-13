@@ -51,6 +51,11 @@ way.
   `units.angle.radian` give the same result, and withdrew that one when
   its cost was shown: three relations of the weaving loom would have
   converted twice on the day the framework changed.
+- **A readout whose unit was a string prints the string's own text**, so
+  every readout stays as it is until its project migrates. Locked
+  13 December 2026.
+- `units.length` and `units.angle` are reviewed, by his word of
+  13 December 2026.
 - The work starts with `units.angle.degree` and `units.angle.radian`.
 - He thinks several length units need support.
 
@@ -197,13 +202,13 @@ module under another name or the unit itself
 
 The first one implemented also carries the shared part above.
 
-### `units.angle` — `degree` and `radian` first, by the pilot's order
+### `units.angle` — reviewed; `degree` and `radian` first, by the pilot's order
 
 | Unit | Symbol | Size, in degrees | Replaces | Catalogue | Status |
 | --- | --- | --- | --- | --- | --- |
 | `degree` | `deg` | 1 | `'deg'` | 1,033 lines | in the first turn |
 | `radian` | `rad` | 180/pi | `'rad'` | 22 lines: Voron-2, Leonardo | in the first turn |
-| `turn` | `turn` | 360 | `'turn'`, `'rev'` | 56 and 14 lines: the clocks, the Enigma, the hexapod; the Curta, Leonardo | awaiting review |
+| `turn` | `turn` | 360 | `'turn'`, `'rev'` | 56 and 14 lines: the clocks, the Enigma, the hexapod; the Curta, Leonardo | not in the first turn; never put to the pilot by name |
 
 Folding `'rev'` into `turn` changes what a person reads: the Curta's and
 the sawmill's readouts would say `turn`.
@@ -267,7 +272,7 @@ State the change meets:
   `tests/test_couplings.py` and the inherited one by
   `tests/test_ancestor_constraints.py`.
 
-### `units.length` — awaiting review
+### `units.length` — reviewed
 
 | Unit | Symbol | Size, in millimetres | Replaces | Catalogue |
 | --- | --- | --- | --- | --- |
@@ -276,9 +281,11 @@ State the change meets:
 | `inch` | `in` | 25.4 | the `25.4 *` and `INCH` constants | the clocks, Metamaquina, reBot |
 | `thou` | `thou` | 0.0254 | `/ 1000 * 25.4` | split-flap |
 
-Which of these exist, and any other, is the pilot's review. Every length
-unit stated on a declaration in the catalogue is `'mm'`; the other three
-appear only inside values.
+The pilot said several length units need support and, later, that length
+is reviewed. Which units beyond `millimeter` exist was never put to him by
+name; the three others above are this note's proposal. Every length unit
+stated on a declaration in the catalogue is `'mm'`; the other three appear
+only inside values.
 
 ### `units.time` — awaiting review
 
@@ -313,11 +320,6 @@ range in millimetres, where `unit` is documented as the design unit.
 - The proposal under "What a unit does", point by point.
 - The contents of each submodule, by the rule above, and the order of the
   turns after the first.
-- What is printed beside a readout whose unit was a string. The default
-  unit's symbol would put `deg` beside the 22 radian ports, and nothing
-  beside the drivers that say `'deg'`, `'mm'` or `'digit'` today, a driver
-  having no default. Publishing the string's own text there keeps every
-  readout as it is until the project migrates.
 - What `.unit` reads back when a string was written.
 - The warning's category.
 - When a string is finally refused. It cannot be while the strings under
