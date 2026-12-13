@@ -73,13 +73,13 @@ def test_layers_are_an_unreleased_source_capability():
     assert 'a string' in handle and 'whole machine for ``null``' in handle
     assert 'layer: {key, label} | null' in handle
     assert 'layers, children' in handle
-    assert '{bank, drawing, layers}' in flat('reference/viewer/app.rst')
+    assert '{bank, drawing}' in flat('reference/viewer/app.rst')
     assert 'outside the shown layer' in flat('reference/viewer/layouts.rst')
     assert 'API 32' in flat('reference/viewer/compatibility.rst')
     assert 'A layer is refused' in flat('reference/viewer/troubleshooting.rst')
     howto = flat('howto/show-a-layer.rst')
     assert howto.startswith('=') and '.. needs:: viewer' in howto
-    assert 'viewer.show(null)' in howto and 'useMachine()' in howto
+    assert 'show(null)' in howto and 'useLayers()' in howto
     assert 'howto/show-a-layer' in flat('index.rst')
     assert 'show-a-layer' in flat('howto/give-a-model-its-app.rst')
     entry = (ROOT / 'CHANGELOG.md').read_text().split('## Unreleased\n')[1].split('\n## ')[0]
@@ -297,3 +297,29 @@ def test_a_models_app_is_documented():
     assert '<Viewport' in howto and 'useMachine()' in howto
     entry = (ROOT / 'CHANGELOG.md').read_text().split('## Unreleased\n')[1].split('\n## ')[0]
     assert 'viewer API 31' in ' '.join(entry.split())
+
+
+def test_the_apps_hooks_are_documented():
+    """OpenSpec `give-an-app-hooks-for-any-model`, the `user-documentation`
+    delta: the helper's seven names, the posed hooks' refusals, the two
+    answers of a play, `useMachine()` without the layers, and the pages that
+    send a reader to each hook."""
+    app = flat('reference/viewer/app.rst')
+    for name in ('Viewport', 'useViewer', 'useMachine', 'usePlay',
+                 'useLayers', 'usePose', 'usePlayer'):
+        assert name in app, name
+    assert "this model is not posed; usePose() reads a posed model's drivers" in app
+    assert ("this model is not posed; usePlayer() plays a posed model's "
+            'instructions') in app
+    assert "'ended'" in app and "'stopped'" in app
+    assert '{bank, drawing}' in app
+    pages = [page for page in sorted(MANUAL.rglob('*.rst'))
+             if '_build' not in page.relative_to(MANUAL).parts]
+    for page in pages:
+        assert '{bank, drawing, layers}' not in ' '.join(page.read_text().split()), page
+    assert 'useLayers()' in flat('howto/show-a-layer.rst')
+    howto = flat('howto/give-a-model-its-app.rst')
+    assert 'usePose()' in howto and 'usePlayer()' in howto
+    assert 'this model is not posed' in flat('reference/viewer/troubleshooting.rst')
+    entry = (ROOT / 'CHANGELOG.md').read_text().split('## Unreleased\n')[1].split('\n## ')[0]
+    assert 'useLayers()' in entry

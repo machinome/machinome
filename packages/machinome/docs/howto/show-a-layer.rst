@@ -123,23 +123,25 @@ Read the layers and show one
 
 The viewer adds no control for layers: it does not put a button, a list or a
 panel for them anywhere, and a model with no app gets none. The model's app
-reads the layers through ``useMachine()`` and shows one through the viewer's
-handle:
+reads the layers and the one shown through ``useLayers()``, on any model,
+posed, running or clocked, and shows one with the ``show`` it answers:
 
 .. code-block:: tsx
 
-   import { Viewport, useMachine, useViewer } from '@machinome/viewer/app';
+   import { Viewport, useLayers } from '@machinome/viewer/app';
 
    export default function LayerApp() {
-     const { layers } = useMachine();
-     const viewer = useViewer();
+     const { layers, shown, show } = useLayers();
      return (
        <div className="layer-app">
          <Viewport className="layer-app-picture" />
          <div className="layer-app-bar">
-           <button onClick={() => viewer.show(null)}>Whole machine</button>
+           <button aria-pressed={shown === null} onClick={() => show(null)}>
+             Whole machine
+           </button>
            {layers.map((layer) => (
-             <button key={layer.key} onClick={() => viewer.show(layer)}>
+             <button key={layer.key} aria-pressed={shown === layer}
+                     onClick={() => show(layer)}>
                {layer.label}
              </button>
            ))}
@@ -149,15 +151,17 @@ handle:
    }
 
 ``layers`` is a list of frozen ``{key, label}`` objects, in the document's
-order, and ``[]`` for a model that declares none. The app hands one back to
-``show`` as it received it, and ``show(null)`` shows the whole machine. One
-layer is shown at a time. ``useViewer().layer('electrical')`` answers one layer
-by its key; an unknown key throws, naming the key and the keys the model
-declares, instead of answering nothing. ``show`` refuses a string, so
+order, and ``[]`` for a model that declares none. ``shown`` is the layer shown,
+as the very object ``layers`` holds, or ``null`` while the whole machine is
+shown, so the app marks the shown button by comparing the layer with it. The
+app hands a layer back to ``show`` as it received it, and ``show(null)`` shows
+the whole machine. One layer is shown at a time. The component re-renders when
+the list or the shown layer changes, whoever changed it, the app, the
+inspector or a script on the page. ``useViewer().layer('electrical')`` answers
+one layer by its key; an unknown key throws, naming the key and the keys the
+model declares, instead of answering nothing. ``show`` refuses a string, so
 ``show('electrical')`` throws: *show() takes a layer from layers() or
-layer(key), or null*. A refused call changes nothing. The hook belongs to a
-clocked machine; an app for a posed or a running model reads
-``useViewer().layers()`` instead, which every model answers.
+layer(key), or null*. A refused call changes nothing.
 
 The reference for each member is :doc:`/reference/viewer/viewer-handle`.
 
@@ -202,7 +206,7 @@ A page left open while the model is edited keeps the shown layer as long as the
 new document still declares its key, and draws it over the new membership: a
 part that joined the layer appears, the picture standing. When the new document
 no longer declares the layer, the whole machine is shown. The app's buttons
-follow the new list, because ``useMachine()`` answers it again.
+follow the new list, because ``useLayers()`` answers it again.
 
 If a document is refused for its layers, :doc:`/reference/viewer/troubleshooting`
 lists the reasons.

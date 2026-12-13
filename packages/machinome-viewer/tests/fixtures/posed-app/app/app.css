@@ -1,0 +1,30 @@
+/*
+ * machinome-viewer - the browser viewer for machinome models
+ * Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
+ * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
+ */
+
+.posed-app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  font: 14px system-ui, sans-serif;
+}
+.posed-app .posed-app-picture {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.posed-app .posed-app-bar {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 56px;
+  padding: 0 12px;
+  background: #20242a;
+  color: #fff;
+}
+.posed-app .posed-app-layer[aria-pressed="true"] {
+  font-weight: bold;
+}

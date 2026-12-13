@@ -16,6 +16,11 @@ B1 to B5 serve the copy statically; B6 serves it through this package's own
 development `Session`, on a port bound free, and tells the open page that a
 document naming the app's new files was published, as `machinome develop`
 does.
+
+B8 (OpenSpec `give-an-app-hooks-for-any-model`, design Decision 9) shows a
+posed model's app: `tests/fixtures/posed-app/`'s, bundled into a temporary
+copy of `tests/fixtures/marked/`, whose document the test gives an
+instruction and two layers.
 """
 
 import io
@@ -30,7 +35,8 @@ from pathlib import Path
 from unittest import TestCase
 
 from tests.support import (
-    CALCULATOR, FIXTURES, needs_bundle, needs_playwright, serve_directory,
+    CALCULATOR, FIXTURES, MARKED, needs_bundle, needs_playwright,
+    serve_directory,
 )
 from machinome.viewer.web.bundle import bundle_path, index_path
 
@@ -45,6 +51,7 @@ except ImportError:  # pragma: no cover - the bench has Pillow
     Image = None
 
 APP_FIXTURE = FIXTURES / 'calculator-app'
+POSED_APP_FIXTURE = FIXTURES / 'posed-app'
 DIGITS = ('w0.digit', 'w1.digit', 'w2.digit', 'w3.digit')
 CHROMIUM_ARGS = ['--no-sandbox', '--disable-gpu', '--use-angle=swiftshader']
 
@@ -66,15 +73,15 @@ HARNESS_PAGE = """<!doctype html>
 """
 
 
-def bundle_into(project, build):
+def bundle_into(project, build, name='viewer.json'):
     """Bundle the fixture app of `project` into `build` and write its record
-    into `build/viewer.json`; answer the record."""
+    into the document `build/<name>`; answer the record."""
     import machinome.viewer.web as web
     record = web.bundle_app(str(project / 'app' / 'index.tsx'), str(project),
                             str(build))
     write_record(build, {'script': record['script'],
                          **({'stylesheet': record['stylesheet']}
-                            if record['stylesheet'] else {})})
+                            if record['stylesheet'] else {})}, name)
     return record
 
 
@@ -353,6 +360,78 @@ class HarnessTest(_Browser):
         self.assertEqual(result['panel'], False)
         self.assertEqual(result['bank']['w0.digit'], 4)
         self.assertEqual([url for url in requested if '/app-' in url], [])
+        self.assertEqual(self.errors, [])
+
+
+@needs_bundle
+@needs_playwright
+class PosedAppTest(_Browser):
+    """B8: a posed model's app reads its pose, plays an instruction and
+    shows a layer through the helper's hooks."""
+
+    def setUp(self):
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tempdir.cleanup)
+        base = Path(self.tempdir.name)
+        self.project = base / 'project'
+        shutil.copytree(POSED_APP_FIXTURE, self.project)
+        self.build = base / 'build'
+        shutil.copytree(MARKED, self.build)
+        path = self.build / 'manifest.json'
+        document = json.loads(path.read_text())
+        document['instructions'] = {
+            'Turn': {'targets': {'angle': 90}, 'duration': 1.0}}
+        document['layers'] = [{'key': 'dial', 'label': 'Dial'},
+                              {'key': 'plate', 'label': 'Plate'}]
+        for node in document['root']['children']:
+            node['layers'] = [node['name']]
+        path.write_text(json.dumps(document))
+        self.record = bundle_into(self.project, self.build, 'manifest.json')
+        self.errors = []
+
+    def pressed(self, page):
+        return page.evaluate("""() => Object.fromEntries(
+          [...document.querySelectorAll('.posed-app-layer')].map(
+            (one) => [one.dataset.layer, one.getAttribute('aria-pressed')]))""")
+
+    def test_b8_a_posed_models_app_reads_its_pose_plays_and_shows_a_layer(self):
+        self.harness()
+        base = self.serve_static()
+        with self.browsing() as page:
+            page.goto(f'{base}/harness.html')
+            page.evaluate("""async () => {
+              window.viewer = await MachinomeViewer.mount(
+                document.getElementById('host'), 'manifest.json', {});
+            }""")
+            page.wait_for_selector('.posed-app .posed-app-turn')
+            angle = page.locator('.posed-app-angle')
+            self.assertEqual(angle.text_content(), '0')
+            # Turn waits while it plays; the readout follows the ramp.
+            page.click('.posed-app-turn')
+            self.assertTrue(page.locator('.posed-app-turn').is_disabled())
+            page.wait_for_function("""() => !document.querySelector(
+              '.posed-app-turn').disabled""")
+            self.assertEqual(angle.text_content(), '90')
+            # A page script's setDriver reaches the readout.
+            page.evaluate("() => window.viewer.setDriver('angle', 30)")
+            page.wait_for_function("""() => document.querySelector(
+              '.posed-app-angle').textContent === '30'""")
+            # The shown layer's button is pressed, whoever showed it.
+            self.assertEqual(self.pressed(page),
+                             {'': 'true', 'dial': 'false', 'plate': 'false'})
+            page.evaluate("() => window.viewer.show(window.viewer.layer('plate'))")
+            page.wait_for_function("""() => document.querySelector(
+              '.posed-app-layer[data-layer="plate"]')
+              .getAttribute('aria-pressed') === 'true'""")
+            self.assertEqual(self.pressed(page),
+                             {'': 'false', 'dial': 'false', 'plate': 'true'})
+            page.evaluate("() => window.viewer.show(null)")
+            page.wait_for_function("""() => document.querySelector(
+              '.posed-app-layer[data-layer=""]')
+              .getAttribute('aria-pressed') === 'true'""")
+            self.assertEqual(self.pressed(page),
+                             {'': 'true', 'dial': 'false', 'plate': 'false'})
+            self.assertEqual(page.locator('.machinome-app-refusal').count(), 0)
         self.assertEqual(self.errors, [])
 
 

@@ -171,12 +171,14 @@ update's one notification.
 
 ### Requirement: A model's app shows a layer and the viewer adds no control
 
-The helper's hook that answers a clocked machine's bank SHALL also answer the
-document's layers, re-rendering the app when they change; any app SHALL read
-them, and show one, through the mount's handle. The viewer SHALL present no
-control of its own that shows or switches a layer: not in its panels, the
-inspector, the navigator or the export page. A model with no app SHALL get no
-layer control from this capability.
+The helper SHALL answer the document's layers and the one shown through a
+hook of their own on every model, posed, running or clocked, re-rendering the
+app when either changes; the hook that answers a clocked machine's bank SHALL
+NOT answer them. Any app SHALL also read them, and show one, through the
+mount's handle. The viewer SHALL present no control of its own that shows or
+switches a layer: not in its panels, the inspector, the navigator or the
+export page. A model with no app SHALL get no layer control from this
+capability.
 
 #### Scenario: The Enigma's buttons
 
@@ -189,6 +191,13 @@ layer control from this capability.
 
 - **WHEN** a model declaring layers and no app is shown
 - **THEN** the whole machine is drawn and no layer control is presented
+
+#### Scenario: A posed arm's layer buttons
+
+- **WHEN** the app of a posed model renders a button per layer from the hook
+  and marks the one shown
+- **THEN** the app is not refused, and the mark follows the layer shown,
+  whoever showed it
 
 ### Requirement: The layers capability has an explicit reader capability
 

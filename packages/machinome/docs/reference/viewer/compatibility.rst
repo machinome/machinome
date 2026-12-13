@@ -55,10 +55,9 @@ API 31 ignores it and shows the automatic panel. API 32 reads a document's
 ``layers`` and adds :js:meth:`ViewerHandle.layers`,
 :js:meth:`ViewerHandle.layer` and :js:meth:`ViewerHandle.show`, a ``layer`` in
 :js:meth:`ViewerHandle.navigation` and ``layers`` on each node of
-:js:meth:`ViewerHandle.assembly`, and ``layers`` in the reading
-``useMachine()`` answers. The fields are additive within the same document
-versions: a reader before API 32 ignores them and draws the whole machine, and
-a page that needs ``show`` checks for API 32 or later.
+:js:meth:`ViewerHandle.assembly`. The fields are additive within the same
+document versions: a reader before API 32 ignores them and draws the whole
+machine, and a page that needs ``show`` checks for API 32 or later.
 :doc:`/project/status` records publication state.
 
 Document capabilities

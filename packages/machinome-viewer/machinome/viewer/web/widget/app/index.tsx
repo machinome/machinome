@@ -5,24 +5,33 @@
  */
 
 // `@machinome/viewer/app`: the helper a model's own app imports (OpenSpec
-// `show-a-models-own-app`, design Decision 7). Four names:
+// `show-a-models-own-app`, design Decision 7; `give-an-app-hooks-for-any-
+// model`). Seven names:
 //
 //   <Viewport/>    places the model's picture where the app renders it;
-//   useMachine()   the clocked machine's committed bank, whether a
-//                  transition is being drawn and the layers the document
-//                  declares, re-rendering after every change, whoever
-//                  made it;
-//   usePlay()      plays a declared instruction, as the panel's button does;
-//   useViewer()    the mount's handle, whole.
+//   useViewer()    the mount's handle, whole;
+//   useLayers()    on any model, the layers the document declares and the
+//                  one shown, and the handle's `show`;
+//   useMachine()   the clocked machine's committed bank and whether a
+//                  transition is being drawn, re-rendering after every
+//                  change, whoever made it;
+//   usePlay()      plays a clocked machine's declared instruction, as the
+//                  panel's button does;
+//   usePose()      a posed model's driver values, re-rendering after every
+//                  change, whoever made it;
+//   usePlayer()    plays a posed model's declared instructions, and stops
+//                  the one it plays.
 //
 // The viewer's own bundle carries none of this: React is the convention of
 // the helper, bundled into each app by `app-build.mjs`.
 
 import {
-  useCallback, useContext, useLayoutEffect, useRef, useSyncExternalStore,
+  useCallback, useContext, useEffect, useLayoutEffect, useRef, useState,
+  useSyncExternalStore,
 } from 'react';
 import type { CSSProperties, JSX } from 'react';
 import type { ClockedRequest, Layer, ViewerHandle } from '../src/viewer';
+import type { TriggerHandle } from '../src/drivers';
 import { AppRefusal, HostContext } from './host';
 import type { AppHost } from './host';
 
@@ -46,14 +55,18 @@ export function useViewer(): ViewerHandle {
 export interface MachineReading {
   bank: Readonly<Record<string, number>>;
   drawing: boolean;
-  /** The layers the document declares, as the handle's `layers()` answers
-   * them: the same array until a republish changes the list. */
-  layers: readonly Layer[];
 }
 
 export type { Layer };
 
 const NOT_CLOCKED = 'this model is not a clocked machine; ';
+const NOT_POSED = 'this model is not posed; ';
+
+/** A model is posed when it carries neither a clocked machine nor a
+ * running program. */
+function posed(viewer: ViewerHandle): boolean {
+  return viewer.machine() === null && viewer.run() === null;
+}
 
 /** One store per host: one subscription to the handle's
  * `onMachineChange`, and one cached reading, replaced exactly when a
@@ -70,13 +83,11 @@ class MachineStore {
     // A republish that took the machine away: the hook refuses on its
     // next render; the store keeps answering.
     if (machine === null) {
-      return Object.freeze({ bank: Object.freeze({}), drawing: false,
-                             layers: this.viewer.layers() });
+      return Object.freeze({ bank: Object.freeze({}), drawing: false });
     }
     return Object.freeze({
       bank: Object.freeze({ ...machine.state() }),
       drawing: machine.drawing(),
-      layers: this.viewer.layers(),
     });
   }
 
@@ -111,22 +122,24 @@ class MachineStore {
 }
 
 function sameReading(a: MachineReading, b: MachineReading): boolean {
-  if (a.drawing !== b.drawing || a.layers !== b.layers) return false;
+  if (a.drawing !== b.drawing) return false;
   const keys = Object.keys(a.bank);
   if (keys.length !== Object.keys(b.bank).length) return false;
   return keys.every((key) => Object.is(a.bank[key], b.bank[key]));
 }
 
-const stores = new WeakMap<AppHost, MachineStore>();
-
-function storeOf(host: AppHost): MachineStore {
+/** The host's store in `stores`, made at its first use. */
+function storeOf<S>(stores: WeakMap<AppHost, S>, host: AppHost,
+                    make: (viewer: ViewerHandle) => S): S {
   let store = stores.get(host);
   if (store === undefined) {
-    store = new MachineStore(host.viewer);
+    store = make(host.viewer);
     stores.set(host, store);
   }
   return store;
 }
+
+const machineStores = new WeakMap<AppHost, MachineStore>();
 
 /** The clocked machine's committed bank and whether a transition is being
  * drawn. The component re-renders after every change of either, whoever
@@ -139,7 +152,8 @@ export function useMachine(): MachineReading {
     throw new AppRefusal(`${NOT_CLOCKED}useMachine() reads a clocked `
                          + 'machine\'s bank');
   }
-  const store = storeOf(host);
+  const store = storeOf(machineStores, host,
+                        (viewer) => new MachineStore(viewer));
   return useSyncExternalStore(store.subscribe, store.getSnapshot);
 }
 
@@ -162,6 +176,245 @@ export function usePlay(): (name: string) => ClockedRequest {
     }
     return machine.trigger(name);
   }, [viewer]);
+}
+
+/** One store per host for a reading kept until what it holds changes: a
+ * notification marks it stale, and the next read answers the same reading
+ * when nothing in it differs, so a component is re-rendered only for a
+ * change it can see. */
+abstract class ReadingStore<T> {
+  private reading: T | null = null;
+  private stale = true;
+  private readonly callbacks = new Set<() => void>();
+  private cancel: (() => void) | null = null;
+
+  constructor(protected readonly viewer: ViewerHandle) {}
+
+  /** The reading now: `previous` itself when nothing it holds changed. */
+  protected abstract read(previous: T | null): T;
+
+  /** Call `changed` on every notification that may move the reading;
+   * answer the unsubscription. */
+  protected abstract listen(changed: () => void): () => void;
+
+  getSnapshot = (): T => {
+    if (this.stale || this.reading === null) {
+      this.reading = this.read(this.reading);
+      this.stale = false;
+    }
+    return this.reading;
+  };
+
+  subscribe = (callback: () => void): (() => void) => {
+    this.callbacks.add(callback);
+    if (this.cancel === null) {
+      this.cancel = this.listen(() => {
+        this.stale = true;
+        for (const one of [...this.callbacks]) one();
+      });
+      // A change made between the first render and this subscription
+      // reached nobody: read again, and say so if it differs.
+      const before = this.reading;
+      this.stale = true;
+      if (this.getSnapshot() !== before) callback();
+    }
+    return () => {
+      this.callbacks.delete(callback);
+      if (this.callbacks.size === 0 && this.cancel !== null) {
+        this.cancel();
+        this.cancel = null;
+        this.stale = true;
+      }
+    };
+  };
+}
+
+/** What `useLayers()` answers. */
+export interface LayersReading {
+  /** The layers the document declares, as the handle's `layers()` answers them. */
+  readonly layers: readonly Layer[];
+  /** The layer shown, as the object `layers` holds, or null for the whole machine. */
+  readonly shown: Layer | null;
+  /** The handle's `show`: one of `layers`, or null for the whole machine. */
+  show(layer: Layer | null): void;
+}
+
+class LayersStore extends ReadingStore<LayersReading> {
+  // One function for every reading the store answers.
+  private readonly show = (layer: Layer | null): void => {
+    this.viewer.show(layer);
+  };
+
+  protected read(previous: LayersReading | null): LayersReading {
+    const layers = this.viewer.layers();
+    // The handle reports the shown layer as a copy; the app is answered
+    // the list's own object, so it compares layers by identity.
+    const key = this.viewer.navigation().layer?.key;
+    const shown = key === undefined
+      ? null : layers.find((one) => one.key === key) ?? null;
+    if (previous !== null && previous.layers === layers
+        && previous.shown === shown) {
+      return previous;
+    }
+    return Object.freeze({ layers, shown, show: this.show });
+  }
+
+  protected listen(changed: () => void): () => void {
+    return this.viewer.onAssemblyChange(changed);
+  }
+}
+
+const layersStores = new WeakMap<AppHost, LayersStore>();
+
+/** The layers the document declares, the one shown, and the handle's
+ * `show`, on any model. The component re-renders when the list or the
+ * shown layer changes, whoever changed it -- the app, the inspector, a host
+ * script, a republish -- and gets the same reading until then. */
+export function useLayers(): LayersReading {
+  const host = useHost();
+  const store = storeOf(layersStores, host,
+                        (viewer) => new LayersStore(viewer));
+  return useSyncExternalStore(store.subscribe, store.getSnapshot);
+}
+
+/** What `usePose()` answers: every declared driver's value, by its id. */
+export type Pose = Readonly<Record<string, number>>;
+
+class PoseStore extends ReadingStore<Pose> {
+  protected read(previous: Pose | null): Pose {
+    const now: Record<string, number> = {};
+    for (const id of Object.keys(this.viewer.drivers())) {
+      now[id] = this.viewer.driver(id);
+    }
+    if (previous !== null && samePose(previous, now)) return previous;
+    return Object.freeze(now);
+  }
+
+  protected listen(changed: () => void): () => void {
+    // A republish reconciles the drivers and announces no driver change;
+    // only the assembly notification that follows it says so.
+    const drivers = this.viewer.onDriverChange(changed);
+    const assembly = this.viewer.onAssemblyChange(changed);
+    return () => { drivers(); assembly(); };
+  }
+}
+
+function samePose(a: Pose, b: Pose): boolean {
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every((key) => key in b && Object.is(a[key], b[key]));
+}
+
+const poseStores = new WeakMap<AppHost, PoseStore>();
+
+/** A posed model's driver values, in native units, frozen. The component
+ * re-renders after every change of a value, whoever made it -- its own
+ * `setDriver`, a played instruction, a host script, a republish -- and gets
+ * the same reading until one arrives. No value is limited to its range.
+ * Refuses the app on a model that is not posed. */
+export function usePose(): Pose {
+  const host = useHost();
+  if (!posed(host.viewer)) {
+    throw new AppRefusal(`${NOT_POSED}usePose() reads a posed model's `
+                         + 'drivers');
+  }
+  const store = storeOf(poseStores, host, (viewer) => new PoseStore(viewer));
+  return useSyncExternalStore(store.subscribe, store.getSnapshot);
+}
+
+/** What `usePlayer()` answers. */
+export interface Player {
+  /**
+   * The instruction this call of the hook started and that is still playing, or null.
+   * Null between two plays of a sequence. A play started elsewhere (the handle's
+   * `trigger`, another component's `usePlayer()`, a script on the page) is not reported.
+   */
+  readonly playing: string | null;
+  /**
+   * Play a declared instruction through the handle's `trigger`, stopping the one this
+   * player started before. Resolves 'stopped' when this player stopped the play (its
+   * `stop()`, a later `play`, the component going away), and 'ended' otherwise: the play
+   * landed, or its drivers were taken over from outside, which are not told apart.
+   * A refused instruction throws the handle's own error and changes nothing. After
+   * the component went away it starts nothing and resolves 'stopped'.
+   */
+  play(name: string): Promise<'ended' | 'stopped'>;
+  /** Stop the instruction this player is playing, where its drivers stand. */
+  stop(): void;
+}
+
+/** A play this player started, and whether this player stopped it. */
+interface Started {
+  handle: TriggerHandle;
+  stopped: boolean;
+}
+
+const NOT_PLAYER = `${NOT_POSED}usePlayer() plays a posed model's instructions`;
+
+/** Plays a posed model's declared instructions, one at a time, and stops
+ * the one playing. The player is this component's: it knows only the plays
+ * it started, so an app calls it once and passes it down. The play is
+ * cancelled when the component goes away. Refuses the app on a model that
+ * is not posed. */
+export function usePlayer(): Player {
+  const viewer = useViewer();
+  if (!posed(viewer)) throw new AppRefusal(NOT_PLAYER);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const current = useRef<Started | null>(null);
+  // Whether the component is still on the page: cleared by the effect's
+  // cleanup and set again when the effect runs, so a development
+  // double-invocation leaves it true. It starts true so that a child's
+  // effect, which runs before this one, can already play.
+  const present = useRef(true);
+
+  useEffect(() => {
+    present.current = true;
+    return () => {
+      present.current = false;
+      const started = current.current;
+      current.current = null;
+      if (started !== null) {
+        started.stopped = true;
+        started.handle.cancel();
+      }
+    };
+  }, []);
+
+  const play = useCallback((name: string): Promise<'ended' | 'stopped'> => {
+    // After the component went away nothing would cancel a play: start
+    // none, and answer as a play the unmount cancelled does.
+    if (!present.current) return Promise.resolve('stopped');
+    if (!posed(viewer)) throw new AppRefusal(NOT_PLAYER);
+    // A refused name throws the handle's own error here, before anything
+    // that plays is stopped.
+    const handle = viewer.trigger(name);
+    const started: Started = { handle, stopped: false };
+    const previous = current.current;
+    current.current = started;
+    if (previous !== null) {
+      previous.stopped = true;
+      previous.handle.cancel();
+    }
+    setPlaying(name);
+    return handle.done.then((): 'ended' | 'stopped' => {
+      if (current.current === started) {
+        current.current = null;
+        setPlaying(null);
+      }
+      return started.stopped ? 'stopped' : 'ended';
+    });
+  }, [viewer]);
+
+  const stop = useCallback((): void => {
+    const started = current.current;
+    if (started === null) return;
+    current.current = null;
+    started.stopped = true;
+    started.handle.cancel();
+    setPlaying(null);
+  }, []);
+
+  return { playing, play, stop };
 }
 
 export interface ViewportProps {

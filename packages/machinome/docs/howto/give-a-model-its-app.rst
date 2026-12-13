@@ -120,21 +120,29 @@ refused, because the model would not be seen.
 Read the machine
 ----------------
 
-``useMachine()`` answers ``{bank, drawing}``: the committed bank, keyed by
-qualified ID in native units, and whether a transition is being drawn. The
-component re-renders after every change of either, whoever made it, so the
-keys above follow the machine when a script on the page moves it, when the
-clock runs, or when the model is published again. While a transition is
-drawn the bank already stands at its end, which is why the buttons wait for
+The hook that reads the machine depends on its kind. A clocked machine's app
+reads ``useMachine()``, which answers ``{bank, drawing}``: the committed bank,
+keyed by qualified ID in native units, and whether a transition is being
+drawn. The component re-renders after every change of either, whoever made
+it, so the keys above follow the machine when a script on the page moves it,
+when the clock runs, or when the model is published again. While a transition
+is drawn the bank already stands at its end, which is why the buttons wait for
 ``drawing`` to be false: the picture is still catching up.
+
+A posed model's app reads ``usePose()``, the value of every driver the model
+declares, keyed by its ID in native units. The component re-renders after
+every change of a value, whoever made it: its own ``setDriver``, a played
+instruction, a script on the page, the model published again. A running
+model's app reads and drives it through ``useViewer().run()``.
 
 Operate the machine
 -------------------
 
-``usePlay()`` gives ``play(name)``, which plays a declared instruction as the
-panel's button does: one request, its transition drawn over the declared
-duration. A request the machine refuses throws the machine's own error, and
-the bank is unchanged; catch it where the app wants to say so:
+A clocked machine's app plays with ``usePlay()``, which gives ``play(name)``,
+playing a declared instruction as the panel's button does: one request, its
+transition drawn over the declared duration. A request the machine refuses
+throws the machine's own error, and the bank is unchanged; catch it where the
+app wants to say so:
 
 .. code-block:: typescript
 
@@ -148,13 +156,27 @@ the bank is unchanged; catch it where the app wants to say so:
      }
    };
 
+A posed model's app plays its instructions with ``usePlayer()``, which
+answers ``{playing, play, stop}``. ``play(name)`` plays the instruction and
+returns a promise that resolves ``'stopped'`` when the player stopped the play
+and ``'ended'`` otherwise; ``playing`` names the instruction it is playing, or
+is ``null``, so a button can wait for it as the calculator's wait for
+``drawing``; a new ``play`` stops the one before, and ``stop()`` stops it where
+its drivers stand. A sequence of moves awaits each play and goes no further
+once one resolves ``'stopped'``. The player belongs to the component that
+calls ``usePlayer()`` and reports only the plays it started: call it once,
+near the app's root, and pass it down.
+
 ``useViewer()`` returns the whole :doc:`viewer handle
 </reference/viewer/viewer-handle>`: an app can move an input with
-``useViewer().machine().move(id, {to})``, frame a part, or read the assembly.
-``useMachine()`` and ``usePlay()`` read a clocked machine; on a posed or a
-running model they refuse the app, and ``useViewer()`` is the way to drive it.
-:doc:`/reference/viewer/app` lists the four names. A model that declares
-layers lets its app show one at a time: :doc:`/howto/show-a-layer`.
+``useViewer().machine().move(id, {to})``, set a posed model's driver with
+``useViewer().setDriver(id, value)``, frame a part, or read the assembly.
+``useMachine()`` and ``usePlay()`` read a clocked machine and ``usePose()`` and
+``usePlayer()`` a posed one; each refuses the app on a model of another kind,
+and ``useViewer()`` is the way to drive a running model.
+:doc:`/reference/viewer/app` lists the seven names. A model that declares
+layers lets its app show one at a time, on any model, with ``useLayers()``:
+:doc:`/howto/show-a-layer`.
 
 Where the app appears
 =====================

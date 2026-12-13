@@ -1291,3 +1291,43 @@ load is open.
   Decision 1), so the snapshot's flag is not read for them.
 
 - **Not taken up.** With the pilot.
+
+## Three browser tests of the mount still pin the handle as it was before layers
+
+- **Symptom, measured.** `tests/test_widget_e2e.py` fails three cases on
+  main `a0a26b96`:
+  `test_the_bundle_and_mount_handle_report_one_api_version` expects API 31
+  and reads 32, and
+  `test_navigation_reads_focus_and_hidden_and_notifies_once_per_source` and
+  `test_a_targeted_update_notifies_once_with_reconciled_state` expect
+  `navigation()` to answer `{root, hidden}` and read `{root, hidden,
+  layer}`. The rest of the package's suite passes: 325 passed, 3 skipped.
+
+- **Cause.** `show-only-a-layer` raised the API to 32 and added `layer` to
+  the navigation state; these three pins were not restated with it.
+
+- **Found** on 13 December 2026 by the whole-suite run that closed
+  `give-an-app-hooks-for-any-model`, which touches neither the file nor
+  anything under `src/`.
+
+- **Not taken up.** With the pilot.
+
+## One widget test runs for a minute, at the limit the test runner allows a worker
+
+- **Symptom, measured.** `npx vitest run` over the whole widget passes
+  every test and still exits with one error, `[vitest-worker]: Timeout
+  calling "onTaskUpdate"`, whenever case G1 of
+  `src/follow-the-slider.test.ts` (200 seeded sequences of 40 steps, one
+  synchronous test) takes about 59 seconds or more. On 13 December 2026, on
+  this machine: no error at 56.5 s; the error at 58.8, 59.1, 60.2 and
+  60.4 s. The file run alone takes 52.7 s and reports none.
+
+- **Cause, as read.** The runner gives a worker 60 seconds to answer it,
+  and a worker inside one synchronous test answers nothing. The test's
+  length is at that limit, so the outcome follows the machine's load.
+
+- **Found** on 13 December 2026 while closing
+  `give-an-app-hooks-for-any-model`: the error appeared with and without
+  that change's test file, which runs in 0.2 s.
+
+- **Not taken up.** With the pilot.

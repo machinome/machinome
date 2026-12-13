@@ -138,6 +138,8 @@ app's place. The reasons:
      - The app rendered without the picture. Render ``<Viewport/>`` once.
    * - ``this model is not a clocked machine; ...``
      - ``useMachine()`` or ``usePlay()`` was used on a posed or running model.
+   * - ``this model is not posed; ...``
+     - ``usePose()`` or ``usePlayer()`` was used on a clocked or running model.
 
 A document whose ``app`` record is malformed is refused as a whole, naming the
 record.

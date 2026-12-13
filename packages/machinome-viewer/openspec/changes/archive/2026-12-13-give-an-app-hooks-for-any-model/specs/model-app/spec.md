@@ -183,7 +183,8 @@ hook started before; when a play ends, and no later play replaced it, the
 hook SHALL answer `null`; stopping SHALL cancel the play where its drivers
 stand and answer `null`. An instruction the handle refuses SHALL be refused
 with the handle's own error, changing nothing. The play SHALL be cancelled
-when the component using the hook goes away. On a model that is not posed it
+when the component using the hook goes away, and a play asked after that SHALL
+start nothing and SHALL resolve to `'stopped'`. On a model that is not posed it
 SHALL refuse the app with "this model is not posed; usePlayer() plays a posed
 model's instructions". The hook that plays a clocked machine's instructions
 SHALL stay as it is.
@@ -226,6 +227,13 @@ SHALL stay as it is.
 - **WHEN** the app plays `Nope`, which the document does not declare
 - **THEN** the call throws the handle's own error and what was playing goes
   on playing
+
+#### Scenario: A play asked after the app went away
+
+- **WHEN** a sequence, pausing between two plays, asks for its next play
+  after the component using the hook went away
+- **THEN** no instruction is played, and the play's promise resolves to
+  `'stopped'`, so the sequence ends
 
 #### Scenario: A running model
 
