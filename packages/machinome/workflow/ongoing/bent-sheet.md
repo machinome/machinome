@@ -209,7 +209,8 @@ Two, in this order, on the bench `bent-sheet`:
 
 1. `run-on-ocp-8`: the B-rep engine and the STEP node run on OCP 7.8 and on
    OCP 8, with the pins unchanged and every artifact on the pinned kernel
-   unchanged.
+   unchanged. Implemented on the bench, not integrated (change
+   `run-on-ocp-8`).
 2. `bend-a-sheet`: `Build123dBentSheetNode`, its refusal on the pinned
    kernel, the flat file, the manual page and the public-contract skill.
 

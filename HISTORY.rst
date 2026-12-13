@@ -56,6 +56,15 @@ Unreleased
   refused, for ``make upload`` again later. A direct correction
   (``upload-per-archive``).
 
+* **The B-rep engine and the STEP node run on OCP 8.0 as well.** The
+  engine and ``machinome.node.step`` read the collection types and
+  downcasts OCP 8 renamed, and a box's limits through OCP 8's own getters
+  where its binding cannot return ``Bnd_Box.Get()``, so they import and run
+  on OCP 8.0.1.1 as measured in a recorded local environment (cadquery
+  2.9.0.dev0, build123d 0.14.0). The declared dependencies are unchanged,
+  OCP 7.8 among them, and so is every artifact on it; OCP 8 is not a
+  supported or declared dependency. Change ``run-on-ocp-8``.
+
 Machinome 0.9.0 (2026-10-31)
 ----------------------------
 

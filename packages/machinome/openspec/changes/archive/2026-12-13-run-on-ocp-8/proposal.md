@@ -22,13 +22,14 @@ change, `bend-a-sheet`, and nothing more.
   Decision 1).
 - **The STEP node does the same for the label sequence**, in one block of
   `machinome.node.step` (Decision 1).
-- **Every axis-aligned box is read through `CornerMin()` and `CornerMax()`**,
-  which both kernels have, in place of `Bnd_Box.Get()`, which OCP 8's binding
-  cannot return: the engine's `bounds`, `face_bounds` and its boundary
-  reading, and the STEP node's inventory box. On OCP 7.8 the two readings are
-  the same numbers, and their cost is measured; if the corners are
-  measurably slower, the pinned kernel keeps calling `Get()` through a reader
-  bound in the block (Decision 2).
+- **Every axis-aligned box is read through a reader bound in the block**,
+  `_box_limits`: `Bnd_Box.Get` itself on OCP 7.8, so the pinned kernel calls
+  `Get()` exactly as before, and OCP 8's six getters `GetXMin()` ...
+  `GetZMax()` where `Get()`'s result cannot be returned: the engine's
+  `bounds`, `face_bounds` and its boundary reading, and the STEP node's
+  inventory box. The corners, `CornerMin()` and `CornerMax()`, which both
+  kernels have, were refused on measurement: OCP 7.8's `CornerMax()` gives
+  other limits than `Get()` on an open box (Decision 2).
 - **A gate on the pinned kernel** fails if a moved spelling is named outside
   its block, or a box is read with `Get()`, in either module, since no CI job
   runs OCP 8 (Decision 4). It serves the OCP 8 requirement without being one
@@ -61,7 +62,8 @@ None.
   as on its declared binding", the same for `machinome.node.step`, covering
   `StepNode` and `StepAssembly`, which share the module.
 
-How the modules absorb the renames (one block each, boxes read by corners)
+How the modules absorb the renames (one block each, boxes read by a reader
+bound per kernel)
 is design.md's and the gate test's, not the specs', so a later binding may
 take the blocks away without a spec change.
 

@@ -14,6 +14,10 @@ Unreleased
   viewer API 30. Born from a reconstructed cipher machine's actual lamp
   glasses; this is visual color selection, without emission physics.
 
+* The B-rep engine and the STEP node also import and run on OCP 8.0.1.1, as
+  measured in one local environment; the declared dependencies, OCP 7.8
+  among them, are unchanged, and OCP 8 is not a declared dependency.
+
 Machinome 0.9.0
 ---------------
 

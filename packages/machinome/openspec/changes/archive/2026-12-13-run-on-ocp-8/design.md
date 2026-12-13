@@ -240,12 +240,23 @@ except ImportError:
 _to_solid, _to_face, _to_edge, _to_vertex = (
     getattr(TopoDS, f'{kind}_s', None) or getattr(TopoDS, kind)
     for kind in ('Solid', 'Face', 'Edge', 'Vertex'))
+# A box's six limits: OCP 7.8's Bnd_Box.Get(), which OCP 8 cannot return to
+# Python, else OCP 8's six getters, which OCP 7.8 lacks. Not the corners:
+# OCP 7.8's CornerMax() reads the lower open flags for y and z.
+if not hasattr(Bnd_Box, 'GetXMin'):
+    _box_limits = Bnd_Box.Get
+else:
+    def _box_limits(box):
+        return (box.GetXMin(), box.GetYMin(), box.GetZMin(),
+                box.GetXMax(), box.GetYMax(), box.GetZMax())
 # End of the kernel's moved spellings.
 ```
 
 and every call site uses `_ShapeList()`, `_ShapeMap()`, `_EdgeFaceMap()`,
-`_to_face(...)` and so on. The STEP module's block binds `_LabelSequence`
-from `OCP.TDF.TDF_LabelSequence`, else `OCP.collections.Sequence_TDF_Label`.
+`_to_face(...)`, `_box_limits(box)` and so on. The STEP module's block binds
+`_LabelSequence` from `OCP.TDF.TDF_LabelSequence`, else
+`OCP.collections.Sequence_TDF_Label`, and the same `_box_limits`. The block
+follows every import of the module, so it adds no E402.
 The names are private: neither module exports them, and the engine's
 contract names no collection type.
 
@@ -275,66 +286,67 @@ Considered:
 - **`try`/`except` at each call site**: eleven places instead of two.
   Refused, as the orchestrator's brief asked.
 
-### 2. A box is read by the corners both kernels have
+### 2. A box is read by a reader bound per kernel
 
 `bounds`, `face_bounds` and `_boundary` in the engine, and `_bounding_box`
-in the STEP module, read `box.CornerMin()` and `box.CornerMax()` and take
-`X()`, `Y()`, `Z()` of each, in place of `box.Get()`. No block is needed:
-the spelling is one both kernels have. On OCP 7.8 the two readings are the
-same doubles (probe 2; *inferred* for every box from OCCT computing both as
-`Xmin - Gap` and so on, or the open-box infinity, and proved for the
-fixtures' faces by the per-face box digest the golden script checks, and by
-the scratch comparison of tasks 4.2), and a void box raises the same
-`Standard_ConstructionError` "Bnd_Box is void" both ways (probe 2), which
-`face_bounds` lets propagate as before (`_boundary` checks `IsVoid()` first,
-unchanged).
+in the STEP module, read a box's six limits through `_box_limits(box)`,
+bound in each module's block (Decision 1): where the running OCP has no
+`Bnd_Box.GetXMin` (OCP 7.8), `_box_limits` is `Bnd_Box.Get` itself, so the
+pinned kernel calls `Get()` exactly as at the base, the same C function on
+the same box; otherwise (OCP 8, whose binding cannot return `Get()`'s
+result, probe 2) it is a function returning `GetXMin()` ... `GetZMax()`.
+The capability asked is the getters' presence, as Decision 1 asks for the
+collections'. A void box raises `Standard_ConstructionError` "Bnd_Box is
+void" through `Get()` on OCP 7.8 as before, which `face_bounds` lets
+propagate (`_boundary` checks `IsVoid()` first, unchanged).
 
-Considered: `GetXMin()` ... (absent on OCP 7.8, probe 2); a block binding a
-reader per kernel (`Get` on 7.8, the six getters on 8), which keeps the
-pinned calls literally as they were but adds a branch for a difference the
-shared spelling removes. Not chosen first: the gate's identity check cannot
-hold `Get` against `CornerMin`, but the golden digests and the whole suite
-can, and they are run.
+On OCP 8 the six getters give each limit with the gap, and the infinity of
+an open side, on a closed box, a whole box and a box open on any one side
+(`probe_open.py`; the gate's fifth test covers the closed and one-side-open
+boxes). There the corners agree with them.
 
-**Cost, decided by measurement.** The pilot's rule that nothing changes on
-the pinned kernel includes cost, and `face_bounds` is on a hot path: the
-per-face boxes behind face-box culling. Two corner calls return two `gp_Pnt`
-objects and six coordinate reads, where `Get()` returns one tuple, so the
-corners may cost more per box. Task 4.3 times the engine's box readers
-(`face_bounds`, `bounds` and `_boundary`) on the pinned kernel, at the base
-and after, on one fixture with many faces, enough repetitions to see past
-noise, reporting medians and spread. If the readers are measurably slower in
-a way that would show in a build or a contact sweep, the block binds a reader
-per kernel instead, `_box_limits(box)`, which on OCP 7.8 is `box.Get()`
-exactly as before and on OCP 8 reads the corners; the pinned kernel then
-calls `Get()` as at the base, the gate's check (b) is satisfied by `Get()`
-being called only inside the block, and the report says so.
+Considered:
 
-The bit comparison of tasks 4.2 covers the boxes the engine builds:
-`BRepBndLib.Add_s(face, box, False)` as `face_bounds` and `_boundary` call
-it, `Add_s` with triangulation on a meshed face (the engine never calls it
-so, but a caller's shape may carry a triangulation), `AddOptimal_s` as
-`bounds` calls it, a box enlarged by a gap, and an open and a whole box
-(`OpenXmax()`, `SetWhole()`), which the engine does not build but a
-degenerate input could reach (*inferred*: an infinite face).
+- **`CornerMin()` and `CornerMax()` on both kernels**, one spelling and no
+  branch, proposed first and refused on measurement. Task 4.2 compared
+  `Get()` with the corners bit for bit (`float.hex`) on 440 boxes of sixteen
+  shapes on OCP 7.8: every closed box agreed (372: `Add_s` with and without
+  triangulation as the engine and a meshed caller build them, `AddOptimal_s`,
+  each with and without a gap, and whole boxes), and every open box differed
+  (68). `probe_open.py` isolates it: OCP 7.8's `CornerMax()` reads the lower
+  open flags for y and z, so a box open at ymin reads ymax infinite and one
+  open at ymax or zmax loses its infinity, where `Get()` is right. An open
+  box comes from an infinite face, which the engine does not build but an
+  input could carry (*inferred*); the corners would then change a result on
+  the declared kernel, which the requirement forbids.
+- **`GetXMin()` ... on both kernels**: absent on OCP 7.8 (probe 2).
+
+**Cost.** The pilot's rule that nothing changes on the pinned kernel
+includes cost, and `face_bounds` is on a hot path (the per-face boxes
+behind face-box culling). Task 4.3 timed `face_bounds`, `bounds` and
+`_boundary` on one solid of 406 faces, the base engine against the final
+one, 31 alternating samples of 20 calls: median ratios 1.0051, 0.9983 and
+0.9951, every interquartile range overlapping, which is no measurable
+difference, as expected of the same `Get()` called through a module
+global.
 
 ### 3. Why the pinned artifacts cannot move, and the proof on each kernel
 
 On OCP 7.8 the change binds the same classes and the same downcast
-functions as the base (identity, checked by the gate), and reads boxes by
-methods returning the same doubles (Decision 2). No writer, tolerance,
+functions as the base, and `Bnd_Box.Get` itself as the box reader
+(identity, checked by the gate; Decision 2). No writer, tolerance,
 deflection, order or argument changes; `write_brep` and `write_stl` are not
-touched. A `.brep`, `.stl`, volume, bound or face box can therefore differ
-only if `CornerMin`/`CornerMax` differ from `Get` on some box, which the
-proof looks for directly.
+touched. The pinned kernel therefore makes the same kernel calls on the
+same objects as at the base; the proof confirms it on the artifacts and the
+suite, and measures the cost.
 
 The proof, each run one process at a time:
 
 | Run | Kernel | Expected | Time |
 |---|---|---|---|
 | `tests/brep_engine_golden.py --check` before and after | pinned | exit 0 both: every `.brep`/`.stl` SHA-256, volume, solid count, optimal box and face-box digest of the seven fixtures as recorded | about a minute (*inferred*) |
-| `Get` against the corners, every face of the fixtures and of rotated primitives, every kind of box of Decision 2, `float.hex` | pinned | equal everywhere | seconds |
-| the box readers timed, base against after, medians and spread | pinned | no measurable slowdown, else the per-kernel reader (Decision 2) | a few minutes |
+| `Get` against the corners, every face of the fixtures and of rotated primitives, every kind of box of Decision 2, `float.hex` | pinned | the evidence that decided Decision 2: closed boxes equal, open boxes not | seconds |
+| the box readers timed, base against after, medians and spread | pinned | no measurable slowdown | a few minutes |
 | the whole core suite after, compared test by test with the base's junit | pinned | the base's outcomes (`1 failed`, the docs test, unchanged), plus the gate's tests passing | about 13 minutes (763.89 s at the base) |
 | the gate | OCP 8 | green | seconds |
 | the whole core suite after, compared test by test with the pinned after-run | OCP 8 | every test passing on pinned passes, but those classified below | about 10 to 13 minutes (552 s at the base, most geometry failing fast) |
@@ -388,11 +400,18 @@ reads each module's file (located with `importlib.util.find_spec(...)
 - (a) the moved spellings of its table (the engine: the three `TopTools_`
   names, their three `OCP.collections` names, `TopoDS.<kind>_s` and
   `TopoDS.<kind>` for the four kinds; the STEP module: `TDF_LabelSequence`,
-  `Sequence_TDF_Label`) occur only between the block's two marker comments;
-- (b) no function calls `.Get()` on a name it binds to `Bnd_Box()`;
+  `Sequence_TDF_Label`; both: the six getters `Get[XYZ]M(in|ax)` and the
+  corners `CornerMin`/`CornerMax`, Decision 2's refused reading) occur only
+  between the block's two marker comments;
+- (b) no function calls `.Get()` on a name it binds to `Bnd_Box()`, so a
+  box is read only through `_box_limits`;
 - (c) on the running kernel, each private name the block binds is the very
   object the running OCP's spelling names (`is`), so on OCP 7.8 the block
-  is shown to bind the base's classes and functions.
+  is shown to bind the base's classes and functions and `Bnd_Box.Get`
+  itself; on OCP 8, where `_box_limits` is the block's own function, it is
+  checked to be callable;
+- (d) each module's `_box_limits` gives each limit of a closed box and of a
+  box open on each side in turn, the open side infinite.
 
 It runs on both kernels; (c) asks the running OCP which spelling it has.
 
@@ -419,11 +438,12 @@ an ADR would record that, not this mechanism.
 ```
 * **The B-rep engine and the STEP node run on OCP 8.0 as well.** The
   engine and ``machinome.node.step`` read the collection types and
-  downcasts OCP 8 renamed, and read boxes by their corners, so they import
-  and run on OCP 8.0.1.1 as measured in a recorded local environment
-  (cadquery 2.9.0.dev0, build123d 0.14.0). The declared dependencies are
-  unchanged, OCP 7.8 among them, and so is every artifact on it; OCP 8 is
-  not a supported or declared dependency. Change ``run-on-ocp-8``.
+  downcasts OCP 8 renamed, and a box's limits through OCP 8's own getters
+  where its binding cannot return ``Bnd_Box.Get()``, so they import and run
+  on OCP 8.0.1.1 as measured in a recorded local environment (cadquery
+  2.9.0.dev0, build123d 0.14.0). The declared dependencies are unchanged,
+  OCP 7.8 among them, and so is every artifact on it; OCP 8 is not a
+  supported or declared dependency. Change ``run-on-ocp-8``.
 ```
 
 `docs/project/changelog.rst`, under `Unreleased`:
@@ -448,9 +468,14 @@ version this change moves.
   environment" and "not a supported or declared dependency"; pip refuses to
   install the engine beside OCP 8 without overrides, which the user doing so
   supplies.
-- [`CornerMin`/`CornerMax` differ from `Get` on some box no test builds] →
-  OCCT computes both from the same fields (*inferred*); the golden digests,
-  the scratch comparison and the whole suite bound the claim.
+- [OCP 8's reader differs from `Get()`'s meaning on some box] → On OCP 7.8
+  the reader is `Get()` itself, so the declared kernel is not exposed. On
+  OCP 8 the six getters were checked on closed and one-side-open boxes
+  (the gate's (d)) and on a whole box (`probe_open.py`); a fault planted in that reader was caught by the
+  gate and, without it, by the face-box culling suite (evidence.md, the
+  review of the implementation).
+- [A later edit reads a box by its corners again] → The gate's (a) refuses
+  the corners outside the block, with OCP 7.8's fault as the reason.
 - [molejo's exact evaluation does not import on OCP 8] → Classified (a);
   molejo's change, in parallel.
 
@@ -472,6 +497,17 @@ box readers' cost on the pinned kernel is measured and decides between the
 corners and a per-kernel reader (Decision 2), and the bit comparison covers
 the boxes the engine builds; the OCP 8 proof runs only in the rebuilt
 environment (below).
+
+## Revised on implementation evidence
+
+Decision 2 was ratified as the corner reading, with a per-kernel reader as
+the fallback should the corners cost more. Implementation found a stronger
+reason than cost: OCP 7.8's `CornerMax()` gives other limits than `Get()`
+on an open box (task 4.2). The per-kernel reader was built instead, with
+OCP 8's six getters, and this design, the proposal and the gate were
+brought in line with it in the implementation commit; the planning commit
+holds the text as ratified. The orchestrator's review of the implementation
+accepted the change (evidence.md).
 
 ## Open Questions
 

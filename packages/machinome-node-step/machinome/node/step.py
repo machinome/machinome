@@ -69,7 +69,7 @@ from OCP.Quantity import Quantity_Color
 from OCP.STEPCAFControl import STEPCAFControl_Reader
 from OCP.TCollection import TCollection_AsciiString, TCollection_ExtendedString
 from OCP.TDataStd import TDataStd_Name
-from OCP.TDF import TDF_Label, TDF_LabelSequence, TDF_Tool
+from OCP.TDF import TDF_Label, TDF_Tool
 from OCP.TDocStd import TDocStd_Document
 from OCP.XCAFApp import XCAFApp_Application
 from OCP.XCAFDoc import XCAFDoc_ColorSurf, XCAFDoc_DocumentTool
@@ -80,6 +80,25 @@ from machinome.node.brep_leaf import BrepLeafNode
 from machinome.node.sources import (require_source_file, source_closure,
                                     ExternalSourceIdentity)
 from machinome.source_generation import consumed_source
+
+# The kernel's moved spellings. OCP 8 moved the collection types to
+# OCP.collections under their template names; OCP 7.8, the binding this
+# package declares, has the older spelling. It is named here, the declared
+# spelling first, and nowhere else in this module.
+try:
+    from OCP.TDF import TDF_LabelSequence as _LabelSequence
+except ImportError:
+    from OCP.collections import Sequence_TDF_Label as _LabelSequence
+# A box's six limits: OCP 7.8's Bnd_Box.Get(), which OCP 8 cannot return to
+# Python, else OCP 8's six getters, which OCP 7.8 lacks. Not the corners:
+# OCP 7.8's CornerMax() reads the lower open flags for y and z.
+if not hasattr(Bnd_Box, 'GetXMin'):
+    _box_limits = Bnd_Box.Get
+else:
+    def _box_limits(box):
+        return (box.GetXMin(), box.GetYMin(), box.GetZMin(),
+                box.GetXMax(), box.GetYMax(), box.GetZMax())
+# End of the kernel's moved spellings.
 
 
 ##############################################
@@ -118,7 +137,7 @@ def _bounding_box(shape):
     """
     box = Bnd_Box()
     BRepBndLib.Add_s(shape.wrapped, box, False)
-    xmin, ymin, zmin, xmax, ymax, zmax = box.Get()
+    xmin, ymin, zmin, xmax, ymax, zmax = _box_limits(box)
     return (xmin, ymin, zmin), (xmax, ymax, zmax)
 
 
@@ -189,7 +208,7 @@ class _Document:
         self.shape_tool = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
         self.color_tool = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
 
-        labels = TDF_LabelSequence()
+        labels = _LabelSequence()
         self.shape_tool.GetShapes(labels)
 
         self.order = []
@@ -209,7 +228,7 @@ class _Document:
             product = self.products[entry]
             if not product.is_assembly:
                 continue
-            components = TDF_LabelSequence()
+            components = _LabelSequence()
             self.shape_tool.GetComponents_s(product.label, components)
             for index in range(1, components.Length() + 1):
                 component = components.Value(index)
@@ -885,7 +904,7 @@ class StepAssembly:
         parent_name = None if product.is_free else product.name
         parent_identity = None if product.is_free else product.entry
 
-        components = TDF_LabelSequence()
+        components = _LabelSequence()
         document.shape_tool.GetComponents_s(product.label, components)
         for index in range(1, components.Length() + 1):
             component = components.Value(index)
