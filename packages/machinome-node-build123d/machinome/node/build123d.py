@@ -3,15 +3,17 @@
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
 """The build123d leaves: `Build123dNode`, `Build123dSheetNode`,
-`Build123dBentSheetNode`, and the reducer of `Svg` artwork.
+`Build123dBentSheetNode`, `Build123dBentTubeNode` with the `RoundTube` its
+render returns, and the reducer of `Svg` artwork.
 
-One module per technology (the `node-model` capability): the three node
+One module per technology (the `node-model` capability): the four node
 types and the artwork reducer drive the one kernel, build123d, so they share
 one address, `machinome.node.build123d`, and one extra,
 `machinome[build123d]`. They stay distinct types -- a `Build123dNode`
 renders a solid it authored, a sheet part's solid is derived from its
-authored profile, and a bent sheet's solid and flat are derived from the
-folded sheet it authored.
+authored profile, a bent sheet's solid and flat are derived from the
+folded sheet it authored, and a bent tube's solid and bend file are
+derived from the centreline and stock it authored.
 
 build123d itself is imported inside the functions that use it, never at
 import: importing build123d costs about 2.4 seconds, which a project that
@@ -37,7 +39,7 @@ from machinome.node.sheet_leaf import SheetLeafNode
 # it; the check imports nothing.
 require_extra('build123d',
               'machinome.node.build123d (Build123dNode, Build123dSheetNode, '
-              'the Svg artwork reducer)',
+              'Build123dBentTubeNode, the Svg artwork reducer)',
               'build123d')
 
 
@@ -555,6 +557,373 @@ class Build123dBentSheetNode(BrepLeafNode):
         if kept is None or kept[0] is not rendered:
             kept = (rendered, _develop(self, rendered))
             self._bent_sheet_development = kept
+        return kept[1]
+
+
+##############################################
+# The bent tube
+
+#: The largest angle, in radians, between one edge's end tangent and the
+#: next edge's start tangent at which the two still count as tangent: fifty
+#: times the noise measured at a fillet's joint, far below any kink a
+#: drawing means.
+_TANGENT_TOLERANCE = 1e-6
+
+#: One bent tube's derived forms: the kernel object of its solid, swept and
+#: adjusted, and the lines of its bend file.
+_TubeDevelopment = namedtuple('_TubeDevelopment', 'shape lines')
+
+
+class RoundTube:
+    """What a `Build123dBentTubeNode`'s `render()` returns: the tube's
+    centreline with its stock.
+
+    `centreline` is drawn with build123d as straight runs joined by tangent
+    circular arcs -- a `Wire`, an `Edge`, a `Curve`, or the `BuildLine`
+    builder it was drawn in; `outside_diameter` and `wall` are the stock's,
+    in millimetres. A plain value holding the three as given, read-only: it
+    checks nothing and imports nothing, and the node checks all three when
+    it validates its render.
+    """
+
+    __slots__ = ('_centreline', '_outside_diameter', '_wall')
+
+    def __init__(self, centreline, *, outside_diameter, wall):
+        self._centreline = centreline
+        self._outside_diameter = outside_diameter
+        self._wall = wall
+
+    @property
+    def centreline(self):
+        """The tube's centreline, as given."""
+        return self._centreline
+
+    @property
+    def outside_diameter(self):
+        """The stock's outside diameter, in millimetres, as given."""
+        return self._outside_diameter
+
+    @property
+    def wall(self):
+        """The stock's wall thickness, in millimetres, as given."""
+        return self._wall
+
+
+def _qualified(value):
+    """A value's type as a message names it: `module.qualname`."""
+    kind = type(value)
+    return f'{kind.__module__}.{kind.__qualname__}'
+
+
+def _is_length(value):
+    """A positive number of millimetres: an `int` or a `float`, not a
+    `bool`."""
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and value > 0)
+
+
+def _size(value):
+    """A size as a message writes it: a number by the bend file's rule,
+    anything else as its repr."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return _note_number(value, _LENGTH_PLACES)
+    return repr(value)
+
+
+def _point(vector):
+    """A point as a message writes it: `(x, y, z)` in millimetres."""
+    return '(' + ', '.join(_note_number(value, _LENGTH_PLACES)
+                           for value in (vector.X, vector.Y, vector.Z)) + ')'
+
+
+def _tube_path(b3d, label, centreline):
+    """The one open path a centreline is, as a build123d `Wire`, or the
+    refusal naming the node."""
+    given = centreline
+    if isinstance(centreline, b3d.BuildLine):
+        centreline = centreline.line
+    if isinstance(centreline, b3d.Edge):
+        paths = [b3d.Wire([centreline])]
+    elif isinstance(centreline, b3d.Wire):
+        paths = [centreline]
+    elif isinstance(centreline, b3d.Curve):
+        paths = centreline.wires()
+    else:
+        raise TypeError(
+            f'{label} returned a RoundTube whose centreline is '
+            f'{_qualified(given)}: give a build123d Wire, Edge or Curve, or '
+            f'the BuildLine builder it was drawn in.')
+    one_path = ': a bent tube is one length of stock, bent along one open path.'
+    if len(paths) != 1:
+        raise ValueError(f"{label}'s centreline is {len(paths)} separate "
+                         f"paths{one_path}")
+    path, = paths
+    if path.is_closed:
+        raise ValueError(f"{label}'s centreline is closed{one_path}")
+    return path
+
+
+def _bend_table(b3d, label, path, outside_radius):
+    """The bend table read off one open path, from its start: each bend
+    as `(feed, rotation, bend, radius)`, the last feed, and the path's
+    length; or the refusal naming the node.
+
+    A run of lines is one feed, the sum of their lengths; each arc is one
+    bend, its angle the turn from straight in degrees. A bend's plane is
+    the one its normal, the start tangent crossed with the direction from
+    its start to its centre, defines -- which a bend of 180 degrees has
+    too -- and its rotation is the angle from the previous bend's plane to
+    its own, right-handed about the direction of feed, in (-180, 180].
+    """
+    line, circle = b3d.GeomType.LINE, b3d.GeomType.CIRCLE
+    rows = []
+    feed = length = 0.0
+    previous = previous_normal = None
+    for index, edge in enumerate(path.order_edges(), start=1):
+        kind = edge.geom_type
+        if kind not in (line, circle):
+            raise ValueError(
+                f"{label}'s centreline has a {kind.name} edge, edge {index} "
+                f"from its start: a tube bender makes straight runs and "
+                f"circular bends only, so draw the centreline of lines and "
+                f"tangent arcs.")
+        start = edge @ 0
+        tangent = (edge % 0).normalized()
+        if previous is not None:
+            before = (previous % 1).normalized()
+            turn = math.atan2(before.cross(tangent).length,
+                              before.dot(tangent))
+            if turn > _TANGENT_TOLERANCE:
+                raise ValueError(
+                    f"{label}'s centreline turns "
+                    f"{_note_number(math.degrees(turn), _ANGLE_PLACES)}"
+                    f"\N{DEGREE SIGN} between edges {index - 1} and "
+                    f"{index}, at {_point(start)}, with no arc: a bender "
+                    f"turns a tube only around a bend radius, so join the "
+                    f"runs with a tangent arc (FilletPolyline's radius).")
+        length += edge.length
+        if kind == line:
+            feed += edge.length
+        else:
+            radius = edge.radius
+            if radius <= outside_radius:
+                raise ValueError(
+                    f"{label}'s bend {len(rows) + 1} has a centreline radius "
+                    f"of {_note_number(radius, _LENGTH_PLACES)}, not larger "
+                    f"than the tube's outside radius, "
+                    f"{_note_number(outside_radius, _LENGTH_PLACES)}: the "
+                    f"inside of the bend would cut through itself.")
+            normal = tangent.cross((edge.arc_center - start).normalized())
+            rotation = 0.0
+            if previous_normal is not None:
+                rotation = math.degrees(math.atan2(
+                    previous_normal.cross(normal).dot(tangent),
+                    previous_normal.dot(normal)))
+                # (-180, 180]: a turn back in the plane is 180, whichever
+                # side of it the kernel's noise falls.
+                if round(rotation, _ANGLE_PLACES) <= -180:
+                    rotation += 360
+            rows.append((feed, rotation,
+                         math.degrees(edge.length / radius), radius))
+            feed = 0.0
+            previous_normal = normal
+        previous = edge
+    return rows, feed, length
+
+
+def _bend_lines(outside_diameter, wall, rows, feed, length):
+    """The bend file's lines: the stock, one line per bend, the last
+    feed, each number written as the flat's notes write it."""
+    def millimetres(value):
+        return _note_number(value, _LENGTH_PLACES)
+
+    def degrees(value):
+        return _note_number(value, _ANGLE_PLACES)
+
+    lines = [f'Round tube {millimetres(outside_diameter)} x '
+             f'{millimetres(wall)} mm, cut length {millimetres(length)} mm']
+    lines.extend(f'feed {millimetres(run)}, rotation {degrees(rotation)}, '
+                 f'bend {degrees(angle)}, radius {millimetres(radius)}'
+                 for run, rotation, angle, radius in rows)
+    lines.append(f'feed {millimetres(feed)}')
+    return tuple(lines)
+
+
+def _develop_tube(node, rendered):
+    """The tube `node` rendered, swept, adjusted and read into its bend
+    table, or the refusal naming the node. Raised before any artifact is
+    written: the node's validation asks for it first."""
+    label = f'{node.name} ({type(node).__qualname__})'
+    if not isinstance(rendered, RoundTube):
+        raise TypeError(
+            f'{label} is a bent tube and its render() returned '
+            f'{_qualified(rendered)}: return RoundTube(centreline, '
+            f'outside_diameter=..., wall=...), the tube\'s centreline with '
+            f'its stock. The node sweeps the solid from it; trim and drill '
+            f'it in adjust().')
+    diameter, wall = rendered.outside_diameter, rendered.wall
+    if not (_is_length(diameter) and _is_length(wall)):
+        raise ValueError(
+            f'{label} returned a RoundTube of outside diameter '
+            f'{_size(diameter)} and wall {_size(wall)}: both are positive '
+            f'lengths in millimetres.')
+    outside_radius = diameter / 2
+    if wall >= outside_radius:
+        raise ValueError(
+            f'{label} returned a RoundTube whose wall, {_size(wall)}, is not '
+            f'thinner than its outside radius, {_size(outside_radius)}: a '
+            f'tube\'s wall is less than half its outside diameter.')
+
+    import build123d as b3d
+
+    path = _tube_path(b3d, label, rendered.centreline)
+    rows, feed, length = _bend_table(b3d, label, path, outside_radius)
+
+    engine = require_brep_engine(f'B-rep leaf {node.name}',
+                                 'its bent tube is checked for one solid')
+    try:
+        section = (path ^ 0) * (b3d.Circle(outside_radius)
+                                - b3d.Circle(outside_radius - wall))
+        stock = b3d.sweep(section, path)
+    except Exception as error:
+        raise ValueError(f'{label}: build123d could not sweep its tube: '
+                         f'{error}') from error
+    solids = engine.solid_count(stock.wrapped)
+    if solids != 1:
+        raise ValueError(f'{label}: its swept tube is {solids} solids, '
+                         f'not one.')
+    if not stock.is_valid:
+        raise ValueError(f'{label}: its swept tube is not a valid solid.')
+
+    piece = stock
+    adjust = getattr(node, 'adjust', None)
+    if adjust is not None:
+        returned = adjust(stock)
+        piece = (returned.part if isinstance(returned, b3d.BuildPart)
+                 else returned)
+        if not (isinstance(piece, (b3d.Part, b3d.Solid))
+                or type(piece) is b3d.Compound):
+            raise TypeError(
+                f"{label}'s adjust() returned {_qualified(returned)}: return "
+                f"the tube as one build123d solid, trimmed and drilled.")
+        solids = (0 if piece.wrapped is None
+                  else engine.solid_count(piece.wrapped))
+        if solids != 1:
+            raise ValueError(f"{label}'s adjust() returned {solids} solids: "
+                             f"one bent tube is one piece.")
+    return _TubeDevelopment(
+        piece.wrapped, _bend_lines(diameter, wall, rows, feed, length))
+
+
+def _write_bend_file(development, path):
+    """Write one development's bend file to `path`: ASCII, one line feed
+    after each line. Bytes only: the bent tube publishes the file through
+    `publish_artifact`."""
+    with open(path, 'w', encoding='ascii', newline='\n') as handle:
+        handle.write(''.join(f'{line}\n' for line in development.lines))
+
+
+class Build123dBentTubeNode(BrepLeafNode):
+    """A part bent from round tube, authored as its centreline and its
+    stock. Experimental.
+
+    `render()` returns one `RoundTube(centreline, outside_diameter=...,
+    wall=...)`: the tube's centreline, drawn with build123d as straight runs
+    joined by tangent circular arcs (a `Wire`, an `Edge`, a `Curve`, or the
+    `BuildLine` builder it was drawn in), and the stock's outside diameter
+    and wall in millimetres. A straight tube is the same node with a
+    straight centreline. From it the node derives the bent stock, the
+    annular section swept along the centreline by build123d's `sweep`, and
+    the bend table, read off the centreline's lines and arcs.
+
+    The class may define `adjust(self, tube)`, read on this class only: it
+    is called once per render with the bent stock, a build123d `Part`, and
+    returns it trimmed and drilled as one solid -- a build123d `Part`,
+    `Solid` or `Compound`, or a `BuildPart` builder whose part is one,
+    holding exactly one solid. What it returns, or the stock when the class
+    has no `adjust`, is the node's B-rep geometry, written as the `.brep`
+    and `.stl` every B-rep leaf writes. An exception raised inside it
+    propagates unchanged.
+
+    The bend file (`<basepath>.bend.txt`, the one path `kept_artifacts()`
+    returns) is read from the centreline, never from what `adjust()`
+    returns. Nominal, with no springback or elongation; ASCII, each line
+    ending in a line feed::
+
+        Round tube <outside diameter> x <wall> mm, cut length <length> mm
+        feed <straight>, rotation <rotation>, bend <angle>, radius <radius>
+        feed <straight>
+
+    one `feed, rotation, bend, radius` line per bend in the order the tube
+    is fed, the last `feed` always present. The cut length is the
+    centreline's whole length; a feed is the straight run before a bend (0
+    when there is none) or after the last; `bend` is the turn from straight
+    in degrees and `radius` the centreline radius. The first bend's
+    rotation is 0, and each later one's is the angle from the previous
+    bend's plane to its own, in degrees in (-180, 180], right-handed about
+    the direction of feed: bends in one plane turning the same way have 0,
+    turning opposite ways 180. A number is written in decimals, never with
+    an exponent, an angle to at most two decimals and a length to at most
+    three, with trailing zeros and point removed. No bender and no bending
+    software has read the file.
+
+    Refused, naming the node, before any artifact is written: a render
+    result that is not a `RoundTube`, a solid included; a size that is not
+    a positive number, or a wall not thinner than the outside radius; a
+    centreline that is not a build123d curve, is not one connected path or
+    is closed, holds an edge that is neither a line nor a circular arc, or
+    turns between two edges with no arc; a bend whose centreline radius is
+    not larger than the outside radius; a sweep build123d cannot make, or
+    that is not one valid solid; an `adjust()` returning anything but one
+    solid. Nothing a fabricator decides -- minimum straight lengths,
+    thinning, flattening, tooling, springback -- is checked.
+
+    This is not a `Build123dNode`, a `Build123dSheetNode` nor a
+    `Build123dBentSheetNode`, and importing this module, naming this class
+    or making a `RoundTube` imports no build123d.
+    """
+
+    def render(self):
+        """The tube: `RoundTube(centreline, outside_diameter=...,
+        wall=...)`."""
+        raise NotImplementedError(
+            f"{self.__class__} is a Build123dBentTubeNode and must "
+            "implement render(), returning RoundTube(centreline, "
+            "outside_diameter=..., wall=...)")
+
+    def validate(self, rendered):
+        """The inherited checks, then the tube's own: its stock, its
+        centreline, its sweep and its `adjust()`, before anything is
+        written."""
+        super().validate(rendered)
+        self._developed(rendered)
+
+    def shape_from_rendered(self, rendered):
+        """The kernel object of the solid this render's tube was swept
+        and adjusted into: a rewrap of the derived solid."""
+        return self._developed(rendered).shape
+
+    def materialize(self, rendered):
+        """The `.brep` and `.stl`, then the bend file, each only when
+        stale."""
+        development = self._developed(rendered)
+        super().materialize(rendered)
+        bend_file, = self.kept_artifacts()
+        self.publish_artifact(
+            bend_file,
+            lambda temporary: _write_bend_file(development, temporary))
+
+    def kept_artifacts(self):
+        """The bend file, `<basepath>.bend.txt`."""
+        return (f'{self.basepath}.bend.txt',)
+
+    def _developed(self, rendered):
+        """This render's development, made once and kept with the render
+        result it came from."""
+        kept = self.__dict__.get('_bent_tube_development')
+        if kept is None or kept[0] is not rendered:
+            kept = (rendered, _develop_tube(self, rendered))
+            self._bent_tube_development = kept
         return kept[1]
 
 

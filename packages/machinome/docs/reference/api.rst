@@ -535,6 +535,11 @@ kernel, installed by ``machinome[openscad]`` and ``machinome[solid2]``.
 .. autoclass:: machinome.node.build123d.Build123dBentSheetNode
    :members: render, kept_artifacts
 
+.. autoclass:: machinome.node.build123d.Build123dBentTubeNode
+   :members: render, kept_artifacts
+
+.. autoclass:: machinome.node.build123d.RoundTube
+
 .. autoclass:: machinome.node.openscad.OpenScadNode
    :members: __init__
 

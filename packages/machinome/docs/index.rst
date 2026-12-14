@@ -66,6 +66,7 @@ its source; the :doc:`examples` page says what to look for there.
    howto/backends
    howto/imported-parts
    howto/sheet-parts
+   howto/tube-parts
    howto/flexible-parts
    howto/fusion
    howto/markings

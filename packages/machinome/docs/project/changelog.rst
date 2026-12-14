@@ -50,6 +50,16 @@ Unreleased
   after a source edit, used to remove it (:doc:`/howto/sheet-parts`). A
   lost one is written again by the next build.
 
+* ``Build123dBentTubeNode`` and ``RoundTube`` (``machinome.node.build123d``),
+  experimental: a part bent from round tube, written as its centreline of
+  straight runs and tangent arcs with its stock, ``RoundTube(centreline,
+  outside_diameter=..., wall=...)``, and trimmed and drilled in an optional
+  ``adjust()``, from which a build makes the solid and a plain-text bend
+  file stating the stock, the cut length and each bend's feed, rotation,
+  angle and radius (:doc:`/howto/tube-parts`). It runs on the kernel
+  Machinome declares, with ``machinome[build123d]``. No bender and no
+  bending software has read its bend file.
+
 Machinome 0.9.0
 ---------------
 

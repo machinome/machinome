@@ -535,6 +535,14 @@ thickening when it validates the render, before any artifact is written,
 and its conversion hook SHALL rewrap the kernel object of that derived
 solid, with no tessellation, tolerance or healing of its own.
 
+A `Build123dBentTubeNode`'s render result is not its solid either but its
+centreline and stock, a `RoundTube`, under the `bent-tube-parts`
+capability: the node sweeps the bent stock from it with build123d and passes
+it through the node's `adjust()` when it has one, when it validates the
+render, before any artifact is written, and its conversion hook SHALL
+rewrap the kernel object of that derived solid, with no tessellation,
+tolerance or healing of its own.
+
 The conversion SHALL run only where a stale artifact is about to be written
 or a stale node's `shape()` is read, so a leaf whose artifacts are current
 never resolves the B-rep engine to convert.
@@ -575,6 +583,13 @@ module.
   built where build123d has its sheet-metal operations
 - **THEN** its `shape()` holds the solid build123d thickens that sheet into,
   with that solid's volume, and its `.brep` and `.stl` are that solid's
+
+#### Scenario: A bent tube's geometry is its swept and adjusted stock
+
+- **WHEN** a `Build123dBentTubeNode` whose render returns a `RoundTube` and
+  whose `adjust()` cuts its ends is built
+- **THEN** its `shape()` holds the solid `adjust()` returned, with that
+  solid's volume, and its `.brep` and `.stl` are that solid's
 
 ### Requirement: B-rep geometry needs no CAD front end
 

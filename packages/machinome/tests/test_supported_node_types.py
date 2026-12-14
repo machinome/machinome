@@ -39,11 +39,13 @@ SUPPORTED = ROOT / 'machinome' / 'node' / 'supported.py'
 #: The node types and the class names each contributes, as the node root's
 #: export table resolved them before the table existed (a16d45a), and
 #: `Build123dBentSheetNode`, which joined the build123d row with the
-#: change `bend-a-sheet`.
+#: change `bend-a-sheet`, and `Build123dBentTubeNode` and `RoundTube`,
+#: which joined it with the change `bend-a-tube`.
 NODE_TYPES = {
     'cadquery': ('CadQueryNode',),
     'build123d': ('Build123dNode', 'Build123dSheetNode',
-                  'Build123dBentSheetNode'),
+                  'Build123dBentSheetNode', 'Build123dBentTubeNode',
+                  'RoundTube'),
     'step': ('StepNode',),
     'molejo': ('MolejoNode',),
     'solid2': ('Solid2Node',),

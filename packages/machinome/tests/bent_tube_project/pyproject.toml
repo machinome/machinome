@@ -1,0 +1,6 @@
+# The bent tube's test-only parts (OpenSpec change `bend-a-tube`): a real
+# project, so its nodes find their root through this manifest. They build on
+# the kernel Machinome declares.
+
+[tool.machinome]
+model = "tubes:OutOfPlaneUp"

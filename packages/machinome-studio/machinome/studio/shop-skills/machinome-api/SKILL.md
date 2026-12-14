@@ -34,7 +34,8 @@ from machinome.node.assembly import AssemblyNode   # what the machine is made of
 from machinome.node.fusion import FusionNode
 from machinome.node.cadquery import CadQueryNode
 from machinome.node.build123d import (
-    Build123dNode, Build123dSheetNode, Build123dBentSheetNode)
+    Build123dNode, Build123dSheetNode, Build123dBentSheetNode,
+    Build123dBentTubeNode, RoundTube)
 from machinome.node.solid2 import Solid2Node
 from machinome.node.openscad import OpenScadNode
 from machinome.node.jscad import JScadNode
@@ -100,6 +101,7 @@ Leaves make one part each; internal nodes combine parts.
 | `Build123dNode` | `render()` | a build123d `Part`/`Solid`/`Compound`, or a `BuildPart` builder | yes | nothing |
 | `Build123dSheetNode` | `profile()` + `thickness` | one planar build123d face (`Sketch`, `Face`, or `BuildSketch`) | yes | nothing |
 | `Build123dBentSheetNode` | `render()` (+ one `SheetMetalParameters` in Algebra mode) | a `BuildSheet` builder, or the folded `Shell` | yes | build123d 0.14 on OCP 8.0, not declared (experimental) |
+| `Build123dBentTubeNode` | `render()` (+ `adjust()`) | a `RoundTube(centreline, outside_diameter=..., wall=...)` | yes | nothing (experimental) |
 | `StlNode` | `stl_source` (+ `body`, `adjust()`, `require_watertight`) | — | no | nothing |
 | `StepNode` | `step_source` (+ `part`, `adjust()`) | — | yes | nothing |
 | `MolejoNode` | `render()` + one port per shape parameter | a molejo `Shape` | yes | nothing |
@@ -146,6 +148,36 @@ Leaves make one part each; internal nodes combine parts.
   importing `BuildSheet` fails at its own import, and defining a subclass
   raises `ImportError` naming the versions. No part has been produced from
   it, no shop software has read the flat, and CI does not fold a sheet.
+- `Build123dBentTubeNode` (experimental): a part bent from round tube,
+  authored as its centreline and stock. `render()` returns
+  `RoundTube(centreline, outside_diameter=..., wall=...)` (sizes in mm,
+  keyword-only; a plain read-only value, checked by the node): the
+  centreline is straight runs joined by tangent circular arcs, a build123d
+  `Wire` (`FilletPolyline`'s `radius` is the bend radius), `Edge`, `Curve`
+  or the `BuildLine` builder. A straight tube is the same node with a
+  straight centreline. The node sweeps the annular section along it with
+  build123d's `sweep` (the bent stock, a `Part`), then calls the class's
+  optional `adjust(self, tube)`, which returns it trimmed and drilled as one
+  solid (`Part`, `Solid`, `Compound`, or a `BuildPart`); that is the
+  `.brep`/`.stl`. Refused, naming the node, before anything is written: a
+  result that is not a `RoundTube` (a solid included), a size not a
+  positive number or a wall not thinner than the outside radius, a
+  centreline that is not a curve, is several paths or closed, holds an edge
+  that is not a line or arc (a spline), or turns between edges with no arc
+  (a kink), a bend whose centreline radius is not larger than the outside
+  radius, a sweep that is not one valid solid, an `adjust()` returning
+  anything but one solid. Nothing a fabricator decides (minimum straights,
+  thinning, tooling, springback) is checked. The bend file
+  `<basepath>.bend.txt`, read from the centreline and never from what
+  `adjust()` returns, nominal, ASCII: `Round tube 28 x 2 mm, cut length
+  2452.8 mm`, then per bend `feed 1132.152, rotation 0, bend 135, radius
+  80` (feed the straight before it, rotation the angle from the previous
+  bend's plane right-handed about the feed in (-180, 180], first 0; bend
+  the turn from straight in degrees; radius the centreline radius), then a
+  last `feed 1132.152`; angles to 2 decimals, lengths to 3, no trailing
+  zeros. Written only when stale and kept by a build; its path is
+  `bend_file, = node.kept_artifacts()`. Runs on the declared kernel; no
+  bender and no bending software has read the file.
 - `StlNode`: `stl_source` is the path of an `.stl`, relative to the
   module's directory or absolute; a subclass that leaves it undeclared is
   refused naming the class, the attribute and the module. The
@@ -1556,6 +1588,7 @@ actual pointer operation, not its package version or export alone.
 - `.connect(source, sink)` on internal nodes; `.omit()` and `.check()` as
   above; `.shape_tolerance` on a flexible leaf; `.dxf_file` on a sheet;
   on a bent sheet the flat's path is `flat_file, = node.kept_artifacts()`
+  and on a bent tube the bend file's `bend_file, = node.kept_artifacts()`
   (no attribute).
 
 `color_when(condition, *, on, off)` from `machinome.color` takes two required
@@ -2728,7 +2761,8 @@ document version, and a dirty tree is exported all the same.
 `SOLID_BUILD_DIR` (default `_build`) is an ordinary directory under the
 project root, written directly. Per node it holds `<script>-<uniq_id>.scad`
 and `.stl`, plus `.brep` for an exact node, `.dxf` for a sheet part (the
-cut file) and for a bent sheet (the flat), and
+cut file) and for a bent sheet (the flat), `.bend.txt` for a bent tube
+(the bend file), and
 `.marking-<name>.stl` per declared marking;
 artifacts of different parameter sets coexist. Each artifact is written
 whole or not at all (temporary file plus atomic replace), every artifact
