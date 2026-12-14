@@ -247,6 +247,16 @@ What those apps show is added here as each is built.
 - **The handle's type, again.** The printers' common panel spells it
   `ReturnType<typeof useViewer>`, as Faze4 does (item 3).
 
+- **A stopped development server leaves its children.** `machinome
+  develop` killed by its process id leaves a `multiprocessing.spawn`
+  child and its resource tracker running, each child holding the file
+  watches (one held 221). After six apps' checks twelve such processes
+  were left and the next server failed with "inotify instance limit
+  reached". Not an app finding; met while building them.
+- **`machinome test` does not find an app's test.** It runs the test
+  file named after the model's module; a `test_app.py` beside it is run
+  by `unittest` or `pytest` (the three printers).
+
 ## What this note does not cover
 
 Two limits of the app toolchain are recorded elsewhere and are not repeated
