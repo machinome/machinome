@@ -2903,3 +2903,99 @@ the project; none is triaged. The project's own account is the section
 - **`python -m machinome` does not run** (`No module named
   machinome.__main__`); a project tool that needs `machinome export` looks
   for the command beside the interpreter.
+
+## Findings from the composter project (13 and 14 December 2026)
+
+Found building `projects/composter` directly from its specification: a
+rotating drum of folded and flat sheet (136 parts, 26 of them
+`Build123dBentSheetNode`) on a stand of bent and straight round tube (53
+parts, 11 of them `Build123dBentTubeNode`), 51 tests. It is the
+project the bent tube node was made for. The drum was built on framework
+main as of `47977b74`; the stand on the bench `bend-a-tube`, whose change
+was not integrated when this was written. Both run on a local environment
+of build123d 0.14 on OCP 8.0, which the bent sheet needs and Machinome
+does not declare. Every finding was worked round in the project; none is
+triaged. The project's own account, with the code written and the
+messages verbatim, is its `docs/framework-findings.md`, entries 1 to 16.
+
+### Sheet parts
+
+- **A declarative sheet part cannot take `thickness=` at its
+  declaration.** `Skin(thickness=shell_gauge, **forward)` in an assembly's
+  class body is refused at class definition (`TypeError: Skin2 has no
+  parameter 'thickness'; it declares: s`), and a declared parameter named
+  `thickness` is refused as shadowing the sheet's. The constructor form the
+  contract offers is so open only to a class that declares nothing. The
+  project writes `thickness = property(lambda self: self.shell_gauge)` on
+  every sheet part whose stock is a parameter, which the node accepts and
+  no page says is supported.
+- **Where a bent sheet's flat lies is not stated.** The flat's outline
+  starts at x = 0 whatever the folded part's own origin, so the holes of a
+  rail authored about X = 0 read 60.0 to 1065.718 in its flat where the
+  skin it bolts to reads −502.859 to 502.859 in its cut file. The pages
+  say "flat seen from above" and no more; a test of mating hole patterns
+  across a folded and a flat part reads each file from its own end.
+- **The how-to does not say that a folded part's base sketch ends at the
+  inside sharp**, whatever `length_from` says of the flanges: a first part
+  dimensioned to its outside comes out one gauge too large. Measured on a
+  90 degree flange of 2 mm sheet; once known, the flats match the blank
+  formula `2(w − r tan(φ/2)) + φ(r + K f)` to 1e-4 mm.
+- **In use the bent sheet node did what its page says**: gauge, radius and
+  K-factor from declared parameters inside `render()`, holes on a second
+  leg cut by a sketch on a plane through the inside sharp and arriving in
+  the flat as circles, the folded solids in exact-kernel contracts with
+  everything else. The one refusal met was build123d's own and told what
+  to write.
+
+### Tube parts (the bench `bend-a-tube`)
+
+- **The node built everything the stand asked at the first attempt**: the
+  hoop from declared parameters with its feet cut and legs bored in
+  `adjust()`, and five kinds of straight tube, at three sizes of machine.
+  Its bend files are the ones the project's formulas give.
+- **The bend file carries nothing `adjust()` makes.** The hoop's two end
+  cuts, 22.5 degrees off square, and its two cross bores are in the solid
+  only: no file says the angle of a cut or where a bore is along the tube.
+  A flat part's cut file carries its holes; a fabricator of the hoop
+  measures them off the STL.
+- **The cut length includes the stock drawn past a cut, and the file does
+  not say how much.** The hoop's file says 2452.8 where the drawing's blank
+  is 2441.20, the difference being `2 r_t tan β`, drawn so that the saw
+  leaves a flat foot. The manual says so; the file does not.
+- **A tube offers no point of its centreline.** The sleeves, foot plates,
+  web and brace tabs welded to the hoop stand where its centreline is (its
+  ends, its tangent points, a station at a distance along it); the project
+  computes each again from the formulas that drew the centreline, so a
+  weld position and the bend file agree by construction and never by
+  query. Frames on the centreline would say it once.
+- **Solid bar has no node.** The two tie rods are round bar cut to length,
+  the same need as a straight tube; a `RoundTube` whose wall is its radius
+  is rightly refused, and the rods are plain parts with no manufacturing
+  file.
+- **A plate fused onto the tube in `adjust()` builds, and has no cut
+  file.** Nothing says so. The project keeps each welded part its own node
+  and each end frame an assembly; there is no weldment that is one part to
+  the machine and several to the fabricator.
+- **A tube whose runs cross is not refused**: build123d sweeps it into one
+  valid solid on both kernels (measured in the change's review). The
+  project's own clearance contracts are what would catch it.
+
+### Models and tests
+
+- **A posed model cannot hold "the drum turns only with the doors
+  closed".** A `Bound` on the spin that reads the door hinges is judged
+  against the requested rotation, so `set_state(rotation=30,
+  right_lid=110)` is accepted: there is no "held where it is while". The
+  same bound reading the parking pin does hold the drum at its station,
+  with a clear `JointRangeError`. The door rule is tested as a clearance.
+- **Subtracting a plain number from a declared length raises at class
+  definition** (`DimensionError: cannot compute <L> - 60.0`), further
+  evidence for item 8 of "Expression math and mechanisms" above; the
+  project wrote a Python property.
+- **The test runner's attribute named after the test class can collide
+  with the test's own.** A `DrumTest` with a `drum` property stops the run
+  with `AttributeError: property 'drum' of 'DrumTest' object has no
+  setter`, which names neither the rule nor the remedy.
+- **Nothing draws a section of a model.** The specification asks for a
+  cross-section through a corner; `machinome snapshot` cannot cut, and the
+  project slices each part's world mesh with manifold3d in its own tool.
