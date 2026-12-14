@@ -247,6 +247,16 @@ What those apps show is added here as each is built.
 - **The handle's type, again.** The printers' common panel spells it
   `ReturnType<typeof useViewer>`, as Faze4 does (item 3).
 
+- **A child that rebinds its own port publishes an earlier pose.** In the
+  abacus (`Calculators/calculators-reconstruction`, `155680e`) a column's
+  `simulate()` set its ports to their own current values, to keep a
+  fallback for a column built alone. Numeric `set_state` behaved, so every
+  test of the model passed; the publication walk wrote the earlier numeric
+  pose, or the fallback, in place of the root's symbolic binding, and the
+  published picture did not follow the drivers at all. Only `viewer.json`
+  showed it. The manual's "parent simulates before children" does not
+  cover the case. Found because the app made the picture's motion the
+  thing looked at.
 - **A stopped development server leaves its children.** `machinome
   develop` killed by its process id leaves a `multiprocessing.spawn`
   child and its resource tracker running, each child holding the file
