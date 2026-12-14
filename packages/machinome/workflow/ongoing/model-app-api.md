@@ -1,7 +1,8 @@
 # What a model's app is still owed
 
 Status: findings recorded, nothing planned; the five apps were ported to the
-new hooks the same day, and what the ports showed is the last section.
+new hooks the same day, and what the ports showed has its section. What the
+catalogue's apps show is added from 13 December 2026.
 Written 13 December 2026 from a
 reading of the five model apps the project catalogue held that day, against
 framework main `a0a26b96`. It is evidence for later changes and proposes
@@ -199,6 +200,24 @@ Two things bear on decisions already open:
   SO-ARM100's apps check clean. So a check of an app's types is feasible
   today with nothing installed in the project; what is missing is a place
   for that configuration to live.
+
+## What the catalogue's apps showed
+
+From 13 December 2026 the pilot had an app written for every model of the
+site's catalogue (the workspace's `workflow/ongoing/model-apps-queue.md`).
+What those apps show is added here as each is built.
+
+- **The manual gives a driver's range in the wrong unit.** The viewer
+  manual's page on the handle says of `drivers()`: "Default/range are native
+  values" (`docs/reference/viewer/viewer-handle.rst`). The default is native;
+  the range is not. `machinome/simulation/driver.py` declares `range` "in
+  DESIGN units, like an instruction target and unlike `default`", and the
+  handle hands it on as declared. The Metamaquina 2's `z` shows the
+  difference: it is held in degrees of the Z screws, default -43200, scale
+  about -0.003472 mm per degree, range (0, 150) in millimetres. An app that
+  read the page and compared a native value against the range would compare
+  degrees with millimetres. The page's sentence is the defect; nothing in
+  the code is. It is not corrected here.
 
 ## What this note does not cover
 
