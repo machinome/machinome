@@ -46,4 +46,11 @@ Nothing here is ratified.
   as one project with no model, and none of the three can be opened. The
   pilot looked for the Pascaline's new app in the Studio and found the
   Pascaline of an older repository, `Vibecoded-demos/pascaline`, which the
-  hub does list. Untriaged.
+  hub does list. Untriaged. The pilot chose, the same day, to give that
+  repository a `pyproject.toml` at its root naming its five models by
+  their paths from the root (its commit `599765e`), and the hub lists it
+  as a folder of them. It cost the project two things the hub's rule
+  forced: one machine's imports of its own package made relative, and a
+  model renamed because its name was a folder at the root. The Code area
+  opens on no file for the model whose folder name is not an identifier
+  (`poleni-1709`, `_model_source`).
