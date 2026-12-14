@@ -224,7 +224,9 @@ What those apps show is added here as each is built.
   `time`. The development page plays a posed model's timeline by itself, so
   the loops moved under the app while its readouts said 0 mm; `setTime` is
   overwritten by the autoplay and `setSpeed` refuses 0. The project removed
-  its demonstration to give its app the machine.
+  its demonstration to give its app the machine. The ZeroBug (`Robots/ZeroBug`,
+  `f3f5e42`) met the same: its gait moved with `time`, and now moves with
+  its phase input alone.
 - **Drivers cannot follow a parameter.** The same model now holds a slack
   and a lift for each channel, written out five times, because a driver is a
   class declaration read before any parameter is known. A buffer built with
