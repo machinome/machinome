@@ -34,3 +34,16 @@ Nothing here is ratified.
   backend reports another status. The test passes in the whole suite most
   of the time, so a red run reads as a regression that is not one.
   Untriaged.
+
+# calculators-reconstruction, through the model apps queue (14 December 2026)
+
+- **A repository of several projects is one entry with no model.**
+  `Calculators/calculators-reconstruction` is one Git repository holding
+  three projects, `abacus/`, `pascaline/` and `poleni-1709/`, each with its
+  own `pyproject.toml` and models; its root has none. The hub stops its
+  walk at a repository root (`preparation.py`, `holds_project`) and reads
+  the models from the root's `pyproject.toml`, so it lists the repository
+  as one project with no model, and none of the three can be opened. The
+  pilot looked for the Pascaline's new app in the Studio and found the
+  Pascaline of an older repository, `Vibecoded-demos/pascaline`, which the
+  hub does list. Untriaged.
