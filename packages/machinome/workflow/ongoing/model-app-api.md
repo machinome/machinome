@@ -228,8 +228,13 @@ What those apps show is added here as each is built.
   `f3f5e42`) met the same: its gait moved with `time`, and now moves with
   its phase input alone. So did the SpiderBot (`35e0bc1`), whose gait and
   wave moved with `time`, and AlbertPro (`97efe27`), whose approved mock
-  had a clock with Play and Pause that the page cannot give: four models
-  of the catalogue changed to take their motion off the clock.
+  had a clock with Play and Pause that the page cannot give, and the posed
+  Pascaline (`Calculators/calculators-reconstruction`, `45b9a8f`), whose
+  demonstration opened playing under the page: five models of the
+  catalogue changed to take their motion off the clock. The Pascaline's
+  tests that sampled the demonstration with `@testing_steps` had to be
+  rewritten as loops over the new input, the decorator sampling `time`
+  only.
 - **Drivers cannot follow a parameter.** The same model now holds a slack
   and a lift for each channel, written out five times, because a driver is a
   class declaration read before any parameter is known. A buffer built with
@@ -266,6 +271,18 @@ What those apps show is added here as each is built.
 - **`machinome test` does not find an app's test.** It runs the test
   file named after the model's module; a `test_app.py` beside it is run
   by `unittest` or `pytest` (the three printers).
+- **A mechanistic model's app has no hook.** The helper gives an
+  event-driven model `useMachine()` and `usePlay()`, and a posed one
+  `usePose()` and `usePlayer()`; a mechanistic model's app reaches its run
+  through `useViewer().run()`, keeps the handle itself (each call answers
+  a new object), subscribes to `onCommit` by hand, and restates the
+  handle's interface, no type being exported. The Pascaline's page
+  (`45b9a8f`) does so for its mechanistic model, as the Curta's does.
+- **An event-driven entry is not drawn.** A request on an event-driven
+  machine lands at once, so the wheel would jump to its end. The
+  Pascaline's page draws the entry itself: one `move` a frame to where the
+  wheel has turned by then, the machine committing each step and its
+  carries as the wheel reaches it.
 
 ## What this note does not cover
 
