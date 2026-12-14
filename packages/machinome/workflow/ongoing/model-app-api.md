@@ -235,6 +235,13 @@ What those apps show is added here as each is built.
 - **A narrow window leaves an app little room.** At 420 px wide the open
   navigator leaves the app about 125 px; the check collapsed it.
 
+- **The moves come in alphabetical order.** `instructions()` lists a
+  model's instructions by name, not in the order the model declares them.
+  The Metamaquina 2's app (`3D-Printers/Metamaquina2`, `245b682`) and the
+  Fender-Bender's each restate the order in the app and pin it with a test.
+- **The handle's type, again.** The printers' common panel spells it
+  `ReturnType<typeof useViewer>`, as Faze4 does (item 3).
+
 ## What this note does not cover
 
 Two limits of the app toolchain are recorded elsewhere and are not repeated
