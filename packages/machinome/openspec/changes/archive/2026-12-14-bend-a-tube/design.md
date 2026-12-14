@@ -330,11 +330,18 @@ fillet joint, and 0.00006°, far below any kink a drawing means.
   <R>, not larger than the tube's outside radius, <r>: the inside of the
   bend would cut through itself.`
 - the sweep: `ValueError: <label>: build123d could not sweep its tube:
-  <build123d's message>` (from the original), or `... its swept tube is
-  <n> solids` / `... is not a valid solid`, followed by `: the centreline
-  brings the tube through itself.` (*inferred*: with the bend radius
-  checked, the measured way to an invalid sweep is the tube meeting itself;
-  no other was found.)
+  <build123d's message>` (from the original), or `<label>: its swept tube
+  is <n> solids, not one.` / `<label>: its swept tube is not a valid
+  solid.`, saying what was found and no cause. The first draft ended both
+  with `: the centreline brings the tube through itself.`, marked
+  *inferred*; the orchestrator's review measured otherwise (14 December
+  2026, on build123d 0.10 with OCP 7.8 and on 0.14 with OCP 8.0): a 28 × 2
+  tube whose planar centreline crosses its own first run sweeps into one
+  solid build123d calls valid, its volume less than the section's area
+  times the centreline's length (123301.8 against 128810.9 mm³). Such a
+  tube is not refused, no input was found that reaches either branch once
+  the earlier checks pass, and the two stay as a guard against writing
+  anything but one valid solid as the part.
 - `adjust()`: Decision 4.
 
 The refusals are the geometric impossibilities only (the orchestrator's
@@ -653,9 +660,13 @@ The runs:
   8.0, which CI does not run. The new tests are run there by hand on the
   bench's local environment (Decision 9) and the composter's own build is
   on it.
-- [A tube passing through itself away from a bend] → Refused only when the
-  sweep is not one valid solid; a tube whose legs come close without
-  meeting is not checked, as clearance is the project's to test.
+- [A tube passing through itself away from a bend] → Not refused. Measured
+  at review on both kernels: a centreline whose runs cross sweeps into one
+  solid build123d calls valid, with a volume less than the section's area
+  times the length, so the sweep's refusal does not catch it, and no input
+  was found that reaches that refusal at all; it stays as a guard. A tube
+  that crosses itself, like one whose legs come close without meeting, is
+  the project's to test, as clearance is.
 - [`adjust()` can turn the part into something no bender started from] →
   The bend file is the centreline's, so it still says what to bend; what
   `adjust()` does after is the saw and the drill, which the file does not

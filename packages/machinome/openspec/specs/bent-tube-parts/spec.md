@@ -1,5 +1,8 @@
-## ADDED Requirements
+# bent-tube-parts Specification
 
+## Purpose
+A part bent from one length of round tube, authored as its centreline and its stock: the solid build123d sweeps from them and the project trims and drills, the refusals of a tube no bender can make, and the plain-text bend file — stock, cut length, and feed, rotation, bend and radius per bend — read from the centreline and kept by a build.
+## Requirements
 ### Requirement: A bent tube is authored as its centreline and its stock
 
 The system SHALL provide `Build123dBentTubeNode` and `RoundTube`, both
@@ -124,7 +127,9 @@ write instead, before any artifact of the node is written, when:
 - build123d's sweep raises, or does not make one valid solid.
 
 The system SHALL check nothing a fabricator decides: no minimum straight
-length, no thinning or flattening, no tooling, no springback.
+length, no thinning or flattening, no tooling, no springback. A tube whose
+runs cross each other away from a bend is not refused, build123d sweeping it
+into one valid solid; crossing, like clearance, is the project's to test.
 
 #### Scenario: A solid is refused saying what to return
 
@@ -262,3 +267,4 @@ not.
 - **THEN** the bend file is in the build directory after each build has
   published and swept, and a build with the bend file removed writes it
   again
+

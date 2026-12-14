@@ -12,7 +12,7 @@ for = "``CadQueryNode``"
 outside = []
 
 [build123d]
-for = "``Build123dNode``, ``Build123dSheetNode`` and the SVG artwork of markings"
+for = "``Build123dNode``, ``Build123dSheetNode``, ``Build123dBentTubeNode`` and the SVG artwork of markings"
 outside = []
 
 [step]

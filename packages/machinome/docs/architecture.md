@@ -592,6 +592,19 @@ artifact, and a B-rep leaf's kept artifacts are in its currency, both where
 it is prepared and in the build's "already current" check, so a lost flat
 alone comes back. It needs build123d 0.14 on OCP 8.0, which the framework
 does not declare; elsewhere a subclass is refused when it is defined.
+A part *bent from round tube* (`Build123dBentTubeNode`, ADR-205,
+experimental) is the same shape of node on the declared kernel, where
+build123d has no tube operation to call: a `BrepLeafNode` with no core base
+and no `namespace`, whose author's `render()` returns a `RoundTube`, the
+centreline drawn as lines and tangent arcs with the stock's outside diameter
+and wall. Validation develops it once — the annular section swept along the
+centreline by build123d's `sweep`, then the class's optional `adjust()`,
+read on this leaf only, trimming and drilling it into one solid — and reads
+the bend table off the centreline's own lines and arcs, never off what
+`adjust()` returns; the conversion hook rewraps the derived solid, and
+`materialize` publishes the bend file, plain text, as the node's one kept
+artifact, in its currency by ADR-204's rule. It builds the same on OCP 8.0,
+so one project holds bent sheets and bent tubes.
 
 One leaf kind carries no solid at all. `FlexibleNode` — a declared base,
 `MolejoNode` its v1 adapter, which implements its five public backend hooks
@@ -683,7 +696,8 @@ refused for producing no STL (ADR-178). A sheet leaf writes one artifact
 the others do not: a nominal DXF of its profile, in millimeters with arcs
 preserved, beside its `.stl` and `.brep` and under the same freshness rules,
 declared in `kept_artifacts()`, so a build keeps it and, as every B-rep
-leaf's kept artifact, it is in the leaf's currency (ADR-204). A flexible leaf writes another: a
+leaf's kept artifact, it is in the leaf's currency (ADR-204); a bent sheet's
+flat and a bent tube's bend file are kept the same way (ADR-205). A flexible leaf writes another: a
 per-binding snapshot STL when its description is composed, so the root's
 SCAD the fixed-pose OpenSCAD snapshot renderer draws stays complete (a build
 composes no description and writes none) — a snapshot camera, never

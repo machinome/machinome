@@ -907,7 +907,7 @@ once, in the table of supported node types `machinome.node.supported`:
 | module | defines |
 |---|---|
 | `machinome.node.cadquery` | `CadQueryNode` |
-| `machinome.node.build123d` | `Build123dNode`, `Build123dSheetNode`, `Build123dBentSheetNode`, and the reducer of `Svg` artwork |
+| `machinome.node.build123d` | `Build123dNode`, `Build123dSheetNode`, `Build123dBentSheetNode`, `Build123dBentTubeNode`, `RoundTube`, and the reducer of `Svg` artwork |
 | `machinome.node.step` | `StepNode`, `StepAssembly`, `solids_from_faces`, `cached_document` |
 | `machinome.node.molejo` | `MolejoNode` |
 | `machinome.node.solid2` | `Solid2Node` |
@@ -971,9 +971,9 @@ import to write. It SHALL NOT re-export, alias or forward any name.
 
 #### Scenario: Two types in one module stay distinct
 
-- **WHEN** `Build123dNode`, `Build123dSheetNode` and `Build123dBentSheetNode`,
-  all defined in `machinome.node.build123d`, are tested against each other
-  with `isinstance`
+- **WHEN** `Build123dNode`, `Build123dSheetNode`, `Build123dBentSheetNode`
+  and `Build123dBentTubeNode`, all defined in `machinome.node.build123d`, are
+  tested against each other with `isinstance`
 - **THEN** none is an instance of another
 
 #### Scenario: A node type over the B-rep engine resolves from its own distribution
@@ -1020,6 +1020,14 @@ import to write. It SHALL NOT re-export, alias or forward any name.
   two classes are those its module `adapter` defines, importing them from
   `machinome.node` raises `ImportError` naming `machinome.node.freecad`, and
   the framework's `machinome/node/` holds no `freecad`
+
+#### Scenario: The bent tube and its stock are refused at the root naming their module
+
+- **WHEN** a module runs `from machinome.node import Build123dBentTubeNode`
+  or `from machinome.node import RoundTube`
+- **THEN** each raises `ImportError` naming `machinome.node.build123d`, and
+  `from machinome.node.build123d import Build123dBentTubeNode, RoundTube`
+  returns the two names that module defines
 
 ### Requirement: The node package's root exports nothing
 

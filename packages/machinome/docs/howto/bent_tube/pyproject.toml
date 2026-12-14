@@ -1,0 +1,11 @@
+# The tube-parts how-to's parts: a stand hoop bent from one length of tube,
+# its feet cut and its legs bored, and a straight spreader. `machinome build
+# --all` builds both on the kernel Machinome declares; the framework suite
+# does so.
+
+[tool.machinome]
+model = "hoop"
+
+[tool.machinome.models]
+hoop = "hoop:Hoop"
+spreader = "spreader:Spreader"

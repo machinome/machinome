@@ -39,7 +39,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEAF_MODULES = {
     'machinome.node.cadquery': ('CadQueryNode',),
     'machinome.node.build123d': ('Build123dNode', 'Build123dSheetNode',
-                                 'Build123dBentSheetNode'),
+                                 'Build123dBentSheetNode',
+                                 'Build123dBentTubeNode', 'RoundTube'),
     'machinome.node.step': ('StepNode',),
     'machinome.node.molejo': ('MolejoNode',),
     'machinome.node.solid2': ('Solid2Node',),

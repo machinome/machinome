@@ -148,7 +148,8 @@ MODULES = {
         'cadquery', 'machinome.node.cadquery (CadQueryNode)', ('cadquery',)),
     'machinome.node.build123d': (
         'build123d', 'machinome.node.build123d (Build123dNode, '
-        'Build123dSheetNode, the Svg artwork reducer)', ('build123d',)),
+        'Build123dSheetNode, Build123dBentTubeNode, the Svg artwork '
+        'reducer)', ('build123d',)),
     'machinome.node.step': (
         'step', 'machinome.node.step (StepNode, StepAssembly)',
         ('cadquery', 'OCP')),

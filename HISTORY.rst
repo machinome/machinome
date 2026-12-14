@@ -93,6 +93,27 @@ Unreleased
   part's ``.stl`` or ``.brep``. Nothing a project writes changes. Change
   ``keep-the-cut-file``.
 
+* **A part bent from round tube, experimental.** ``Build123dBentTubeNode``
+  and ``RoundTube`` in ``machinome.node.build123d``: ``render()`` returns
+  ``RoundTube(centreline, outside_diameter=..., wall=...)``, a centreline of
+  straight runs and tangent circular arcs drawn with build123d and the
+  stock; the node sweeps the annular section along it with build123d's
+  ``sweep`` and passes the bent stock through the class's optional
+  ``adjust(self, tube)``, which trims and drills it into one solid (the
+  ``.brep`` and ``.stl``). It reads the bend table off the centreline's
+  lines and arcs, never off what ``adjust()`` returns, into a plain-text
+  bend file, ``<basepath>.bend.txt``, its one kept artifact: the stock and
+  the cut length, then ``feed``, ``rotation``, ``bend`` and ``radius`` per
+  bend and a last ``feed``, nominal, the rotation right-handed about the
+  feed. A straight tube is the same node. Refused, naming the node, before
+  any file is written: a result that is not a ``RoundTube``, sizes that are
+  not positive or a wall not thinner than the outside radius, a centreline
+  that is not one open path of lines and tangent arcs, a bend radius not
+  larger than the outside radius, a sweep that is not one valid solid, an
+  ``adjust()`` that returns anything but one solid. It runs on the declared
+  kernel and on build123d 0.14 with OCP 8.0. No bender and no bending
+  software has read the file. Change ``bend-a-tube``.
+
 Machinome 0.9.0 (2026-10-31)
 ----------------------------
 
