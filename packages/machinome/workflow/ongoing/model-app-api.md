@@ -226,7 +226,10 @@ What those apps show is added here as each is built.
   overwritten by the autoplay and `setSpeed` refuses 0. The project removed
   its demonstration to give its app the machine. The ZeroBug (`Robots/ZeroBug`,
   `f3f5e42`) met the same: its gait moved with `time`, and now moves with
-  its phase input alone.
+  its phase input alone. So did the SpiderBot (`35e0bc1`), whose gait and
+  wave moved with `time`, and AlbertPro (`97efe27`), whose approved mock
+  had a clock with Play and Pause that the page cannot give: four models
+  of the catalogue changed to take their motion off the clock.
 - **Drivers cannot follow a parameter.** The same model now holds a slack
   and a lift for each channel, written out five times, because a driver is a
   class declaration read before any parameter is known. A buffer built with
