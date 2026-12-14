@@ -219,6 +219,22 @@ What those apps show is added here as each is built.
   degrees with millimetres. The page's sentence is the defect; nothing in
   the code is. It is not corrected here.
 
+- **A posed model's app cannot own the timeline.** The Fender-Bender
+  (`3D-Printers/fender-bender`, `18220bd`) had a demonstration written on
+  `time`. The development page plays a posed model's timeline by itself, so
+  the loops moved under the app while its readouts said 0 mm; `setTime` is
+  overwritten by the autoplay and `setSpeed` refuses 0. The project removed
+  its demonstration to give its app the machine.
+- **Drivers cannot follow a parameter.** The same model now holds a slack
+  and a lift for each channel, written out five times, because a driver is a
+  class declaration read before any parameter is known. A buffer built with
+  more channels has no input for the further ones.
+- **The development page hands a test no handle.** To read drivers back in
+  headless Chromium the project's check wrapped `mountDevelopment` in an
+  init script, copying the frozen module object.
+- **A narrow window leaves an app little room.** At 420 px wide the open
+  navigator leaves the app about 125 px; the check collapsed it.
+
 ## What this note does not cover
 
 Two limits of the app toolchain are recorded elsewhere and are not repeated
