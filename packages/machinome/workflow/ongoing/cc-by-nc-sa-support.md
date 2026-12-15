@@ -48,6 +48,7 @@ them are the agent's summary.
 | 15 Dec | **The bundle is one entity.** The document, the meshes and the app are one box that behaves as one thing: "HTML loads viewer and gives bundle as parameter. viewer loads everything." The pilot named the ideal form: a `.gz`, "or even a .mach (machinome extension) which is a gzipped bundle". |
 | 15 Dec | The LGPL client is kept in that arrangement. |
 | 15 Dec | Both ways of loading the viewer stay, the script call `MachinomeViewer.mount` and the attribute on an element. The attribute is named `data-machinome-bundle` ("lock data-machinome-bundle"). |
+| 15 Dec | The interface an app has to the client is locked as drawn in "The client's interface" below ("Good, lock it"), one set of calls for all three kinds of model included. The agent had presented its names as placeholders. |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
@@ -135,6 +136,52 @@ machinome-viewer.js       the viewer (GPL)
 machinome-client.js       the client (LGPL), with its source
 curta.mach                the binary
 ```
+
+## The client's interface
+
+As the pilot locked it on 15 December 2026. Nothing of it is built. Reading
+is immediate, from a copy the client keeps; everything that asks answers a
+promise.
+
+```ts
+import { Viewport, model, useValues, useLayers, view, highlight } from '@machinome/client';
+
+// What the bundle declares: plain data
+model.kind                  // 'posed' | 'mechanistic' | 'event-driven'
+model.inputs                // { crank_rotation: { default, range, unit }, ... }
+model.instructions          // { 'Turn crank': { by, duration } }
+
+// Reading: the component re-renders on every change, whoever made it
+useValues()                 // { crank_rotation: 720, digit_1: 3, ... }
+useLayers()                 // { layers, shown, show }
+
+// Asking
+model.move(input, { to })              // one pose            -> { end, stop }
+model.glide(input, { to, seconds })    // one pose a frame    -> { status, end, stop }
+model.play('Turn crank')               // a declared instruction, glided
+model.stop()                           // stops the glide or play in course
+model.reset()
+
+// The picture
+<Viewport />                           // where the picture goes
+view.set(v)   view.get()
+highlight(parts, { color })            // -> a function that removes it
+```
+
+- **One set for all three kinds of model.** Today's in-page helper has a
+  set per kind: `useMachine` and `usePlay` for event-driven, `usePose` and
+  `usePlayer` for posed, and the run handle for mechanistic. The Curta's one
+  panel serves two kinds and carries its own adapter to do so; that is the
+  evidence for one set.
+- **A mechanistic model adds its clock:** `model.start()`, `model.pause()`
+  and `model.rate(input, rate)`, shaped as its run is today.
+- **`glide` and `play` run in the client,** asking one pose a frame with
+  `move`. An app with an unusual motion writes its own loop on `move`.
+- **The import is left open when the app is compiled.** The viewer supplies
+  the client in the app's frame.
+- **Not in it:** the viewer's live handle (`useViewer()` cannot cross to the
+  frame), and where a part is on the screen or drawing over the picture,
+  which is Faze4's case and still open.
 
 ## What the spike measured
 
