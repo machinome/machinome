@@ -54,6 +54,7 @@ them are the agent's summary.
 | 15 Dec | The format is to be designed with care, because it must be able to grow: "I'm proposing a standard for files that describe machines, this is big!" It gives "easy extraction of some metadata, like license, copyright notes and source URL, and also the protocol version". |
 | 15 Dec | The record's `requires` list is kept ("good, keep it"). |
 | 15 Dec | A `.mach` may carry the whole source, so that the studio can open it. It carries no `.git`: the record points to the repository and the revision ("let's have source and not .git"). |
+| 15 Dec | The container is a zip ("container: accept zip"), as the agent proposed it: the record is its first entry, stored uncompressed. |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
@@ -131,8 +132,8 @@ What the one-file arrangement costs, as the agent sees it:
   message is new.
 
 The Curta's document, meshes and app packed as a gzipped tar are 13.3 MB,
-from 39.4 MB. Browsers decompress gzip natively. The agent has since
-proposed a zip in its place; see "The `.mach` file".
+from 39.4 MB. Browsers decompress gzip natively. The pilot has since
+accepted a zip in its place; see "The `.mach` file".
 
 The published folder:
 
@@ -147,10 +148,10 @@ curta.mach                the binary
 
 Nothing of it is built. What the pilot settled is in the table above: the
 extension, that the format must grow and give its metadata easily, the
-`requires` list, and the source inside without a `.git`. The rest of this
-section is the agent's proposal of 15 December 2026, which the pilot went on
-from without refusing. **The container and the record's field names were not
-explicitly approved**, and are listed in "What is open".
+`requires` list, the source inside without a `.git`, and the zip. The rest
+of this section is the agent's proposal of 15 December 2026. **The record's
+fields and their names are not approved:** the pilot asked for an assessment
+and a proposal, which is "The record" below, and has not yet answered it.
 
 **The extension.** A web search found no established format that uses
 `.mach`: one obscure listing ("MACH Script"), and Mach-O binaries carry no
@@ -174,33 +175,89 @@ an event-driven machine) is the hard part of a standard and is still moving;
 the envelope can be made stable first.
 
 **The record.** The first entry of the file, `machine.json`, stored
-uncompressed:
+uncompressed, with `format` as its first key so that the file is recognised
+from its first bytes. The agent's proposal, filled with the Curta's facts as
+its `CREDITS` states them:
 
 ```json
 {
   "format": "mach",
   "version": "1.0",
-  "title": "Curta Type I",
-  "license": "CC-BY-NC-SA-4.0",
-  "copyright": ["© 2026 …", "Design © …"],
-  "source": { "repository": "https://…", "revision": "f2f429e…", "dirty": false },
-  "derived_from": [{ "title": "…", "author": "…", "source": "…", "license": "…" }],
+  "title": "Curta Type I 3x",
+  "license": "CC-BY-NC-SA-4.0 AND MIT",
+  "copyright": ["Copyright (C) 2026 Luis Henrique Cassis Fagundes"],
+  "homepage": "https://…",
+  "repository": { "url": "https://…", "revision": "f2f429e…", "dirty": false },
+  "derived_from": [
+    {
+      "title": "Curta Type I 3x",
+      "author": "Marcus Wu",
+      "url": "https://github.com/marcuswu/Curta-Type-I-3x",
+      "revision": "7023381a…",
+      "license": "CC-BY-NC-SA-4.0",
+      "changes": "Motion, controls, springs and operation added; the CAD is imported unchanged."
+    }
+  ],
+  "notices": ["CREDITS", "LICENSES/CC-BY-NC-SA-4.0.txt", "LICENSES/MIT.txt"],
   "contents": {
     "document": { "path": "document.json", "format": "machinome-export", "version": 8 },
-    "app":      { "path": "app.js", "client": 1 },
-    "sources":  { "path": "source/" }
+    "app":      { "client": 1 },
+    "source":   { "path": "source/" }
   },
   "requires": []
 }
 ```
 
-- **The fields are what CC attribution asks for** (title, author, source,
-  licence) plus what the work was adapted from, which the Curta needs.
-- **`license` is an SPDX expression.**
-- **Two kinds of version:** the envelope's, and each content's own,
-  including the client interface the app was compiled for.
-- **`app` and `sources` are optional.** The Curta's published file has no
-  `sources`.
+The Curta's published file would carry neither `repository` nor
+`contents.source`, its source being private.
+
+| Field | Required | What it holds |
+|---|---|---|
+| `format`, `version` | Yes | `"mach"` and the envelope's version, major and minor. The same pair of names the document uses |
+| `title` | Yes | The machine's name |
+| `license` | Yes | One SPDX expression for everything in the file. `LicenseRef-…` for a licence SPDX has no name for, its text among the notices |
+| `copyright` | No | The copyright notices, each as its holder wrote it |
+| `homepage` | No | Where the machine is published |
+| `repository` | No | Where the source lives: `url`, `revision`, `dirty` |
+| `derived_from` | No | Each work this one adapts: `title`, and where known `author`, `url`, `revision`, `license`, `changes` |
+| `notices` | No | Text files in the file that a reader shows as they are: the project's `CREDITS` and `NOTICE`, the licence texts, third parties' notices |
+| `contents` | Yes | What the file holds. `document` always; `app` and `source` when present |
+| `requires` | Yes | What a reader must understand; may be empty |
+
+What the assessment compared the first sample against: what CC BY 4.0 asks
+of an attribution (the creator, the copyright notice, the licence, a link to
+the material, what was changed); the policy's rule for a project's
+`CREDITS` (the original's title, URL, author, licence and version, and the
+simulation's author); the Curta's and SO-ARM100's `CREDITS`; the site's
+`project.yaml`; and the names used by SPDX, npm's `package.json`, Python's
+package metadata, glTF, EPUB and 3MF. What changed from the first sample:
+
+- **`source` became `repository`,** with `url` inside. The first sample had
+  `source` for the pointer, `sources` for the files and `source` again as an
+  address inside `derived_from`.
+- **`derived_from` gained `revision` and `changes`.** The policy asks for the
+  original's version, and CC asks that changes be indicated.
+- **`notices` is new.** Every licence in the catalogue asks that its text or
+  a notice travel with the work, and the app carries React under MIT. The
+  project's own `CREDITS` travels the same way and says what the fields do
+  not reach: for the Curta, Curt Herzstark, Contina and the mods' author.
+- **`homepage` is new.** CC asks for a link to the material, and the Curta's
+  repository is private.
+- **`license` covers the whole file,** third parties included, as an SPDX
+  expression does for a package: `CC-BY-NC-SA-4.0 AND MIT` for the Curta,
+  `CERN-OHL-S-2.0+ AND Apache-2.0` for SO-ARM100.
+- **`app` lost its path.** The document already names the app's files; the
+  record keeps only the client interface the app was compiled for.
+
+Spelled `license`, as SPDX and every packaging format spell it; the site's
+records write `licence`. Names are in snake case, as the document's are.
+
+Considered and left out, each addable later because a reader ignores what it
+does not know: a preview picture (the site and the studio's hub both show
+one, so it is the likeliest next field), the tool that wrote the file, a
+date, a description, the kind of model.
+
+The proposal assumes **one file holds one model**. The Curta declares four.
 
 **How it grows.**
 
@@ -215,9 +272,9 @@ uncompressed:
 - **A new major version** is the one thing that makes every older reader
   refuse.
 
-**The container.** The pilot's words were "a gzipped bundle". The agent
-proposed a zip whose first entry is the record, stored uncompressed, and
-packed the Curta both ways:
+**The container.** The pilot's first words were "a gzipped bundle". The
+agent proposed a zip whose first entry is the record, stored uncompressed,
+and packed the Curta both ways; the pilot accepted the zip:
 
 | | Gzipped tar | Zip, record stored first |
 |---|---|---|
@@ -453,13 +510,13 @@ As of 15 December 2026, before any change is cut.
 
 Not said by the pilot:
 
-- **The container.** A zip with the record first, or the gzipped bundle the
-  pilot first named. The record being plain text at the start of the file
-  depends on it.
-- **The record's fields and their names.** The sample is the agent's.
-- **Third parties' notices.** The compiled app carries React, whose MIT
-  notice has to travel with it. The record's sample has no place for it,
-  and the agent has not raised a shape for it.
+- **The record's fields and their names.** The agent's proposal is in "The
+  `.mach` file"; the pilot has not answered it.
+- **Where the export reads the record's facts.** Today they are prose in a
+  project's `CREDITS` and YAML in the site's records. No project declares
+  its licence, its copyright lines or what it adapts in a form the export
+  can read.
+- **One model or several in a file.** The proposal assumes one.
 - **What replaces the withdrawn fourth change.** The agent's two suggested
   changes have not been listed with the pilot. Writing the source into the
   file, and the studio opening a `.mach`, are in no change of the list.
