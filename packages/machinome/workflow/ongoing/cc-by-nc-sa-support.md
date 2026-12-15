@@ -1,7 +1,8 @@
 # CC BY-NC-SA support: a binary the viewer runs
 
 Plan, provisional. Written 15 December 2026 from the workspace conversation
-of 14 and 15 December, in which the pilot assessed how a project whose design
+of 14 and 15 December, and revised later that day when the pilot made the
+bundle one file that the viewer runs (see "The boundary"), in which the pilot assessed how a project whose design
 is under CC BY-NC-SA is released without its source, and settled the
 arrangement below. Working record, not a promise: nothing here is ratified,
 no ADR is accepted by it, no interface below is designed, and a baseline
@@ -41,8 +42,12 @@ them are the agent's summary.
 | 14 Dec | The app and the viewer talk by messages. The app asks for each pose; the viewer does not draw a motion on the app's behalf. The pilot's criterion was the simpler and more flexible interface for the app. |
 | 15 Dec | The small client an app uses to send those messages is under the LGPL. |
 | 15 Dec | The client lives inside the machinome repository, as its own package with its own licence file. |
-| 15 Dec | The client ships as its own file beside the app, with its source, and the app loads it when the page runs. |
+| 15 Dec | The client ships as its own file, with its source, and the app loads it when the page runs. First said of a file beside the app; since the bundle became one file, the client is beside the viewer, which gives it to the app's frame. |
 | 15 Dec | The document keeps its informative content by default ("it's a good thing that this information is all there"). The builder gets an option that makes a binary lean for the viewer, used when publishing a model, outside the studio. |
+| 15 Dec | The first three changes of the list below are good. |
+| 15 Dec | **The bundle is one entity.** The document, the meshes and the app are one box that behaves as one thing: "HTML loads viewer and gives bundle as parameter. viewer loads everything." The pilot named the ideal form: a `.gz`, "or even a .mach (machinome extension) which is a gzipped bundle". |
+| 15 Dec | The LGPL client is kept in that arrangement. |
+| 15 Dec | Both ways of loading the viewer stay, the script call `MachinomeViewer.mount` and the attribute on an element. The attribute is named `data-machinome-bundle` ("lock data-machinome-bundle"). |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
@@ -51,24 +56,29 @@ take was one way. See "The in-page way" below.
 
 ## The boundary
 
-Three programs and one body of data, each under its own licence.
+The viewer is the runtime and the bundle is the one thing it runs.
 
 ```
- the page: the binary                          the frame: the viewer
-┌───────────────────────────────┐            ┌───────────────────────────┐
-│ the app, compiled             │            │ the viewer                │
-│ React (MIT), copied in        │  messages  │ reading the document      │
-│ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ │ ◄────────► │ and the meshes            │
-│ the client (LGPL), own file   │            │                           │
-└───────────────────────────────┘            └───────────────────────────┘
+index.html ──loads──► viewer (GPL)  ◄── parameter: curta.mach
+                         │
+                         │ 1. fetches and unpacks
+                         ▼
+        ┌─ curta.mach ── the binary · one file · project's licence ──┐
+        │   document         meshes         app (compiled, + React)  │
+        └──────┬───────────────┬───────────────────┬─────────────────┘
+               │ 2. interprets as data             │ 3. starts it in a frame,
+               ▼               ▼                   ▼    with the client
+        ┌──────────────────────────┐        ┌─ frame ─────────────────────┐
+        │ viewer: machine, picture │◄──5.──►│ app ──4. calls──► client    │
+        └──────────────────────────┘ msgs   │                  (LGPL)     │
+                                            └─────────────────────────────┘
 ```
 
 | Piece | What it is | Licence | Source published |
 |---|---|---|---|
-| The document and the meshes | Data the viewer interprets; object code of the model's Python and a rendering of the design | The project's (CC BY-NC-SA for the Curta) | No |
-| The app | A program of its own, compiled from TSX, with React copied in | The project's | No |
-| The client | A library the app loads at run time; it posts messages and keeps a copy of the answers | LGPL | Yes, beside it |
-| The viewer | A separate program in a frame | `GPL-2.0-or-later OR CERN-OHL-S-2.0+`, unchanged, no exception | Yes |
+| The bundle | One file: the document, the meshes, and the app compiled from TSX with React copied in. Object code of the model's Python and of the app, and a rendering of the design | The project's (CC BY-NC-SA for the Curta) | No |
+| The client | A library the viewer gives to the app's frame; the app calls it, and it posts messages and keeps a copy of the answers | LGPL | Yes, beside it |
+| The viewer | The program that reads the bundle, shows the machine and starts the app | `GPL-2.0-or-later OR CERN-OHL-S-2.0+`, unchanged, no exception | Yes |
 
 The agent's reading of why this holds:
 
@@ -80,14 +90,51 @@ The agent's reading of why this holds:
   combined with the viewer. The pilot is never in breach of their own
   licence, but a recipient who passes both on is bound by the viewer's GPL
   for the combination and cannot meet it without the app's source.
-- **Across messages the app is a separate program.** Nothing of the viewer
-  is in the app's page, and what crosses is in the document's own terms: an
-  input's name, a value, a layer's key, the bank.
-- **The client is the one piece linked into the binary's page,** so its
-  licence decides. The LGPL allows a closed program to use it provided the
-  recipient can replace the library with a modified copy (LGPL 2.1
-  section 6, LGPL 3 section 4). A client minified into the app's file would
-  not allow that; a client in its own file does.
+- **Started in a frame of its own, the app is a separate program.** A
+  program that launches another and talks to it by messages stays separate
+  from it, as a browser does with a page's script. What crosses is in the
+  document's own terms: an input's name, a value, a layer's key, the bank.
+  **This is the condition the arrangement rests on:** the viewer never runs
+  the bundle's app in its own page.
+- **The client is the one thing the app is linked with,** so its licence
+  decides. Functions the viewer handed the app under the plain GPL would
+  reach the app (the FSF's position on an interpreter's bindings). The LGPL
+  allows a closed program to call the library provided the recipient can
+  replace it (LGPL 2.1 section 6, LGPL 3 section 4). The client is not in
+  the bundle at all: the app uses the copy the viewer ships.
+- **The client could be dropped**, the app writing the messages itself. The
+  pilot kept it. What it buys is that the messages stay private between the
+  client and the viewer, which always ship together, so a published bundle
+  depends on the client's functions and not on a message format.
+
+An earlier drawing, the agent's, made the app the page and the viewer a
+frame in it, with the model behind the viewer. The pilot set it aside: it
+split the bundle in two, "against the nature of the bundle being the object
+code".
+
+What the one-file arrangement costs, as the agent sees it:
+
+- **The app cannot draw over the picture.** It says where the picture goes
+  and the viewer puts it there, over the app's frame. A panel can surround
+  the picture; labels over it, Faze4's case, would be drawn by the viewer
+  at the app's request.
+- **One file downloads whole.** Any change means fetching all of it again,
+  where today an unchanged mesh stays cached.
+- **Unmeasured.** The spike below had the app outside and the viewer in the
+  frame. The message path is the same in reverse; placing the picture by
+  message is new.
+
+The Curta's document, meshes and app packed as a gzipped tar are 13.3 MB,
+from 39.4 MB. Browsers decompress gzip natively.
+
+The published folder:
+
+```
+index.html                names the bundle: data-machinome-bundle="curta.mach"
+machinome-viewer.js       the viewer (GPL)
+machinome-client.js       the client (LGPL), with its source
+curta.mach                the binary
+```
 
 ## What the spike measured
 
@@ -182,8 +229,10 @@ own; this list ratifies none.
    proposal: the option's name, the exact list, and what becomes of
    `description` and `stated_by`, which the viewer requires today. It
    depends on nothing else here.
-2. **`answer-a-page-by-messages`** (viewer). The viewer, standing in a
-   frame, answers the page that embeds it: what the document declares, one
+2. **`answer-a-page-by-messages`** (viewer). As approved it read "the
+   viewer, standing in a frame, answers the page that embeds it"; with the
+   bundle as one file it is the app's frame that the viewer answers, and the
+   name wants revising. It answers: what the document declares, one
    pose of an event-driven machine, one pose of a posed model, reset, the
    shown layer, a highlight, the view; and it says when the bank, the pose
    or the layers change, whoever changed them. The messages carry a version.
@@ -195,12 +244,15 @@ own; this list ratifies none.
    the wall: every file carries the LGPL line, and its build takes no input
    from outside its own folder. Open in the proposal: which LGPL version,
    and the package's name. Only LGPL files are touched.
-4. **`build-an-app-as-the-page`** (framework and the viewer's bundler). A
-   declared app is compiled with React and without any viewer code, loads
-   the client's file at run time, and is the page; the viewer is a frame in
-   it. The export writes the app's page, the app, the client and its source,
-   the viewer's page and the viewer, the document and the meshes.
-   `machinome develop` and the studio's floor show an app the same way.
+4. **`build-an-app-as-the-page`** is withdrawn with the drawing it came
+   from. What replaces it has not been listed with the pilot. The agent's
+   suggestion is two changes: one in which the export writes the bundle as
+   one file and the viewer loads it, with the attribute renamed
+   `data-machinome-bundle`; and one in which the viewer starts a bundle's
+   app in a frame with the client and places the picture where the app says.
+   Open there: whether every export writes a bundle or a loose document
+   remains, and what becomes of pages that carry the released attribute
+   `data-machinome-widget`.
 5. **`run-a-mechanistic-model-by-messages`** (viewer and client). The
    Curta's one app is declared on both its models, so its mechanistic model
    needs its run reached by messages before that model is published.
@@ -208,7 +260,11 @@ own; this list ratifies none.
 Then, in the Curta's own repository and under its own records, not as a
 framework change: the app ported to the client, the licence records brought
 to the policy, and the binary published with the lean option. This is the
-validation of the five changes above.
+validation of the changes above.
+
+The mechanistic run is already asked by promises today (`move`, `rate`,
+`trigger`, `reset`, `step` all answer one), so item 5 changes its shape
+little.
 
 For the projects that publish their source, and only if messages become the
 one way:
