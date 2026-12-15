@@ -57,6 +57,7 @@ them are the agent's summary.
 | 15 Dec | The container is a zip ("container: accept zip"), as the agent proposed it: the record is its first entry, stored uncompressed. |
 | 15 Dec | The record's fields and names are as proposed in "The record" below ("Good"). |
 | 15 Dec | The record's `version` follows machinome's release version until machinome reaches 1.0. |
+| 15 Dec | The licence's text is copied into the file ("ok, copy the license"), the Curta's included, though CC BY-NC-SA 4.0 would accept a link in its place. |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
@@ -276,6 +277,12 @@ wrote it, never composed by the export.
 - **The first sample's `LICENSES/MIT.txt` was wrong.** MIT asks that the
   copyright line travel with the permission text, and the line is each
   author's own, so one generic text per licence does not serve.
+- **The licence's text is copied whenever the project has one,** on the
+  pilot's decision. By the agent's reading of the texts, CC BY-NC-SA 4.0
+  would accept a link ("include the text of, or the URI or hyperlink to,
+  this Public License") while MIT and Apache-2.0 ask for the text itself.
+  The Curta's is 20.8 kB, 6.4 kB compressed. Copying always spares judging
+  it licence by licence.
 - **A project's `NOTICE` travels the same way** when it has one, as
   SO-ARM100 does for its Apache-2.0 material.
 - **Not in the file:** the viewer's and the client's licence texts. Neither
