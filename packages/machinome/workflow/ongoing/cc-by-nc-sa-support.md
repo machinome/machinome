@@ -58,6 +58,7 @@ them are the agent's summary.
 | 15 Dec | The record's fields and names are as proposed in "The record" below ("Good"). |
 | 15 Dec | The record's `version` follows machinome's release version until machinome reaches 1.0. |
 | 15 Dec | Of the Curta's four models, the event-driven one is published ("the event driven one"). |
+| 15 Dec | The messages are to support everything an app does ("I want the messaging system to support everything"). Whether the in-page way is then retired is not decided ("I'm not sure"). |
 | 15 Dec | The licence's text is copied into the file ("ok, copy the license"), the Curta's included, though CC BY-NC-SA 4.0 would accept a link in its place. |
 
 Not settled, and not to be read as settled: whether messages become the only
@@ -562,15 +563,20 @@ Not said by the pilot:
 - **What replaces the withdrawn fourth change.** The agent's two suggested
   changes have not been listed with the pilot. Writing the source into the
   file, and the studio opening a `.mach`, are in no change of the list.
-- **Whether messages become the one way.** It holds back the sixth and
-  seventh changes, not the Curta. On 15 December the pilot said of the
-  campaign "the scope here is the framework now, we'll then have to refactor
-  all apps and rebuild everything". The agent asked whether that is this
-  decision; it is not recorded as made.
-- **The fifth change has lost its project.** With only the event-driven
-  Curta published, the Curta does not need a mechanistic run reached by
-  messages. If every app is ported, the apps on mechanistic runs are its
-  evidence: a search of the catalogue on 15 December found 22 folders that
+- **Whether the in-page way is retired.** The pilot is not sure. It holds
+  back only the seventh change. The messages supporting everything is
+  decided, so the fifth and sixth changes are in scope whatever becomes of
+  the in-page way. If both stay, the agent's account of how a `.mach` would
+  carry either kind of app: the record says which, `"app": { "client": 1 }`
+  for an app compiled against the client, which the viewer starts in a
+  frame, or the viewer's own API number for an app compiled with the helper
+  copied in, which the viewer loads into its page as it does today, from
+  the file instead of from an address. The second kind contains the viewer's
+  GPL helper, so it is open only to a project that publishes its source
+  under a licence the GPL accepts.
+- **The fifth change's project is no longer the Curta.** With only the
+  event-driven Curta published, the Curta does not need a mechanistic run
+  reached by messages. The apps on mechanistic runs are its evidence: a search of the catalogue on 15 December found 22 folders that
   import the in-page helper (the count of 17 above is older and was not
   reconciled), about twelve on posed models, about seven calling a
   mechanistic run (the historical calculators) and three event-driven.
