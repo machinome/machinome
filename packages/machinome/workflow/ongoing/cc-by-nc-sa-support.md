@@ -55,6 +55,8 @@ them are the agent's summary.
 | 15 Dec | The record's `requires` list is kept ("good, keep it"). |
 | 15 Dec | A `.mach` may carry the whole source, so that the studio can open it. It carries no `.git`: the record points to the repository and the revision ("let's have source and not .git"). |
 | 15 Dec | The container is a zip ("container: accept zip"), as the agent proposed it: the record is its first entry, stored uncompressed. |
+| 15 Dec | The record's fields and names are as proposed in "The record" below ("Good"). |
+| 15 Dec | The record's `version` follows machinome's release version until machinome reaches 1.0. |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
@@ -148,10 +150,10 @@ curta.mach                the binary
 
 Nothing of it is built. What the pilot settled is in the table above: the
 extension, that the format must grow and give its metadata easily, the
-`requires` list, the source inside without a `.git`, and the zip. The rest
-of this section is the agent's proposal of 15 December 2026. **The record's
-fields and their names are not approved:** the pilot asked for an assessment
-and a proposal, which is "The record" below, and has not yet answered it.
+`requires` list, the source inside without a `.git`, the zip, the record's
+fields and names, and the version following machinome's release. The rest
+of this section is the agent's, of 15 December 2026: the reasons, the rules
+of growth, and what each notice file holds.
 
 **The extension.** A web search found no established format that uses
 `.mach`: one obscure listing ("MACH Script"), and Mach-O binaries carry no
@@ -176,13 +178,15 @@ the envelope can be made stable first.
 
 **The record.** The first entry of the file, `machine.json`, stored
 uncompressed, with `format` as its first key so that the file is recognised
-from its first bytes. The agent's proposal, filled with the Curta's facts as
-its `CREDITS` states them:
+from its first bytes. The agent's proposal, which the pilot approved, filled
+with the Curta's facts as its `CREDITS` states them. The version shown is an
+example of a machinome release number, not a claim of which release writes
+the first file:
 
 ```json
 {
   "format": "mach",
-  "version": "1.0",
+  "version": "0.10.0",
   "title": "Curta Type I 3x",
   "license": "CC-BY-NC-SA-4.0 AND MIT",
   "copyright": ["Copyright (C) 2026 Luis Henrique Cassis Fagundes"],
@@ -198,7 +202,7 @@ its `CREDITS` states them:
       "changes": "Motion, controls, springs and operation added; the CAD is imported unchanged."
     }
   ],
-  "notices": ["CREDITS", "LICENSES/CC-BY-NC-SA-4.0.txt", "LICENSES/MIT.txt"],
+  "notices": ["CREDITS", "LICENSE", "THIRD-PARTY-NOTICES"],
   "contents": {
     "document": { "path": "document.json", "format": "machinome-export", "version": 8 },
     "app":      { "client": 1 },
@@ -213,7 +217,7 @@ The Curta's published file would carry neither `repository` nor
 
 | Field | Required | What it holds |
 |---|---|---|
-| `format`, `version` | Yes | `"mach"` and the envelope's version, major and minor. The same pair of names the document uses |
+| `format`, `version` | Yes | `"mach"` and the envelope's version, which is machinome's release version until 1.0. The same pair of names the document uses, whose own version stays apart |
 | `title` | Yes | The machine's name |
 | `license` | Yes | One SPDX expression for everything in the file. `LicenseRef-…` for a licence SPDX has no name for, its text among the notices |
 | `copyright` | No | The copyright notices, each as its holder wrote it |
@@ -258,6 +262,30 @@ one, so it is the likeliest next field), the tool that wrote the file, a
 date, a description, the kind of model.
 
 The proposal assumes **one file holds one model**. The Curta declares four.
+
+**The notice files.** The agent's account of 15 December, for the Curta's
+published file. The rule behind it: a notice is copied from where its author
+wrote it, never composed by the export.
+
+| File | Comes from | Holds |
+|---|---|---|
+| `CREDITS` | The project's root `CREDITS`, copied whole | The original's title, address, author, licence and revision; who else is credited (Curt Herzstark, Contina, the mods' author); the simulation's author, copyright line and what it added or changed; which licence covers what |
+| `LICENSE` | The project's root `LICENSE`, copied whole | The legal text of CC BY-NC-SA 4.0, 437 lines, as upstream carries it. CC's disclaimer of warranties, which a sharer must keep a notice of, is in it |
+| `THIRD-PARTY-NOTICES` | Written by the app's build, from the packages the bundler put into the app | For each package its name, version, licence and its own licence file whole. For the Curta's app: react 19.3.0, react-dom 19.3.0 and scheduler 0.28.0, all MIT, "Copyright (c) Meta Platforms, Inc. and affiliates." |
+
+- **The first sample's `LICENSES/MIT.txt` was wrong.** MIT asks that the
+  copyright line travel with the permission text, and the line is each
+  author's own, so one generic text per licence does not serve.
+- **A project's `NOTICE` travels the same way** when it has one, as
+  SO-ARM100 does for its Apache-2.0 material.
+- **Not in the file:** the viewer's and the client's licence texts. Neither
+  program is in the bundle; each carries its licence beside itself.
+- **The Curta's records are not ready for it.** On its main branch `CREDITS`
+  is untracked and the `NOTICE` it refers to does not exist. Its text
+  describes the repository (which files are under which licence, software
+  under AGPL), predates the policy of 13 December, and would reach a
+  recipient who has none of those files. Bringing the records to the policy
+  is already a step of the Curta's own work below.
 
 **How it grows.**
 
@@ -510,8 +538,10 @@ As of 15 December 2026, before any change is cut.
 
 Not said by the pilot:
 
-- **The record's fields and their names.** The agent's proposal is in "The
-  `.mach` file"; the pilot has not answered it.
+- **A file from a newer release.** With the version following machinome's
+  release until 1.0, the rule of a new major version says nothing yet. What
+  a viewer does with a file written by a release newer than itself is not
+  said.
 - **Where the export reads the record's facts.** Today they are prose in a
   project's `CREDITS` and YAML in the site's records. No project declares
   its licence, its copyright lines or what it adapts in a form the export
