@@ -2,7 +2,8 @@
 
 Plan, provisional. Written 15 December 2026 from the workspace conversation
 of 14 and 15 December, and revised later that day when the pilot made the
-bundle one file that the viewer runs (see "The boundary"), in which the pilot assessed how a project whose design
+bundle one file that the viewer runs (see "The boundary") and when the
+format of that file was discussed (see "The `.mach` file"), in which the pilot assessed how a project whose design
 is under CC BY-NC-SA is released without its source, and settled the
 arrangement below. Working record, not a promise: nothing here is ratified,
 no ADR is accepted by it, no interface below is designed, and a baseline
@@ -49,6 +50,10 @@ them are the agent's summary.
 | 15 Dec | The LGPL client is kept in that arrangement. |
 | 15 Dec | Both ways of loading the viewer stay, the script call `MachinomeViewer.mount` and the attribute on an element. The attribute is named `data-machinome-bundle` ("lock data-machinome-bundle"). |
 | 15 Dec | The interface an app has to the client is locked as drawn in "The client's interface" below ("Good, lock it"), one set of calls for all three kinds of model included. The agent had presented its names as placeholders. |
+| 15 Dec | The extension stays `.mach` ("Good"), on the rules in "The `.mach` file" below. |
+| 15 Dec | The format is to be designed with care, because it must be able to grow: "I'm proposing a standard for files that describe machines, this is big!" It gives "easy extraction of some metadata, like license, copyright notes and source URL, and also the protocol version". |
+| 15 Dec | The record's `requires` list is kept ("good, keep it"). |
+| 15 Dec | A `.mach` may carry the whole source, so that the studio can open it. It carries no `.git`: the record points to the repository and the revision ("let's have source and not .git"). |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
@@ -126,7 +131,8 @@ What the one-file arrangement costs, as the agent sees it:
   message is new.
 
 The Curta's document, meshes and app packed as a gzipped tar are 13.3 MB,
-from 39.4 MB. Browsers decompress gzip natively.
+from 39.4 MB. Browsers decompress gzip natively. The agent has since
+proposed a zip in its place; see "The `.mach` file".
 
 The published folder:
 
@@ -136,6 +142,123 @@ machinome-viewer.js       the viewer (GPL)
 machinome-client.js       the client (LGPL), with its source
 curta.mach                the binary
 ```
+
+## The `.mach` file
+
+Nothing of it is built. What the pilot settled is in the table above: the
+extension, that the format must grow and give its metadata easily, the
+`requires` list, and the source inside without a `.git`. The rest of this
+section is the agent's proposal of 15 December 2026, which the pilot went on
+from without refusing. **The container and the record's field names were not
+explicitly approved**, and are listed in "What is open".
+
+**The extension.** A web search found no established format that uses
+`.mach`: one obscure listing ("MACH Script"), and Mach-O binaries carry no
+extension. Of the alternatives looked at, `.mnm` is Autodesk Character
+Studio's, `.mcn` has conflicting uses and `.mchn` is undescribed. The rules
+it stays on:
+
+- **One extension,** whether the file is lean, full or carries its source.
+- **Never `.gz` or `.mach.gz`.** Servers and browsers treat `.gz` as a
+  transfer encoding and differ on it.
+- **The file says what it is inside,** in its record, and not by its name.
+- **A media type** (such as `application/vnd.machinome.bundle`) can be
+  registered later.
+
+**An envelope and its contents, versioned apart.** The standard is the
+envelope: how a `.mach` identifies itself, what it says about itself and how
+it lists what it holds. The machine's description inside keeps its own
+version (`machinome-export` 8 for the Curta today) and goes on changing
+without breaking the envelope. The description (the formulas, the rules of
+an event-driven machine) is the hard part of a standard and is still moving;
+the envelope can be made stable first.
+
+**The record.** The first entry of the file, `machine.json`, stored
+uncompressed:
+
+```json
+{
+  "format": "mach",
+  "version": "1.0",
+  "title": "Curta Type I",
+  "license": "CC-BY-NC-SA-4.0",
+  "copyright": ["© 2026 …", "Design © …"],
+  "source": { "repository": "https://…", "revision": "f2f429e…", "dirty": false },
+  "derived_from": [{ "title": "…", "author": "…", "source": "…", "license": "…" }],
+  "contents": {
+    "document": { "path": "document.json", "format": "machinome-export", "version": 8 },
+    "app":      { "path": "app.js", "client": 1 },
+    "sources":  { "path": "source/" }
+  },
+  "requires": []
+}
+```
+
+- **The fields are what CC attribution asks for** (title, author, source,
+  licence) plus what the work was adapted from, which the Curta needs.
+- **`license` is an SPDX expression.**
+- **Two kinds of version:** the envelope's, and each content's own,
+  including the client interface the app was compiled for.
+- **`app` and `sources` are optional.** The Curta's published file has no
+  `sources`.
+
+**How it grows.**
+
+- **A reader ignores fields it does not know.** A new optional field never
+  breaks an older viewer.
+- **`requires` names what a reader must understand.** A viewer that finds a
+  name it does not know there refuses the file and says which. It is empty
+  for the Curta and no project fills it today; it is in the first version
+  because a viewer written before the field existed would not check it.
+  glTF (`extensionsRequired`) and PNG (critical chunks) grow this way. An
+  example of an entry: `meshes.draco`, were compressed meshes allowed.
+- **A new major version** is the one thing that makes every older reader
+  refuse.
+
+**The container.** The pilot's words were "a gzipped bundle". The agent
+proposed a zip whose first entry is the record, stored uncompressed, and
+packed the Curta both ways:
+
+| | Gzipped tar | Zip, record stored first |
+|---|---|---|
+| Size | 13,266,247 bytes | 13,262,501 bytes |
+| Reading the record | Decompress from the start | Plain text at byte 42 of the file |
+| Reading the licences of many files | Fetch and decompress each | Fetch the first kilobyte of each |
+| Reading one mesh | Decompress everything before it | Jump to it |
+| Tools | `tar` | Any zip tool |
+| In the browser | Native | Native inflate, and about a hundred lines to read the index (the agent's estimate, unbuilt) |
+
+EPUB, 3MF, OpenDocument, USDZ and Python wheels are zips.
+
+**The source inside.** Measured on the Curta at `f2f429e`:
+
+| | Size |
+|---|---|
+| The lean bundle: document, meshes, app | 13.3 MB |
+| The source, 1,157 tracked files, zipped | 38.9 MB |
+| A `.git` without history | 37.7 MB |
+
+Most of the source's weight is the original design's CAD and STL files; the
+Python is 3.9 MB. A `.git` without history is the same files a second time,
+so the file would grow from 52 MB to 90 MB. The agent tested the pointer in
+its place: the source files alone unpacked, `git init`, that one revision
+fetched from the Curta's repository, a reset to it. `git status` was clean
+and the folder was a normal clone from there. The fetch brought the same
+37.7 MB, only for whoever wants to sync. Against the `.git` itself:
+
+- **Safety.** A `.git` folder is not inert: its configuration and hooks can
+  run commands when git is used in it.
+- **Weight.** Everyone downloads it, those who only view included.
+- **Neutrality.** It ties the format to git; a pointer serves any
+  repository.
+
+The pointer cannot sync when the repository is gone or out of reach. The
+source is still in the file then, without the link to its history. The
+export already writes the revision and whether the tree was dirty; the
+repository's address is the new part.
+
+**Left out,** with nothing needing them: signatures and a checksum per
+file. `requires` leaves room for them.
 
 ## The client's interface
 
@@ -323,6 +446,44 @@ one way:
 7. **`retire-the-in-page-app`** (viewer), after the catalogue's apps are
    ported in their own repositories. The helper `@machinome/viewer/app` and
    the loading of an app into the viewer's page are removed.
+
+## What is open
+
+As of 15 December 2026, before any change is cut.
+
+Not said by the pilot:
+
+- **The container.** A zip with the record first, or the gzipped bundle the
+  pilot first named. The record being plain text at the start of the file
+  depends on it.
+- **The record's fields and their names.** The sample is the agent's.
+- **Third parties' notices.** The compiled app carries React, whose MIT
+  notice has to travel with it. The record's sample has no place for it,
+  and the agent has not raised a shape for it.
+- **What replaces the withdrawn fourth change.** The agent's two suggested
+  changes have not been listed with the pilot. Writing the source into the
+  file, and the studio opening a `.mach`, are in no change of the list.
+- **Which of the Curta's models are published.** The fifth change is needed
+  only if the mechanistic one is.
+- **Whether messages become the one way.** It holds back only the sixth and
+  seventh changes, not the Curta.
+
+Left to each change's own proposal:
+
+- **The lean export:** the option's name, the exact list, and `description`
+  and `stated_by`, which the viewer requires today.
+- **The client:** which LGPL version, and the package's name.
+- **The bundle:** whether every export writes one, and what becomes of pages
+  carrying the released attribute `data-machinome-widget`.
+
+Unmeasured:
+
+- **The arrangement as it now stands.** The spike had the app as the page
+  and the viewer in a frame. The viewer as the page, an app started in a
+  frame from inside a bundle, and the picture placed where the app says have
+  not been tried.
+- **What the first spike did not show:** a real graphics card, a browser
+  other than Chromium, the mechanistic model, drags.
 
 ## The in-page way
 
