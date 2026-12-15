@@ -57,6 +57,7 @@ them are the agent's summary.
 | 15 Dec | The container is a zip ("container: accept zip"), as the agent proposed it: the record is its first entry, stored uncompressed. |
 | 15 Dec | The record's fields and names are as proposed in "The record" below ("Good"). |
 | 15 Dec | The record's `version` follows machinome's release version until machinome reaches 1.0. |
+| 15 Dec | Of the Curta's four models, the event-driven one is published ("the event driven one"). |
 | 15 Dec | The licence's text is copied into the file ("ok, copy the license"), the Curta's included, though CC BY-NC-SA 4.0 would accept a link in its place. |
 
 Not settled, and not to be read as settled: whether messages become the only
@@ -553,14 +554,26 @@ Not said by the pilot:
   project's `CREDITS` and YAML in the site's records. No project declares
   its licence, its copyright lines or what it adapts in a form the export
   can read.
-- **One model or several in a file.** The proposal assumes one.
+- **One model or several in a file.** The proposal assumes one, and with
+  only the event-driven Curta published no project needs more. Measured on
+  15 December: the mechanistic and the event-driven Curta share all 155
+  distinct meshes (36.3 MB before compression); their documents are 7.5 MB
+  and 2.07 MB on disk. Two files would carry the same meshes twice.
 - **What replaces the withdrawn fourth change.** The agent's two suggested
   changes have not been listed with the pilot. Writing the source into the
   file, and the studio opening a `.mach`, are in no change of the list.
-- **Which of the Curta's models are published.** The fifth change is needed
-  only if the mechanistic one is.
-- **Whether messages become the one way.** It holds back only the sixth and
-  seventh changes, not the Curta.
+- **Whether messages become the one way.** It holds back the sixth and
+  seventh changes, not the Curta. On 15 December the pilot said of the
+  campaign "the scope here is the framework now, we'll then have to refactor
+  all apps and rebuild everything". The agent asked whether that is this
+  decision; it is not recorded as made.
+- **The fifth change has lost its project.** With only the event-driven
+  Curta published, the Curta does not need a mechanistic run reached by
+  messages. If every app is ported, the apps on mechanistic runs are its
+  evidence: a search of the catalogue on 15 December found 22 folders that
+  import the in-page helper (the count of 17 above is older and was not
+  reconciled), about twelve on posed models, about seven calling a
+  mechanistic run (the historical calculators) and three event-driven.
 
 Left to each change's own proposal:
 
