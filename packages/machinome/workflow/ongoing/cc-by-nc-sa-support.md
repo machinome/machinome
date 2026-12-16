@@ -69,6 +69,7 @@ them are the agent's summary.
 | 16 Dec | A `Copyright` on a node says whose work the node puts into the published machine, never whose the class's Python text is; no kind of node is forbidden one; two instances on one class are refused ("good!"). |
 | 16 Dec | The list of changes is the six in "The changes" below, in that order: the lean export, the `Copyright` declaration, the export writing a `.mach` and the viewer loading it, the viewer answering an app by messages, the message client, the viewer starting a bundle's app in a frame ("1 - accept"). |
 | 16 Dec | Writing the source into the file and the studio opening a `.mach` are deferred, out of this campaign ("agree on defer"). |
+| 16 Dec | The mechanistic run by messages is not deferred: the same app must control the mechanistic and the event-driven machine with the same messages, and this is proven before the rest is built ("I can't implement the whole thing and then find out the message system breaks the one shared app premise"). The agent had proposed deferring it; refused ("this path is not good"). |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
@@ -681,11 +682,10 @@ for its notes:
 
 Then, in the Curta's repository: its app ported, its `Copyright` declared,
 its file published. Deferred, out of this campaign: the source inside the
-file and the studio opening a `.mach`. Not settled on 16 December: whether
-mechanistic runs and labels over the picture are in this campaign, which
-the pilot tied to a wider question, that the mechanistic and the
-event-driven are two modes of simulating one machine and not two models;
-and the second spike, held until that is discussed.
+file and the studio opening a `.mach`. The mechanistic run by messages is
+in this campaign, on the pilot's word of 16 December: see "Two modes of one
+machine". Not settled: whether the two modes are made one machine in the
+framework before or after, labels over the picture, and the second spike.
 
 The list of 15 December:
 
@@ -772,6 +772,28 @@ moves it differs, a binding of the event-driven bank in one and a coordinate
 of the mechanistic program in the other. In the catalogue six machines are
 declared as such pairs of models: the Curta, the Pascaline, Leibniz, Braun,
 Sauter and Petersson.
+
+**One app for both, by the same messages.** The pilot's requirement of
+16 December. What the Curta's app shows today, read the same day
+(`simulation/app/machine.ts`, `clocked.ts`, `running.ts`): its panel
+already drives both through one connection of seven requests (`bank`,
+`begin`, `duration`, `perform`, `cancel`, `reset`, `refresh`), each mode
+implementing it in about 130 lines over the in-page helper. `perform`
+answers the same for both: a status (completed, blocked, refused,
+cancelled), the travel admitted and the stop met. What the two files do
+differently:
+
+| | Event-driven | Mechanistic |
+| --- | --- | --- |
+| Who times a motion | The app: one `move` a drawn frame, each to the point reached | The run: `move` with a duration in whole ticks, retiring ticks later |
+| The answer to a move | At once: where the input ended, the stops | A promise of outcomes; the stops arrive with the committed frame |
+| Time | None; the app scales its drawn speed | The run's clock: start, pause, tick |
+| The declared instruction | Drawn by the app from its travel and seconds | `trigger(name)` |
+| The registers | Digits the bank holds committed | Decoded from the dials' angles in the bank |
+
+The locked client says "one set for all three kinds" and then "a
+mechanistic model adds its clock"; it has not been checked against this
+connection.
 
 ## What is open
 
