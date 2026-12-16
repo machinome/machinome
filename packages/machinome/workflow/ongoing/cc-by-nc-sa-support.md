@@ -65,6 +65,7 @@ them are the agent's summary.
 | 16 Dec | The licence of the whole is declared on the root's `Copyright`, never worked out from the parts ("things need to be explicitly declared"). The export adds only the licences of the packages it bundles into the app. |
 | 16 Dec | The export writes `CREDITS` from the `Copyright` instances, one block each; each licence text is copied from a file an instance names; no `NOTICE` is built ("Good, I like the derivation"). This replaces the agent's rule of 15 December that a notice is copied and never composed. |
 | 16 Dec | A copyright line covers only its holder's contribution ("Is the copyright really mine? Because half of it is Wu's"). In `CREDITS` the title carries only the licence of the whole, each block says what its holder made, and a copyright line is written only when the holder supplied one ("Good"). |
+| 16 Dec | The interface of `Copyright(...)` is as drawn in "The `Copyright` declaration" below, and the record gains `covers`, `note` and the root's `author` as optional fields ("Good, accept"). |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
@@ -450,11 +451,64 @@ The CAD is imported unchanged.
 - **Not part of this:** the `CREDITS` the policy requires at the root of
   each repository. Whether it is written from the instances is not said.
 
-Open, the agent's take on each:
+Accepted on 16 December: the interface. Every argument is given by name;
+only `license` is required on every instance.
 
-- **The fields.** The approved record gives the project's own work
-  `copyright` lines and each origin an `author`; one class serves both. A
-  field of the class named `copyright` would read `Copyright(copyright=…)`.
+| Argument | Holds |
+| --- | --- |
+| `license` | The licence, as an SPDX expression |
+| `title` | The work's title |
+| `covers` | What its holder made |
+| `author` | The name to credit |
+| `notice` | The copyright line or lines, exactly as the holder wrote them |
+| `url` | Where the work is published |
+| `revision` | The revision the project started from |
+| `changes` | What was done to this work's material |
+| `license_file` | The file holding the licence's text, relative to the project's root, the folder of `pyproject.toml` |
+| `note` | Free text, written last in the block |
+
+```python
+# simulation/copyright.py
+from machinome.copyright import Copyright
+
+curta = Copyright(
+    title='Curta Type I 3x',
+    license='CC-BY-NC-SA-4.0',
+    license_file='LICENSE',
+    covers='Motion, controls, springs and operation',
+    author='Luis Fagundes',
+    notice='Copyright (C) 2026 Luis Henrique Cassis Fagundes',
+    url='https://…',
+)
+
+wu = Copyright(
+    title='Curta Type I 3x',
+    license='CC-BY-NC-SA-4.0',
+    covers='CAD, print files, drawings and manual',
+    author='Marcus Wu',
+    url='https://github.com/marcuswu/Curta-Type-I-3x',
+    revision='7023381a6d1c8797d84ae146abf47f4403b7f780',
+    changes='Imported unchanged.',
+    note='Original calculator design: Curt Herzstark; the Curta was '
+         'produced by Contina AG Mauren.',
+)
+```
+
+- **Recognised by type,** assigned in a class body under any name and
+  inherited by subclasses. It never changes once made and imports nothing
+  of machinome.
+- **Required only where a `.mach` is written.** The export refuses a root
+  without exactly one instance, or with one lacking a `title`. Every other
+  command ignores it.
+- **Each instance is listed once.** The root's is the machine's own; every
+  other instance found on a node of the tree is an origin.
+- **`license_file` is not relative to the declaring class,** as an `App`'s
+  path is: one instance is assigned to classes in several folders.
+- **The record gains `covers`, `note` and the root's `author`,** optional,
+  so that the record holds everything `CREDITS` says.
+
+Still open here:
+
 - **`pyproject.toml` is not read.** 22 of the catalogue's 77 project files
   declare `license` in the standard `[project]` table; the two can drift.
 
@@ -656,8 +710,8 @@ Not said by the pilot:
   a viewer does with a file written by a release newer than itself is not
   said.
 - **What the `Copyright` declaration leaves open.** See "The `Copyright`
-  declaration" below: the class's fields, and how the credits and the
-  notices are built from the instances.
+  declaration" below: what a `Copyright` means on each kind of node, and
+  which placements are refused.
 - **One model or several in a file.** The proposal assumes one, and with
   only the event-driven Curta published no project needs more. Measured on
   15 December: the mechanistic and the event-driven Curta share all 155
