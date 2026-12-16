@@ -63,6 +63,8 @@ them are the agent's summary.
 | 16 Dec | The record's facts are declared in the model, not in `pyproject.toml`: a `Copyright` instance is assigned to the root node, and one may be assigned to parts, so that parts of a project carry another author's ("a Copyright class that needs to be assigned to the root node"). One instance handles copyright, licence and credits. The name `Copyright` is kept ("keep Copyright"). |
 | 16 Dec | Nothing is written per part: the export collects each distinct `Copyright` of the tree once and writes the record's list; the document does not change ("accept your take"). |
 | 16 Dec | The licence of the whole is declared on the root's `Copyright`, never worked out from the parts ("things need to be explicitly declared"). The export adds only the licences of the packages it bundles into the app. |
+| 16 Dec | The export writes `CREDITS` from the `Copyright` instances, one block each; each licence text is copied from a file an instance names; no `NOTICE` is built ("Good, I like the derivation"). This replaces the agent's rule of 15 December that a notice is copied and never composed. |
+| 16 Dec | A copyright line covers only its holder's contribution ("Is the copyright really mine? Because half of it is Wu's"). In `CREDITS` the title carries only the licence of the whole, each block says what its holder made, and a copyright line is written only when the holder supplied one ("Good"). |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
@@ -270,8 +272,12 @@ date, a description, the kind of model.
 The proposal assumes **one file holds one model**. The Curta declares four.
 
 **The notice files.** The agent's account of 15 December, for the Curta's
-published file. The rule behind it: a notice is copied from where its author
-wrote it, never composed by the export.
+published file. Its rule, that a notice is copied from where its author
+wrote it and never composed by the export, was replaced on 16 December for
+`CREDITS`, which the export now writes from the `Copyright` instances, and
+the project's `NOTICE` no longer travels: see "The `Copyright` declaration".
+The table's `CREDITS` row and the two last notes below are as they stood on
+15 December.
 
 | File | Comes from | Holds |
 |---|---|---|
@@ -387,7 +393,7 @@ The agent's account of how the record is filled, not approved:
 
 | Record field | Comes from |
 | --- | --- |
-| `title`, `license`, `copyright`, `homepage`, `notices` | The `Copyright` on the published root |
+| `title`, `license`, `copyright`, `homepage` | The `Copyright` on the published root |
 | `derived_from` | Every other distinct `Copyright` found on a node of the tree |
 | `version`, the revision, `contents`, `requires`, the third parties' notices | The export itself |
 
@@ -396,14 +402,59 @@ per part and only the record's list is written. What is lost: a reader of
 the binary alone cannot tell whose a mesh is. A later release can add it
 without breaking older viewers, which ignore fields they do not know.
 
+Accepted on 16 December: how the credits and the notices are built.
+
+| File in the `.mach` | Built from |
+| --- | --- |
+| `CREDITS` | Written by the export, one block for each `Copyright` instance |
+| `LICENSE` | Copied from the file the root's instance names |
+| Another licence's text | Copied from the file an origin's instance names, when it differs from the root's |
+| `THIRD-PARTY-NOTICES` | Written by the export from the app's bundled packages |
+
+The Curta's `CREDITS` as accepted:
+
+```
+Curta Type I 3x
+License: CC-BY-NC-SA-4.0, text in LICENSE
+
+CAD, print files, drawings and manual
+Curta Type I 3x, by Marcus Wu
+https://github.com/marcuswu/Curta-Type-I-3x
+Revision 7023381a6d1c8797d84ae146abf47f4403b7f780
+License: CC-BY-NC-SA-4.0
+Original calculator design: Curt Herzstark; the Curta was produced by
+Contina AG Mauren.
+
+Motion, controls, springs and operation
+Copyright (C) 2026 Luis Henrique Cassis Fagundes
+Credit: Luis Fagundes
+License: CC-BY-NC-SA-4.0
+The CAD is imported unchanged.
+```
+
+- **Each instance says what it covers,** and may carry a free text, as the
+  Curta's credit to Herzstark and Contina needs.
+- **No line is invented for an origin.** The upstream Curta declares its
+  licence and supplies no copyright notice (its `README` and `LICENSE`,
+  read on 16 December); its author is named as author.
+- **The root's instance means two things:** the published machine (title,
+  licence of the whole) and its adapter's contribution. Where the two
+  licences differ, as in SO-ARM100, one instance cannot say both; no
+  project published this way needs it.
+- **The licence text stays a file.** An MIT or BSD text carries its
+  author's own copyright line, so it cannot be built from an identifier.
+- **No `NOTICE` is built.** The projects' `NOTICE` files list repository
+  paths and licence history. An upstream `NOTICE` that Apache-2.0 requires
+  carrying would be a file named on that origin's instance; the Curta has
+  none.
+- **Not part of this:** the `CREDITS` the policy requires at the root of
+  each repository. Whether it is written from the instances is not said.
+
 Open, the agent's take on each:
 
 - **The fields.** The approved record gives the project's own work
   `copyright` lines and each origin an `author`; one class serves both. A
   field of the class named `copyright` would read `Copyright(copyright=…)`.
-- **The notice files.** With the instance handling licence and credits, the
-  agent reads the `LICENSE` and `CREDITS` files as named on the root's
-  instance. How they are named is not said.
 - **`pyproject.toml` is not read.** 22 of the catalogue's 77 project files
   declare `license` in the standard `[project]` table; the two can drift.
 
