@@ -70,6 +70,7 @@ them are the agent's summary.
 | 16 Dec | The list of changes is the six in "The changes" below, in that order: the lean export, the `Copyright` declaration, the export writing a `.mach` and the viewer loading it, the viewer answering an app by messages, the message client, the viewer starting a bundle's app in a frame ("1 - accept"). |
 | 16 Dec | Writing the source into the file and the studio opening a `.mach` are deferred, out of this campaign ("agree on defer"). |
 | 16 Dec | The mechanistic run by messages is not deferred: the same app must control the mechanistic and the event-driven machine with the same messages, and this is proven before the rest is built ("I can't implement the whole thing and then find out the message system breaks the one shared app premise"). The agent had proposed deferring it; refused ("this path is not good"). |
+| 16 Dec | The same calls in the app are enough; the messages underneath need not be the same for the two modes ("I don't need the messages in the wire to be the same"). |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
