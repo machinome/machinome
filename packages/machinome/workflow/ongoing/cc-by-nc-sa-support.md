@@ -66,6 +66,7 @@ them are the agent's summary.
 | 16 Dec | The export writes `CREDITS` from the `Copyright` instances, one block each; each licence text is copied from a file an instance names; no `NOTICE` is built ("Good, I like the derivation"). This replaces the agent's rule of 15 December that a notice is copied and never composed. |
 | 16 Dec | A copyright line covers only its holder's contribution ("Is the copyright really mine? Because half of it is Wu's"). In `CREDITS` the title carries only the licence of the whole, each block says what its holder made, and a copyright line is written only when the holder supplied one ("Good"). |
 | 16 Dec | The interface of `Copyright(...)` is as drawn in "The `Copyright` declaration" below, and the record gains `covers`, `note` and the root's `author` as optional fields ("Good, accept"). |
+| 16 Dec | A `Copyright` on a node says whose work the node puts into the published machine, never whose the class's Python text is; no kind of node is forbidden one; two instances on one class are refused ("good!"). |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
@@ -507,7 +508,32 @@ wu = Copyright(
 - **The record gains `covers`, `note` and the root's `author`,** optional,
   so that the record holds everything `CREDITS` says.
 
-Still open here:
+Accepted on 16 December: what it means on a node. The pilot's question: on
+the root it means the model's code, on an `StlNode` it means the STL and not
+the leaf's source, so what does it mean on an internal node or on a leaf
+that designs in code? One meaning serves all: whose work the node puts into
+the published machine. A `.mach` holds no Python and no STL, only meshes and
+a document.
+
+| Node | What it puts into the machine | Its `Copyright` names |
+| --- | --- | --- |
+| The root | The machine: arrangement, motion, controls, and every part that says nothing else | Whoever built the machine |
+| A leaf that loads a file | The file's shape, re-encoded as a mesh | The file's author |
+| A leaf that designs in code | The solid its code draws | Whoever designed that solid |
+| An internal node | A sub-machine: its arrangement and the parts under it that say nothing else | Whoever built that sub-machine |
+
+- **No kind of node is forbidden one.** The root is a role and not a class:
+  the Curta declares four roots and any node can be exported alone, so the
+  same instance is the machine's own in one file and an origin in another.
+  A leaf in code may draw another's design: in the clocks project 82 files
+  import the upstream library (a text search, 16 December).
+- **Refused:** two instances on one class under two names, when the class
+  is made; a root without an instance or without a `title`, when a `.mach`
+  is written. A subclass assigning another instance replaces its base's.
+- **Not checked:** whether a declaration is true.
+
+Noted, not a decision:
+
 
 - **`pyproject.toml` is not read.** 22 of the catalogue's 77 project files
   declare `license` in the standard `[project]` table; the two can drift.
@@ -709,9 +735,6 @@ Not said by the pilot:
   release until 1.0, the rule of a new major version says nothing yet. What
   a viewer does with a file written by a release newer than itself is not
   said.
-- **What the `Copyright` declaration leaves open.** See "The `Copyright`
-  declaration" below: what a `Copyright` means on each kind of node, and
-  which placements are refused.
 - **One model or several in a file.** The proposal assumes one, and with
   only the event-driven Curta published no project needs more. Measured on
   15 December: the mechanistic and the event-driven Curta share all 155
