@@ -60,6 +60,7 @@ them are the agent's summary.
 | 15 Dec | Of the Curta's four models, the event-driven one is published ("the event driven one"). |
 | 15 Dec | The messages are to support everything an app does ("I want the messaging system to support everything"). Whether the in-page way is then retired is not decided ("I'm not sure"). |
 | 15 Dec | The licence's text is copied into the file ("ok, copy the license"), the Curta's included, though CC BY-NC-SA 4.0 would accept a link in its place. |
+| 16 Dec | The record's facts are declared in the model, not in `pyproject.toml`: a `Copyright` instance is assigned to the root node, and one may be assigned to parts, so that parts of a project carry another author's ("a Copyright class that needs to be assigned to the root node"). One instance handles copyright, licence and credits. The name `Copyright` is kept ("keep Copyright"). |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
@@ -354,6 +355,56 @@ repository's address is the new part.
 **Left out,** with nothing needing them: signatures and a checksum per
 file. `requires` leaves room for them.
 
+## The `Copyright` declaration
+
+Decided on 16 December 2026: a project declares the record's facts in the
+model. The agent had proposed `pyproject.toml` (the standard `[project]`
+table and a machinome table beside it); the pilot refused it because one
+project file may hold several machines. Checked the same day: one file of
+the catalogue declares thirteen models of seven machines, each with its own
+origin.
+
+What the pilot said: a `Copyright` class, an instance of which is assigned
+to the root node; another instance may be assigned to parts, most likely on
+one base class the parts inherit; one instance handles copyright, licence
+and credits; the name stays `Copyright`.
+
+What the agent found, 16 December:
+
+- **It reserves no name.** A `Copyright` is recognised by its type under
+  whatever attribute name the project gives it, as `App` and `Layer` are.
+- **The Curta has the base class.** `SourcePart(StepNode)` in
+  `simulation/standard/parts.py` is inherited by 131 part classes of the
+  upstream CAD. Seven `StlNode` classes that load the upstream print files
+  share no base.
+- **The precedent for the name.** Debian's machine-readable `copyright`
+  file holds holders, licence, upstream name and source address together.
+  From memory, not checked.
+
+The agent's account of how the record is filled, not approved:
+
+| Record field | Comes from |
+| --- | --- |
+| `title`, `license`, `copyright`, `homepage`, `notices` | The `Copyright` on the published root |
+| `derived_from` | Every other distinct `Copyright` found on a node of the tree |
+| `version`, the revision, `contents`, `requires`, the third parties' notices | The export itself |
+
+Open, the agent's take on each:
+
+- **Nothing per part in the document.** The declaration is per part; only
+  the record's list is written. No project needs the viewer to say whose a
+  part is.
+- **The licence of the whole is declared on the root**, not worked out from
+  the parts' licences.
+- **The fields.** The approved record gives the project's own work
+  `copyright` lines and each origin an `author`; one class serves both. A
+  field of the class named `copyright` would read `Copyright(copyright=…)`.
+- **The notice files.** With the instance handling licence and credits, the
+  agent reads the `LICENSE` and `CREDITS` files as named on the root's
+  instance. How they are named is not said.
+- **`pyproject.toml` is not read.** 22 of the catalogue's 77 project files
+  declare `license` in the standard `[project]` table; the two can drift.
+
 ## The client's interface
 
 As the pilot locked it on 15 December 2026. Nothing of it is built. Reading
@@ -551,10 +602,9 @@ Not said by the pilot:
   release until 1.0, the rule of a new major version says nothing yet. What
   a viewer does with a file written by a release newer than itself is not
   said.
-- **Where the export reads the record's facts.** Today they are prose in a
-  project's `CREDITS` and YAML in the site's records. No project declares
-  its licence, its copyright lines or what it adapts in a form the export
-  can read.
+- **What the `Copyright` declaration leaves open.** See "The `Copyright`
+  declaration" below: whether anything is written per part, whether the
+  licence of the whole is declared or worked out, and the class's fields.
 - **One model or several in a file.** The proposal assumes one, and with
   only the event-driven Curta published no project needs more. Measured on
   15 December: the mechanistic and the event-driven Curta share all 155
