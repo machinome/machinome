@@ -67,6 +67,8 @@ them are the agent's summary.
 | 16 Dec | A copyright line covers only its holder's contribution ("Is the copyright really mine? Because half of it is Wu's"). In `CREDITS` the title carries only the licence of the whole, each block says what its holder made, and a copyright line is written only when the holder supplied one ("Good"). |
 | 16 Dec | The interface of `Copyright(...)` is as drawn in "The `Copyright` declaration" below, and the record gains `covers`, `note` and the root's `author` as optional fields ("Good, accept"). |
 | 16 Dec | A `Copyright` on a node says whose work the node puts into the published machine, never whose the class's Python text is; no kind of node is forbidden one; two instances on one class are refused ("good!"). |
+| 16 Dec | The list of changes is the six in "The changes" below, in that order: the lean export, the `Copyright` declaration, the export writing a `.mach` and the viewer loading it, the viewer answering an app by messages, the message client, the viewer starting a bundle's app in a frame ("1 - accept"). |
+| 16 Dec | Writing the source into the file and the studio opening a `.mach` are deferred, out of this campaign ("agree on defer"). |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
@@ -665,6 +667,28 @@ its size.
 
 ## The changes, in the order the Curta needs them
 
+**Accepted on 16 December**, replacing the list of 15 December kept below
+for its notes:
+
+| # | Change | Where |
+| --- | --- | --- |
+| 1 | The lean export | Framework |
+| 2 | The `Copyright` declaration | Framework |
+| 3 | The export writes a `.mach` and the viewer loads it | Framework and viewer |
+| 4 | The viewer answers an app by messages | Viewer |
+| 5 | The message client | New LGPL package |
+| 6 | The viewer starts a bundle's app in a frame and places the picture | Viewer |
+
+Then, in the Curta's repository: its app ported, its `Copyright` declared,
+its file published. Deferred, out of this campaign: the source inside the
+file and the studio opening a `.mach`. Not settled on 16 December: whether
+mechanistic runs and labels over the picture are in this campaign, which
+the pilot tied to a wider question, that the mechanistic and the
+event-driven are two modes of simulating one machine and not two models;
+and the second spike, held until that is discussed.
+
+The list of 15 December:
+
 A list the pilot asked for on 15 December, to be cut into OpenSpec changes.
 The names are the agent's suggestions. Each is proposed and ratified on its
 own; this list ratifies none.
@@ -740,9 +764,6 @@ Not said by the pilot:
   15 December: the mechanistic and the event-driven Curta share all 155
   distinct meshes (36.3 MB before compression); their documents are 7.5 MB
   and 2.07 MB on disk. Two files would carry the same meshes twice.
-- **What replaces the withdrawn fourth change.** The agent's two suggested
-  changes have not been listed with the pilot. Writing the source into the
-  file, and the studio opening a `.mach`, are in no change of the list.
 - **Whether the in-page way is retired.** The pilot is not sure. It holds
   back only the seventh change. The messages supporting everything is
   decided, so the fifth and sixth changes are in scope whatever becomes of
