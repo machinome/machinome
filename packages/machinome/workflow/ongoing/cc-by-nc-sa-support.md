@@ -749,6 +749,30 @@ one way:
    ported in their own repositories. The helper `@machinome/viewer/app` and
    the loading of an app into the viewer's page are removed.
 
+## Two modes of one machine
+
+Raised by the pilot on 16 December 2026 and not decided: "the way I'm
+handling mechanistic is bad... These are not two models, these are two
+simulation modes for the same machine", and whether that is fixed before
+the `.mach` or after.
+
+Measured the same day on the Curta's two exports of 15 December:
+
+| | Event-driven | Mechanistic |
+| --- | --- | --- |
+| Nodes | 628 | 609, every one at the same place in the event-driven tree |
+| Nodes only here | 19, its memory (`memory`, `ratchet`, `result_0`…, `turns_0`…), no part | none |
+| Meshes, layers, inputs, app | the same | the same |
+| Shared nodes that differ | 186 in the expressions that place them, 39 in `flexible`, the root in its name | |
+| Own sections | `clocked`, `states` | `program`, `controls` |
+| Document version | 8 | 13 |
+
+A shared part is placed by the same operations in both; only the value that
+moves it differs, a binding of the event-driven bank in one and a coordinate
+of the mechanistic program in the other. In the catalogue six machines are
+declared as such pairs of models: the Curta, the Pascaline, Leibniz, Braun,
+Sauter and Petersson.
+
 ## What is open
 
 As of 15 December 2026, before any change is cut.
