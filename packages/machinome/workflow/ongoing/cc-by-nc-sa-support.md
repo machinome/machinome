@@ -62,6 +62,7 @@ them are the agent's summary.
 | 15 Dec | The licence's text is copied into the file ("ok, copy the license"), the Curta's included, though CC BY-NC-SA 4.0 would accept a link in its place. |
 | 16 Dec | The record's facts are declared in the model, not in `pyproject.toml`: a `Copyright` instance is assigned to the root node, and one may be assigned to parts, so that parts of a project carry another author's ("a Copyright class that needs to be assigned to the root node"). One instance handles copyright, licence and credits. The name `Copyright` is kept ("keep Copyright"). |
 | 16 Dec | Nothing is written per part: the export collects each distinct `Copyright` of the tree once and writes the record's list; the document does not change ("accept your take"). |
+| 16 Dec | The licence of the whole is declared on the root's `Copyright`, never worked out from the parts ("things need to be explicitly declared"). The export adds only the licences of the packages it bundles into the app. |
 
 Not settled, and not to be read as settled: whether messages become the only
 way an app reaches the viewer, or stand beside today's in-page way. The
@@ -397,8 +398,6 @@ without breaking older viewers, which ignore fields they do not know.
 
 Open, the agent's take on each:
 
-- **The licence of the whole is declared on the root**, not worked out from
-  the parts' licences.
 - **The fields.** The approved record gives the project's own work
   `copyright` lines and each origin an `author`; one class serves both. A
   field of the class named `copyright` would read `Copyright(copyright=…)`.
@@ -606,8 +605,8 @@ Not said by the pilot:
   a viewer does with a file written by a release newer than itself is not
   said.
 - **What the `Copyright` declaration leaves open.** See "The `Copyright`
-  declaration" below: whether the licence of the whole is declared or
-  worked out, and the class's fields.
+  declaration" below: the class's fields, and how the credits and the
+  notices are built from the instances.
 - **One model or several in a file.** The proposal assumes one, and with
   only the event-driven Curta published no project needs more. Measured on
   15 December: the mechanistic and the event-driven Curta share all 155
