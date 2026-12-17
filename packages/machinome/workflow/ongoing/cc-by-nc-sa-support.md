@@ -757,6 +757,12 @@ handling mechanistic is bad... These are not two models, these are two
 simulation modes for the same machine", and whether that is fixed before
 the `.mach` or after.
 
+**This plan waits on the one simulation model.** The pilot, 17 December
+2026, of the plan to make the three kinds one model: "there's the ongoing
+binary .mach workflow. That one depends on this." That plan is the
+workspace's `workflow/ongoing/unified-simulation-model.md`. Not said:
+whether every change listed above waits, or only those that name a kind.
+
 Measured the same day on the Curta's two exports of 15 December:
 
 | | Event-driven | Mechanistic |
