@@ -11,8 +11,8 @@ What is the pilot's is listed under "What the pilot ruled", in his words.
 Everything else — the spellings, the internal forms, the measurements and
 the order of work — is this note's proposal. Under the workspace contract
 every developer-facing name below is presented to the pilot and ratified by
-him before it is built; "What is still to be ratified" lists the ones he
-has seen only as illustration.
+him before it is built; "The names he ratified" records the ones presented
+to him one at a time after the direction was settled.
 
 ## The finding
 
@@ -106,12 +106,33 @@ In the order he ruled it, 19 December 2026.
 Struck by the pilot as no part of this: what the pointer does on a pane.
 The note's author had listed it as an open question; it is not one.
 
+## The names he ratified
+
+Presented to him one at a time later the same day, each with what a
+developer writes, what it does and the need behind it.
+
+- **The four look parameters are Blender's**: `base_color`, `metallic`,
+  `roughness`, `transmission_weight`. "ok, take from blender."
+- **`when` is imported from `machinome.math`**, beside `min`, `max`,
+  `clamp`, `sign`, `ramp` and `piecewise`, the module the refusal of a
+  symbolic `if` already points to. Accepted as proposed.
+- **The helper is `Color`, in `machinome.material`.** The internal class
+  of the same name in `machinome.node.presentation`, which no model
+  imports, is left alone. Accepted as recommended.
+- **`Color(hex)` is a `SurfaceMaterial`**, not a `Material`: a colour is
+  what is seen on the outside. A part with a colour takes a real material
+  beneath it without its colour line changing, and a part with only a
+  colour has no material, so it stays unknown to a later bill of
+  materials. Accepted as recommended; the note's first reading, a
+  `Material`, is withdrawn.
+
 ## The shape
 
 Illustration of what a project would write. The numbers are illustrative.
 
 ```python
 from machinome.material import Material, SurfaceMaterial, Color
+from machinome.math import when
 
 STEEL  = Material('steel', density_kg_m3=7850,
                   base_color='#8a8d8f', metallic=1, roughness=0.4)
@@ -145,8 +166,10 @@ class Lit(CadQueryNode):
   `roughness`, `transmission_weight`. The rest of the node keeps Blender's
   names for when a project needs them. Blender's volume slot, should it
   ever be wanted, belongs to `Material` and never to a surface.
-- **`Color(hex)` is a `Material` with only a base colour**, drawn at
-  today's metallic 0.1 and roughness 0.6.
+- **`Color(hex)` is a `SurfaceMaterial` with only a base colour**, drawn
+  at today's metallic 0.1 and roughness 0.6. A part's colour and a second
+  surface are therefore two of a kind, and refused; a colour over a
+  `Material` is one of each.
 - **A node carries at most one of each kind**, found by its type under
   whatever name the project gives it, as `App` is, and inherited through
   its classes. Two of one kind are refused when the class is defined. A
@@ -256,17 +279,17 @@ sentence about opaque glazing.
 
 ## What is still to be ratified
 
-Seen by the pilot only as illustration, or not at all.
+Nothing the pilot has been shown. The two classes' remaining spellings
+(`SurfaceMaterial` is his name, `Material` and its `name` and
+`density_kg_m3` are published) appeared in "The shape" as he saw it.
+Anything a developer would write that is not on this page is presented to
+him before it is built.
 
-- The four parameter spellings, `base_color`, `metallic`, `roughness`,
-  `transmission_weight`, taken from Blender's input names.
-- The module `when` is imported from.
-- The name `Color`: the framework's presentation layer already has an
-  internal class of that name, which is a different thing.
-- That `Color(hex)` is a `Material` and not a `SurfaceMaterial`: this
-  note's reading of "a simple material".
-- What a `Material` under a `SurfaceMaterial` and a computed `color` on the
-  same node mean together.
+The question this note first listed here, what a material, a surface and
+a computed `color` mean together, is answered by `Color` being a
+`SurfaceMaterial`: a computed `color` is a surface chosen by state, a
+second surface beside it is refused, and a `Material` beneath it is shown
+through it by the rule above.
 
 ## What this note does not claim
 
