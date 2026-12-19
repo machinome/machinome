@@ -293,6 +293,36 @@ through it by the rule above.
 
 ## What this note does not claim
 
-No name here exists in the framework. No measurement here was taken on a
-model of the catalogue. The order of work, and whether the framework's and
-the viewer's parts are one change or two, are not decided.
+No measurement here was taken on a model of the catalogue. A name here
+exists in the framework only where "The campaign" below records its cycle
+as done.
+
+## The campaign
+
+Ordered by the pilot on 19 December 2026, after he was shown the cut below:
+"Ok, orchestrate the campaign with Opus subagents". The cut is the note's;
+he did not amend it.
+
+Bench `machinome/WTs/materials`, branch `materials`, base main `067dfe96`.
+The cycles are stacked on that one branch, in order, because the third
+needs the first two. One agent at a time; an Opus agent proposes and
+another applies; agents never commit; the orchestrating agent reviews each
+proposal before its planning commit and each implementation before its
+closing commit, and makes both commits. Integration into main is the
+pilot's to order and is not part of the campaign.
+
+| # | Change | Package | What it does | Judged on |
+| - | --- | --- | --- | --- |
+| 1 | one lighting | viewer | plain bright surroundings light every part, in place of the fill light; the sun stays | the Pobeda car and catalogue models, before and after |
+| 2 | `when` | framework and viewer | `machinome.math.when`, a true conditional wherever an expression is evaluated; `color_when` warns and wraps it | the Pobeda's lamps and its seat and selector limits |
+| 3 | materials | framework and viewer | `machinome.material`, the declaration on a node, the string deprecation, the new document version, the viewer drawing each look, glass as plain see-through | the Pobeda's glass, brightwork and paint |
+| 4 | the car | `engines-reconstruction` | the constants of `body/forms.py` become materials | the car itself; waits for the merge |
+
+No cycle adds a developer-facing name beyond those ratified above. One
+that seems to need another stops and returns to the pilot.
+
+### Progress
+
+Nothing done when this was written. While the campaign runs, each cycle's
+record is its archived change on the bench; this section is brought up to
+date on main when the pilot orders the merge.
