@@ -47,6 +47,10 @@ outside = []
 for = "``FreeCADAssemblyNode`` and ``FreeCADJoint``"
 outside = ["FreeCAD 1.1.4, extracted, its root named by ``MACHINOME_FREECAD_ROOT``"]
 
+[blender]
+for = "``BlenderNode``, compared on its mesh by the mesh engine"
+outside = ["Blender, its ``blender`` command on ``PATH``"]
+
 [brep]
 for = "the B-rep engine, which every node type over it installs too"
 outside = []

@@ -40,6 +40,7 @@ from machinome.node.solid2 import Solid2Node
 from machinome.node.openscad import OpenScadNode
 from machinome.node.jscad import JScadNode
 from machinome.node.stl import StlNode
+from machinome.node.blender import BlenderNode
 from machinome.node.step import StepNode
 from machinome.node.molejo import MolejoNode
 from machinome.node.declarative import declared_children
@@ -103,6 +104,7 @@ Leaves make one part each; internal nodes combine parts.
 | `Build123dBentSheetNode` | `render()` (+ one `SheetMetalParameters` in Algebra mode) | a `BuildSheet` builder, or the folded `Shell` | yes | build123d 0.14 on OCP 8.0, not declared (experimental) |
 | `Build123dBentTubeNode` | `render()` (+ `adjust()`) | a `RoundTube(centreline, outside_diameter=..., wall=...)` | yes | nothing (experimental) |
 | `StlNode` | `stl_source` (+ `body`, `adjust()`, `require_watertight`) | — | no | nothing |
+| `BlenderNode` | `blend_source` (+ `blend_object`, `adjust()`, `require_watertight`) | — | no | Blender (`blender` on `PATH`) |
 | `StepNode` | `step_source` (+ `part`, `adjust()`) | — | yes | nothing |
 | `MolejoNode` | `render()` + one port per shape parameter | a molejo `Shape` | yes | nothing |
 | `AssemblyNode` | `render()`, `simulate()` | child nodes | if all children are | — |
@@ -190,6 +192,35 @@ Leaves make one part each; internal nodes combine parts.
   body as a trimesh mesh and returns the corrected one; what it returns is
   the artifact. The declaring module is tracked as a source. An `StlNode`
   makes any fusion holding it faceted and slow. It is never exact.
+- `BlenderNode` (`machinome.node.blender`, `machinome[blender]`):
+  `blend_source` is the path of a committed `.blend`, relative to the
+  module's directory or absolute, inside the project; `blend_object` names
+  the object that is the part, compared exactly with its Blender name, and
+  may be omitted when the scene holds exactly one mesh object whose render
+  switch is on. None or several such objects, an unknown name, or a named
+  object that is not a mesh fail the build with the file's inventory (name,
+  type, renders or not, modifiers in stack order, bounds in mm per mesh);
+  an object disabled in the viewport (its own switch, its collection's, or
+  its collection excluded from the view layer) and an object evaluating to
+  no triangles are refused. The part is the object as Blender evaluates it
+  for the viewport: viewport modifiers at viewport settings, the file's
+  current frame, world placement, Z up, no axis conversion. Lengths are
+  `1000 × scale_length` mm rounded to six significant digits (a mm scene,
+  0.001, is unchanged; Blender's default, metres at 1.0, arrives ×1000);
+  unit system `NONE` is read as mm and its scale ignored. `adjust(self,
+  mesh)` and `require_watertight` are `StlNode`'s. Blender, found as
+  `blender` on `PATH`, runs in the background on one thread with factory
+  settings only when the part is stale, one run shared by the stale parts
+  of one file built together (a part naming an object that does not
+  render may need one more); importing, declaring and
+  constructing need none, and a stale part without it fails naming
+  `blender` and `PATH`. The `.blend` and the declaring module are tracked;
+  Blender's version and linked libraries are not (remove the build
+  directory to rebuild against a new Blender). The file's Python never
+  runs, and a file carrying Python Blender did not run (a script run on
+  load, a driver whose expression needs Python) is refused. It is a mesh,
+  never exact. Not read: materials, non-mesh objects, several objects as
+  one part, other frames or shape keys.
 - `StepNode`: `step_source` is a STEP file, relative to the module (an
   absolute path resolves to itself); the file need not be committed.
   `part` names the product as the file carries it. A file with exactly
@@ -1672,7 +1703,7 @@ Consequences:
   zero times. Nothing may depend on a render side effect, and geometry
   that depends on something the import walk cannot see (a data file read
   at runtime, `importlib`, an environment variable) can look current when
-  it is not. `StlNode` and `StepNode` track their own file and declaring module.
+  it is not. `StlNode`, `StepNode` and `BlenderNode` track their own file and declaring module.
 - The digest is scoped to the node. Two node classes in one file share
   one stamp, but each node's digest covers the file minus the other node
   classes' bodies (any the remaining text names stay in), so editing one

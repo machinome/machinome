@@ -4,8 +4,8 @@
 
 """The CAD kernels are extras, and a kernel module refuses an absent one
 (OpenSpec changes `lean-install`, `mesh-engine`, `brep-mesh`,
-`cut-the-engines`, `cut-the-brep-nodes`, `cut-the-mesh-nodes` and
-`join-freecad`, capability `kernel-extras`).
+`cut-the-engines`, `cut-the-brep-nodes`, `cut-the-mesh-nodes`,
+`join-freecad` and `wrap-a-blend-part`, capability `kernel-extras`).
 
 Two halves. The metadata is read from the manifests, the framework's
 `pyproject.toml` and its extension packages' under `packages/`, the engines'
@@ -14,7 +14,8 @@ workflow: no kernel is a required dependency, each is installed by the
 extra named by the last component of the address of the module that needs
 it, the `brep` and `mesh` extras install the engines' distributions and the
 `cadquery`, `build123d`, `step`, `molejo`, `openscad`, `solid2`, `jscad`,
-`stl` and `freecad` extras the node packages', which state the kernels
+`stl`, `freecad` and `blender` extras the node packages', which state the
+kernels
 (SolidPython in one range wherever it is named), and the development install
 and CI install them all from the lock. The refusal
 is observed in subprocesses: the workspace and CI install every kernel, so
@@ -80,6 +81,9 @@ EXTRAS = {
     # `join-freecad`: the FreeCAD node package, over the B-rep engine; FreeCAD
     # itself is a program no extra installs.
     'freecad': {f'machinome-node-freecad~={VERSION}'},
+    # `wrap-a-blend-part`: the Blender node package, which needs no kernel;
+    # Blender itself is a program no extra installs.
+    'blender': {f'machinome-node-blender~={VERSION}'},
     # `join-skills`: the skills package, a product numbered with the set, not
     # a kernel.
     'skills': {f'machinome-skills~={VERSION}'},
@@ -90,7 +94,7 @@ EXTRAS = {
     # kernel.
     'studio': {f'machinome-studio~={VERSION}'},
     'all': {'machinome[cadquery,build123d,step,molejo,brep,mesh,'
-            'openscad,solid2,jscad,stl,freecad]'},
+            'openscad,solid2,jscad,stl,freecad,blender]'},
 }
 
 #: Each extension distribution and the requirements its manifest lists:
@@ -124,6 +128,7 @@ PACKAGE_REQUIREMENTS = {
     'machinome-node-freecad': {f'machinome~={VERSION}',
                                f'machinome-engine-brep~={VERSION}', 'numpy',
                                'scipy'},
+    'machinome-node-blender': {f'machinome~={VERSION}', 'trimesh', 'numpy'},
     # `viewer-seam`: the OpenSCAD viewer draws with the OpenSCAD node
     # family's writer and binary contract.
     'machinome-viewer-openscad': {f'machinome~={VERSION}',
@@ -255,7 +260,7 @@ class KernelMetadataTest(TestCase):
         extras = project()['optional-dependencies']
 
         for extra in ('cadquery', 'build123d', 'step', 'molejo', 'openscad',
-                      'solid2', 'jscad', 'stl', 'freecad'):
+                      'solid2', 'jscad', 'stl', 'freecad', 'blender'):
             with self.subTest(extra=extra):
                 self.assertFalse(any(
                     'mesh' in Requirement(line).extras
@@ -279,7 +284,7 @@ class KernelMetadataTest(TestCase):
         self.assertEqual(Requirement(line).extras,
                          {'cadquery', 'build123d', 'step', 'molejo', 'brep',
                           'mesh', 'openscad', 'solid2', 'jscad', 'stl',
-                          'freecad'})
+                          'freecad', 'blender'})
 
     def test_every_node_type_has_the_extra_of_its_name(self):
         # `root-cleanup`: the install line a refusal or a manifest names

@@ -5,6 +5,19 @@ History
 Unreleased
 ----------
 
+* **A part from a Blender file**: ``BlenderNode`` (``machinome.node.blender``,
+  installed by ``machinome[blender]``, the new distribution
+  ``machinome-node-blender``) is one mesh object of a committed ``.blend``,
+  declared with ``blend_source`` and, when the file holds several parts,
+  ``blend_object``. Blender, found as ``blender`` on ``PATH``, evaluates the
+  object as its viewport does, only when the part is stale, once for all
+  the stale parts of a file built together, on one thread and with the
+  file's Python disabled; a file carrying Python Blender did
+  not run is refused. The part arrives where the object sits, in
+  millimetres through the scene's unit scale, and is a mesh with
+  ``StlNode``'s ``adjust()`` and watertight gate
+  (``wrap-a-blend-part``).
+
 * **A unit is a label**, ``machinome.units.label.Label``:
   ``unit=units.label.Label('digit')`` after ``from machinome import
   units``, on a driver, a state, a port, a joint or a mate's freedom, and

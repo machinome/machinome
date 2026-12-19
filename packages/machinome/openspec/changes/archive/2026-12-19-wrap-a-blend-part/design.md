@@ -8,7 +8,9 @@ branch `wrap-a-blend-part`, cut from framework main `1bcf311e`. `<pinned>` is
 `<scratch>` is
 `/tmp/claude-1000/-home-asa-devel-machinome/3ac254bb-8af8-4fbf-a6c3-4c07f84ea7c0/scratchpad/`,
 which holds every probe script and output named below (the probes of the
-revision after review under `<scratch>/revision/`). `<pobeda>` is
+revision after review under `<scratch>/revision/`, those of the second
+revision, Decision 6, under `<scratch>/revision2/`, and the reviewer's
+build of the project's single master under `<scratch>/review/`). `<pobeda>` is
 `/home/asa/devel/machinome/projects/engines-reconstruction/pobeda-car-1955`,
 read-only for this whole cycle: another agent works in it. It was read on
 19 December 2026 with its repository at `e7c29b9`; the masters, the twelve
@@ -95,10 +97,11 @@ into Blender; an animation frame, shape key or scene choice (the file's
 current frame and the scene it opens with are what is evaluated);
 render-mode evaluation (Decision 2); tracking a `.blend`'s linked libraries
 or other external files; a Blender executable other than `blender` on
-`PATH` (no `MACHINOME_BLENDER`); sharing one Blender run between nodes
-(Decision 6); a `vet` rule for `blend_source` (Open Questions). None is
-technically needed by the Pobeda: the measurements above and below show its
-seven masters read correctly without any of them.
+`PATH` (no `MACHINOME_BLENDER`); a reading of a file kept beyond one
+process (Decision 6); a `vet` rule for `blend_source` (Open Questions). None
+is technically needed by the Pobeda: the measurements above and below show
+its seven masters, and the single master that replaced them, read correctly
+without any of them.
 
 ## Decisions
 
@@ -106,18 +109,25 @@ seven masters read correctly without any of them.
 
 The program Blender runs is a worker script of the package,
 `machinome/node/blender/worker.py`, executed by Blender's own Python. It
-imports `bpy` and the standard library only (`array`, `json`, `sys`, `os`):
-not numpy, not trimesh, not machinome. It opens the file, takes
-`bpy.context.evaluated_depsgraph_get()`, selects the object (Decision 5),
-takes `obj.evaluated_get(depsgraph)`, `to_mesh()`, `calc_loop_triangles()`,
-reads the vertex coordinates (`vertices.foreach_get('co', array('f'))`,
-float32, in the object's own frame) and the triangles
-(`loop_triangles.foreach_get('vertices', array('i'))`), calls
-`to_mesh_clear()`, and writes two raw little-endian files and one JSON
-result into a temporary directory the node made: the coordinates, the
-triangle indices, and the object's `matrix_world` (16 numbers), the scene's
-unit system and unit scale, `bpy.app.version_string`, and the file's
-inventory (Decision 5). The node, in the build's own Python, reads them with
+imports `bpy` and the standard library only (`array`, `json`, `sys`, `os`,
+`traceback`): not numpy, not trimesh, not machinome. It opens the file,
+takes `bpy.context.evaluated_depsgraph_get()`, and, for each object it
+reads (Decision 6: the object the request names and every mesh object that
+renders), takes `obj.evaluated_get(depsgraph)`, `to_mesh()`,
+`calc_loop_triangles()`, reads the vertex coordinates
+(`vertices.foreach_get('co', array('f'))`, float32, in the object's own
+frame) and the triangles (`loop_triangles.foreach_get('vertices',
+array('i'))`), calls `to_mesh_clear()`, and writes two raw little-endian
+files, `<k>.f32` and `<k>.i32` for the k-th object read, into a temporary
+directory the node made. Its JSON result says what the file is and what was
+read: `bpy.app.version_string`, the scene's unit system and unit scale, the
+report of Python not run (Decision 8), the file's inventory (Decision 5),
+`objects` (one record per object read, in name order: its name, whether
+Blender evaluated it, and when it did its `matrix_world` as 16 numbers and
+its vertex and triangle counts) and `unread` (the names of the objects other
+than the requested one whose reading raised, Decision 6). The node, in the
+build's own Python, applies the selection rule to the inventory (Decision
+5), reads its object's arrays with
 numpy, transforms the coordinates by `matrix_world` in float64, reverses
 each triangle's winding when the matrix's 3×3 determinant is negative (as the
 add-on flips normals), scales them to millimetres (Decision 4), and builds
@@ -298,10 +308,10 @@ The inventory is every object of that scene, sorted by name, one line each:
 the name quoted, the type, `renders` or `does not render`, the modifier
 types in stack order (`SUBSURF, SOLIDIFY, BOOLEAN`), and for a mesh object
 its world bounds in millimetres (from the evaluated bound box, or the
-cage's when not evaluated). The worker applies the selection rule (it must
-know what to evaluate) and returns the inventory; the node writes every
-refusal from that data, so every message is in one voice and tested without
-Blender where possible.
+cage's when not evaluated). The worker returns the inventory and the
+objects it read (Decision 6); the node applies the selection rule to the
+inventory and writes every refusal from that data, so every message is in
+one voice and tested without Blender where possible.
 
 The wordings (`<path>` the absolute resolved `.blend`; `<inventory>` the
 lines above, indented two spaces):
@@ -330,9 +340,14 @@ file's content (including the Python refusal of Decision 8) or of a mesh are
 `ValueError`, as `StlNode`'s are, and refusals of the program are
 `RuntimeError` (Decision 8).
 
-### 6. One Blender run per artifact; nothing is shared
+### 6. One Blender run per file in a build: a reading kept per process
 
-Measured on `<blender>` (`<scratch>/run_all.sh`, `<scratch>/cold17.sh`):
+The first decision, kept as the history of why it was first taken
+otherwise, then the evidence that overturned it, the mechanism, and the
+alternatives.
+
+**First decided: one run per artifact, nothing shared.** Measured on
+`<blender>` (`<scratch>/run_all.sh`, `<scratch>/cold17.sh`):
 Blender's own start-up and exit with nothing to do take 0.86 s. One run per
 master, extracting every part it renders, takes 0.94 to 1.41 s of wall time
 (the worker's own share 0.07 to 0.34 s: `brow` 0.11, `wing` 0.34, `canopy`
@@ -352,14 +367,207 @@ subprocess (`machinome/manager/build.py`), and no module under
 `machinome/` starts a process pool or a thread, so the leaves are prepared
 one after another and one Blender runs at a time.
 
-So each artifact runs Blender once, for its own object, and nothing is
-shared. Rejected: *one run per file for all its nodes*, which would save 10
-of the 17 runs (about 10 s, cold only) but needs every node of a file known
-before any is built and a place outside the artifact lifecycle to keep the
-extraction; *a per-process memo keyed on the file's identity and the
-object*, which would save the five second runs of the handed parts (about
-5 s, cold only) for a cache with its own invalidation. Neither is worth its
-mechanism at these numbers.
+So each artifact ran Blender once, for its own object, and nothing was
+shared. Rejected then: *one run per file for all its nodes*, which would
+have saved 10 of the 17 runs (about 10 s, cold only); *a per-process memo
+keyed on the file's identity and the object*, which would have saved the
+five second runs of the handed parts (about 5 s, cold only). Neither was
+worth its mechanism at those numbers. That design was implemented (groups
+1 to 9 of tasks.md) and is green.
+
+**What overturned it.** While the change was applied, the Pobeda replaced
+its seven masters by one, `coachwork/pobeda-body.blend` (67 937 453 bytes,
+its commit `758fd77`): 109 mesh objects, of which exactly 99 render (the
+panels) and 10 do not (cutters, and two reference meshes), all 99 evaluated
+as saved, metric at scale 0.001, no Python, no linked library
+(`<scratch>/review/master_probe.py`, `master_probe.json`). The reviewer
+declared its 99 panels as 99 `BlenderNode` classes, each naming its object,
+in a scratch project (`<scratch>/review/pobeda-99/`, written by
+`<scratch>/review/make_99.py`) and built it with the implementation as it
+stands: 347.7 s, exit 0 (`<scratch>/review/pobeda-99-build1.log`,
+`.result`); 99 of 99 artifacts within Decision 1's tolerances of the
+project's STLs, 97 triangle for triangle (`<scratch>/review/compare_99.py`).
+The project's own exporter, one Blender run for all 99, took 3.2 s
+(`<scratch>/review/exporter-timing/`). And because the `.blend` is digested
+whole (Decision 7), every save of the master makes all 99 parts stale: the
+347.7 s is paid on every edit of the body.
+
+Measured for this revision on `<blender>`, one Blender at a time, each
+case three times, with Decision 8's flags, on the scratch copy of that
+master (`<scratch>/revision2/runs.sh`, wall time and peak resident memory
+from `/usr/bin/time` in `runs.log`; the probe `read_all.py`, which reads
+the objects a mode names as the worker reads them and times its own steps,
+outputs under `<scratch>/revision2/out/`):
+
+| run | wall s | peak resident MiB | opening the file | reading the objects | read, raw |
+|---|---|---|---|---|---|
+| the bench worker, one object (`Badge`, 3 412 vertices) | 3.04, 3.10, 3.09 | 513–521 | — | — | — |
+| the bench worker, one object (`Roof`, 95 464 vertices, the largest panel) | 3.11, 3.09, 3.13 | 511–528 | — | — | — |
+| `read_all.py`, one object (`Badge`) | 3.07, 3.14, 3.03 | 513–514 | 2.17–2.23 s | 0.001 s | 0.1 MB |
+| `read_all.py`, the 99 that render | 3.30, 3.21, 3.33 | 512–517 | 2.15–2.26 s | 0.20–0.22 s | 22.6 MB |
+| `read_all.py`, all 109 meshes | 3.76, 3.76, 3.64 | 586–599 | 2.14–2.22 s | 0.64–0.67 s | 71.0 MB |
+
+Opening the file is where its objects are evaluated: the depsgraph taken
+after it costs 0.000 s and the inventory 0.004 s. So a run costs Blender
+starting (0.86 s, the first measurement above) and opening this 68 MB
+master (about 2.2 s) whatever is read, and reading all 99 parts adds
+0.2 s to it. The 99 rendering objects hold 627 366 vertices and 1 254 432
+triangles, 22.6 MB as raw float32 and int32. Of the ten that do not render,
+the two references `Machinome • installed at rest` (876 679 vertices) and
+`Previous coachwork • 6cf9559` (466 413) triple that, and no part names
+them.
+
+Is a part read among 98 others the part read alone? Measured
+(`<scratch>/revision2/compare_shared.py`, run on `<pinned>` in the scratch
+project, output `compare_shared.log`): the raw coordinates, triangles and
+world matrix of `Badge` and of `Roof` read alone by the bench worker, three
+runs each, are byte for byte those read among the 99 (and so are `Badge`'s
+read alone by the probe, three runs); the three runs reading the 99 are
+byte-identical to each other for 99 of 99 objects; and the STL the node
+writes from the run reading the 99 (the bench's own `_placed` and
+`_millimetres_per_unit`, `trimesh.Trimesh`, its STL export) is byte for
+byte the artifact the one-run-per-part build wrote, for 99 of 99 parts.
+All on one thread. That is consistent with Blender evaluating the whole
+view layer when it opens the file (the depsgraph taken after opening costs
+0.000 s, above), so that which objects are then read changes none of them;
+measured on this master and 4.0.2 only.
+
+What the build spends outside Blender. The node's own Python per part
+(reading the arrays, placing them, building the trimesh mesh, the
+watertight gate, the STL export to memory) took 0.83 s for the 99 together,
+median 0.001 s, at most 0.173 s (`Roof`) (`compare_shared.log`). The whole
+`machinome build` of the 99, with a stand-in `blender` first on `PATH` that
+answers each request at once from a recorded run
+(`<scratch>/revision2/standin/blender`, a project copy in
+`<scratch>/revision2/pobeda-99-standin/`), took 10.67 s wall, exit 0, the
+stand-in started 99 times (`standin-build.time`, `standin-build.log`,
+`standin.calls`), and its 99 artifacts are byte for byte the real build's.
+So about 337 s of the 347.7 s was Blender, 99 runs of about 3.4 s, and a
+cold build of the 99 sharing one run is expected at about 10.7 s plus one
+run of about 3.3 s: some 14 s, against 347.7 s (the 10.67 s includes the
+stand-in's own 99 starts, so this is an upper estimate). When one part is
+stale (one wrapper edited), the run it starts reads the 99 instead of one:
+3.21 to 3.33 s against 3.04 to 3.13 s, 0.1 to 0.3 s more.
+
+How a build runs its leaves, read in `<bench>`: `machinome build`
+(`machinome/manager/build.py`) starts `build_once` in one fresh subprocess
+per source generation, by the `spawn` context of
+`machinome/core/processes.py`, so nothing is inherited from the parent; in
+it `Builder._start` (`machinome/core/builder.py`) loads the model and
+`_prepare()` walks the tree, materializing each stale leaf one after
+another; no module under `machinome/` starts a pool or a thread. A retry
+(`RENDERED`, `SOURCE_CHANGED`) is a new subprocess. `machinome build --all`
+builds each model in its own subprocess. `machinome develop`
+(`machinome/manager/develop.py`) starts a fresh builder subprocess for
+every source generation (ADR-084), which builds, then waits and exits on
+the next change of a tracked source. So everything a whole build does to
+a file's parts happens in one process, and a process lives one source
+generation.
+
+**The mechanism.** A run of Blender reads the file, not one object, and the
+node keeps what it read for the rest of the process:
+
+- *What a run reads.* The object the request names, when the scene holds
+  it and it is a mesh, and every mesh object whose own render switch is on:
+  the default selection's candidates, and on the Pobeda exactly its 99
+  parts. Each is written as Decision 1 says, an object Blender did not
+  evaluate recorded as such with no arrays. A reading of any object but the
+  requested one that raises is caught: the object goes to `unread` and the
+  run goes on. A reading of the requested object that raises is not caught,
+  so it exits non-zero as today. Opening the file and evaluating it are the
+  file's, and fail the run as today.
+- *Where it is kept.* A module-level dict of `machinome.node.blender`,
+  in the shape of `StepNode`'s document cache (`cached_document` in
+  `machinome/node/step.py`, after `machinome.brep_cache`'s loaded-shape
+  cache, ADR-164): the key is what `consumed_source(self.blend_source,
+  label='Blender file read')` yields (the resolved path, device, inode,
+  size, modification and change times, from the producing phase's census
+  inside a build, which ties the reading to the source generation), and a
+  missed key first drops every entry for that path, so at most one reading
+  per file lives. An entry holds the result's file-level facts (version,
+  units, the Python report, the inventory), `unread`, and per object read
+  its record and its two numpy arrays, read before the temporary directory
+  goes.
+- *How a node uses it.* `_evaluated()` takes the file's reading from the
+  dict, or runs Blender once (request: the node's `blend_object`) and keeps
+  the reading. A file reporting Python not run is refused by every node
+  over it, each in its own name, with no further run. Otherwise the node
+  applies the selection rule to the inventory; when it selects a mesh
+  object the reading does not hold (a named object that does not render
+  and was not this run's request, or one in `unread`), it runs Blender once
+  more, naming that object, and merges what that run read into the same
+  entry. It then builds, from the reading and its own selection, the result
+  `_judge` has judged since group 3 (outcome, object, its type, the count
+  that renders, matrix and counts), so `_judge`, every refusal's wording
+  and `_evaluated()`'s return are unchanged.
+- *What is never kept.* A run that fails, writes no result, or does not
+  finish raises for the node that started it, in Decision 8's words, and
+  leaves the dict as it was: the next stale part of that file starts
+  Blender again. In `machinome build` the first failure ends the build
+  anyway.
+- *Refusals stay their node's.* The Python report is the file's and refuses
+  every node over it; everything else (unknown, not a mesh, not evaluated,
+  no triangles, the watertight gate) is judged per node on its own object,
+  so an object among the 99 that Blender did not evaluate, or that
+  evaluates to nothing, refuses its own part and no other. A reading that
+  raised for one object leaves the others' parts to build, and that
+  object's part gets its own run, whose failure is worded as today.
+- *Memory.* One entry per file a process has read, at about 12 bytes per
+  vertex and per triangle of the objects read (22.6 MB for the Pobeda's
+  master) with its inventory. A build process ends with its build; a
+  `develop` builder holds its entries while it waits and ends at the next
+  source change, so the dict never outlives a source generation there; a
+  test process holds at most one entry per fixture file (the suite empties
+  it for each test, Decision 10). A save of the master is a
+  new observation, so its next reading replaces the previous one.
+
+Measured expectation on the Pobeda (above): a cold build or an edit of the
+master, one run of about 3.3 s and some 10.7 s of the build's own work,
+about 14 s, against 347.7 s; one wrapper edited, 0.1 to 0.3 s more than
+today. The interface the pilot approved does not change: `blend_source`,
+`blend_object`, the selection rule, the refusals and their words, units,
+`adjust`, `require_watertight`, `blender` on `PATH`, and Blender run only
+when an artifact is stale. No public name is added and nothing is added to
+the node base; the dict and its helpers are private to the module.
+
+**Where the FreeCAD node's cache is followed and where not.**
+`machinome/node/freecad/runtime.py` keys its `_cache` on an observation of
+each file (path, device, inode, size, both times, and a SHA-256 of the
+bytes) and keeps only the payloads of successful runs; both are followed
+here (the observation without the digest, as `StepNode` keys its documents,
+the core digesting the `.blend` for currency already). It is not followed
+in what it caches for: it runs the FreeCAD worker on every load, discovery
+and resolution, and reuses only an identical payload, so it saves no run.
+The run saved is the point here, which is `StepNode`'s: a document "read at
+most once per file per process and shared by every node selecting from it"
+(`docs/howto/imported-parts.rst`). `machinome/core/builder.py` and
+`machinome/node/base.py` were read for the failure: `_prepare()` catches
+nothing per child, so the first leaf that raises ends the build's
+preparation.
+
+**Rejected.**
+
+- *One run per artifact* (the first decision): 347.7 s for the Pobeda's
+  body, on every save of its master.
+- *A run reads every mesh object of the file*: a worker that needs no
+  request object, and no second run for a named object that does not
+  render; but on the Pobeda it reads 71.0 MB instead of 22.6 MB and takes
+  0.64 s instead of 0.20 s, for two reference meshes no part names.
+- *A run reads exactly the objects the constructed nodes declared* (a
+  registry filled at construction): no wasted reading, but it depends on
+  every node over a file being constructed before the first is built,
+  which a node made in a `render()` is not, and keeps a process-wide record
+  of construction; on the Pobeda it reads the same 99 objects as the chosen
+  rule.
+- *The core groups the stale leaves of one file before building them*: a
+  new member of the leaf contract and a core change, for a program the core
+  knows nothing of.
+- *A reading kept on disk in the build directory*, which would let a
+  wrapper edit build with no Blender at all: files outside the artifact
+  lifecycle (stamps, records, the sweep of unreferenced artifacts), 22.6 MB
+  more per master, to save one run of 3.3 s.
+- *An entry dropped once its node has taken it*: a handed pair takes one
+  object twice, and the second would run Blender again.
 
 ### 7. What is tracked, the identity, and what is not in currency
 
@@ -398,7 +606,10 @@ The command is `<blender> --background --threads 1 --factory-startup
 (`tempfile.TemporaryDirectory(prefix='machinome-blender-')`), output
 captured, the environment inherited (Blender ignores `PYTHONPATH` unless
 asked), and a timeout of 300 s, a module constant (the longest measured run
-is 1.41 s; FreeCAD's worker has 180 s). `--threads 1` makes the same file
+of the worker as Decision 6 has it, all 99 parts of the Pobeda's 68 MB
+master, is 3.33 s, `<scratch>/revision2/runs.log`; FreeCAD's worker has
+180 s). The request is the same JSON file (`source`, `object`, `output`),
+so the command does not change with Decision 6. `--threads 1` makes the same file
 give the same coordinates on every run, at 0.02 to 0.10 s a run (Decision
 1). `--factory-startup` ignores the user's start-up file, preferences and
 add-ons. `--disable-autoexec` keeps the scripts a file carries from running,
@@ -463,10 +674,14 @@ absolute `.blend`, raised before anything is published:
 - time: `Wing: Blender did not finish reading <path> within 300 seconds and
   was stopped.`
 
-A worker exception (a file Blender cannot open, a crash in evaluation) is a
-non-zero exit by `--python-exit-code 1`; a selection outcome and the
-report of Python not run are a result, exit 0, judged by the node
-(Decision 5 and above).
+A worker exception (a file Blender cannot open, a crash in evaluation, a
+failure reading the requested object) is a non-zero exit by
+`--python-exit-code 1`; the inventory, an object Blender did not evaluate,
+an object that read nothing, the names of other objects whose reading
+raised (Decision 6) and the report of Python not run are a result, exit 0,
+judged by the node (Decision 5 and above). Each refusal above is raised by
+the node whose build started the run; a run that fails keeps nothing
+(Decision 6).
 
 ### 9. The package
 
@@ -576,6 +791,55 @@ Red first: every new test is written and run before
 on the missing row, extra, package and registrations. The spec scenarios
 map onto these tests one to one (tasks.md section 2).
 
+**The tests of Decision 6** (tasks.md group 10). The reading is kept per
+process and the suite is one process, so `BuildDirTestCase.setUp` empties
+the module's private dict and empties it again on cleanup: every existing
+test keeps its meaning (its first build starts Blender), and no reading made
+by one test answers another's. Blender's starts are counted two ways:
+
+- *Without Blender*, by a stand-in `blender` the test writes (the pattern
+  above) that appends one line per start, with the object its request
+  names, to a file beside itself, and writes a recorded reading in the
+  worker's format: a result with an inventory like `RECORDED`'s and the
+  arrays of small cubes for the objects it reads, over `placeholder.blend`
+  (any bytes). On it: three parts naming three rendering objects of one
+  file, built together in one assembly, start it once, each artifact its
+  own cube; a part naming a mesh that does not render, built after them,
+  starts it once more, its request naming that object; a reading in which
+  one rendering object was not evaluated, and one in which one read no
+  triangles, refuse that object's part in today's words while another part
+  of the same reading builds, one start; a reading reporting Python not run
+  refuses two parts, each in its own name, one start; an object in
+  `unread` builds the others and starts a run of its own naming it, which,
+  exiting 1, refuses that part in Decision 8's failure words; a run that
+  exits 1 for one part keeps nothing, and the next part of that file starts
+  it again and builds; after a part is built, the file rewritten with other
+  bytes makes the next stale part of it start it again.
+- *With Blender* (skipped without it), by wrapping `subprocess.run` with a
+  spy that calls the real one: `Front`, `Top` and `Rear` over `trio.blend`,
+  in one assembly, start Blender once; `Cutter` (a mesh that does not
+  render) built after them starts it at most once more and is still the
+  part; and a part built with the others, its artifact removed and the dict
+  emptied, built again by itself, is bit for bit the same.
+
+The selection rule, moved from the worker to the node, is tested without
+Blender on a recorded inventory: the one rendering mesh, several, none, an
+unknown name, a curve, a named mesh that does not render.
+
+Changed in the existing tests by Decision 6, and only these:
+`test_rebuilding_gives_the_same_part` empties the dict before its second
+build and asserts that Blender ran for both, or it would compare a reading
+with itself; the stand-in tests over `placeholder.blend` are unchanged
+(their stand-ins fail, so nothing is kept, and the command and request are
+unchanged); `WordingTest` is unchanged, because `_judge` judges the same
+result shape; `test_a_millimetre_file_comes_through_unchanged` is unchanged,
+because `_evaluated()` returns what it did.
+
+Red first: each new test is run against the implementation of group 3 and
+fails, each for its own reason (a count of starts above one; the selection
+function absent; a stand-in's recorded reading in the new format refused as
+a failure), recorded in `evidence.md` before the code changes.
+
 ### 11. Continuous integration is not changed
 
 `.github/workflows/python-app.yml` is not edited, and no job installs
@@ -617,7 +881,10 @@ naming `blender` and `PATH`, its `result` saying so, as the FreeCAD row does.
   declarations of the approved interface as a code block importing
   `BlenderNode` from `machinome.node.blender`; that Blender is found as
   `blender` on `PATH`, runs only when the part is stale, and was measured
-  with 4.0.2; what is evaluated (viewport modifiers,
+  with 4.0.2; that the stale parts of one file built together share one
+  run of Blender, and a part naming an object that does not render may need
+  one more (in `StepNode`'s words for its documents, no timing); what is
+  evaluated (viewport modifiers,
   the object's placement, the file's current frame, Z up) and the units rule
   with `NONE`; selection and the inventory; that `adjust()` and
   `require_watertight` are the STL section's; that the `.blend` and the
@@ -655,12 +922,19 @@ naming `blender` and `PATH`, its `result` saying so, as the FreeCAD row does.
 - The studio's `shop-skills/machinome-api/SKILL.md`: the import line, the
   "Node kinds" row, a bullet after `StlNode`'s, and the source-tracking line
   ("`StlNode`, `StepNode` and `BlenderNode` track their own file and
-  declaring module").
+  declaring module"). Since Decision 6's revision the bullet also says that
+  the stale parts of one file built together share one Blender run.
 - An ADR under `docs/adrs/NODE/`, the next free number (207 at `1bcf311e`),
   "A part may be one mesh object of a committed Blender file, evaluated by
   Blender", drafted with status Proposed at the end of the implementation
   and accepted when the change is archived, indexed in
-  `docs/adrs/README.md`, citing 054, 055, 155 and 185.
+  `docs/adrs/README.md`, citing 054, 055, 155 and 185; since Decision 6's
+  revision it records the reading kept per process, its measurements and
+  rejected alternatives in place of "one run per artifact", keeps the first
+  decision's numbers as the reason it was first taken, and cites ADR-164
+  and ADR-084.
+- The changelog bullets of `docs/project/changelog.rst` and `HISTORY.rst`
+  gain that the parts of one file built together share one run of Blender.
 
 ## Risks / Trade-offs
 
@@ -680,9 +954,18 @@ naming `blender` and `PATH`, its `result` saying so, as the FreeCAD row does.
   it as far as it can. Not guarded (Open Questions).
 - [Linked libraries] → An edit to a linked `.blend` does not make the part
   stale. Not tracked, stated in the manual.
-- [A cold build of the Pobeda body runs Blender 17 times, 17.4 s, about a
-  second more on one thread] → Paid only when stale; accepted at these
-  numbers (Decision 6).
+- [A master of many parts: the Pobeda's single master of 99 parts cost
+  347.7 s a cold build, on every save of it, at one run per part] → The
+  stale parts of one file in a build share one run (Decision 6): about 14 s
+  expected, measured by task 10.6.
+- [A reading kept in memory for the life of a process] → One entry per
+  file, replaced when the file changes, about 12 bytes per vertex and per
+  triangle read (22.6 MB for the Pobeda's master); a `develop` builder ends
+  at the next source change (Decision 6).
+- [A run reads parts no node asks for] → Only mesh objects that render, the
+  default selection's candidates: 0.2 s and 22.6 MB on the Pobeda's master,
+  where they are all its parts; a file full of rendering meshes no part
+  names pays for reading them (Decision 6).
 - [The Blender tests do not run in CI] → CI installs no Blender (Decision
   11); those tests skip there, as the `jscad` tests do, and run on a
   contributor's machine with Blender, where task 6.1 records them.
@@ -700,7 +983,8 @@ This change implements the framework side only and writes nothing in the
 Pobeda's repository. Its validation in the originating project is read-only
 (task 6.2): the seven masters copied into a scratch project, the twelve
 parts and one handed part built on the bench and compared with the
-project's STLs by Decision 1's measures.
+project's STLs by Decision 1's measures; and, after the project replaced
+them by one master, its 99 parts built from a copy of it (task 10.6).
 
 The Pobeda migrates in its own repository, by its own agent, on the pilot's
 instruction, after this change: each `stl_source` becoming `blend_source`
@@ -709,6 +993,19 @@ instruction, after this change: each `stl_source` becoming `blend_source`
 STLs, `tools/export_body.py`, the `stl_name` property and the export
 procedure of `docs/body/surfaces.md` removed. That migration is not a task
 of this change and gates neither its archive nor its integration.
+
+That paragraph describes the project as the proposal read it. At its commit
+`758fd77` the project has one master, `coachwork/pobeda-body.blend`, an
+exporter `coachwork/export.py` that writes one STL per object carrying a
+`panel` custom property into `coachwork/stl/` (99 files, 61 MB), and one
+wrapper class, `Panel(StlNode)` in `simulation/body/skins.py`, that sets
+`stl_source` per instance from a key given to its constructor. The same
+shape works on `BlenderNode`, measured in review
+(`<scratch>/review/pobeda-99/instanced.py`): one class declaring
+`blend_source`, its constructor setting `self.blend_object` before the
+base's, gives one artifact per object. The node selects by Blender object
+name, not by the project's `panel` key; how the project maps one to the
+other (naming its objects by their keys, or a table) is the project's.
 
 ## Open Questions
 

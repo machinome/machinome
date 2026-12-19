@@ -628,6 +628,56 @@ else:
 '''),
         'commands': [],
     },
+    'machinome-node-blender': {
+        'through': 'blender',
+        'extras': [],
+        'code': mesh_node_smoke(
+            'machinome-node-blender', 'blender',
+            ['machinome/node/blender/__init__.py',
+             'machinome/node/blender/worker.py'],
+            ['machinome~={version}'],
+            '''
+from machinome.node.blender import BlenderNode
+
+
+class Part(BlenderNode):
+    blend_source = 'cube.blend'
+''',
+            '''
+import subprocess
+import parts
+if shutil.which('blender'):
+    # A box of 2 x 3 x 4 mm in a millimetre scene, written by Blender.
+    target = os.path.abspath('cube.blend')
+    subprocess.run(
+        ['blender', '--background', '--factory-startup',
+         '--disable-autoexec', '--python-exit-code', '1', '--python-expr',
+         'import bpy\\n'
+         'bpy.ops.wm.read_factory_settings(use_empty=True)\\n'
+         'bpy.context.scene.unit_settings.scale_length = 0.001\\n'
+         'bpy.ops.mesh.primitive_cube_add(size=1)\\n'
+         'bpy.context.active_object.scale = (2, 3, 4)\\n'
+         f'bpy.ops.wm.save_as_mainfile(filepath={target!r})\\n'],
+        check=True, capture_output=True)
+    node = parts.Part()
+    node.assemble()
+    volume = stl_volume(node)
+    assert abs(volume - 24) < 1e-6, volume
+    result = f'volume {volume} through Blender'
+else:
+    with open('cube.blend', 'wb') as stream:
+        stream.write(b'placeholder\\n')
+    node = parts.Part()
+    try:
+        node.assemble()
+    except RuntimeError as error:
+        assert 'blender' in str(error) and 'PATH' in str(error), error
+    else:
+        raise AssertionError('built without a blender command')
+    result = 'refused without blender on the PATH, as documented'
+'''),
+        'commands': [],
+    },
     'machinome-mechanics': {
         # Installed from its wheel by path, as every product of the set is:
         # numbered with the set since the 0.9.0 preparation, its wheel is the

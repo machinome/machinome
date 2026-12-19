@@ -30,6 +30,7 @@ PACKAGES := \
 	machinome-engine-mesh \
 	machinome-mechanics \
 	machinome-movie \
+	machinome-node-blender \
 	machinome-node-build123d \
 	machinome-node-cadquery \
 	machinome-node-freecad \

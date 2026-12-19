@@ -1,5 +1,8 @@
-## ADDED Requirements
+# blend-import Specification
 
+## Purpose
+The Blender part leaf: how one mesh object of a committed `.blend` becomes a mesh part -- its declaration and admission, the object selected by its Blender name or as the only one that renders with the inventory as the failure, the object as Blender's viewport evaluates it where it sits in the scene and in millimetres, the node's own artifact produced only when stale, Blender as an external program found as `blender` on `PATH` that never runs a file's Python, one run shared by the stale parts of a file, correction in code and the watertight gate, and its mesh-only participation.
+## Requirements
 ### Requirement: A Blender file is declared and admitted as a part's source
 
 A `BlenderNode` subclass, imported from `machinome.node.blender`, SHALL
@@ -238,9 +241,10 @@ when an artifact is produced, and SHALL run it in the background with
 Blender's factory settings, so that the user's start-up file, preferences and
 add-ons do not change the part, and with automatic script execution disabled,
 so that no script a `.blend` carries is run. The same file SHALL give the
-same part on every build with the same Blender: the artifact's coordinates
-and triangles SHALL be bit for bit those of the previous build of that file
-and object.
+same part on every build with the same Blender, whether the part is built
+together with other parts of that file or by itself: the artifact's
+coordinates and triangles SHALL be bit for bit those of the previous build
+of that file and object.
 
 A file for which Blender reports Python it did not run (a script registered
 to run when the file opens, or a driver whose expression Blender evaluates
@@ -313,6 +317,75 @@ nothing:
 - **THEN** the two artifacts hold the same coordinates and triangles, bit
   for bit
 
+### Requirement: The stale parts of one file built together share one run of Blender
+
+When several `BlenderNode` parts over one `.blend` are stale in one build,
+Blender SHALL be started once for that file for every one of those parts
+whose object renders, the parts that declare no `blend_object` included; a
+part naming a mesh object that does not render MAY start it once more for
+that object. A part SHALL be read from its file as the file is when the part
+is built: after the file changes, the next stale part of it SHALL start
+Blender again. A run that fails or does not finish SHALL fail only the part
+whose build started it, and SHALL NOT be reused: the next stale part of that
+file SHALL start Blender again.
+
+A refusal that concerns one object (no such object, not a mesh, not
+evaluated, no triangles, not watertight) SHALL fail only the parts whose
+object it is; the other parts read in the same run SHALL build. A file for
+which Blender reports Python it did not run SHALL refuse every part over it,
+each refusal naming its own node. Every refusal and failure SHALL keep the
+words the other requirements of this capability give it.
+
+#### Scenario: Several stale parts of one file start Blender once
+
+- **WHEN** three parts, each naming a different mesh object that renders of
+  one file, all stale, are built in one build
+- **THEN** Blender is started once, and each artifact holds only its own
+  object's mesh
+
+#### Scenario: A named object that does not render may need one more run
+
+- **WHEN** a fourth part over that file names a mesh object that does not
+  render, and is built in the same build after the three
+- **THEN** Blender is started at most once more, and that part is that
+  object's mesh
+
+#### Scenario: A part built with others is the part built alone
+
+- **WHEN** a part is built in one build with the other parts of its file,
+  its artifact is removed, and it is built again by itself in another build
+- **THEN** the two artifacts hold the same coordinates and triangles, bit
+  for bit
+
+#### Scenario: One object's refusal does not fail another part
+
+- **WHEN** two parts of one file are built together, and Blender does not
+  evaluate the object of one of them, or it evaluates to no triangles
+- **THEN** that part is refused in its own words, the other part builds, and
+  Blender is started once
+
+#### Scenario: Python Blender did not run refuses every part of the file
+
+- **WHEN** two parts of a file for which Blender reports Python it did not
+  run are built together
+- **THEN** each is refused saying the file carries Python that Blender did
+  not run, naming its own node, and Blender is started once
+
+#### Scenario: A failed run is not reused
+
+- **WHEN** Blender fails while reading a file for one part, and another
+  stale part of that file is then built
+- **THEN** the first part fails with Blender's exit status and output,
+  and Blender is started again for the second
+
+#### Scenario: A changed file is read again
+
+- **WHEN** a part of a file is built, the file is then saved with other
+  content, and another stale part of that file is built in the same build
+  session
+- **THEN** Blender is started again, and the part is read from the file as
+  it now is
+
 ### Requirement: The watertight gate and the adjust hook are the STL leaf's
 
 A `BlenderNode` subclass MAY implement `adjust(self, mesh)`, receiving the
@@ -360,3 +433,4 @@ OpenSCAD.
 - **WHEN** a project whose leaves are `BlenderNode`s, with no fusion, is
   built with `blender` and no `openscad` on `PATH`
 - **THEN** every leaf's artifact is produced and the build succeeds
+

@@ -42,10 +42,11 @@ address.
 
 .. extras::
 
-``machinome[jscad]`` and ``machinome[stl]`` install their node types'
-packages and no kernel; a bare install carries no node type. ``JScadNode``
-and ``StlNode`` parts are compared on their meshes, by the mesh engine, so
-a project that tests them installs ``machinome[mesh]``.
+``machinome[jscad]``, ``machinome[stl]`` and ``machinome[blender]`` install
+their node types' packages and no kernel; a bare install carries no node
+type. ``JScadNode``, ``StlNode`` and ``BlenderNode`` parts are compared on
+their meshes, by the mesh engine, so a project that tests them installs
+``machinome[mesh]``.
 Without its extra, importing a module refuses with the line that installs
 it, for example::
 

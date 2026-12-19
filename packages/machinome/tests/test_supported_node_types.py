@@ -14,7 +14,8 @@ read it, and no other module of the core spells a node type's module. A node
 type's address and extra are not stored: they are `machinome.node.<key>` and
 `machinome[<key>]`. The
 FreeCAD node type, which joined the repository from a repository of its own,
-is its last row (OpenSpec change `join-freecad`).
+follows the STL row (OpenSpec change `join-freecad`), and the Blender node
+type is the last row (OpenSpec change `wrap-a-blend-part`).
 """
 
 import ast
@@ -53,6 +54,8 @@ NODE_TYPES = {
     'jscad': ('JScadNode',),
     'stl': ('StlNode',),
     'freecad': ('FreeCADAssemblyNode', 'FreeCADJoint'),
+    # `wrap-a-blend-part`: one mesh object of a committed Blender file.
+    'blender': ('BlenderNode',),
 }
 
 #: The modules that used to spell a node type's module, and must not.
@@ -69,7 +72,7 @@ def supported():
 
 class TheTableTest(TestCase):
 
-    def test_it_names_the_nine_node_types_and_their_classes(self):
+    def test_it_names_the_ten_node_types_and_their_classes(self):
         table = supported().NODE_TYPES
         self.assertEqual(list(table), list(NODE_TYPES))
         for key, classes in NODE_TYPES.items():
@@ -257,6 +260,7 @@ ABSENCES = {
     'jscad': doors('jscad'),
     'stl': doors('stl'),
     'freecad': doors('freecad'),
+    'blender': doors('blender'),
 }
 
 #: A project of one SolidPython part, which `machinome snapshot` renders

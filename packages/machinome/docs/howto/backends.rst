@@ -68,6 +68,11 @@ already know and by what the part needs; a project may mix them freely.
      - ``stl_source``
      - no
      - ``machinome[stl]`` (:doc:`imported-parts`)
+   * - ``BlenderNode``
+     - ``machinome.node.blender``
+     - ``blend_source`` (+ ``blend_object``)
+     - no
+     - Blender and ``machinome[blender]`` (:doc:`imported-parts`)
    * - ``MolejoNode``
      - ``machinome.node.molejo``
      - ``render()`` returning a molejo ``Shape``
@@ -81,7 +86,7 @@ already know and by what the part needs; a project may mix them freely.
      - FreeCAD and ``machinome[freecad]`` (:doc:`freecad-assemblies`)
 
 Each class is imported from the module beside it, the module of its node
-type: nine node types; ``machinome.node.build123d`` defines four classes,
+type: ten node types; ``machinome.node.build123d`` defines four classes,
 and ``machinome.node.freecad`` reads a whole assembly rather than one
 part. The root of ``machinome.node`` exports nothing, and the extra is the
 module's last name (:doc:`/start/install`).

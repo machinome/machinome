@@ -11,6 +11,7 @@ machinome-engine-brep = { workspace = true }
 machinome-engine-mesh = { workspace = true }
 machinome-mechanics = { workspace = true }
 machinome-movie = { workspace = true }
+machinome-node-blender = { workspace = true }
 machinome-node-build123d = { workspace = true }
 machinome-node-cadquery = { workspace = true }
 machinome-node-freecad = { workspace = true }

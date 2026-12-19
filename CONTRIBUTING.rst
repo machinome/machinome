@@ -127,7 +127,7 @@ dependencies::
         -e packages/machinome-node-step -e packages/machinome-node-molejo \
         -e packages/machinome-node-openscad -e packages/machinome-node-solid2 \
         -e packages/machinome-node-jscad -e packages/machinome-node-stl \
-        -e packages/machinome-node-freecad \
+        -e packages/machinome-node-freecad -e packages/machinome-node-blender \
         -e packages/machinome-viewer -e packages/machinome-viewer-openscad \
         -e packages/machinome-mechanics \
         -e packages/machinome-skills \

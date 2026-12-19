@@ -50,6 +50,7 @@ NODE_TYPES = {
     'jscad': NodeType(('JScadNode',)),
     'stl': NodeType(('StlNode',)),
     'freecad': NodeType(('FreeCADAssemblyNode', 'FreeCADJoint')),
+    'blender': NodeType(('BlenderNode',)),
 }
 
 

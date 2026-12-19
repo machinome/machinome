@@ -15,6 +15,9 @@ Blender file" after the STL section, teaching `BlenderNode` imported from
 - that Blender is found as the `blender` command on `PATH`, runs only when
   the part is stale, was measured with Blender 4.0.2, and that importing,
   declaring and constructing need no Blender;
+- that the stale parts of one file built together share one run of
+  Blender, and that a part naming an object that does not render may need
+  one more;
 - what the part is: the object with its modifiers as the viewport evaluates
   them, where it sits in the scene, at the file's current frame, Z up; the
   units rule, with what a file in metres and a file with unit system `None`

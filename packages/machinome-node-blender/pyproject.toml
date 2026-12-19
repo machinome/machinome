@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "machinome-node-blender"
+version = "0.9.0"
+description = "The Blender node type of Machinome, a mesh object of a committed Blender file as a part"
+readme = { file = "README.md", content-type = "text/markdown" }
+requires-python = ">=3.11"
+license = "GPL-2.0-or-later OR CERN-OHL-S-2.0+"
+license-files = ["LICENSE", "LICENSES/*.txt"]
+authors = [
+    { name = "Luis Fagundes", email = "lhfagundes@gmail.com" },
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Natural Language :: English",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+keywords = ["machinome"]
+dependencies = [
+    # The core this node type is a portion of, released with it: the set
+    # carries one version, and the pins between its packages are ~= both
+    # ways.
+    "machinome~=0.9.0",
+    # Meshes and the arrays Blender hands back; the core pins both ranges.
+    # Blender itself, the program that evaluates the file, is no package's
+    # to install: it is found as `blender` on PATH.
+    "trimesh",
+    "numpy",
+]
+
+[project.urls]
+Homepage = "https://github.com/machinome/machinome"
+
+[tool.setuptools.packages.find]
+# The node package machinome/node/blender/, which has its own __init__.py,
+# with none at machinome/ or machinome/node/, so the core's package path
+# admits it.
+include = ["machinome.node.blender"]
+namespaces = true

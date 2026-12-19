@@ -511,7 +511,7 @@ sys.meta_path.insert(0, _CadQueryAbsent())
 #: Every leaf module under the node package (the `node-model` table).
 LEAF_MODULES = {f'machinome.node.{name}' for name in (
     'cadquery', 'build123d', 'step', 'molejo', 'solid2', 'openscad', 'jscad',
-    'stl')}
+    'stl', 'blender')}
 
 
 class CommandNeedsTest(TestCase):

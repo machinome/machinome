@@ -743,11 +743,11 @@ naming the fusion, before SCAD, BREP, or STL publication.
 ### Requirement: A source-bound leaf names its missing file
 
 A leaf adapter whose part comes from a file outside Python — `StlNode`
-(`stl_source`), `StepNode` (`step_source`), `JScadNode` (`jscad_source`) and
-`OpenScadNode` (`scad_source`) — SHALL refuse to construct when the file it
-declares is not there, and the refusal SHALL name the declaring class, the
-attribute and the value declared on it, and the absolute path the framework
-resolved that value to.
+(`stl_source`), `StepNode` (`step_source`), `JScadNode` (`jscad_source`),
+`OpenScadNode` (`scad_source`) and `BlenderNode` (`blend_source`) — SHALL
+refuse to construct when the file it declares is not there, and the refusal
+SHALL name the declaring class, the attribute and the value declared on it,
+and the absolute path the framework resolved that value to.
 
 Every one of these adapters SHALL also refuse to construct when its source
 attribute names no file — left at the adapter's `None`, or declared as an
@@ -832,6 +832,14 @@ sources are read for freshness.
 - **THEN** construction raises `ValueError` saying the source lies
   outside the project, and node is not run
 
+#### Scenario: A Blender source outside the project
+
+- **WHEN** a `BlenderNode` subclass declares a `blend_source` that resolves,
+  through `../`, to an existing file above its project root
+- **THEN** construction raises `ValueError` naming the class,
+  `blend_source`, the resolved path and the project root, and Blender is not
+  run
+
 #### Scenario: A class outside any project is not judged
 
 - **WHEN** a source-bound leaf is declared in a module with no
@@ -840,8 +848,9 @@ sources are read for freshness.
 
 #### Scenario: A source attribute that is not declared
 
-- **WHEN** a subclass of `StlNode`, `StepNode`, `JScadNode` or
-  `OpenScadNode` that declares no source attribute is constructed
+- **WHEN** a subclass of `StlNode`, `StepNode`, `JScadNode`,
+  `OpenScadNode` or `BlenderNode` that declares no source attribute is
+  constructed
 - **THEN** each raises `ValueError` naming that subclass, its adapter's
   source attribute and the module defining the subclass, and saying the
   attribute is not declared, and no file is read and no process is
@@ -849,7 +858,7 @@ sources are read for freshness.
 
 #### Scenario: An empty declaration names no file
 
-- **WHEN** a subclass of any of the four adapters declares its source
+- **WHEN** a subclass of any of the five adapters declares its source
   attribute as `''`
 - **THEN** construction raises the same `ValueError`, saying the attribute
   names no file, rather than refusing the module's own directory as not a
@@ -898,9 +907,12 @@ under `machinome.node`, named for its technology, and imported from there: a
 module,
 or, for the OpenSCAD node family, the package `machinome.node.openscad`, whose
 `__init__` defines the node type and whose other modules are its machinery
-under the `openscad-node` capability, and, for the FreeCAD node type, the
+under the `openscad-node` capability, for the FreeCAD node type, the
 package `machinome.node.freecad`, whose node is a whole native assembly rather
-than a leaf, under the `native-freecad-assembly` capability. Which node types exist, with the class
+than a leaf, under the `native-freecad-assembly` capability, and, for the
+Blender node type, the package `machinome.node.blender`, whose `__init__`
+defines the node type and whose module `worker` is the program Blender runs,
+under the `blend-import` capability. Which node types exist, with the class
 names each node type's module defines for a project to import, SHALL be stated
 once, in the table of supported node types `machinome.node.supported`:
 
@@ -915,6 +927,7 @@ once, in the table of supported node types `machinome.node.supported`:
 | `machinome.node.jscad` | `JScadNode` |
 | `machinome.node.stl` | `StlNode` |
 | `machinome.node.freecad` (a package) | `FreeCADAssemblyNode`, `FreeCADJoint` |
+| `machinome.node.blender` (a package) | `BlenderNode` |
 
 Each of those classes SHALL be imported from its node type's module and from
 nowhere else: the node root resolves none of them, and refuses each naming its
@@ -923,9 +936,10 @@ module, under the requirement "The node package's root exports nothing".
 Every node type's module SHALL be shipped by its own distribution,
 `machinome-node-<key>`, as a namespace portion of `machinome.node` with no
 `__init__.py` under `machinome/` or `machinome/node/`: a module at
-`machinome/node/<key>.py`, or, for the OpenSCAD node family and the FreeCAD
-node type, the package directory `machinome/node/openscad/` or
-`machinome/node/freecad/` with its own `__init__.py`. The framework's
+`machinome/node/<key>.py`, or, for the OpenSCAD node family, the FreeCAD
+node type and the Blender node type, the package directory
+`machinome/node/openscad/`, `machinome/node/freecad/` or
+`machinome/node/blender/` with its own `__init__.py`. The framework's
 distribution SHALL ship none of them, so its `machinome/node/` holds only the
 node base and its machinery, the root's refusals and the table of supported
 node types; their address, their classes and their behaviour SHALL be those
@@ -933,8 +947,9 @@ they had in the framework's distribution, and the FreeCAD node type's, which
 joined the repository from a repository of its own, those it had there under
 the module `machinome_freecad`, whose name it does not keep. In the repository each lives at
 `packages/machinome-node-<key>/machinome/node/<key>.py`, the OpenSCAD package
-at `packages/machinome-node-openscad/machinome/node/openscad/` and the FreeCAD
-package at `packages/machinome-node-freecad/machinome/node/freecad/`.
+at `packages/machinome-node-openscad/machinome/node/openscad/`, the FreeCAD
+package at `packages/machinome-node-freecad/machinome/node/freecad/` and the
+Blender package at `packages/machinome-node-blender/machinome/node/blender/`.
 
 The package `machinome.node.adapters` SHALL hold no leaf. Importing it, or any
 module or name beneath it, SHALL raise `ImportError` at the import line, whose
@@ -1028,6 +1043,17 @@ import to write. It SHALL NOT re-export, alias or forward any name.
 - **THEN** each raises `ImportError` naming `machinome.node.build123d`, and
   `from machinome.node.build123d import Build123dBentTubeNode, RoundTube`
   returns the two names that module defines
+
+#### Scenario: The Blender node type resolves from its own distribution
+
+- **WHEN** the repository's workspace is synced and
+  `from machinome.node.blender import BlenderNode` runs
+- **THEN** the package's file is
+  `packages/machinome-node-blender/machinome/node/blender/__init__.py`,
+  `BlenderNode` is the class that file defines, importing it from
+  `machinome.node` raises `ImportError` naming `machinome.node.blender`, the
+  package's other module is `worker`, and the framework's `machinome/node/`
+  holds no `blender`
 
 ### Requirement: The node package's root exports nothing
 

@@ -60,7 +60,9 @@ below on 19 December 2026.
   Pobeda's exporter did (modifiers applied as the viewport shows them, the
   object's placement in the scene kept, Z up, no axis conversion), and the
   node writes the result, in millimetres through the scene's unit scale, as
-  its own STL artifact.
+  its own STL artifact. The stale parts of one file built together share
+  one run of Blender (design.md Decision 6), so a master of many parts
+  costs one run, not one per part.
 - `adjust(self, mesh)` and `require_watertight`, exactly as on `StlNode`.
 - **Refusals**, each naming the node: no `blender` on `PATH` (saying what to
   install); Blender failing or not finishing; a file with no such object, no
@@ -157,7 +159,10 @@ unchanged (design.md, Open Questions).
   masters copied into a scratch project, its twelve parts and one handed part
   built from them on this bench and compared with the project's STLs
   (tasks.md 6.2; design.md Decision 1 measured that comparison already).
-  Nothing is written in the project.
+  After the project replaced its seven masters by one master of 99 parts
+  (its commit `758fd77`), a copy of that master and its 99 parts, built in
+  a scratch project and compared with the project's 99 STLs (tasks.md
+  10.6). Nothing is written in the project.
 - **The Pobeda's migration is not part of this change.** The project moves
   from its STLs to `BlenderNode` in its own repository, by its own agent, on
   the pilot's instruction, after this change; it is not a task here and gates
@@ -184,7 +189,19 @@ refused, after measuring that such a driver changes the part silently; the
 tasks shaped for one applier; no timing in the manual; and the record of when
 the project's files were committed corrected.
 
-Decisions made in review that the pilot may reverse: the Blender tests skip
+The review of the implementation (tasks.md groups 1 to 9) found it correct
+and found the design's Decision 6 overtaken: while the change was applied
+the project replaced its seven masters by one of 99 parts, and the
+implementation, starting Blender once per part, built them in 347.7 s
+against 3.2 s for the project's own exporter, on every save of the master.
+Decision 6 was revised by a second proposing agent, on measurements, to one
+Blender run per file in a build, the approved interface unchanged, and
+applied as tasks.md group 10. The planning commit is not amended: the
+revised planning artifacts travel with the implementation commit.
+
+Decisions made in review that the pilot may reverse: one Blender run shared
+by the stale parts of a file, in place of one run per part (design.md
+Decision 6); the Blender tests skip
 in continuous integration instead of installing Blender there (design.md
 Decision 11); `machinome vet` does not judge `blend_source` (design.md, Open
 Questions).

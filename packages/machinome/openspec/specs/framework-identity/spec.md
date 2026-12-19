@@ -223,7 +223,8 @@ The framework's extension packages, today the engines `machinome-engine-brep`
 and `machinome-engine-mesh` and the node packages `machinome-node-cadquery`,
 `machinome-node-build123d`, `machinome-node-step`, `machinome-node-molejo`,
 `machinome-node-openscad`, `machinome-node-solid2`, `machinome-node-jscad`,
-`machinome-node-stl` and `machinome-node-freecad`, and the OpenSCAD viewer
+`machinome-node-stl`, `machinome-node-freecad` and `machinome-node-blender`,
+and the OpenSCAD viewer
 `machinome-viewer-openscad`, a provider of the framework's seam of viewers,
 SHALL each be such a sibling, holding only its
 manifest `pyproject.toml`, a `README.md` that names its install line and the
@@ -231,7 +232,8 @@ licence, the relative symbolic links `LICENSE` and `LICENSES` to the root's,
 and its namespace portion at its address under `machinome/`, with no
 `__init__.py` at the levels the framework's import package defines; a portion
 that is a package directory, `machinome/node/openscad/`,
-`machinome/node/freecad/` or `machinome/viewer/openscad/`, holds its own
+`machinome/node/freecad/`, `machinome/node/blender/` or
+`machinome/viewer/openscad/`, holds its own
 `__init__.py` at its address, below
 those levels, and its manifest's package search names that package. Its specs,
 tests, decision records and manual pages SHALL be the framework's, those of a
@@ -327,8 +329,8 @@ on the PATH before it builds; the CI SHALL run it through `make check` in a
   distributions under `packages/machinome-engine-brep/` and
   `packages/machinome-engine-mesh/`, the node packages' under
   `packages/machinome-node-cadquery/`, `-build123d/`, `-step/`, `-molejo/`,
-  `-openscad/`, `-solid2/`, `-jscad/`, `-stl/` and `-freecad/`, the
-  mechanics helpers' with their tests and records under
+  `-openscad/`, `-solid2/`, `-jscad/`, `-stl/`, `-freecad/` and `-blender/`,
+  the mechanics helpers' with their tests and records under
   `packages/machinome-mechanics/`, the browser viewer's with its widget,
   tests and records under `packages/machinome-viewer/`, the skills package's
   with its tests and working record under `packages/machinome-skills/`, and
@@ -352,8 +354,10 @@ on the PATH before it builds; the CI SHALL run it through `make check` in a
   `machinome/engine/brep.py` of `packages/machinome-engine-brep/` or
   `machinome/node/step.py` of `packages/machinome-node-step/`, or the package
   directory `machinome/node/openscad/` with its five modules for
-  `packages/machinome-node-openscad/`, or `machinome/node/freecad/` with its
-  four modules for `packages/machinome-node-freecad/`, and the layout test
+  `packages/machinome-node-openscad/`, `machinome/node/freecad/` with its
+  four modules for `packages/machinome-node-freecad/`, or
+  `machinome/node/blender/` with its two modules, `__init__` and `worker`,
+  for `packages/machinome-node-blender/`, and the layout test
   fails naming any other entry or an `__init__.py` other than that package's
   own
 
@@ -460,6 +464,18 @@ on the PATH before it builds; the CI SHALL run it through `make check` in a
   runs it to its enabled limit where `MACHINOME_FREECAD_ROOT` is set, and
   finds its construction refused naming `MACHINOME_FREECAD_ROOT` where it is
   not
+
+#### Scenario: The Blender node package is smoked through the framework
+
+- **WHEN** `scripts/check-dist` installs the built wheels
+- **THEN** it installs `machinome-node-blender` through the framework's
+  `blender` extra from the built archives, imports `machinome.node.blender`
+  at its address, finds the two files it ships owned by its own distribution
+  and its version equal to the framework's, declares a `BlenderNode`
+  subclass, and, where `blender` is on the PATH, has Blender write a box of
+  2 × 3 × 4 mm and builds the part to a volume of 24 mm³, and, where it is
+  not, constructs the part and finds its build refused naming `blender` and
+  `PATH`
 
 #### Scenario: A product keeps its record in its directory
 

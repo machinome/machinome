@@ -47,6 +47,7 @@ LEAF_MODULES = {
     'machinome.node.openscad': ('OpenScadNode',),
     'machinome.node.jscad': ('JScadNode',),
     'machinome.node.stl': ('StlNode',),
+    'machinome.node.blender': ('BlenderNode',),
 }
 
 #: Names a leaf module defines that the root does not export.

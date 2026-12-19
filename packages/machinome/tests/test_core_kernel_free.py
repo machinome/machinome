@@ -134,7 +134,7 @@ EXTENSION_MODULES = (
     'machinome.node.step', 'machinome.node.molejo',
     'machinome.node.openscad', 'machinome.node.solid2',
     'machinome.node.jscad', 'machinome.node.stl',
-    'machinome.node.freecad',
+    'machinome.node.freecad', 'machinome.node.blender',
     'machinome.engine.brep', 'machinome.engine.mesh',
 )
 

@@ -51,6 +51,10 @@ address of the module that needs it:
   `machinome-node-freecad`, which requires the B-rep engine, `numpy` and
   `scipy` (its runtime, FreeCAD, is a program no pip extra installs, found
   through `MACHINOME_FREECAD_ROOT`);
+- `blender`, for the package `machinome.node.blender`: the distribution
+  `machinome-node-blender`, which requires trimesh and `numpy`, required
+  dependencies of the core (Blender, the program that reads its files, is
+  one no pip extra installs, found as `blender` on `PATH`);
 - `all`, every extra above.
 
 Every extra above but `all` SHALL require its distribution with the
@@ -64,15 +68,17 @@ the B-rep engine its kernel and `machinome-engine-brep~=<version>`, and
 it imports; `machinome-node-openscad` SolidPython; `machinome-node-solid2`
 `machinome-node-openscad~=<version>`, whose modules it imports, and
 SolidPython; `machinome-node-freecad` `machinome-engine-brep~=<version>`, whose
-OCCT binding its package imports, with `numpy` and `scipy`. A distribution of the set SHALL declare every third-party package
+OCCT binding its package imports, with `numpy` and `scipy`;
+`machinome-node-blender` `trimesh` and `numpy`. A distribution of the set SHALL declare every third-party package
 its module imports directly, unranged when the framework pins the range.
 
 Every node type of the table of supported node types SHALL have the extra of
 its key, so the install line a refusal or a manifest names for a node type,
 `machinome[<key>]`, is always one pip resolves, and each such extra SHALL
 install the node type's distribution; the framework's distribution SHALL ship
-no node type, so a bare install carries none. `machinome.node.jscad` and
-`machinome.node.stl` SHALL check no kernel and refuse nothing at import.
+no node type, so a bare install carries none. `machinome.node.jscad`,
+`machinome.node.stl` and `machinome.node.blender` SHALL check no kernel and
+refuse nothing at import.
 
 Every kernel requirement SHALL keep the version range the framework required
 before it became an extra, and a kernel named by two manifests SHALL carry the
@@ -105,13 +111,14 @@ distribution of the set, the distribution it installs.
 
 - **WHEN** the package metadata's extras are read
 - **THEN** `brep`, `mesh`, `cadquery`, `build123d`, `step`, `molejo`,
-  `openscad`, `solid2`, `jscad`, `stl`, `freecad` and `all` are declared,
-  `brep` requires `machinome-engine-brep~=<version>`, `mesh`
+  `openscad`, `solid2`, `jscad`, `stl`, `freecad`, `blender` and `all` are
+  declared, `brep` requires `machinome-engine-brep~=<version>`, `mesh`
   `machinome-engine-mesh~=<version>`, and each of `cadquery`, `build123d`,
-  `step`, `molejo`, `openscad`, `solid2`, `jscad`, `stl` and `freecad`
-  `machinome-node-<key>~=<version>`, with the framework's version and nothing
-  else, `all` includes every one of them, every key of the table of supported
-  node types is an extra, and the development extra includes `all`
+  `step`, `molejo`, `openscad`, `solid2`, `jscad`, `stl`, `freecad` and
+  `blender` `machinome-node-<key>~=<version>`, with the framework's version
+  and nothing else, `all` includes every one of them, every key of the table
+  of supported node types is an extra, and the development extra includes
+  `all`
 
 #### Scenario: Each engine distribution requires the framework and its kernel
 
@@ -137,12 +144,14 @@ distribution of the set, the distribution it installs.
 #### Scenario: Each node distribution over no B-rep engine requires the framework and what its module imports
 
 - **WHEN** the manifests of `machinome-node-openscad`, `machinome-node-solid2`,
-  `machinome-node-jscad` and `machinome-node-stl` are read
+  `machinome-node-jscad`, `machinome-node-stl` and `machinome-node-blender`
+  are read
 - **THEN** each requires `machinome~=<version>` with the framework's version;
   the OpenSCAD package `solidpython2==2.1.*`; the solid2 package
   `machinome-node-openscad~=<version>` and `solidpython2==2.1.*`; the JSCAD
-  package nothing more; the STL package `trimesh`; and none names an engine
-  distribution or `machinome[mesh]`
+  package nothing more; the STL package `trimesh`; the Blender package
+  `trimesh` and `numpy`, unranged; and none names an engine distribution or
+  `machinome[mesh]`
 
 #### Scenario: The ranges are the ones required before
 
@@ -160,7 +169,7 @@ distribution of the set, the distribution it installs.
 - **THEN** the `lint`, `test` and `browser-snapshot` jobs each run
   `uv sync --locked` at the repository root, and the lock holds every
   concrete requirement of the `all` extra, `manifold3d`, `cadquery-ocp`,
-  `solidpython2`, both engine distributions and the nine node distributions
+  `solidpython2`, both engine distributions and the ten node distributions
   among them
 
 #### Scenario: The installation page names the extension distributions
@@ -169,12 +178,13 @@ distribution of the set, the distribution it installs.
 - **THEN** it names `machinome[brep]`, `machinome[mesh]`,
   `machinome[cadquery]`, `machinome[build123d]`, `machinome[step]`,
   `machinome[molejo]`, `machinome[openscad]`, `machinome[solid2]`,
-  `machinome[jscad]`, `machinome[stl]` and `machinome[freecad]` and the
-  distributions `machinome-engine-brep`, `machinome-engine-mesh`,
-  `machinome-node-cadquery`, `machinome-node-build123d`,
-  `machinome-node-step`, `machinome-node-molejo`, `machinome-node-openscad`,
-  `machinome-node-solid2`, `machinome-node-jscad`, `machinome-node-stl` and
-  `machinome-node-freecad` they install
+  `machinome[jscad]`, `machinome[stl]`, `machinome[freecad]` and
+  `machinome[blender]` and the distributions `machinome-engine-brep`,
+  `machinome-engine-mesh`, `machinome-node-cadquery`,
+  `machinome-node-build123d`, `machinome-node-step`, `machinome-node-molejo`,
+  `machinome-node-openscad`, `machinome-node-solid2`, `machinome-node-jscad`,
+  `machinome-node-stl`, `machinome-node-freecad` and `machinome-node-blender`
+  they install
 
 #### Scenario: The FreeCAD node distribution requires the framework and the B-rep engine
 
@@ -183,6 +193,12 @@ distribution of the set, the distribution it installs.
   `machinome-engine-brep~=<version>` with the framework's version, `numpy`
   and `scipy`, unranged, and names neither `cadquery-ocp`, a FreeCAD
   distribution, `machinome-engine-mesh` nor `machinome[mesh]`
+
+#### Scenario: The Blender node package checks nothing at import
+
+- **WHEN** `machinome.node.blender` is imported where no `blender` command is
+  on `PATH`
+- **THEN** it imports, `BlenderNode` is defined, and no process is started
 
 ### Requirement: A kernel module refuses an absent kernel at import
 
@@ -269,9 +285,11 @@ but its own: `OCP` for the B-rep engine, `manifold3d` for the mesh engine,
 module, `molejo` for the molejo module, `solid2` for the OpenSCAD package's
 `__init__` and writer and for the solid2 module, `OCP` for the FreeCAD
 package's adapter, and none for the CadQuery, JSCAD and STL modules, the
-OpenSCAD package's other modules, the OpenSCAD viewer's module and the FreeCAD
+OpenSCAD package's other modules, the OpenSCAD viewer's module, the FreeCAD
 package's other modules, whose worker imports FreeCAD's own modules and runs
-only in FreeCAD's interpreter. A core module
+only in FreeCAD's interpreter, and the Blender package's modules, whose
+worker imports Blender's own module `bpy` and runs only in Blender's
+interpreter. A core module
 that needs a kernel module's capability SHALL reach it through a seam: a
 try-import of the one known module that answers by that module's extra when it
 is absent.
@@ -314,9 +332,9 @@ own package. The engines' providers are named by their seams under the
   alone, the CadQuery, JSCAD and STL modules and the OpenSCAD package's other
   modules none, `machinome/node/freecad/adapter.py` of
   `machinome-node-freecad` `OCP` alone and the FreeCAD package's other modules
-  none, and each module that imports a kernel calls its extra's
-  `require_extra` before any kernel import or kernel module import, the
-  OpenSCAD and FreeCAD packages in their `__init__`
+  none, the Blender package's modules none, and each module that imports a
+  kernel calls its extra's `require_extra` before any kernel import or kernel
+  module import, the OpenSCAD and FreeCAD packages in their `__init__`
 
 #### Scenario: Scanning the core finds the kernel modules named only at the seams
 
@@ -345,9 +363,9 @@ own package. The engines' providers are named by their seams under the
 #### Scenario: The core imports no node type and no engine provider
 
 - **WHEN** every import statement of every module under the core's
-  `machinome/` is read for the modules of the node types, the OpenSCAD and
-  FreeCAD node packages, `machinome.engine.brep`, `machinome.engine.mesh`,
-  and any name beneath one of them
+  `machinome/` is read for the modules of the node types, the OpenSCAD,
+  FreeCAD and Blender node packages, `machinome.engine.brep`,
+  `machinome.engine.mesh`, and any name beneath one of them
 - **THEN** they are found only in the two templates, each importing its own
   node type's class from its module
 
@@ -508,6 +526,16 @@ type's module nor the table to make this so.
   (FreeCADAssemblyNode, FreeCADJoint) needs machinome.node.freecad, which is
   not installed; install it with 'pip install "machinome[freecad]"'`, whose
   `name` is `machinome.node.freecad` and whose extra is `freecad`
+
+#### Scenario: The Blender node package is refused by its extra
+
+- **WHEN** `machinome-node-blender` is absent and `machinome.node.blender` is
+  imported, `BlenderNode` is imported from it, it is imported from
+  `machinome.node`, or `hasattr` is asked of `machinome.node` for it
+- **THEN** each raises the refusal `the blender node type (BlenderNode)
+  needs machinome.node.blender, which is not installed; install it with
+  'pip install "machinome[blender]"'`, whose `name` is
+  `machinome.node.blender` and whose extra is `blender`
 
 ### Requirement: The OpenSCAD viewer is installed by its extra and by the OpenSCAD extras
 

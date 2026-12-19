@@ -13,6 +13,7 @@ members = [
     "machinome-engine-mesh",
     "machinome-mechanics",
     "machinome-movie",
+    "machinome-node-blender",
     "machinome-node-build123d",
     "machinome-node-cadquery",
     "machinome-node-freecad",
@@ -1937,6 +1938,7 @@ dependencies = [
 all = [
     { name = "machinome-engine-brep" },
     { name = "machinome-engine-mesh" },
+    { name = "machinome-node-blender" },
     { name = "machinome-node-build123d" },
     { name = "machinome-node-cadquery" },
     { name = "machinome-node-freecad" },
@@ -1947,6 +1949,9 @@ all = [
     { name = "machinome-node-step" },
     { name = "machinome-node-stl" },
     { name = "machinome-viewer-openscad" },
+]
+blender = [
+    { name = "machinome-node-blender" },
 ]
 brep = [
     { name = "machinome-engine-brep" },
@@ -1967,6 +1972,7 @@ dev = [
     { name = "ipython" },
     { name = "machinome-engine-brep" },
     { name = "machinome-engine-mesh" },
+    { name = "machinome-node-blender" },
     { name = "machinome-node-build123d" },
     { name = "machinome-node-cadquery" },
     { name = "machinome-node-freecad" },
@@ -2052,12 +2058,13 @@ requires-dist = [
     { name = "ipdb", marker = "extra == 'dev'" },
     { name = "ipython", marker = "extra == 'dev'" },
     { name = "machinome", extras = ["all"], marker = "extra == 'dev'", editable = "packages/machinome" },
-    { name = "machinome", extras = ["cadquery", "build123d", "step", "molejo", "brep", "mesh", "openscad", "solid2", "jscad", "stl", "freecad"], marker = "extra == 'all'", editable = "packages/machinome" },
+    { name = "machinome", extras = ["cadquery", "build123d", "step", "molejo", "brep", "mesh", "openscad", "solid2", "jscad", "stl", "freecad", "blender"], marker = "extra == 'all'", editable = "packages/machinome" },
     { name = "machinome", extras = ["web-snapshot"], marker = "extra == 'dev'", editable = "packages/machinome" },
     { name = "machinome-engine-brep", marker = "extra == 'brep'", editable = "packages/machinome-engine-brep" },
     { name = "machinome-engine-mesh", marker = "extra == 'mesh'", editable = "packages/machinome-engine-mesh" },
     { name = "machinome-mechanics", marker = "extra == 'mechanics'", editable = "packages/machinome-mechanics" },
     { name = "machinome-movie", marker = "extra == 'movie'", editable = "packages/machinome-movie" },
+    { name = "machinome-node-blender", marker = "extra == 'blender'", editable = "packages/machinome-node-blender" },
     { name = "machinome-node-build123d", marker = "extra == 'build123d'", editable = "packages/machinome-node-build123d" },
     { name = "machinome-node-cadquery", marker = "extra == 'cadquery'", editable = "packages/machinome-node-cadquery" },
     { name = "machinome-node-freecad", marker = "extra == 'freecad'", editable = "packages/machinome-node-freecad" },
@@ -2091,7 +2098,7 @@ requires-dist = [
     { name = "uvicorn", specifier = "==0.30.*" },
     { name = "watchdog" },
 ]
-provides-extras = ["dev", "docs", "viewer", "web-snapshot", "mechanics", "movie", "brep", "mesh", "cadquery", "build123d", "step", "molejo", "openscad", "viewer-openscad", "solid2", "jscad", "stl", "freecad", "skills", "all", "studio"]
+provides-extras = ["dev", "docs", "viewer", "web-snapshot", "mechanics", "movie", "brep", "mesh", "cadquery", "build123d", "step", "molejo", "openscad", "viewer-openscad", "solid2", "jscad", "stl", "freecad", "blender", "skills", "all", "studio"]
 
 [[package]]
 name = "machinome-engine-brep"
@@ -2153,6 +2160,23 @@ requires-dist = [
     { name = "jsonschema" },
     { name = "machinome", editable = "packages/machinome" },
     { name = "machinome-viewer", editable = "packages/machinome-viewer" },
+]
+
+[[package]]
+name = "machinome-node-blender"
+version = "0.9.0"
+source = { editable = "packages/machinome-node-blender" }
+dependencies = [
+    { name = "machinome" },
+    { name = "numpy" },
+    { name = "trimesh" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "machinome", editable = "packages/machinome" },
+    { name = "numpy" },
+    { name = "trimesh" },
 ]
 
 [[package]]

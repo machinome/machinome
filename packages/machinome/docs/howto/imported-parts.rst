@@ -1,13 +1,13 @@
-Reuse a vendor STEP or an STL
-=============================
+Reuse a part from a STEP, STL or Blender file
+=============================================
 
-.. needs:: step, stl
+.. needs:: step, stl, blender
 
-Plenty of the parts a machine needs are not yours to model: a bought
-bearing published as STEP, a bracket someone shared as an STL, a whole
-vendor assembly. Two leaf kinds bring such files into a project as
-ordinary parts, and one command scaffolds an assembly from a STEP
-document's structure.
+Plenty of the parts a machine needs are not yours to model in code: a
+bought bearing published as STEP, a bracket someone shared as an STL, a
+whole vendor assembly, a body panel shaped in Blender. Three leaf kinds
+bring such files into a project as ordinary parts, and one command
+scaffolds an assembly from a STEP document's structure.
 
 .. _stl-import:
 
@@ -106,6 +106,140 @@ imported parts without fusing them costs nothing extra. Mesh-only is the
 doctrine for imported STLs: a mesh is not a boundary representation, and
 rebuilding one from triangles guesses at intent. Model the part in a CAD
 backend if you need it as a B-rep.
+
+.. _blend-import:
+
+A part from a Blender file
+--------------------------
+
+A surface shaped in Blender, a wing, a fairing, a sculpted handle, stays in
+Blender: commit the ``.blend`` and declare the object that is the part.
+The mesh is derived from the file by the build, so no exported STL is
+committed beside it and none goes stale.
+
+.. code-block:: python
+
+    from machinome.node.blender import BlenderNode
+
+    class Wing(BlenderNode):
+
+        blend_source = 'single.blend'
+
+    class Top(BlenderNode):
+
+        blend_source = 'trio.blend'
+        blend_object = 'Centre  •  block'
+
+``blend_source`` is relative to the declaring module, or absolute, and
+the file must lie inside the project, as an STL's must. ``blend_object``
+names one object by its name in Blender, exactly, spaces and punctuation
+included. A file whose scene holds exactly one mesh object that renders
+needs no ``blend_object``: that object is the part, whatever else the file
+holds (cutters hidden from the render, a camera, lights).
+
+Blender reads the file
+~~~~~~~~~~~~~~~~~~~~~~
+
+The part is evaluated by Blender itself, which the node finds as the
+``blender`` command on ``PATH`` and runs in the background, with its
+factory settings, only when the part is stale. A build whose parts are
+current, and importing, declaring and constructing a node, need no Blender
+at all. The node is measured with Blender 4.0.2. Without a ``blender``
+command, a stale part fails its build saying so, and nothing is written.
+
+One run of Blender reads the whole file, every mesh object that renders,
+and is shared by every part of that file the build makes, so a file of many
+parts costs one run, not one per part; a part naming an object that does
+not render may need one more. A file is read again when it has changed, and
+a part whose artifact is current never triggers a read.
+
+What the part is
+~~~~~~~~~~~~~~~~
+
+The part is the object as Blender's viewport evaluates it: every modifier
+enabled for the viewport applied at its viewport settings, at the file's
+current frame, where the object sits in the scene (its location, rotation
+and scale applied), Z up, with no axis conversion. When a modifier's
+viewport and render settings differ, a subdivision's levels for example,
+the viewport's are the part's, as Blender's own STL export gives.
+
+Lengths arrive in millimetres through the scene's unit scale: one Blender
+unit is ``1000 × scale`` millimetres, rounded to six significant digits, so
+a scene set to millimetres (scale 0.001) comes through unchanged. A file
+with Blender's default units, metric at scale 1.0, is in metres: its
+0.02 m cube arrives as 20 mm. A file whose unit system is ``None`` has no
+lengths: its coordinates are taken as millimetres as they stand, and its
+unit scale is not read.
+
+Selecting an object
+~~~~~~~~~~~~~~~~~~~
+
+A file holding several mesh objects that render, or none, and no
+``blend_object``, fails the build with the file's inventory, as does a
+``blend_object`` the scene does not hold and a named object that is not a
+mesh. The inventory is one line per object of the scene, by name, with its
+type, whether it renders, its modifiers in stack order and, for a mesh, its
+bounds in millimetres:
+
+.. code-block:: text
+
+    Shelf: /home/me/rc-car/parts/trio.blend holds 3 mesh objects that
+    render, so Shelf must say which one it is. Declare blend_object =
+    '<name>' naming one object of this inventory:
+      'Centre  •  block': MESH; renders; modifiers SUBSURF; bounds ...
+      'Cutter': MESH; does not render; no modifiers; bounds ...
+      'Front  •  block': MESH; renders; no modifiers; bounds ...
+      'Guide': CURVE; renders; no modifiers
+      'Rear  •  block': MESH; renders; no modifiers; bounds ...
+
+A named object is the part whether it renders or not. An object disabled
+in the viewport, by its own switch, its collection's, or its collection
+excluded from the view layer, is refused: Blender does not evaluate its
+modifiers, and its bare cage would be a wrong part. Enable it in the
+viewport and save the file. An object that evaluates to no triangles is
+refused too.
+
+Correcting and admitting
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+``adjust()`` and ``require_watertight`` are the STL section's: the hook
+receives the evaluated object as a trimesh mesh in millimetres and returns
+the corrected one, and a mesh that is not a closed solid fails the build
+naming the file, the object and its open edges, unless the node declares
+``require_watertight = False``. A part mirrored for the other side of a
+machine is one class with a build parameter and a mirroring ``adjust()``.
+
+What makes the part stale
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The ``.blend`` and the module that declares the node, with the project
+modules it imports, are the part's tracked sources: saving the file in
+Blender, or editing ``blend_object`` or ``adjust()``, rebuilds the part on
+the next build, and moving the file's modification time without changing
+its bytes does not. Nothing outside them is tracked: installing a new
+Blender does not rebuild a current part, nor does editing a library the
+file links; remove the build directory to rebuild against a new Blender.
+
+The file's scripts never run
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Blender runs with the file's Python disabled, so no script a ``.blend``
+carries is run. A file for which Blender reports Python it did not run, a
+script registered to run when the file opens or a driver whose expression
+needs Python, is refused naming what Blender reports: without its Python
+the part could differ from what Blender shows its author. Remove the
+script, or rewrite the driver as an expression Blender evaluates without
+Python (``var * 2`` over a driver variable, rather than reading ``bpy``),
+and save the file.
+
+A mesh, as an STL is
+~~~~~~~~~~~~~~~~~~~~
+
+A ``BlenderNode`` is a mesh: it has no B-rep geometry, and a fusion
+holding one is a mesh fusion, as for an STL. The node reads one mesh
+object: not its materials or colour, not a curve, text or other object
+that is not a mesh, not several objects as one part, and not another
+animation frame or shape key than the file's own.
 
 .. _step-import:
 

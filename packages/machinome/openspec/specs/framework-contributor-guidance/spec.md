@@ -76,6 +76,7 @@ once that the paths it names are relative to `packages/machinome/`.
   `packages/machinome-node-molejo`, `packages/machinome-node-openscad`,
   `packages/machinome-node-solid2`, `packages/machinome-node-jscad`,
   `packages/machinome-node-stl`, `packages/machinome-node-freecad`,
+  `packages/machinome-node-blender`,
   `packages/machinome-viewer`, `packages/machinome-mechanics`,
   `packages/machinome-skills` and
   `packages/machinome` with its `dev` extra, editable with

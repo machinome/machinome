@@ -24,7 +24,9 @@ the two engines and the node packages `machinome-node-cadquery`,
 (change `cut-the-mesh-nodes`), the first of them a package directory with
 its own `__init__.py`, and `machinome-node-freecad`, a package directory
 too, which joined the repository from a repository of its own (change
-`join-freecad`), and the OpenSCAD viewer `machinome-viewer-openscad`, a
+`join-freecad`), and `machinome-node-blender`, a package directory whose
+`worker` Blender runs (change `wrap-a-blend-part`), and the OpenSCAD
+viewer `machinome-viewer-openscad`, a
 package directory at `machinome.viewer.openscad`, a portion of the core's
 seam of viewers (change `viewer-seam`). The core's `machinome/node/` then
 holds no node type, and its `machinome/viewer/` the seam alone and no
@@ -115,6 +117,7 @@ EXTENSIONS = {
     'machinome-node-jscad': ('machinome.node.jscad', 'jscad'),
     'machinome-node-stl': ('machinome.node.stl', 'stl'),
     'machinome-node-freecad': ('machinome.node.freecad', 'freecad'),
+    'machinome-node-blender': ('machinome.node.blender', 'blender'),
     'machinome-viewer-openscad': ('machinome.viewer.openscad',
                                   'viewer-openscad'),
 }
@@ -171,10 +174,11 @@ MOVIE_JS = 'packages/machinome-movie/machinome/movie/js'
 #: The extension packages whose portion is a package directory at its
 #: address, with its own `__init__.py` below the levels the core defines,
 #: and the modules it holds (`cut-the-mesh-nodes`, `join-freecad`,
-#: `viewer-seam`).
+#: `viewer-seam`, `wrap-a-blend-part`).
 PACKAGE_PORTIONS = {
     'machinome-node-openscad': ('__init__', 'binary', 'leaf', 'writer'),
     'machinome-node-freecad': ('__init__', 'adapter', 'runtime', 'worker'),
+    'machinome-node-blender': ('__init__', 'worker'),
     'machinome-viewer-openscad': ('__init__',),
 }
 

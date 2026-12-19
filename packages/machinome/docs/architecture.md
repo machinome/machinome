@@ -310,8 +310,13 @@ Leaf adapters (ADR-004) wrap the backends: `Solid2Node`,
 `CadQueryNode` and `Build123dNode` (both export to STL and re-import),
 `OpenScadNode` (`scad_source` + module call), `JScadNode` (shells out to the
 `jscad` CLI), `StlNode` (`stl_source`, a mesh materialized with
-no backend at all), and `StepNode` (`step_source` + `part`, a STEP
-document's own kernel writing its artifacts). Every node exposes a derived
+no backend at all), `StepNode` (`step_source` + `part`, a STEP
+document's own kernel writing its artifacts), and `BlenderNode`
+(`blend_source` + `blend_object`, one mesh object of a committed `.blend`
+evaluated by Blender itself, an external program found as `blender` on
+`PATH` and run in the background only when the artifact is stale, its
+arrays placed, converted to millimetres and published by the node as a
+mesh, under `StlNode`'s watertight gate and `adjust` hook, ADR-207). Every node exposes a derived
 read-only `brep` flag (ADR-044, named by ADR-180): the OCCT adapters have
 B-rep geometry, the other leaf adapters are mesh leaves, and an internal
 node is a B-rep only when every child is. B-rep geometry does not require
@@ -387,6 +392,9 @@ SolidPython, `machinome-node-solid2`, which requires it, and
 `[freecad]` for the FreeCAD node package (the distribution
 `machinome-node-freecad`, over the B-rep engine; FreeCAD itself is a
 program no extra installs, found through `MACHINOME_FREECAD_ROOT`),
+`[blender]` for the Blender node package (the distribution
+`machinome-node-blender`, which installs no kernel; Blender itself is a
+program no extra installs, found as `blender` on `PATH`),
 `[mechanics]` for the mechanics helpers (the distribution
 `machinome-mechanics`, at its own version), `[skills]` for the machinome
 skills (the distribution `machinome-skills`), `[movie]` for the films (the
@@ -3710,6 +3718,7 @@ pure model closures without rejecting their pure declaration records.
 | OpenSCAD viewer, the distribution `machinome-viewer-openscad` | the repository's `packages/machinome-viewer-openscad/` (`machinome/viewer/openscad/__init__.py`: `OpenScadViewer` and the provider's operations) | `viewer-seam`, `web-snapshot`, `openscad-node`, `kernel-extras` | 046, 173, 183, 194 |
 | JSCAD and STL node types, the distributions `machinome-node-jscad` and `machinome-node-stl` | the repository's `packages/machinome-node-<x>/` (`machinome/node/<x>.py`) | `node-model`, `kernel-extras`, `stl-import` | 169, 181, 183 |
 | FreeCAD node type, the distribution `machinome-node-freecad` | the repository's `packages/machinome-node-freecad/` (`machinome/node/freecad/`: `__init__.py`, `adapter.py` `FreeCADAssemblyNode` and `FreeCADJoint`, `runtime.py` the runtime and its worker process, `worker.py` the script FreeCAD's Python runs) | `native-freecad-assembly`, `kernel-extras`, `node-model` | 004, 183, 184, 185 |
+| Blender node type, the distribution `machinome-node-blender` | the repository's `packages/machinome-node-blender/` (`machinome/node/blender/`: `__init__.py` `BlenderNode`, `worker.py` the script Blender's Python runs) | `blend-import`, `kernel-extras`, `node-model` | 054, 055, 155, 183, 207 |
 | Build parameters | `machinome/parameters.py`, `node/declarative.py` | `declarative-nodes` | 061–065, 082 |
 | Kinematics | `node/operations.py`, `node/assembly.py`, `motion/ports.py`, `math.py`, `expression_graph.py` | `kinematics`, `motion-expression-sharing` | 008, 022, 023, 028, 087, 088, 101, 104, 127, 170 |
 | Motion | `machinome/motion/` (`mates.py` among them) | `ports`, `joints`, `couplings`, `mates` | 056, 072, 087, 088, 089, 096, 097, 098, 100, 105, 121, 122, 125, 126, 127, 147, 148, 150, 151, 152 |

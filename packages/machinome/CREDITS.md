@@ -128,6 +128,27 @@ CAD among them.
   implementation from them. Ondsel's copyright is retained for those
   constraint conventions in the worker's header.
 
+### Called by the Blender node package
+
+The package `machinome-node-blender` (`machinome.node.blender`) runs an
+independently installed Blender, found as `blender` on `PATH`, and bundles
+none of it. Its worker is an original program that calls Blender's Python
+API; no Blender function or binary is copied into the repository, and its
+test fixtures are synthetic files Blender writes at test time from an
+original script.
+
+#### Blender
+- **License:** GPL-2.0-or-later
+- **Copyright:** the Blender Foundation and Blender's contributors
+- **Repository:** https://projects.blender.org/blender/blender
+- **Version:** 4.0.2 measured (Ubuntu 24.04's package
+  `4.0.2+dfsg-1ubuntu8`)
+- **Description:** The 3D creation suite whose Python the package's worker
+  runs to evaluate one object of a `.blend`; called, not bundled. The
+  conventions of Blender 4.0's bundled STL exporter (`io_mesh_stl`,
+  `blender_utils.py`, `faces_from_mesh`: the evaluated mesh, the world
+  matrix, normals flipped under a negative one) were read, not copied.
+
 ### Bundled in the browser viewer
 
 `machinome-viewer.js`, the bundle the `machinome-viewer` distribution
@@ -412,6 +433,7 @@ distribution contains no JavaScript.
 | manifold3d | Apache 2.0 | ✓ Compatible |
 | FreeCAD (called, not bundled) | LGPL 2.1+ | ✓ Compatible |
 | OndselSolver (conventions consulted) | LGPL 2.1+ | ✓ Compatible |
+| Blender (called, not bundled) | GPL-2.0-or-later | ✓ Compatible |
 | three.js (bundled in the viewer) | MIT | ✓ Compatible |
 | jokenizer (bundled in the viewer) | MIT | ✓ Compatible |
 | molejo (bundled in the viewer) | Apache 2.0 | ✓ Compatible |
@@ -446,4 +468,4 @@ Full license texts for all dependencies can be obtained from their respective re
 
 ---
 
-*This credits file was last updated: 2026-10-12*
+*This credits file was last updated: 2026-12-19*

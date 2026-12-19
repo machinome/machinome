@@ -133,5 +133,11 @@ tests/stl_project/*.stl
 # and the framework repository carries no vendor STEP file.
 tests/step_project/*.step
 
+# Blender fixtures for the Blender leaf, written by tests/blend_fixtures.py
+# through Blender at test time rather than committed: the framework
+# repository carries no generated file.
+tests/blend_project/*.blend
+tests/blend_project/*.blend1
+
 # dev-env worktrees (scripts/dev-env)
 WTs/

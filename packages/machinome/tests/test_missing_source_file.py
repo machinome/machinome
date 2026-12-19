@@ -483,12 +483,14 @@ class ScratchContainmentTest(TestCase):
                          os.path.join(elsewhere, 'shape.scad'))
 
 
-#: The four core adapters, by the name of the attribute each one reads.
+#: The five source-bound adapters, by the name of the attribute each one
+#: reads.
 ADAPTERS = (
     ('Stl', 'machinome.node.stl', 'StlNode', 'stl_source'),
     ('Step', 'machinome.node.step', 'StepNode', 'step_source'),
     ('Jscad', 'machinome.node.jscad', 'JScadNode', 'jscad_source'),
     ('Scad', 'machinome.node.openscad', 'OpenScadNode', 'scad_source'),
+    ('Blender', 'machinome.node.blender', 'BlenderNode', 'blend_source'),
 )
 
 

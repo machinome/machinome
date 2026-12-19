@@ -27,8 +27,9 @@ dependencies = [
     "trimesh==4.4.*",
     # No CAD kernel and no node type is required: the node types (the
     # extras `cadquery`, `build123d`, `step`, `molejo`, `openscad`,
-    # `solid2`, `jscad`, `stl` and `freecad`), the B-rep engine (the extra
-    # `brep`) and the mesh engine (the extra `mesh`) are the extras below,
+    # `solid2`, `jscad`, `stl`, `freecad` and `blender`), the B-rep engine
+    # (the extra `brep`) and the mesh engine (the extra `mesh`) are the
+    # extras below,
     # each named by the last component of the address of the module that
     # needs it (OpenSpec changes `lean-install`, `mesh-engine`,
     # `openscad-out` and `brep-mesh`).
@@ -179,6 +180,13 @@ stl = [
 freecad = [
     "machinome-node-freecad~=0.9.0",
 ]
+# `machinome.node.blender` (BlenderNode), which reads one mesh object of a
+# Blender file through Blender, a program no pip extra installs, found as
+# `blender` on PATH; it reads the result with trimesh and numpy, which the
+# core requires.
+blender = [
+    "machinome-node-blender~=0.9.0",
+]
 # The machinome skills and the command `machinome skills` that installs
 # them into assistants' skill directories (`machinome.skills`), the
 # repository's distribution machinome-skills, numbered with the set.
@@ -186,7 +194,7 @@ skills = [
     "machinome-skills~=0.9.0",
 ]
 all = [
-    "machinome[cadquery,build123d,step,molejo,brep,mesh,openscad,solid2,jscad,stl,freecad]",
+    "machinome[cadquery,build123d,step,molejo,brep,mesh,openscad,solid2,jscad,stl,freecad,blender]",
 ]
 # Machinome Studio, the project hub and workspace where a team of agents
 # builds a project with its maker, and the command `machinome studio`

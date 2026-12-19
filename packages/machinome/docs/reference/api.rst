@@ -590,6 +590,37 @@ kernel, installed by ``machinome[openscad]`` and ``machinome[solid2]``.
       file. A multi-body file with no ``body`` fails with a per-body
       inventory of centroid, bounds and volume.
 
+.. autoclass:: machinome.node.blender.BlenderNode
+
+   .. method:: adjust(mesh)
+
+      Optional hook correcting the evaluated object in code: receives a
+      `trimesh <https://trimesh.org/>`_ mesh in millimetres, where the
+      object sits in the scene, and returns the corrected one. Whatever it
+      returns is what the artifact holds — and what the watertight gate
+      judges.
+
+   .. attribute:: blend_source
+
+      Path of the ``.blend``, relative to the directory of the python
+      file declaring the node. A path that resolves outside the project
+      is refused when the node is constructed. See
+      :doc:`/howto/imported-parts`.
+
+   .. attribute:: blend_object
+
+      The name of the object that is the part, compared exactly with its
+      name in Blender. ``None`` by default: the file's one mesh object
+      whose render switch is on. A file holding none or several, a name
+      the file does not hold and an object that is not a mesh fail with
+      the file's inventory.
+
+   .. attribute:: require_watertight
+
+      ``True`` by default: a mesh that does not enclose a solid fails
+      at build, naming the defect. Set to ``False`` to admit an open
+      mesh knowingly; the flag never changes geometry.
+
 .. autoclass:: machinome.node.step.StepNode
 
    A B-rep part selected from a STEP document. See :doc:`/howto/imported-parts`

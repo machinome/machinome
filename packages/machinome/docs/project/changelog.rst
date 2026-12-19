@@ -8,6 +8,21 @@ Changelog
 Unreleased
 ----------
 
+* **A part from a Blender file**: ``BlenderNode``, imported from
+  ``machinome.node.blender`` and installed by ``machinome[blender]``, is
+  one mesh object of a committed ``.blend``, declared with
+  ``blend_source`` and, when the file holds several parts,
+  ``blend_object``, the object's name in Blender. The part is the object as
+  Blender evaluates it for the viewport, modifiers applied, where it sits
+  in the scene, in millimetres through the scene's unit scale; Blender,
+  found as the ``blender`` command on ``PATH``, runs only when the part is
+  stale, once for all the stale parts of a file built together, and never
+  runs the file's Python, refusing a file that carries
+  Python it did not run. ``adjust()`` and ``require_watertight`` are
+  ``StlNode``'s, and the part is a mesh. A shaped surface's master stays
+  the source, and no exported mesh is committed beside it
+  (:doc:`/howto/imported-parts`).
+
 * **A unit is a label**, ``machinome.units.label.Label``:
   ``unit=units.label.Label('digit')`` after ``from machinome import
   units``, on a driver, a state, a port, a joint or a mate's freedom, and
