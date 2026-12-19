@@ -1,0 +1,45 @@
+<!doctype html><html><body style="margin:0;background:#fff">
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const W = 1800, H = 700;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(W, H); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(1, -1, 2); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(28, W / H, 1, 8000);
+camera.up.set(0, 0, 1); camera.position.set(0, -2300, 420); camera.lookAt(0, 0, 0);
+// plain bright surroundings, Z up: white above, grey-blue below
+const skyGeo = new THREE.SphereGeometry(500, 48, 32);
+const cols = []; const pos = skyGeo.attributes.position; const c = new THREE.Color();
+const top = new THREE.Color('#ffffff'), mid = new THREE.Color('#dfe4e8'), low = new THREE.Color('#556677');
+for (let i = 0; i < pos.count; i++) { const u = pos.getZ(i) / 500; if (u >= 0) c.copy(mid).lerp(top, u); else c.copy(mid).lerp(low, Math.min(1, -u * 3)); cols.push(c.r, c.g, c.b); }
+skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+const skyScene = new THREE.Scene(); skyScene.add(new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+const env = new THREE.PMREMGenerator(renderer).fromScene(skyScene, 0, 1, 2000).texture;
+scene.environment = env;
+const TINT = 0x5c7b89;
+const kinds = [
+  () => new THREE.MeshStandardMaterial({ color: TINT, roughness: 0.05, transparent: true, opacity: 0.25, depthWrite: false }),
+  () => new THREE.MeshStandardMaterial({ color: TINT, roughness: 0.05, transparent: true, opacity: 0.10, depthWrite: false }),
+  () => new THREE.MeshPhysicalMaterial({ color: TINT, roughness: 0.05, transmission: 1, ior: 1.5, thickness: 0 }),
+];
+const groups = kinds.map((make, i) => {
+  const g = new THREE.Group(); g.position.x = (i - 1) * 560;
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(150, 150, 170), new THREE.MeshStandardMaterial({ color: 0xa33b2e, roughness: 0.5 }));
+  seat.position.set(-70, 60, -10); g.add(seat);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(45, 48, 32), new THREE.MeshStandardMaterial({ color: 0xe1e5de, metalness: 1, roughness: 0.05 }));
+  knob.position.set(120, -20, 20); g.add(knob);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(440, 520, 12), new THREE.MeshStandardMaterial({ color: 0x5288a4, roughness: 0.3 }));
+  floor.position.set(0, 60, -101); g.add(floor);
+  const front = new THREE.Mesh(new THREE.BoxGeometry(420, 6, 260), make()); front.position.set(0, -190, 35); front.rotation.x = -0.35; g.add(front);
+  const rear = new THREE.Mesh(new THREE.BoxGeometry(420, 6, 260), make()); rear.position.set(0, 310, 35); rear.rotation.x = 0.35; g.add(rear);
+  scene.add(g); return g;
+});
+const gl = renderer.getContext(); const px = new Uint8Array(4); const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+const time = (visible) => { groups.forEach((g, i) => g.visible = visible.includes(i)); renderer.render(scene, camera); sync();
+  const t = performance.now(); for (let n = 0; n < 15; n++) { renderer.render(scene, camera); sync(); } return Math.round((performance.now() - t) / 15 * 10) / 10; };
+const blend = time([0, 1]); const transmit = time([2]); const one = time([0]);
+groups.forEach((g) => g.visible = true); renderer.render(scene, camera);
+window.RESULT = { ms_per_frame_two_blended_groups: blend, ms_per_frame_one_blended_group: one, ms_per_frame_one_transmission_group: transmit };
+</script></body></html>

@@ -1,0 +1,275 @@
+# Materials: what a part is made of and how it is drawn
+
+Plan, provisional. Written 19 December 2026 from the workspace conversation
+of that day, in which the pilot asked for a way to see the interior of the
+Pobeda car through its glass and settled, question by question, the
+direction recorded here. Working record, not a promise: nothing here is
+ratified, no ADR is accepted by it, no OpenSpec change is cut from it, and a
+baseline spec or an accepted ADR outranks every sentence.
+
+What is the pilot's is listed under "What the pilot ruled", in his words.
+Everything else — the spellings, the internal forms, the measurements and
+the order of work — is this note's proposal. Under the workspace contract
+every developer-facing name below is presented to the pilot and ratified by
+him before it is built; "What is still to be ratified" lists the ones he
+has seen only as illustration.
+
+## The finding
+
+The originating project is the Pobeda car, `pobeda-car-1955` in the
+catalogue's `engines-reconstruction` repository. Its panes are ordinary
+solids and its own record says so: "Glazing uses opaque, tinted solids"
+(`docs/body/README.md`). They take one colour constant, `GLASS`, from
+`simulation/body/forms.py`; the body takes `PAINT` and the brightwork
+`BRIGHT` from the same file. The interior can be seen only by hiding the
+Glazing layer.
+
+What the framework offers today:
+
+- A node's `color` is six hexadecimal digits, fixed or chosen between two
+  by `color_when`. The document carries no opacity and no finish.
+- The browser viewer draws every part with one look, metallic 0.1 and
+  roughness 0.6, under a sky-and-ground fill light and one sun, with no
+  surroundings to reflect. Steel, brass, rubber and glass differ only in
+  hue.
+- The catalogue names materials through colours: about 220 colour
+  constants are named after one (`STEEL` 83, `IVORY` 21, `BRASS` 15,
+  `BRIGHT` 14, `GLASS` 8, counted by text search on 19 December 2026).
+- `machinome.production.material.Material(name, *, density_kg_m3=None)` is
+  published since 0.8.0 and documented in the manual's API reference. Its
+  one reader is production's solid-mass calculation. No project constructs
+  one.
+- An earlier intention asks for part of the same thing: the Enigma I's
+  wires that fade while a key is held
+  (`workflow/ongoing/enigma-route-highlighting.md` in the workspace
+  repository, 22 November 2026).
+
+A second finding was met on the way and is recorded in `warts.md`: a colour
+string that is not six digits is accepted by the export and by the browser
+viewer and drawn wrong, with no message.
+
+## What the pilot ruled
+
+In the order he ruled it, 19 December 2026.
+
+- **Glass is a material, and materials are done properly.** "I think we
+  need proper material implementation. and glass would be a material."
+- **One `Material`, at `machinome.material`, declared by the model.** "I
+  think material can be one thing used in different contexts. a model for
+  material. so Material would become machinome.material, model declares a
+  material".
+- **The old import path keeps working and warns.** "moving the class: keep
+  supporting the old path with a deprecation warning."
+- **A replica is a different model, and material belongs to the model.**
+  "the replica case is a different model, really. [...] The production
+  layer says which technique you'll use for something, or if something is
+  sourced or produced. The material has to be property of the model, and
+  there may be a surface material."
+- **The surface is a different kind.** "I think SurfaceMaterial should be a
+  different kind."
+- **Seeing through belongs to the mass, and a surface may have its own.**
+  "This is property of the mass. If we apply a paint, that reduces opacity
+  (but this could also have its own opacity [...]). maybe the overall
+  opacity must be a multiplication of both." Told that what multiplies is
+  what each lets through, not the opacities, he answered "so, this is
+  good", adding window film as a surface that lets light through.
+- **Alternatives with `|` are deferred.** `material = PLA | PETG`, the
+  first being the default, and the same for surfaces, as a car's factory
+  colours: "this belongs to the workflow plan and roadmap, but I'll defer
+  until we have empirical evidence."
+- **Fully compatible with Blender.** "Keep this fully compatible with
+  blender."
+- **Density stays as it is.** "ok, no removal of density", and of its
+  spelling `density_kg_m3`, "ok, so just keep". Nothing about mass is added
+  or designed now.
+- **`color` as a string is deprecated; a colour is a material.** "color
+  will become deprecated. I think we can have a helper Color(hex_code)
+  that's a simple material, with string generating a deprecation warning.
+  declaring color is a declaration of material. two materials on the same
+  seems a conflict."
+- **A generic `when`, positional; `color_when` deprecated.** "let's use
+  when then. color_when becomes deprecated, warns and wraps when." Its
+  form: "no on off named paremeters, just ordered parameters, like a ? :
+  in javascript. when condition, something, otherwise." Its kind is taken
+  from what it is given: "we just get the type of the second and third
+  parameters (that need to be the same or compatible)". It is not renamed
+  for materials: "I don't want to rename to material_when."
+- **Defaults.** "Color implements metallic and roughness as today, new
+  classes use blender's defaults."
+- **One lighting for all.** "It's okay to have some disruption, we don't
+  need to preserve an experience that was not planned. Things will render
+  differently and better. Let's go One lighting for all."
+- **Glass is drawn as plain see-through.** "let's have plain see-through".
+- **Production: only the class moves.** Asked whether production should
+  also start reading the model's material: "yes, stop at the move".
+
+Struck by the pilot as no part of this: what the pointer does on a pane.
+The note's author had listed it as an open question; it is not one.
+
+## The shape
+
+Illustration of what a project would write. The numbers are illustrative.
+
+```python
+from machinome.material import Material, SurfaceMaterial, Color
+
+STEEL  = Material('steel', density_kg_m3=7850,
+                  base_color='#8a8d8f', metallic=1, roughness=0.4)
+GLASS  = Material('glass', base_color='#eef3f2', transmission_weight=1)
+PAINT  = SurfaceMaterial('body paint', base_color='#5288a4', roughness=0.3)
+CHROME = SurfaceMaterial('chrome', base_color='#e1e5de', metallic=1,
+                         roughness=0.05)
+FILM   = SurfaceMaterial('window film', base_color='#20242a',
+                         transmission_weight=0.3)
+
+class FrontGlass(Handed):
+    material = GLASS
+
+class Wing(HandedSkin):
+    material = STEEL
+    surface = PAINT
+
+class Lit(CadQueryNode):
+    live = SignalPort()
+
+    @property
+    def color(self):
+        return when(self.live.value > 0.5, Color('#ff4b22'), Color('#682e2a'))
+```
+
+- **`Material` is the mass.** Its look describes its bare skin. It keeps
+  `name` and `density_kg_m3` exactly as published.
+- **`SurfaceMaterial` is a coating**, with the same look and nothing else.
+- **The look is the Principled BSDF's**, by Blender's names, ranges and
+  meanings. The first cut carries four inputs: `base_color`, `metallic`,
+  `roughness`, `transmission_weight`. The rest of the node keeps Blender's
+  names for when a project needs them. Blender's volume slot, should it
+  ever be wanted, belongs to `Material` and never to a surface.
+- **`Color(hex)` is a `Material` with only a base colour**, drawn at
+  today's metallic 0.1 and roughness 0.6.
+- **A node carries at most one of each kind**, found by its type under
+  whatever name the project gives it, as `App` is, and inherited through
+  its classes. Two of one kind are refused when the class is defined. A
+  material is no part of a part's identity: changing one rebuilds no
+  geometry.
+- **What is shown is the surface over the material.** What passes through
+  is the product of what each lets through; the body's colour shows
+  through a surface in the same proportion; the finish is the surface's.
+- **`when(condition, something, otherwise)`** is a true conditional: only
+  the chosen side is evaluated. It chooses between numbers and between
+  things made of numbers, a material among them. It cannot choose which
+  parts exist or what shape they have.
+- **Colours stay written `#RRGGBB`.** With transmission, Blender's base
+  colour is the tint of the light passing through, so clear glass is near
+  white; the car's present `#5c7b89` is a paint colour and too dark for it.
+
+## What was measured
+
+In the viewer's own headless browser, on the three.js it pins (0.156.1),
+under software rendering, with the viewer's lights. The pages are in
+`materials-probes/`; the pictures were scratch files and are not kept.
+
+- **An eight-digit colour today** (`#5c7b8940` on a pane before a block):
+  the export writes it as given, the browser viewer draws the pane opaque
+  and grey, the OpenSCAD route refuses the model, and `color_when` refuses
+  it by its own check.
+- **Metals need surroundings.** With none, chrome and bare steel are black
+  with one highlight. three.js's stock room is not enough: chrome stays
+  mostly black. Plain bright surroundings in the viewer's own light
+  colours make both read as metal. Generating them took 75 ms.
+- **Surroundings added on top of the fill light count the ambient light
+  twice**: non-metals come out brighter and flatter. With the surroundings
+  replacing the fill light and the sun kept, non-metals look close to
+  today, slightly softer, and metals read as metal. This is the "one
+  lighting for all" the pilot chose.
+- **Glass.** A pane before a seat, a chrome knob and a second pane: plain
+  see-through at 10 % reads as a clean windscreen and costs 18 ms a frame;
+  three.js's true transmission costs 140 ms a frame, darkens everything
+  behind it by the glass colour at full strength, and does not draw the
+  rear pane through the front one.
+- **three.js 0.156.1 has Blender's parameters** except subsurface
+  scattering and the coat's own index and tint; everything beyond the base
+  row needs its physical material in place of the standard one.
+
+Not measured: a real model before and after the one lighting; partly
+metallic values; the cost of any of this on a graphics card.
+
+## Scope of the first change
+
+What the Pobeda needs for its glass, its chromed parts and its painted
+steel, and no more.
+
+**Framework** (`packages/machinome`)
+
+- `machinome.material`: `Material` moved there with its two existing
+  fields and the four look inputs; `SurfaceMaterial`; `Color`. The old
+  path `machinome.production.material` warns and keeps working.
+- The declaration on a node, by type, one of each kind.
+- A colour string under `color` warns. The name `color` stays recognised
+  where the value is computed, as a property or assigned in `simulate()`.
+- `when`, with its counterpart wherever an expression is evaluated: plain
+  Python, the viewer and OpenSCAD, and its case in the shared corpus.
+  `color_when` warns and wraps it.
+- The document: a new version, written only when a part needs it. Each
+  part carries the one look it shows; a part whose material depends on
+  state carries its conditions and its candidates.
+- The OpenSCAD route shows what passes through as alpha and ignores the
+  finish.
+
+**Viewer** (`packages/machinome-viewer`)
+
+- Reads the new version and draws each part's look.
+- One lighting for every part: plain bright surroundings in place of the
+  fill light, the sun kept.
+- Glass as plain see-through: a fully transmitting pane at about 10 % of
+  its base colour, less transmission scaling from there to opaque.
+- A part whose material depends on state is switched at each pose.
+
+**Records**: the public contract skill, the manual's API reference, which
+names the old path, and both packages' changelogs.
+
+**The car**, in its own repository: the constants of
+`simulation/body/forms.py` become materials (`GLASS` is used in 4 files,
+`PAINT` in 31, `BRIGHT` in 15), and `docs/body/README.md` loses its
+sentence about opaque glazing.
+
+## Left out and deferred
+
+- **`|` alternatives**, deferred by the pilot until a project brings the
+  evidence. No project constructs a material today, and the Pobeda's
+  documents list no factory colours.
+- **Production reading the model's material.** It is where "material is a
+  property of the model" leads, and it is its own change: a bare colour
+  would otherwise appear in a bill of materials as a material, a part
+  fused from children of different materials needs a rule, and `Cut`'s
+  sheet would no longer name one. The ratified requirement "Printed SHALL
+  allow unspecified material and retain that uncertainty" stands until
+  then.
+- **The rest of Blender's parameters**: coat, sheen, emission, the index
+  of refraction, alpha; and its volume slot.
+- **True transmission and refraction** in the viewer. The material stores
+  Blender's transmission, so the drawing can change later without changing
+  a model.
+- **Materials read from a Blender file.** `BlenderNode` reads a mesh, not
+  its material; the car's materials are written in Python in this cut.
+- **Materials read from STEP or 3MF files**, and flexible parts.
+
+## What is still to be ratified
+
+Seen by the pilot only as illustration, or not at all.
+
+- The four parameter spellings, `base_color`, `metallic`, `roughness`,
+  `transmission_weight`, taken from Blender's input names.
+- The module `when` is imported from.
+- The name `Color`: the framework's presentation layer already has an
+  internal class of that name, which is a different thing.
+- That `Color(hex)` is a `Material` and not a `SurfaceMaterial`: this
+  note's reading of "a simple material".
+- What a `Material` under a `SurfaceMaterial` and a computed `color` on the
+  same node mean together.
+
+## What this note does not claim
+
+No name here exists in the framework. No measurement here was taken on a
+model of the catalogue. The order of work, and whether the framework's and
+the viewer's parts are one change or two, are not decided.

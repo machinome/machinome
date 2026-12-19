@@ -94,3 +94,17 @@ gives the material, and therefore mass and inertia, without which a dynamics
 verdict is meaningless — the finding already recorded in
 `../archive/motion-layer-2026-09-09/roadmap.md`. Only then is an engine worth
 attaching.
+
+## Materials (added 19 December 2026)
+
+Not part of the three releases above and not scheduled. The pilot settled
+the direction on 19 December 2026 from the Pobeda car's glass: one
+`Material` at `machinome.material` declared by the model, a separate
+`SurfaceMaterial`, looks in Blender's terms, a generic `when`, and one
+lighting for every part in the viewer. The plan is `materials.md`.
+
+Deferred there by the pilot until a project brings the evidence:
+alternatives written with `|` (`material = PLA | PETG`, the first being
+the default; the same for surfaces, as a car's factory colours). Left for
+its own change: production reading the model's material, which is where
+"mass arriving from process and material" in 0.8 above now points.

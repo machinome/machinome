@@ -1,0 +1,45 @@
+<!doctype html><html><body style="margin:0;background:#fff">
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const W = 1600, H = 800;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(W, H); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x556677, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(1, -1, 2); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(30, W / H, 1, 5000);
+camera.up.set(0, 0, 1); camera.position.set(0, -1500, 250); camera.lookAt(0, 0, 0);
+const t0 = performance.now();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const t1 = performance.now();
+const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
+const g = cv.getContext('2d'); const grad = g.createLinearGradient(0, 0, 0, 256);
+grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.5, '#dfe4e8'); grad.addColorStop(0.52, '#8a949c'); grad.addColorStop(1, '#556677');
+g.fillStyle = grad; g.fillRect(0, 0, 512, 256);
+const tex = new THREE.CanvasTexture(cv); tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
+const sky = pmrem.fromEquirectangular(tex).texture;
+const looks = [
+  { color: 0x5288a4, metalness: 0.1, roughness: 0.6 },   // today's look
+  { color: 0x5288a4, metalness: 0.0, roughness: 0.5 },   // Blender defaults
+  { color: 0x5288a4, metalness: 0.0, roughness: 0.3 },   // glossier paint
+  { color: 0xe1e5de, metalness: 1.0, roughness: 0.05 },  // chrome
+  { color: 0x8a8d8f, metalness: 1.0, roughness: 0.4 },   // bare steel
+];
+const geo = new THREE.SphereGeometry(85, 64, 48);
+looks.forEach((look, i) => {
+  [null, env, sky].forEach((map, row) => {
+    const m = new THREE.MeshStandardMaterial(look);
+    if (map) m.envMap = map;
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set((i - 2) * 210, 0, 220 - row * 220);
+    scene.add(mesh);
+  });
+});
+const t2 = performance.now();
+renderer.render(scene, camera);
+const t3 = performance.now();
+window.RESULT = { pmrem_ms: Math.round(t1 - t0), first_render_ms: Math.round(t3 - t2), three: THREE.REVISION };
+</script></body></html>

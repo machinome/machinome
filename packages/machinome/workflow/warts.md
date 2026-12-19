@@ -2999,3 +2999,31 @@ messages verbatim, is its `docs/framework-findings.md`, entries 1 to 16.
 - **Nothing draws a section of a model.** The specification asks for a
   cross-section through a corner; `machinome snapshot` cannot cut, and the
   project slices each part's world mesh with manifold3d in its own tool.
+
+## Findings from the Pobeda car's glazing (19 December 2026)
+
+Found from the workspace conversation of that day, in which the pilot asked
+to see the interior of `pobeda-car-1955` (catalogue repository
+`engines-reconstruction`) through its glass. The first is taken up by the
+pilot as the plan `ongoing/materials.md`; the second is not triaged.
+
+- **A part cannot be seen through, and every part is drawn as the same
+  plastic.** The car's panes are solids in one colour and its own record
+  says "Glazing uses opaque, tinted solids"; the interior is seen only by
+  hiding the Glazing layer. A node's `color` is six digits, the document
+  carries no opacity and no finish, and the browser viewer draws every
+  part at metallic 0.1 and roughness 0.6 with nothing to reflect, so the
+  car's paint, brightwork, rubber and glass differ only in hue. The same
+  gap is behind the Enigma I's fading wires
+  (`workflow/ongoing/enigma-route-highlighting.md` in the workspace
+  repository). Direction and measurements: `ongoing/materials.md`.
+- **A colour that is not six digits is accepted and drawn wrong, with no
+  message.** A leaf declaring `color = '#5c7b8940'` exports: the document
+  carries the string as written, and the browser viewer, whose check
+  admits any plain string, draws the part opaque and grey. Only the
+  OpenSCAD route refuses it (`Invalid self.color at <Pane>. It should be
+  in the format #RRGGBB`, raised in `node/base.py` when the part is
+  coloured for that route), and `color_when` refuses it by its own check.
+  Any mistyped colour gets the same treatment. Seen on a scratch model of
+  one pane before a block, not on a project. The materials plan deprecates
+  the string form; the acceptance stands until then.
