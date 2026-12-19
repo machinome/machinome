@@ -1411,3 +1411,25 @@ the app's builder observed them.
   that change's test file, which runs in 0.2 s.
 
 - **Not taken up.** With the pilot.
+
+## An event-driven request loses an event that lies a few ulps past its start
+
+- **Symptom, measured.** On the published document of a machine with a
+  relation `at = floor(crank / 36)`, run in node on 19 December 2026: a
+  request of the crank to 251.99999999999997 and then one to
+  254.99999999999997 leaves the counted teeth at 6, with no event in the
+  second request. A request from 251 to 255 gives 7, and so does one
+  request from 0.
+
+- **Cause, as read.** `nextEvent` in `src/clocked/events.ts` reads the
+  branch the path came from at the midpoint between the request's start
+  and the crossing, and that midpoint rounds onto the far side. The
+  framework's own request reads the same midpoint and loses the same
+  event; the framework's `workflow/warts.md` holds the finding and where
+  its evidence is.
+
+- **Found** on 19 December 2026 by the clock-with-inputs spike (bench
+  branch `clock-with-inputs-spike`, not merged), whose opt-in switch reads
+  the branch at the path's start and finds the event.
+
+- **Not taken up.** With the pilot.

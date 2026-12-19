@@ -3027,3 +3027,42 @@ pilot as the plan `ongoing/materials.md`; the second is not triaged.
   Any mistyped colour gets the same treatment. Seen on a scratch model of
   one pane before a block, not on a project. The materials plan deprecates
   the string form; the acceptance stands until then.
+
+## Findings from the clock-with-inputs spike (19 December 2026)
+
+Found by a spike the pilot ordered for the one-simulation-model plan
+(workspace repository, `workflow/ongoing/unified-simulation-model.md`; the
+spike's report, scripts and raw outputs are beside it in
+`unified-simulation-model-probes/clock_with_inputs/`; its code is on the
+bench branch `clock-with-inputs-spike`, not merged). Both are in the
+event-driven kind as it stands. Neither is triaged.
+
+- **An event-driven request loses an event whose crossing lies a few ulps
+  past the request's start.** On main `14c414e1`, a machine with a
+  relation `at = floor(crank / 36)`: `move('crank',
+  to=251.99999999999997)` then `move('crank', to=254.99999999999997)`
+  leaves the counted teeth at 6 and reports no event in the second
+  request, where 251 then 255 gives 7 and so does one request from 0
+  (`lost_event.py` in the spike's folder). As read: a relation's
+  `next_event` in `simulation/clocked.py` reads the branch the path came
+  from at the midpoint between the start and the crossing, and that
+  midpoint rounds onto the far side. The browser viewer's runtime reads
+  the same midpoint (`widget/src/clocked/events.ts`) and loses the same
+  event on the same two requests, run in node on the machine's published
+  document. A page that moves an input one small request a frame, as the
+  Curta's does with its crank, can stand on such a value. Reading the
+  branch at the path's own start instead finds the event in both runtimes
+  (the spike's opt-in switch, off by default); the three project machines
+  the spike ran (the Curta, the Pobeda car, the Enigma's `Operation`) gave
+  the same events with it on and off.
+- **The next event of a request is chosen by solved fraction and not by
+  landing.** `Sim._next_event` takes the relation with the smallest
+  fraction and fires every relation whose landing equals that one's; the
+  viewer's `machine.ts` does the same. Where two relations' landings come
+  out in the opposite order to their fractions, the later one fires first
+  and the other's surface is left behind. Seen only on the spike's own
+  request, in which the clock and inputs move together: a test machine
+  lost 3 of 30 firings with this and the finding above uncorrected, one of
+  them (a relation on time, at t = 2/3) by this, and none with the order
+  taken from the landing and the branch read at the start. Not reproduced
+  on a request that moves one input.
