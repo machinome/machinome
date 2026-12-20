@@ -294,19 +294,22 @@ const kinds = () => ({
   faint: FAINT_KIND,
 });
 
-/** Kinds the test declares: a kind is any `{ name, make }`. One whose
- * plain material has an emissive of its own, one already transparent. */
+/** Kinds the test declares: a kind is any `{ name, make }`, made from a
+ * look (OpenSpec `draw-a-part-in-its-material`, design Decision 1) whose
+ * colour it reads. One whose plain material has an emissive of its own,
+ * one already transparent. */
+type KindLook = { color: THREE.Color } | null;
 const EMISSIVE_KIND = {
   name: 'test-emissive',
-  make: (color: THREE.Color | string | null) => new THREE.MeshStandardMaterial({
-    color: new THREE.Color(color as THREE.Color), emissive: 0x010203,
+  make: (look: KindLook) => new THREE.MeshStandardMaterial({
+    color: new THREE.Color(look?.color as THREE.Color), emissive: 0x010203,
     metalness: 0.1, roughness: 0.6,
   }),
 };
 const GLASS_KIND = {
   name: 'test-glass',
-  make: (color: THREE.Color | string | null) => new THREE.MeshStandardMaterial({
-    color: new THREE.Color(color as THREE.Color), transparent: true, opacity: 0.5,
+  make: (look: KindLook) => new THREE.MeshStandardMaterial({
+    color: new THREE.Color(look?.color as THREE.Color), transparent: true, opacity: 0.5,
     metalness: 0.1, roughness: 0.6,
   }),
 };
@@ -315,8 +318,8 @@ const GLASS_KIND = {
  * ghost's opacity is seen to be the smaller of the two. */
 const FAINT_KIND = {
   name: 'test-faint',
-  make: (color: THREE.Color | string | null) => new THREE.MeshStandardMaterial({
-    color: new THREE.Color(color as THREE.Color), transparent: true, opacity: 0.1,
+  make: (look: KindLook) => new THREE.MeshStandardMaterial({
+    color: new THREE.Color(look?.color as THREE.Color), transparent: true, opacity: 0.1,
     metalness: 0.1, roughness: 0.6,
   }),
 };
@@ -1194,9 +1197,11 @@ function shipped(kind: KindName, color: string | null): THREE.Material {
     case 'rigid': return materialForFlexible(color);
     case 'marking': return markingMaterial(color as string);
     case 'flexible': return materialForFlexible(color);
-    case 'emissive': return EMISSIVE_KIND.make(color);
-    case 'glass': return GLASS_KIND.make(color);
-    case 'faint': return FAINT_KIND.make(color);
+    // The test's own kinds, handed the look of the colour as the holder
+    // hands it.
+    case 'emissive': return EMISSIVE_KIND.make(color === null ? null : { color: new THREE.Color(color) });
+    case 'glass': return GLASS_KIND.make(color === null ? null : { color: new THREE.Color(color) });
+    case 'faint': return FAINT_KIND.make(color === null ? null : { color: new THREE.Color(color) });
   }
 }
 

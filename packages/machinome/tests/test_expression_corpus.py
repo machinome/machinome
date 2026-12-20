@@ -19,14 +19,18 @@ scan below reads the table as well as the document (tasks.md 4.4) -- the
 same widening `uncovered_builtins` needed in `tools/generate_parity_fixture.py`.
 """
 
+import json
 import re
+from pathlib import Path
 from unittest import TestCase
 
 import machinome.math as snmath
 from machinome.core.serializer import (
     bind_document, drivers_table, serialize_node, symbolic_document,
 )
+from machinome.simulation.enumeration import bind_declared_defaults
 
+from tests.expression_project.conditional import ConditionalTree
 from tests.expression_project.sharing import SharedValueTree
 from tests.expression_project.vocabulary import Vocabulary
 
@@ -89,3 +93,50 @@ class CorpusCoverageTest(TestCase):
                                       self.sharing_bindings)
         self.assertNotIn('floor', document_only)
         self.assertIn('floor', with_bindings)
+
+
+class ConditionalCoverageTest(TestCase):
+    """The parity corpus pins the conditional, which is not a call and so
+    is in no list of builtins: `(C ? A : B)` must be in a case or a
+    `bindings` entry of the committed fixture, and the generator refuses
+    a corpus without one (OpenSpec change `choose-by-a-condition`)."""
+
+    FIXTURE = (Path(__file__).resolve().parents[2] / 'machinome-viewer'
+               / 'machinome/viewer/web/widget/src/parity-fixture.json')
+
+    @classmethod
+    def setUpClass(cls):
+        from .test_generate_parity_fixture import _load_tool
+        cls.tool = _load_tool()
+        cls.fixture = json.loads(cls.FIXTURE.read_text())
+
+    def test_the_conditional_tree_publishes_the_conditional(self):
+        tree = ConditionalTree()
+        bind_declared_defaults(tree)
+        with symbolic_document(tree) as (declarations, _):
+            document = serialize_node(tree, lambda rigid: rigid.name,
+                                      graph_values=True)
+        bindings = bind_document(document, drivers_table(declarations))
+        rendered = str((document, bindings))
+        self.assertIn(' ? ', rendered)
+        self.assertIn('!= 0', rendered)
+        # The subexpression both sides of `shared_side` read is published
+        # once, in the table.
+        self.assertIn('sin(_b0)',
+                      [entry['expression'] for entry in bindings])
+
+    def test_the_committed_fixture_carries_the_conditional(self):
+        self.assertEqual(self.tool.uncovered_conditional(
+            self.fixture['cases'], self.fixture['bindings']), [])
+        keys = [case['key'] for case in self.fixture['cases']
+                if case['key'].startswith('conditional')]
+        self.assertTrue(keys)
+
+    def test_a_corpus_without_the_conditional_tree_is_refused(self):
+        cases = [case for case in self.fixture['cases']
+                 if not case['key'].startswith('conditional')]
+        bindings = [entry for entry in self.fixture['bindings']
+                    if '?' not in entry['expression']]
+        self.assertEqual(self.tool.uncovered_conditional(cases, bindings),
+                         [self.tool.CONDITIONAL])
+        self.assertIn('conditional', self.tool.CONDITIONAL)

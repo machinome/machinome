@@ -135,6 +135,7 @@ REQUIRED = (
     'a request refused for exceeding the crossing maximum',
     'a strict surface reached exactly',
     'a stop from a coordinate at zero',
+    'a conditional in a planned law or bound',
 )
 
 
@@ -347,13 +348,32 @@ CORPUS = (
         {'restore': 'd'},
         {'move': {'input': 'crank', 'by': 360.0}},
     ]},
+    # The Pobeda car's front bench, its catch written with `when`
+    # (`tests/when_project`, OpenSpec change `choose-by-a-condition`):
+    # held where it stands while the lever is down, stopped at either end
+    # of its travel once it is lifted, and held again.
+    {'name': 'Bench', 'script': [
+        {'move': {'input': 'lift', 'to': 1.0}},
+        {'move': {'input': 'slide', 'by': 30.0}},
+        {'move': {'input': 'slide', 'to': -30.0}},
+        {'move': {'input': 'slide', 'to': 4.0}},
+        {'move': {'input': 'lift', 'to': 0.0}},
+        {'move': {'input': 'slide', 'by': 5.0}},
+        {'move': {'input': 'slide', 'by': -3.0}},
+    ]},
 )
+
+#: Corpus machines kept outside the clocked fixtures, by class name and
+#: module: the seat bench is the conditional's own scratch model.
+ELSEWHERE = {'Bench': 'tests.when_project.model'}
 
 
 def machine_class(name):
     """One corpus machine by class name, from the clocked fixtures."""
     from importlib import import_module
 
+    if name in ELSEWHERE:
+        return getattr(import_module(ELSEWHERE[name]), name)
     for module in MODULES:
         found = getattr(import_module(f'tests.clocked_project.{module}'),
                         name, None)
@@ -512,6 +532,25 @@ def calls(expression, bindings):
     return found
 
 
+def _conditional(expression, bindings):
+    """Whether `expression` holds the conditional `(C ? A : B)`, through
+    the document's own ordered `bindings` table."""
+    if isinstance(expression, (int, float)):
+        return False
+    pending, seen = [expression], set()
+    while pending:
+        text = str(pending.pop())
+        if text in seen:
+            continue
+        seen.add(text)
+        for item in postorder([parse(text)]):
+            if item.kind == 'when':
+                return True
+            if item.kind == 'name' and item.text in bindings:
+                pending.append(bindings[item.text])
+    return False
+
+
 def _table(document):
     return {entry['name']: entry['expression']
             for entry in document.get('bindings', ())}
@@ -664,6 +703,11 @@ def uncovered_features(machines):
         if clock is not None:
             seen.add('a banked clock')
             bank_ids.add(clock)
+
+        if any(where in ('a bound', 'a constraint level')
+               and _conditional(expression, bindings)
+               for where, expression in _clocked_expressions(document)):
+            seen.add('a conditional in a planned law or bound')
 
         writers = {}
         for commit in clocked['commits']:

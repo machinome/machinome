@@ -1,0 +1,246 @@
+{
+  "producer": "machinome.core.export.export_node(widget=False)",
+  "source": "packages/machinome/tests/when_project/model.py",
+  "documents": {
+    "bench": {
+      "version": 15,
+      "clocked_identity": "638f47cde233c6de36cb0da4a07a44921ceb2f6f30a7eb88c04a6601616a3130",
+      "program": false,
+      "sha256": "81780cf01e933ec8d8ae6cba8eba50cb2fcf34b6f318fc9dde28cd6d66f84fff",
+      "models": {
+        "models/when_project/model-Lever-2ea541c5d4da.stl": "3d6f3271835b8ecb05ab8022ba01aae2c4a26bfa04bbce222c3a4d3eaf43cd83",
+        "models/when_project/model-Seat-ae4e74c66116.stl": "fe4ad21db9e39641670e3514c254a121fc4cf0627021640b97ff07e8237ac5cc"
+      }
+    },
+    "lamp": {
+      "version": 15,
+      "clocked_identity": null,
+      "program": false,
+      "sha256": "dc70f044466d0a3f875067c2296098df585263aec79c3bbe1deff1a9cbf93eb7",
+      "models": {
+        "models/when_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179",
+        "models/when_project/model-Marker-13ce08699c85.stl": "f02631b1f361c8e3005f7ba318fb968e555a924cccae510c956f271acbed9d3b"
+      }
+    }
+  },
+  "bench": {
+    "travel": 20.0,
+    "script": [
+      {
+        "input": "slide",
+        "by": 5.0
+      },
+      {
+        "input": "slide",
+        "to": -3.0
+      },
+      {
+        "input": "lift",
+        "to": 1.0
+      },
+      {
+        "input": "slide",
+        "by": 30.0
+      },
+      {
+        "input": "slide",
+        "to": -30.0
+      },
+      {
+        "input": "slide",
+        "to": 4.0
+      },
+      {
+        "input": "lift",
+        "to": 0.0
+      },
+      {
+        "input": "slide",
+        "by": 3.0
+      },
+      {
+        "input": "slide",
+        "by": -3.0
+      }
+    ],
+    "requests": [
+      {
+        "bank": {
+          "lift": 0.0,
+          "lifts": 0,
+          "slide": 0.0
+        },
+        "admitted": 0.0,
+        "commits": [],
+        "stops": [
+          [
+            "seat.travel",
+            "high",
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "bank": {
+          "lift": 0.0,
+          "lifts": 0,
+          "slide": 0.0
+        },
+        "admitted": 0.0,
+        "commits": [],
+        "stops": [
+          [
+            "seat.travel",
+            "low",
+            0.0,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        ]
+      },
+      {
+        "bank": {
+          "lift": 1.0,
+          "lifts": 1,
+          "slide": 0.0
+        },
+        "admitted": 1.0,
+        "commits": [
+          [
+            [
+              "(lift, lifts) commits lifts"
+            ],
+            1.0,
+            1.0,
+            {
+              "lifts": 1
+            }
+          ]
+        ],
+        "stops": []
+      },
+      {
+        "bank": {
+          "lift": 1.0,
+          "lifts": 1,
+          "slide": 20.0
+        },
+        "admitted": 20.0,
+        "commits": [],
+        "stops": [
+          [
+            "seat.travel",
+            "high",
+            20.0,
+            20.0,
+            20.0,
+            0.6666666666666666
+          ]
+        ]
+      },
+      {
+        "bank": {
+          "lift": 1.0,
+          "lifts": 1,
+          "slide": -20.0
+        },
+        "admitted": -40.0,
+        "commits": [],
+        "stops": [
+          [
+            "seat.travel",
+            "low",
+            -20.0,
+            -20.0,
+            -20.0,
+            0.8
+          ]
+        ]
+      },
+      {
+        "bank": {
+          "lift": 1.0,
+          "lifts": 1,
+          "slide": 4.0
+        },
+        "admitted": 24.0,
+        "commits": [],
+        "stops": []
+      },
+      {
+        "bank": {
+          "lift": 0.0,
+          "lifts": 1,
+          "slide": 4.0
+        },
+        "admitted": -1.0,
+        "commits": [],
+        "stops": []
+      },
+      {
+        "bank": {
+          "lift": 0.0,
+          "lifts": 1,
+          "slide": 4.0
+        },
+        "admitted": 0.0,
+        "commits": [],
+        "stops": [
+          [
+            "seat.travel",
+            "high",
+            4.0,
+            4.0,
+            4.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "bank": {
+          "lift": 0.0,
+          "lifts": 1,
+          "slide": 4.0
+        },
+        "admitted": 0.0,
+        "commits": [],
+        "stops": [
+          [
+            "seat.travel",
+            "low",
+            4.0,
+            4.0,
+            4.0,
+            -0.0
+          ]
+        ]
+      }
+    ]
+  },
+  "lamp": {
+    "off": "#b4b1a4",
+    "on": "#ffe684",
+    "sequence": [
+      "#b4b1a4",
+      "#ffe684",
+      "#b4b1a4"
+    ]
+  },
+  "sources": {
+    "packages/machinome/tests/when_project/model.py": "f1bc014d7f37eed8115c62760158eb93e332952f7a776bc8807a765391304db2",
+    "packages/machinome/tests/when_project/export_fixtures.py": "27f5c53b81f83f1558a4a4b8666a5c4aea750bfbd0ed8477e6583e879a029fcd",
+    "packages/machinome/tests/test_when_engines.py": "70fe8c26fea8ebc252466a8e052dfd857e67059f6dade4dd43e04e5fc0d0a51e",
+    "packages/machinome/machinome/math.py": "84dbd0f9e977f0bbc40247d3dc873a43138236f8cd16b0a1ab763abba8131b8a",
+    "packages/machinome/machinome/core/serializer.py": "e994f33f253df75e21efc5dcdacb025e1cab478e851815902728bf4dcb059468",
+    "uv.lock": "d6a2a6220f1e44333e77fb77100cb1abf8034985b8bdc7a7d6f31ff33e21481c"
+  },
+  "runtime": {
+    "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+    "executable": "/home/asa/devel/machinome/machinome/WTs/materials/.venv/bin/python",
+    "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39"
+  }
+}

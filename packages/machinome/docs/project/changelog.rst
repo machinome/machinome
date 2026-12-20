@@ -8,6 +8,43 @@ Changelog
 Unreleased
 ----------
 
+* **A part's material and surface**: ``Material``, ``SurfaceMaterial`` and
+  ``Color``, imported from ``machinome.material``. A part class declares
+  one ``Material``, its mass, and one ``SurfaceMaterial``, a coating on it,
+  under names its project chooses, or its surface as ``color``; each is
+  described by the parameters of Blender's Principled BSDF,
+  ``base_color``, ``metallic``, ``roughness`` and ``transmission_weight``,
+  and a ``Material`` keeps its ``name`` and ``density_kg_m3``. A part shows
+  its surface over its material, what passes through being the product of
+  what each lets through, and ``when`` chooses between two surfaces by
+  state. A look other than a plain colour is published in a document of
+  version 16, which viewer API 35 reads, drawing glass as plain
+  see-through; OpenSCAD draws its colour and an alpha
+  (:doc:`/howto/materials`). A colour is ``Color('#RRGGBB')``: a colour
+  written as a string, ``when`` over two strings and the import path
+  ``machinome.production.material`` keep working, publish the same
+  documents and warn with a ``FutureWarning``, and a colour string that is
+  not six hexadecimal digits is now refused with ``ValueError`` where it is
+  written (:doc:`upgrading`). Production reads a material's name and
+  density, as before.
+
+* **A choice by a condition**: ``when(condition, something, otherwise)``,
+  imported from ``machinome.math``, three positional parameters, gives
+  ``something`` where the condition is not zero and ``otherwise`` where it
+  is: a seat's stop that applies only while its lever is lifted, a lamp's
+  colour chosen by its switch. A plain-number condition returns the chosen
+  value itself; a symbolic one is published as the conditional
+  ``(C ? A : B)`` in a document of version 15, which viewer API 34 reads.
+  The two values are two numbers or symbolic values, two declared
+  quantities of one dimension, or two ``#RRGGBB`` colours. Only the chosen
+  value counts in the steps of a running or clocked simulation, in the
+  browser viewer and in OpenSCAD; called with plain numbers, Python
+  computes both values first, as it does where the framework poses a model
+  at its drivers' values and builds a simulation at its starting state
+  (:ref:`api-reference`). ``machinome.color.color_when``, listed below, is
+  deprecated: it warns with a ``FutureWarning`` and returns what ``when``
+  returns, so its models publish the same documents.
+
 * **A part from a Blender file**: ``BlenderNode``, imported from
   ``machinome.node.blender`` and installed by ``machinome[blender]``, is
   one mesh object of a committed ``.blend``, declared with

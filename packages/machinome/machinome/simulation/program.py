@@ -61,7 +61,8 @@ from dataclasses import dataclass, replace
 from machinome import math as motion_math
 from machinome.expression_graph import (ExpressionNode, GraphValue, as_node,
                                         free_names, postorder, symbol,
-                                        symbolic)
+                                        symbolic, _HELD_FAILURES, _Held,
+                                        _earliest, _holds_a_conditional)
 from machinome.math import SYMBOLIC_BUILTINS
 from machinome.motion.couplings import (_solved_formulas, _wirings,
                                          ClockRef, CouplingError)
@@ -773,14 +774,21 @@ class _KinkCuts:
     counts toward no maximum. It exists only inside a SOLVE.
     """
 
-    __slots__ = ('levels',)
+    __slots__ = ('levels', 'conditional')
 
     def __init__(self, graph):
         root = as_node(graph)
+        ordered = tuple(postorder([root]))
         self.levels = tuple(GraphValue(_kink_level(node))
-                            for node in postorder([root])
+                            for node in ordered
                             if node.kind == 'call'
                             and node.op in _KINK_CALLS)
+        # A kink inside a side of a conditional is located on every piece,
+        # chosen or not, and its level may not be computable where its
+        # side is not chosen. Such a level cuts nothing there: where its
+        # side IS chosen, the quantity's own evaluation raises the same
+        # failure, its level being built from the kink's own operands.
+        self.conditional = any(node.kind == 'when' for node in ordered)
 
     def __bool__(self):
         return bool(self.levels)
@@ -795,8 +803,15 @@ class _KinkCuts:
         for level in self.levels:
             found = []
             for low_t, high_t in zip(cuts, cuts[1:]):
-                low = level.evaluate(at(low_t))
-                high = level.evaluate(at(high_t))
+                if self.conditional:
+                    try:
+                        low = level.evaluate(at(low_t))
+                        high = level.evaluate(at(high_t))
+                    except _HELD_FAILURES:
+                        continue
+                else:
+                    low = level.evaluate(at(low_t))
+                    high = level.evaluate(at(high_t))
                 if high == low or not math.isfinite(low) \
                         or not math.isfinite(high):
                     # A level that does not MOVE over a sub-interval
@@ -858,7 +873,70 @@ def _path_node_value(node, values, computed, standing=None):
     if node.kind == 'call' and node.op == 'profileOverlap':
         from machinome.simulation.profile import _profile_call
         return _profile_call(*args)
+    if node.kind == 'when':
+        return _chosen(*args)
     raise ValueError(f'Cannot numerically resolve {node!r}')
+
+
+def _chosen(condition, something, otherwise):
+    """The conditional's value: `something` where the condition is not
+    zero."""
+    return something if condition != 0 else otherwise
+
+
+def _held_path_node_value(node, values, computed, index, standing=None):
+    """`_path_node_value` holding a failure rather than raising it, for a
+    graph holding a conditional (`GraphValue._evaluated_holding`'s rule):
+    a conditional takes its chosen side's value or failure, any other node
+    consuming a failure holds the earliest, and an operation that fails
+    is held at its postorder `index`."""
+    args = [computed[child] if child in computed else standing[child]
+            for child in node.children]
+    if node.kind == 'when':
+        if type(args[0]) is _Held:
+            return args[0]
+        return _chosen(*args)
+    held = _earliest(args)
+    if held is not None:
+        return held
+    try:
+        return _path_node_value(node, values, computed, standing)
+    except _HELD_FAILURES as failure:
+        return _Held(failure, index)
+
+
+def _held_moving_path_value(program, standing, values, positions):
+    """`_moving_path_value` holding failures, for a graph holding a
+    conditional: `positions` is each moving node's postorder index, so the
+    failure a root raises is the earliest it depends on."""
+    computed = [None] * len(program)
+    for index, (kind, operand, children) in enumerate(program):
+        if kind == 0:
+            value = float(operand)
+        elif kind == 1:
+            if operand not in values:
+                value = _Held(ValueError(
+                    f'Unresolved motion input {operand[:80]!r}'),
+                    positions[index])
+            else:
+                value = float(values[operand])
+        else:
+            args = [computed[position] if moving else standing[position]
+                    for moving, position in children]
+            if operand is _chosen:
+                value = (args[0] if type(args[0]) is _Held
+                         else _chosen(*args))
+            else:
+                value = _earliest(args)
+                if value is None:
+                    try:
+                        value = operand(*args)
+                    except _HELD_FAILURES as failure:
+                        value = _Held(failure, positions[index])
+        computed[index] = value
+    if type(computed[-1]) is _Held:
+        raise computed[-1].failure
+    return computed[-1]
 
 
 def _visited(count):
@@ -944,7 +1022,8 @@ class _PathValue:
     """
 
     __slots__ = ('root', 'moving', 'order', 'standing', 'nodes',
-                 'program', 'standing_nodes', 'standing_values', '_last_bind')
+                 'program', 'standing_nodes', 'standing_values', '_last_bind',
+                 'holding', '_positions')
 
     def __init__(self, graph, moving):
         self.root = as_node(graph)
@@ -958,13 +1037,30 @@ class _PathValue:
         self.standing_values = None
         # The latest successful first point of THIS short-lived path only.
         self._last_bind = None
+        # Whether this piece's standing part holds a failure: only a graph
+        # holding a conditional ever does, where a side not chosen fails.
+        self.holding = False
+        self._positions = None
 
     def bind(self, values):
         """A new piece: recompute the standing part under `values` --
         this piece's own branches included -- deciding, the first time
         ever, which nodes move in the very same walk. Returns the root's
         value at `values`, exactly what `GraphValue.evaluate` would have
-        returned for this point."""
+        returned for this point.
+
+        A graph holding a conditional whose eager walk fails is walked
+        again holding failures, as `GraphValue.evaluate` does: a standing
+        failure is kept, and raised only where a chosen side consumes it.
+        """
+        try:
+            return self._bind(values, False)
+        except _HELD_FAILURES:
+            if not _holds_a_conditional(self.root):
+                raise
+            return self._bind(values, True)
+
+    def _bind(self, values, holding):
         previous = self._last_bind
         if (previous is not None and self.root is previous[0] and
                 self.moving == previous[1]):
@@ -979,10 +1075,14 @@ class _PathValue:
         known = None if deciding else frozenset(self.order)
         gathered = [] if self.nodes is None else None
         sequence = postorder([self.root]) if gathered is not None else self.nodes
-        for node in sequence:
+        for index, node in enumerate(sequence):
             if gathered is not None:
                 gathered.append(node)
-            computed[node] = _path_node_value(node, values, computed)
+            if holding:
+                computed[node] = _held_path_node_value(node, values,
+                                                       computed, index)
+            else:
+                computed[node] = _path_node_value(node, values, computed)
             if deciding:
                 if node.kind == 'name':
                     node_moves = node.text in self.moving
@@ -996,6 +1096,10 @@ class _PathValue:
             elif node not in known:
                 standing[node] = computed[node]
         result = computed[self.root]
+        if type(result) is _Held:
+            # The root's own failure: nothing is published, as when the
+            # eager walk raises.
+            raise result.failure
         if deciding:
             new_order = tuple(order)
             standing_nodes = tuple(standing)
@@ -1036,12 +1140,16 @@ class _PathValue:
                 elif node.kind == 'call' and node.op == 'profileOverlap':
                     from machinome.simulation.profile import _profile_call
                     instructions.append((2, _profile_call, children))
+                elif node.kind == 'when':
+                    instructions.append((2, _chosen, children))
                 else:
                     raise ValueError(f'Cannot numerically resolve {node!r}')
             instructions = tuple(instructions)
         else:
             standing_nodes = self.standing_nodes
         standing_values = tuple(standing[node] for node in standing_nodes)
+        held = holding and any(type(value) is _Held
+                               for value in standing_values)
         # Publish only after a complete eager evaluation and a complete
         # structural build. A failed rebind leaves the previous piece intact.
         if deciding:
@@ -1050,6 +1158,7 @@ class _PathValue:
             self.standing_nodes = standing_nodes
         self.standing = standing
         self.standing_values = standing_values
+        self.holding = held
         # Each piece still computes every node from its own values. Only the
         # DAG order is reused, and a failed first bind never publishes it.
         if gathered is not None:
@@ -1065,7 +1174,7 @@ class _PathValue:
 
     def standing_snapshot(self, values):
         """A bounded owner's reusable standing result after a successful bind."""
-        if self.order is None:
+        if self.order is None or self.holding:
             return None
         names = tuple(sorted({node.text for node in self.standing_nodes
                               if node.kind == 'name'}))
@@ -1087,10 +1196,17 @@ class _PathValue:
                 self.moving != previous.moving or
                 _standing_input_bits(previous.names, values) != previous.bits):
             return False, None
-        result = (_moving_path_value(previous.program,
-                                     previous.standing_values, values)
-                  if previous.order else previous.standing_values[-1])
+        try:
+            result = (_moving_path_value(previous.program,
+                                         previous.standing_values, values)
+                      if previous.order else previous.standing_values[-1])
+        except _HELD_FAILURES:
+            if not _holds_a_conditional(self.root):
+                raise
+            # A side not chosen failed: a miss, and the full bind holds it.
+            return False, None
         self._last_bind = None
+        self.holding = False
         self.order = previous.order
         self.nodes = previous.nodes
         self.program = previous.program
@@ -1107,9 +1223,30 @@ class _PathValue:
         if not self.order:
             _visited(0)
             return self.standing[self.root]
-        result = _moving_path_value(self.program, self.standing_values, values)
+        if self.holding:
+            result = _held_moving_path_value(
+                self.program, self.standing_values, values, self._held_at())
+        else:
+            try:
+                result = _moving_path_value(self.program,
+                                            self.standing_values, values)
+            except _HELD_FAILURES:
+                if not _holds_a_conditional(self.root):
+                    raise
+                result = _held_moving_path_value(
+                    self.program, self.standing_values, values,
+                    self._held_at())
         _visited(len(self.order))
         return result
+
+    def _held_at(self):
+        """Each moving node's postorder index, for a walk holding
+        failures: decided once, on the first such walk."""
+        if self._positions is None:
+            index = {node: position for position, node
+                     in enumerate(self.nodes)}
+            self._positions = tuple(index[node] for node in self.order)
+        return self._positions
 
 
 def _leveled(compute, jump, described, coordinate):
@@ -4560,6 +4697,7 @@ def _graph_of(value, refuse):
     root, jumps = checked_expression(value, refuse)
     if not jumps:
         return GraphValue(root), None
+    _refuse_a_jump_in_a_side(root, jumps, refuse)
     if _only_jumps(root):
         refuse('its expression can move its driven coordinate only by '
                'jumping: with every jump node and the whole argument '
@@ -4600,6 +4738,41 @@ def checked_expression(value, refuse, kind='a running law'):
         if _is_jump(item):
             jumps.append(item)
     return root, jumps
+
+
+def _refuse_a_jump_in_a_side(root, jumps, refuse):
+    """Refuse a planned graph that jumps inside a side of a conditional.
+
+    A planned law or bound locates every jump of its graph on every piece
+    of the path, so a jump in a side not chosen would still be located,
+    and a level that is not a number there would refuse the tick: the
+    side not chosen would count. Only the condition of a conditional is
+    planned as its jump; a jump reachable from `root` only through one of
+    its sides is refused, through the caller's own `refuse`. A conditional
+    inside a condition is not inside a side, and is accepted.
+    """
+    if not jumps or not _holds_a_conditional(root):
+        return
+    outside, pending = set(), [root]
+    while pending:
+        node = pending.pop()
+        if node in outside:
+            continue
+        outside.add(node)
+        # Into a conditional's condition only: its sides are not walked.
+        pending.extend(node.children[:1] if node.kind == 'when'
+                       else node.children)
+    for jump in jumps:
+        if jump not in outside:
+            text = str(GraphValue(jump))
+            if len(text) > 120:
+                text = text[:120] + '...'
+            refuse(f'a side of a conditional jumps, at {jump.op} in '
+                   f'{text}. A side of a conditional cannot itself jump in '
+                   f'a planned law: every jump of the law is located on '
+                   f'every piece of the path, so the side not chosen would '
+                   f'still count. Move the jump out of the side, into the '
+                   f'condition or around the conditional.')
 
 
 def _plan_of(root, jumps):
@@ -4723,6 +4896,15 @@ def _degree_of(node, degree):
         return None
     if node.kind == 'unary':
         return children[0] if children[0] in ('affine', 'kinked') else None
+    if node.kind == 'when':
+        # A conditional whose condition is a branch placeholder, constant
+        # on the piece, is the side it chooses there: affine where both
+        # sides are, kinked where either is.
+        condition, something, otherwise = children
+        if condition == 'constant' and something in _MOVABLE \
+                and otherwise in _MOVABLE:
+            return _joined(something, otherwise)
+        return None
     if node.kind != 'binop':
         return None
     left, right = children

@@ -94,7 +94,12 @@ vi.mock('three', async (importOriginal) => {
     setOpaqueSort(): void { /* the order of drawing is not drawn here */ }
     dispose(): void { /* nothing held */ }
   }
-  return { ...actual, WebGLRenderer: CountingRenderer };
+  /** The surroundings' generator, minus the GPU: a target, nothing drawn. */
+  class StandInGenerator {
+    fromScene(): unknown { return new actual.WebGLRenderTarget(1, 1); }
+    dispose(): void { /* nothing held */ }
+  }
+  return { ...actual, WebGLRenderer: CountingRenderer, PMREMGenerator: StandInGenerator };
 });
 
 vi.mock('three/examples/jsm/loaders/STLLoader.js', async () => {

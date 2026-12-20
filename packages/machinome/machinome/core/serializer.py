@@ -531,6 +531,96 @@ def animation_block(root, fps=30, frames=360):
 
 STATE_COLOR_DOCUMENT_VERSION = 14
 
+#: A document that publishes a conditional, `(C ? A : B)`, anywhere: an
+#: operation, a flexible parameter, a colour condition, a `bindings` entry,
+#: a program or a clocked machine. Read off the content and above every
+#: other step; the execution kind stays the payload's, as at 14.
+CONDITIONAL_DOCUMENT_VERSION = 15
+
+#: A document that publishes a look object under a node's `color`, alone
+#: or as a side of a choice: a part's material, or a surface that is not a
+#: plain colour (OpenSpec change `make-a-part-of-a-material`). Read off
+#: the content and above every other step; the execution kind stays the
+#: payload's, as at 14.
+LOOK_DOCUMENT_VERSION = 16
+
+
+def _is_choice(color):
+    """Whether a published `color` is a look chosen by state,
+    `{when, on, off}`; a look object has `base_color` instead."""
+    return isinstance(color, dict) and 'when' in color
+
+
+def _publishes_a_look(root):
+    """Whether any node of the serialized tree publishes a look object,
+    alone or as a side of a choice."""
+    color = root.get('color')
+    if isinstance(color, dict) and (
+            'base_color' in color
+            or (_is_choice(color) and (isinstance(color['on'], dict)
+                                       or isinstance(color['off'], dict)))):
+        return True
+    return any(_publishes_a_look(child) for child in root.get('children', ()))
+
+
+def _publishes_a_conditional(root, bindings, program, clocked):
+    """Whether any expression the document publishes holds a conditional:
+    a native graph with a `when` node, or a published text with `?`,
+    which the language spells nothing else with."""
+    from machinome.expression_graph import postorder
+
+    expressions = [entry.get('expression') if isinstance(entry, dict)
+                   else entry for entry in bindings]
+    _tree_expressions(root, expressions)
+    if isinstance(program, dict):
+        for edge in program.get('edges', ()):
+            expressions.extend(edge.get('expressions') or ())
+            expressions.extend(edge.get(key) for key in ('lower', 'upper'))
+            for plan in [*(edge.get('plans') or ()),
+                         edge.get('lower_plan'), edge.get('upper_plan')]:
+                if plan is not None:
+                    expressions.append(plan['skeleton'])
+                    expressions.extend(jump['level']
+                                       for jump in plan['jumps'])
+        for span in (program.get('spans') or {}).values():
+            for side in ('low', 'high'):
+                if isinstance(span.get(side), dict):
+                    expressions.append(span[side]['expression'])
+    if isinstance(clocked, dict):
+        for commit in clocked.get('commits', ()):
+            expressions.append(commit['at']['level'])
+            expressions.extend(commit['law'])
+        for bound in clocked.get('bounds', ()):
+            expressions.extend((bound['value'], bound['bound']))
+            if bound.get('plan') is not None:
+                expressions.append(bound['plan']['skeleton'])
+                expressions.extend(jump['level']
+                                   for jump in bound['plan']['jumps'])
+    for expression in expressions:
+        if isinstance(expression, str):
+            if '?' in expression:
+                return True
+            continue
+        node = getattr(expression, '_expression_node', expression)
+        if hasattr(node, 'kind') and hasattr(node, 'children') and any(
+                item.kind == 'when' for item in postorder([node])):
+            return True
+    return False
+
+
+def _tree_expressions(root, found):
+    """Every expression a serialized tree carries, read as
+    `_collect_slots` reads them, tolerating an entry with no operations."""
+    if _is_choice(root.get('color')):
+        found.append(root['color']['when'])
+    for operation in root.get('operations', ()):
+        found.extend([operation[1]] if operation[0] == 'r'
+                     else operation[1])
+    if 'flexible' in root:
+        found.extend(root['flexible'].get('params', {}).values())
+    for child in root.get('children', ()):
+        _tree_expressions(child, found)
+
 
 def document_version(root, bindings=(), program=None, clocked=None):
     """The LOWEST schema version the serialized tree ``root`` needs.
@@ -568,7 +658,18 @@ def document_version(root, bindings=(), program=None, clocked=None):
     declares 8. ``clocked`` and ``program`` can never both be given: a
     ``State`` under a root declaring ``Time.running()`` is refused where
     declared defaults are bound, so the two ladders never meet.
+
+    A conditional published anywhere wins over every step, the colour
+    gate included (``CONDITIONAL_DOCUMENT_VERSION``); a document that
+    publishes none answers exactly what it always has. A look object
+    published anywhere wins over that (``LOOK_DOCUMENT_VERSION``); a
+    document whose looks are all plain colours, chosen or not, answers
+    exactly what it did before looks existed.
     """
+    if _publishes_a_look(root):
+        return LOOK_DOCUMENT_VERSION
+    if _publishes_a_conditional(root, bindings, program, clocked):
+        return CONDITIONAL_DOCUMENT_VERSION
     if _has_color_choice(root):
         return STATE_COLOR_DOCUMENT_VERSION
     if clocked is not None:
@@ -641,7 +742,7 @@ def _carries_a_block(program):
 
 
 def _has_color_choice(root):
-    return (isinstance(root.get('color'), dict)
+    return (_is_choice(root.get('color'))
             or any(_has_color_choice(child)
                    for child in root.get('children', ())))
 
@@ -674,7 +775,7 @@ class _Slot:
 
 
 def _collect_slots(root, slots):
-    if isinstance(root.get('color'), dict):
+    if _is_choice(root.get('color')):
         slots.append(_Slot(root['color'], 'when'))
     for operation in root['operations']:
         if operation[0] == 'r':
@@ -1079,14 +1180,20 @@ def marking_entries(node, marking_path):
     return entries
 
 
-def _serialize_color(value, graph_values):
-    from machinome.color import _ColorChoice
-    from machinome.expression_graph import GraphValue
+def _serialize_color(node, graph_values):
+    """The node's own look under its `color` key (OpenSpec change
+    `make-a-part-of-a-material`, design Decision 8): None; a `#rrggbb`
+    string for a plain colour, a colour string as written; the look object
+    `{base_color, metallic, roughness, transmission_weight}`; or
+    `{when, on, off}` for a look chosen by state, either side one of the
+    two, the condition as the two-colour choice publishes it."""
+    from machinome.node.base import _node_look
 
-    if isinstance(value, _ColorChoice):
-        condition = value.condition if graph_values else str(GraphValue(value.condition))
-        return {'when': condition, 'on': value.on, 'off': value.off}
-    return value
+    look = _node_look(node)
+    if look is None:
+        return None
+    from machinome.material import _published
+    return _published(look, graph_values)
 
 
 def serialize_node(node, model_path, piece_id=None, *, graph_values=False,
@@ -1117,7 +1224,7 @@ def serialize_node(node, model_path, piece_id=None, *, graph_values=False,
     data = {
         'name': node.name,
         'type': node._type,
-        'color': _serialize_color(node.color, graph_values),
+        'color': _serialize_color(node, graph_values),
         'mtime': node.mtime,
         'operations': [operation._graph_serialized()
                        if graph_values and hasattr(operation, '_graph_serialized')

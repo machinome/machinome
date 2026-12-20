@@ -121,6 +121,7 @@ class ShareOneGeometryTest(unittest.TestCase):
             (stage / f'{name}.stl').write_bytes(solid_stl())
         (stage / 'shared.json').write_text(json.dumps(document(SHARED)))
         (stage / 'copies.json').write_text(json.dumps(document(COPIES)))
+        (stage / 'empty.json').write_text(json.dumps(document([])))
         (stage / 'index.html').write_text(
             '<html><style>html,body{margin:0}.host{width:320px;height:240px;'
             'display:inline-block;vertical-align:top}canvas{display:block}</style>'
@@ -163,7 +164,12 @@ class ShareOneGeometryTest(unittest.TestCase):
         page = self.page()
         self.mount(page, 'a', 'shared')
         mounted = page.evaluate("buffers('a')")
-        print('B1 mount', mounted, flush=True)
+        # What every mount makes of its own, the surroundings' generation
+        # among it, counted on a mount of no part in the second host
+        # (OpenSpec `light-every-part-from-its-surroundings`).
+        page.evaluate(f"async () => {{ window.b = await MachinomeViewer.mount('#b', '/empty.json', {OPTIONS}); }}")
+        empty = page.evaluate("buffers('b')")
+        print('B1 mount', mounted, 'empty mount', empty, flush=True)
         page.evaluate("async () => { await a.artifactChanged('shared.stl'); a.setView(a.view()); }")
         changed = page.evaluate("buffers('a')")
         print('B1 artifactChanged', changed, flush=True)
@@ -174,9 +180,12 @@ class ShareOneGeometryTest(unittest.TestCase):
         # then 6 created and 6 deleted by the update. On the base of
         # OpenSpec `draw-rigid-parts-without-stored-normals`, where a file
         # geometry held its normals too: 4 at mount, then 2 and 2. Now one
-        # buffer a geometry, its positions.
-        self.assertEqual(mounted['created'], 2)
-        self.assertEqual(mounted['deleted'], 0)
+        # buffer a geometry, its positions. Since a mount generates its
+        # surroundings, which create and delete buffers of their own and
+        # leave none, the figures are counted above an empty mount's.
+        self.assertEqual(empty['created'], empty['deleted'], 'a mount of no part left a buffer')
+        self.assertEqual(mounted['created'], empty['created'] + 2)
+        self.assertEqual(mounted['deleted'], empty['deleted'])
         self.assertEqual((changed['created'] - mounted['created'],
                           changed['deleted'] - mounted['deleted']), (1, 1))
         self.assertEqual(disposed['deleted'], disposed['created'])

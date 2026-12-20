@@ -211,10 +211,21 @@ class CorpusDocumentTest(BaseNodeTest):
                                      f'{entry["name"]} {key}')
 
     def test_every_machine_publishes_version_eight(self):
+        """Every machine publishes version 8, except one whose document
+        publishes a conditional, `(C ? A : B)`, which publishes 15
+        (`choose-by-a-condition`): the seat bench is one."""
+        conditional = []
         for entry in corpus()['machines']:
-            self.assertEqual(entry['document']['version'], 8, entry['name'])
+            if ' ? ' in json.dumps(entry['document']):
+                conditional.append(entry['name'])
+                self.assertEqual(entry['document']['version'], 15,
+                                 entry['name'])
+            else:
+                self.assertEqual(entry['document']['version'], 8,
+                                 entry['name'])
             self.assertIn('clocked', entry['document'])
             self.assertIn('states', entry['document'])
+        self.assertIn('Bench', conditional)
 
 
 class CoverageGuardTest(TestCase):
@@ -229,6 +240,14 @@ class CoverageGuardTest(TestCase):
     def without(self, *names):
         return [entry for entry in corpus()['machines']
                 if entry['name'] not in names]
+
+    def test_a_corpus_with_no_conditional_is_refused(self):
+        """`choose-by-a-condition`: the seat bench whose two bounds choose
+        with `when` is the corpus's only conditional."""
+        from tools.generate_clocked_corpus import uncovered_features
+
+        self.assertIn('a conditional in a planned law or bound',
+                      uncovered_features(self.without('Bench')))
 
     def test_a_corpus_with_no_sign_event_is_refused(self):
         from tools.generate_clocked_corpus import uncovered_features

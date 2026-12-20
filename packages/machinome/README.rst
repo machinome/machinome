@@ -49,7 +49,7 @@ on a frame; the framework's own test suite builds it:
     class Drum(CadQueryNode):
         """A number drum: a ring that runs on the arbor."""
 
-        color = '#2b2d42'
+        color = Color('#2b2d42')
 
         bore = Length(8.2, min=1)
 

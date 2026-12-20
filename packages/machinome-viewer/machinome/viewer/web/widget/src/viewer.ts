@@ -42,9 +42,9 @@ import type { RunIdentity } from './run/republish';
 import { EvalScope, freeVariables, TIME_ID } from './evaluator';
 import {
   validationProfileInspector, prepare, releaseExpressions, retainExpressions,
-  withDocumentLoad,
+  structureOf, withDocumentLoad,
 } from './expressions';
-import type { DocumentSettlement } from './expressions';
+import type { DocumentSettlement, NodeId } from './expressions';
 import { BindingTable, bindingTable, EMPTY_BINDINGS } from './bindings';
 import { loadProgram, uncomputedValues } from './run/program';
 import type {
@@ -91,8 +91,9 @@ import {
 } from './screen';
 import type { CanvasBounds, Point, ScreenRect } from './screen';
 import { drawOrderSort, highlightRequest, MaterialPresentation } from './presentation';
+import { makeSurroundings } from './surroundings';
 import { cameraReading, sameReading } from './picture';
-import { assertColor } from './color';
+import { assertLook, isChoice } from './color';
 import type {
   HighlightOptions, HighlightRequest, OthersMode,
 } from './presentation';
@@ -478,8 +479,10 @@ export async function mount(
       corner: viewport,
     });
   }
+  // One lighting for every part drawn in a colour: the surroundings made
+  // below, as the scene's environment, and the sun (OpenSpec
+  // `light-every-part-from-its-surroundings`).
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x556677, 1.2));
   const sun = new THREE.DirectionalLight(0xffffff, 1.5);
   sun.position.set(1, -1, 2);
   scene.add(sun);
@@ -491,6 +494,20 @@ export async function mount(
   // place instead: the order the shipped per-part materials were made in
   // (OpenSpec `share-one-material-per-appearance`, design Decision 3).
   renderer.setOpaqueSort(drawOrderSort);
+  // The surroundings, made here, synchronously, before anything is drawn
+  // or loaded, so that the first picture of every way the viewer draws is
+  // lit by them. three.js applies them to every `MeshStandardMaterial`
+  // without a map of its own; no material is touched, and the background
+  // stays null, so the canvas stays transparent where no part is
+  // (`light-every-part-from-its-surroundings`, design Decisions 3 and 4).
+  let surroundings = makeSurroundings(renderer);
+  scene.environment = surroundings.texture;
+  /** Releases the surroundings: before `renderer.dispose()`, which does
+   * not release a target it was handed (design Decision 5). */
+  const releaseSurroundings = (): void => {
+    scene.environment = null;
+    surroundings.dispose();
+  };
   renderer.setPixelRatio(window.devicePixelRatio);
   container.style.position = 'relative';
   renderer.domElement.style.display = 'block';
@@ -2612,13 +2629,30 @@ export async function mount(
   // raised inside replaceTree's loadDocument/assertRenderable --
   // never leaves a hold behind: no handle is ever produced for such
   // a mount, so no dispose() would ever exist to release it.
+  //
+  // A restored graphics context, in either mode: the surroundings died
+  // with the old context, so they are released and made again, after
+  // three.js's own listener, registered in the renderer's constructor,
+  // has made the renderer whole; and a continuous viewer draws the next
+  // frame. Registered before the initial load and removed by both
+  // disposal paths (`light-every-part-from-its-surroundings`, design
+  // Decision 5; `draw-only-when-the-picture-changes`, Decision 2).
+  const onContextRestored = (): void => {
+    surroundings.dispose();
+    surroundings = makeSurroundings(renderer);
+    scene.environment = surroundings.texture;
+    if (continuous) drawn = null;
+  };
+  renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
   try { await mountRetained(() => replaceTree(resolved.view)); }
   catch (error) {
+    renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
     runtime?.dispose();
     drivers.dispose();
     partSurface.dispose();
     fullscreen.dispose();
     controls.dispose();
+    releaseSurroundings();
     renderer.dispose();
     throw error;
   }
@@ -2670,16 +2704,14 @@ export async function mount(
   const changed = (): boolean => drawn === null || drawn.tree !== tree
     || drawn.revision !== presentation.picture.value()
     || !sameReading(drawn.camera, cameraReading(camera));
-  // A restored graphics context and a page shown again draw the next
-  // frame (design Decision 2, point 1). Continuous mode only.
-  const onContextRestored = (): void => { drawn = null; };
+  // A page shown again draws the next frame (design Decision 2, point 1),
+  // as a restored graphics context does (above). Continuous mode only.
   const onVisibilityChange = (): void => {
     if (!document.hidden) drawn = null;
   };
 
   let lastTimestamp: number | undefined;
   if (continuous) {
-    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
     document.addEventListener('visibilitychange', onVisibilityChange);
   }
   // The loop runs on every animation frame and draws only when the
@@ -2771,8 +2803,8 @@ export async function mount(
       // (`show-a-models-own-app`, design Decisions 6 and 10).
       machineChanges.dispose();
       renderer.setAnimationLoop(null);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       if (continuous) {
-        renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
         document.removeEventListener('visibilitychange', onVisibilityChange);
       }
       clockedDrawing = null;
@@ -2808,6 +2840,7 @@ export async function mount(
       tree?.dispose();
       // Empty by now; disposes anything still held.
       presentation.dispose();
+      releaseSurroundings();
       renderer.dispose();
       container.replaceChildren();
       // Releases this mount's hold on the shared expression table
@@ -2870,12 +2903,15 @@ export async function mount(
         // with the incoming table, without mutating the standing runtime.
         const keepMachine = incomingMachine !== null && machine !== undefined
           && loadedMachine?.identity === incomingMachine.identity;
+        // From version 14 on the payload, not the number, says the kind
+        // (OpenSpec `read-a-conditional`, design Decision 1).
+        const byPayload = document.version >= 14;
         const candidateScope = (): EvalScope => {
-          if (document.version === 14 && incomingMachine !== null) {
+          if (byPayload && incomingMachine !== null) {
             return clockedScope(keepMachine ? drawnBank ?? machine!.state()
               : incomingMachine.initial, time, table);
           }
-          if (document.version !== 14 && machine !== undefined) {
+          if (!byPayload && machine !== undefined) {
             return clockedScope(drawnBank ?? machine.state(), time, table);
           }
           if (program !== null) {
@@ -2896,7 +2932,7 @@ export async function mount(
         drivers.reconcile(document.drivers ?? {}, document.instructions ?? {});
         bindingsTable = table;
         const hadMachine = machine !== undefined;
-        if (document.version === 14) {
+        if (byPayload) {
           if (keepMachine) loadedMachine = incomingMachine;
           else startMachine(incomingMachine);
         }
@@ -3942,6 +3978,80 @@ export function assertLayers(document: Manifest, sourceUrl: string): ManifestLay
   return (declared ?? []) as ManifestLayer[];
 }
 
+/** The first document version whose expressions may hold the language's
+ * conditional `(C ? A : B)` (machinome `choose-by-a-condition`). */
+const CONDITIONAL_DOCUMENT_VERSION = 15;
+
+/** Whether `expression` holds a conditional: decided on the interned node
+ * kind, never on the text, so a `?` that is not one is not counted. Only a
+ * text holding `?` can hold one, and only such a text is parsed here; a
+ * text that does not parse holds none, and is refused by name where it is
+ * read. */
+function holdsConditional(expression: string): boolean {
+  if (!expression.includes('?')) return false;
+  let root: NodeId;
+  try {
+    root = prepare(expression);
+  } catch {
+    return false;
+  }
+  const pending = [root];
+  const seen = new Set<NodeId>();
+  while (pending.length > 0) {
+    const id = pending.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const node = structureOf(id);
+    if (node.kind === 'ternary') return true;
+    pending.push(...node.children);
+  }
+  return false;
+}
+
+/** Refuses a document declaring a version below 15 one of whose expressions
+ * holds a conditional: an operation's, a flexible parameter's, a colour
+ * condition's, a `bindings` entry's, and every text of its `program` and
+ * its `clocked` machine. The version is the producer's statement of what a
+ * reader needs; reading the form without it would make it mean nothing. */
+function assertNoConditional(document: Manifest, sourceUrl: string): void {
+  const refuse = (expression: string): never => {
+    const shown = expression.length > 80 ? `${expression.slice(0, 80)}…` : expression;
+    throw new Error(
+      `${sourceUrl} declares document version ${document.version}, but its ` +
+      `expression "${shown}" holds the conditional (C ? A : B), which a ` +
+      `document declares from version ${CONDITIONAL_DOCUMENT_VERSION} on. ` +
+      'The document is malformed: refusing it rather than reading what its ' +
+      'version does not declare.',
+    );
+  };
+  const check = (expression: unknown): void => {
+    if (typeof expression === 'string' && holdsConditional(expression)) refuse(expression);
+  };
+  const everyText = (value: unknown): void => {
+    if (typeof value === 'string') check(value);
+    else if (Array.isArray(value)) value.forEach(everyText);
+    else if (value !== null && typeof value === 'object') Object.values(value).forEach(everyText);
+  };
+  const visit = (node: ManifestNode | undefined): void => {
+    if (node === null || typeof node !== 'object') return;
+    // A choice's condition; a look object has none (OpenSpec
+    // `draw-a-part-in-its-material`, design Decision 5).
+    if (isChoice(node.color)) check(node.color.when);
+    // An operation's expressions: a rotation's angle, or a list of them.
+    for (const operation of Array.isArray(node.operations) ? node.operations : []) {
+      everyText(operation[1]);
+    }
+    if (node.flexible) everyText(node.flexible.params);
+    (Array.isArray(node.children) ? node.children : []).forEach(visit);
+  };
+  for (const entry of Array.isArray(document.bindings) ? document.bindings : []) {
+    check(entry?.expression);
+  }
+  visit(document.root);
+  everyText((document as RunDocument).program);
+  everyText((document as ClockedDocument).clocked);
+}
+
 export function assertRenderable(document: Manifest,
                                  sourceUrl: string): LoadedDocument {
   const { value, settlement } = withDocumentLoad(
@@ -3969,6 +4079,12 @@ function assertRenderableScoped(document: Manifest,
       'schema this build cannot read: refusing it rather than rendering ' +
       'part of a machine it does not understand.',
     );
+  }
+  // A conditional where the document does not declare one (OpenSpec
+  // `read-a-conditional`, design Decision 2), refused before anything is
+  // read or rendered, as a colour choice below 14 is.
+  if (document.version < CONDITIONAL_DOCUMENT_VERSION) {
+    assertNoConditional(document, sourceUrl);
   }
   // The model's app record, read and checked with the document whatever
   // the mount presents (`show-a-models-own-app`, design Decisions 1 and
@@ -4072,8 +4188,11 @@ function assertRenderableScoped(document: Manifest,
     // the program and the controls table already stand on. A node with
     // no key reaches exactly the validation it reached before.
     assertMarkings(node, sourceUrl);
-    assertColor(node.color, document.version, `${sourceUrl} node ${node.name}`);
-    if (node.color !== null && typeof node.color === 'object') note(node.color.when);
+    // A look object below version 16, or a malformed one, is refused here,
+    // before anything is rendered; only a choice carries a condition
+    // (OpenSpec `draw-a-part-in-its-material`, design Decision 5).
+    assertLook(node.color, document.version, `${sourceUrl} node ${node.name}`);
+    if (isChoice(node.color)) note(node.color.when);
     for (const operation of node.operations) {
       const expressions = operation[0] === 'r'
         ? [operation[1]] : operation[1];

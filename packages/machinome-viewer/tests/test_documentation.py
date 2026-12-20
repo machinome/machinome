@@ -54,8 +54,8 @@ def test_the_pages_are_in_the_manual():
 
 
 def test_model_color_is_an_unreleased_source_capability():
-    assert widget()['machinomeViewerApi'] == 33
-    assert widget()['machinomeDocumentVersions'] == list(range(1, 15))
+    assert widget()['machinomeViewerApi'] == 35
+    assert widget()['machinomeDocumentVersions'] == list(range(1, 17))
     entry = (ROOT / 'CHANGELOG.md').read_text().split('## Unreleased\n')[1].split('\n## ')[0]
     assert 'Viewer API 30' in entry
     assert 'document versions 1 through 14' in entry
@@ -90,8 +90,7 @@ def test_the_exported_layer_is_an_unreleased_source_capability():
     # OpenSpec `export-one-layer`: API 33 reads a document's top-level
     # `layer`; the pages that own the handle, the hook, the compatibility
     # facts and the refusals say so, and the changelog names the API.
-    assert widget()['machinomeViewerApi'] == 33
-    assert conf_value('source_viewer_api') == '33'
+    assert widget()['machinomeViewerApi'] >= 33
     assert 'ViewerHandle.exported()' in flat('reference/viewer/viewer-handle.rst')
     assert 'exported' in flat('reference/viewer/app.rst')
     assert 'API 33' in flat('reference/viewer/compatibility.rst')
@@ -143,8 +142,8 @@ def test_release_facts_stay_separate_from_current_source_capability():
     assert conf_value('viewer_api') == '29'
     assert conf_value('document_versions') == '1 to 13'
     assert conf_value('source_viewer_api') == str(widget()['machinomeViewerApi'])
-    assert conf_value('source_viewer_api') == '33'
-    assert conf_value('source_document_versions') == '1 to 14'
+    assert conf_value('source_viewer_api') == '35'
+    assert conf_value('source_document_versions') == '1 to 16'
     assert conf_value('viewer_version') == widget()['version']
 
 

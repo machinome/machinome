@@ -268,6 +268,16 @@ class CoverageGuardTest(TestCase):
 
         self.assertEqual(uncovered_features(corpus()['machines']), [])
 
+    def test_a_corpus_with_no_conditional_is_refused(self):
+        """`choose-by-a-condition`: the running law and the declared range
+        that choose with `when` are the corpus's only conditionals."""
+        from tools.generate_running_corpus import uncovered_features
+
+        machines = [entry for entry in corpus()['machines']
+                    if entry['name'] not in ('Feed', 'LatchedSeat')]
+        self.assertIn('a conditional in a planned law or bound',
+                      uncovered_features(machines))
+
     def test_a_corpus_with_no_remainder_law_is_refused(self):
         from tools.generate_running_corpus import uncovered_features
 
@@ -303,7 +313,8 @@ class CoverageGuardTest(TestCase):
 
         machines = [entry for entry in corpus()['machines']
                     if entry['name'] not in ('Captured', 'PeriodicStop',
-                                             'ObservedFollower')]
+                                             'ObservedFollower',
+                                             'LatchedSeat')]
         missing = uncovered_features(machines)
         self.assertIn('a bound reading another coordinate', missing)
 

@@ -13584,6 +13584,1009 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Feed",
+      "dt": 0.05,
+      "steps": 8,
+      "document": {
+        "format": "machinome-export",
+        "version": 15,
+        "drivers": {
+          "feed": {
+            "default": 0.0,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(0.1 - feed)"
+          },
+          {
+            "name": "_b1",
+            "expression": "sqrt(_b0)"
+          }
+        ],
+        "program": {
+          "identity": "942482b557b9dd8c7bc8825fc15574fc1277487e54508e1a07d1760e946c6ee7",
+          "clock": "time",
+          "coordinates": {
+            "feed": {
+              "kind": "input",
+              "initial": 0.0,
+              "domain": null
+            },
+            "follower.travel": {
+              "kind": "coordinate",
+              "initial": 0.31622776601683794,
+              "unit": "mm",
+              "domain": "translational"
+            }
+          },
+          "intermediates": [],
+          "edges": [
+            {
+              "kind": "law",
+              "needs": [
+                "feed"
+              ],
+              "gives": [
+                "follower.travel"
+              ],
+              "description": "feed drives follower.travel",
+              "stated_by": "Feed",
+              "expressions": [
+                "((feed < 0.05) ? _b1 : 0)"
+              ],
+              "affine": [
+                false
+              ],
+              "plans": [
+                {
+                  "skeleton": "(_j0 ? _b1 : 0)",
+                  "jumps": [
+                    {
+                      "name": "_j0",
+                      "primitive": "<",
+                      "level": "(feed - 0.05)",
+                      "affine": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "spans": {},
+          "sources": {
+            "feed": [
+              "feed"
+            ],
+            "follower.travel": [
+              "feed"
+            ]
+          },
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "subdivisions": 64,
+            "bisection_rounds": 64,
+            "max_crossings": 1000,
+            "agreement": 1e-09
+          }
+        }
+      },
+      "script": [
+        {
+          "tick": 1,
+          "move": {
+            "input": "feed",
+            "to": 0.2,
+            "duration": 0.3
+          },
+          "handle": "h0"
+        }
+      ],
+      "ticks": [
+        {
+          "tick": 1,
+          "bank": {
+            "feed": 0.03333333333333333,
+            "follower.travel": 0.25819888974716115
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "active",
+              "admitted": 0.03333333333333333
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "bank": {
+            "feed": 0.06666666666666667,
+            "follower.travel": 0.22360679774997896
+          },
+          "crossings": [
+            {
+              "relation": "feed drives follower.travel",
+              "coordinate": "follower.travel",
+              "primitive": "<",
+              "level": 0.0,
+              "t": 0.5000000000000001
+            }
+          ],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "active",
+              "admitted": 0.06666666666666667
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "bank": {
+            "feed": 0.10000000000000002,
+            "follower.travel": 0.22360679774997896
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "active",
+              "admitted": 0.10000000000000002
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "bank": {
+            "feed": 0.13333333333333333,
+            "follower.travel": 0.22360679774997896
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "active",
+              "admitted": 0.13333333333333333
+            }
+          ]
+        },
+        {
+          "tick": 5,
+          "bank": {
+            "feed": 0.16666666666666666,
+            "follower.travel": 0.22360679774997896
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "active",
+              "admitted": 0.16666666666666666
+            }
+          ]
+        },
+        {
+          "tick": 6,
+          "bank": {
+            "feed": 0.2,
+            "follower.travel": 0.22360679774997896
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "completed",
+              "admitted": 0.2
+            }
+          ]
+        },
+        {
+          "tick": 7,
+          "bank": {
+            "feed": 0.2,
+            "follower.travel": 0.22360679774997896
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "completed",
+              "admitted": 0.2
+            }
+          ]
+        },
+        {
+          "tick": 8,
+          "bank": {
+            "feed": 0.2,
+            "follower.travel": 0.22360679774997896
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "completed",
+              "admitted": 0.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LatchedSeat",
+      "dt": 0.05,
+      "steps": 20,
+      "document": {
+        "format": "machinome-export",
+        "version": 15,
+        "drivers": {
+          "handle": {
+            "default": 0.0,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          },
+          "slide": {
+            "default": 0.0,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(lever.lift >= 1)"
+          }
+        ],
+        "program": {
+          "identity": "1cc5df24f11a8b16486c1e2c287c9f442f9bc4cf7009ace88cca8c837239f596",
+          "clock": "time",
+          "coordinates": {
+            "handle": {
+              "kind": "input",
+              "initial": 0.0,
+              "domain": null
+            },
+            "slide": {
+              "kind": "input",
+              "initial": 0.0,
+              "domain": null
+            },
+            "lever.lift": {
+              "kind": "coordinate",
+              "initial": 0.0,
+              "unit": "mm",
+              "domain": "translational"
+            },
+            "seat.travel": {
+              "kind": "coordinate",
+              "initial": 0.0,
+              "unit": "mm",
+              "domain": "translational"
+            }
+          },
+          "intermediates": [],
+          "edges": [
+            {
+              "kind": "law",
+              "needs": [
+                "slide"
+              ],
+              "gives": [
+                "seat.travel"
+              ],
+              "description": "slide drives seat.travel",
+              "stated_by": "LatchedSeat",
+              "expressions": [
+                "slide"
+              ],
+              "affine": [
+                true
+              ],
+              "plans": [
+                null
+              ]
+            },
+            {
+              "kind": "law",
+              "needs": [
+                "handle"
+              ],
+              "gives": [
+                "lever.lift"
+              ],
+              "description": "handle drives lever.lift",
+              "stated_by": "LatchedSeat",
+              "expressions": [
+                "handle"
+              ],
+              "affine": [
+                true
+              ],
+              "plans": [
+                null
+              ]
+            }
+          ],
+          "spans": {
+            "seat.travel": {
+              "low": {
+                "expression": "(_b0 ? -20.0 : seat.travel)"
+              },
+              "high": {
+                "expression": "(_b0 ? 20.0 : seat.travel)"
+              }
+            }
+          },
+          "sources": {
+            "handle": [
+              "handle"
+            ],
+            "lever.lift": [
+              "handle"
+            ],
+            "seat.travel": [
+              "slide"
+            ],
+            "slide": [
+              "slide"
+            ]
+          },
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "subdivisions": 64,
+            "bisection_rounds": 64,
+            "max_crossings": 1000,
+            "agreement": 1e-09
+          }
+        }
+      },
+      "script": [
+        {
+          "tick": 1,
+          "move": {
+            "input": "slide",
+            "by": 5.0,
+            "duration": 0.1
+          },
+          "handle": "h0"
+        },
+        {
+          "tick": 4,
+          "move": {
+            "input": "handle",
+            "to": 1.0,
+            "duration": 0.1
+          },
+          "handle": "h1"
+        },
+        {
+          "tick": 7,
+          "move": {
+            "input": "slide",
+            "by": 30.0,
+            "duration": 0.2
+          },
+          "handle": "h2"
+        },
+        {
+          "tick": 13,
+          "move": {
+            "input": "slide",
+            "by": -50.0,
+            "duration": 0.2
+          },
+          "handle": "h3"
+        }
+      ],
+      "ticks": [
+        {
+          "tick": 1,
+          "bank": {
+            "handle": 0.0,
+            "lever.lift": 0.0,
+            "seat.travel": 0.0,
+            "slide": 0.0
+          },
+          "crossings": [],
+          "stops": [
+            {
+              "coordinate": "seat.travel",
+              "bound": "high",
+              "value": 0.0,
+              "t": 0.0,
+              "inputs": [
+                "slide"
+              ]
+            }
+          ],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "bank": {
+            "handle": 0.0,
+            "lever.lift": 0.0,
+            "seat.travel": 0.0,
+            "slide": 0.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "bank": {
+            "handle": 0.0,
+            "lever.lift": 0.0,
+            "seat.travel": 0.0,
+            "slide": 0.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "bank": {
+            "handle": 0.5,
+            "lever.lift": 0.5,
+            "seat.travel": 0.0,
+            "slide": 0.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "active",
+              "admitted": 0.5
+            }
+          ]
+        },
+        {
+          "tick": 5,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": 0.0,
+            "slide": 0.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            }
+          ]
+        },
+        {
+          "tick": 6,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": 0.0,
+            "slide": 0.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            }
+          ]
+        },
+        {
+          "tick": 7,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": 7.5,
+            "slide": 7.5
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "active",
+              "admitted": 7.5
+            }
+          ]
+        },
+        {
+          "tick": 8,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": 15.0,
+            "slide": 15.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "active",
+              "admitted": 15.0
+            }
+          ]
+        },
+        {
+          "tick": 9,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": 20.0,
+            "slide": 20.0
+          },
+          "crossings": [],
+          "stops": [
+            {
+              "coordinate": "seat.travel",
+              "bound": "high",
+              "value": 20.0,
+              "t": 0.6666666666666666,
+              "inputs": [
+                "slide"
+              ]
+            }
+          ],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "blocked",
+              "admitted": 20.0
+            }
+          ]
+        },
+        {
+          "tick": 10,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": 20.0,
+            "slide": 20.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "blocked",
+              "admitted": 20.0
+            }
+          ]
+        },
+        {
+          "tick": 11,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": 20.0,
+            "slide": 20.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "blocked",
+              "admitted": 20.0
+            }
+          ]
+        },
+        {
+          "tick": 12,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": 20.0,
+            "slide": 20.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "blocked",
+              "admitted": 20.0
+            }
+          ]
+        },
+        {
+          "tick": 13,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": 7.5,
+            "slide": 7.5
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "blocked",
+              "admitted": 20.0
+            },
+            {
+              "handle": "h3",
+              "status": "active",
+              "admitted": -12.5
+            }
+          ]
+        },
+        {
+          "tick": 14,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": -5.0,
+            "slide": -5.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "blocked",
+              "admitted": 20.0
+            },
+            {
+              "handle": "h3",
+              "status": "active",
+              "admitted": -25.0
+            }
+          ]
+        },
+        {
+          "tick": 15,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": -17.5,
+            "slide": -17.5
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "blocked",
+              "admitted": 20.0
+            },
+            {
+              "handle": "h3",
+              "status": "active",
+              "admitted": -37.5
+            }
+          ]
+        },
+        {
+          "tick": 16,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": -20.0,
+            "slide": -20.0
+          },
+          "crossings": [],
+          "stops": [
+            {
+              "coordinate": "seat.travel",
+              "bound": "low",
+              "value": -20.0,
+              "t": 0.2,
+              "inputs": [
+                "slide"
+              ]
+            }
+          ],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "blocked",
+              "admitted": 20.0
+            },
+            {
+              "handle": "h3",
+              "status": "blocked",
+              "admitted": -40.0
+            }
+          ]
+        },
+        {
+          "tick": 17,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": -20.0,
+            "slide": -20.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "blocked",
+              "admitted": 20.0
+            },
+            {
+              "handle": "h3",
+              "status": "blocked",
+              "admitted": -40.0
+            }
+          ]
+        },
+        {
+          "tick": 18,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": -20.0,
+            "slide": -20.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "blocked",
+              "admitted": 20.0
+            },
+            {
+              "handle": "h3",
+              "status": "blocked",
+              "admitted": -40.0
+            }
+          ]
+        },
+        {
+          "tick": 19,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": -20.0,
+            "slide": -20.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "blocked",
+              "admitted": 20.0
+            },
+            {
+              "handle": "h3",
+              "status": "blocked",
+              "admitted": -40.0
+            }
+          ]
+        },
+        {
+          "tick": 20,
+          "bank": {
+            "handle": 1.0,
+            "lever.lift": 1.0,
+            "seat.travel": -20.0,
+            "slide": -20.0
+          },
+          "crossings": [],
+          "stops": [],
+          "commands": [
+            {
+              "handle": "h0",
+              "status": "blocked",
+              "admitted": 0.0
+            },
+            {
+              "handle": "h1",
+              "status": "completed",
+              "admitted": 1.0
+            },
+            {
+              "handle": "h2",
+              "status": "blocked",
+              "admitted": 20.0
+            },
+            {
+              "handle": "h3",
+              "status": "blocked",
+              "admitted": -40.0
+            }
+          ]
+        }
+      ]
     }
   ]
 }

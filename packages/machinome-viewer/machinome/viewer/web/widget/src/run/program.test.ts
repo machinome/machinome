@@ -1914,8 +1914,10 @@ describe('the classification agrees with the published flag (D6)', () => {
     expect(disagreements).toEqual([]);
     // The measurement plus play and periodic records: 43 driven ends + 34
     // jump levels over the corpus's 28 documents, zero
-    // disagreements.
-    expect([ends, levels]).toEqual([49, 39]);
+    // disagreements. The framework's `choose-by-a-condition` added `Feed`
+    // (one law end, published not affine, and the level of its condition,
+    // published affine) and `LatchedSeat` (two law ends, affine): 52 and 40.
+    expect([ends, levels]).toEqual([52, 40]);
   });
 
   it('finds constant or affine EXACTLY where a committed fixture '

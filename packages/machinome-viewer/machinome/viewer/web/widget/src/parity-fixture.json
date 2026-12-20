@@ -1,6 +1,6 @@
 {
   "generated_by": "tools/generate_parity_fixture.py",
-  "corpus": "spike/expressions/machine_model.py, tests/expression_project/vocabulary.py, tests/expression_project/sharing.py",
+  "corpus": "spike/expressions/machine_model.py, tests/expression_project/vocabulary.py, tests/expression_project/sharing.py, tests/expression_project/conditional.py",
   "drivers": {
     "x_axis.motor": {
       "default": 8000,
@@ -41,30 +41,740 @@
       "unit": "step",
       "dtype": "int",
       "scale": null
+    },
+    "lever": {
+      "default": 0,
+      "range": [
+        -40,
+        40
+      ],
+      "unit": "step",
+      "dtype": "int",
+      "scale": null
     }
   },
   "bindings": [
     {
       "name": "_b0",
-      "expression": "(360.0 * $t)"
+      "expression": "(x_axis.motor * 0.0125)"
     },
     {
       "name": "_b1",
-      "expression": "floor(_b0)"
+      "expression": "(x_axis.motor * 0.1125)"
     },
     {
       "name": "_b2",
-      "expression": "(share * 2.0)"
+      "expression": "sin(_b1)"
     },
     {
       "name": "_b3",
-      "expression": "(_b1 + _b2)"
+      "expression": "(0.25 * _b2)"
+    },
+    {
+      "name": "_b4",
+      "expression": "asin(_b3)"
+    },
+    {
+      "name": "_b5",
+      "expression": "(360.0 * $t)"
+    },
+    {
+      "name": "_b6",
+      "expression": "cos(_b5)"
+    },
+    {
+      "name": "_b7",
+      "expression": "(5.0 * _b6)"
+    },
+    {
+      "name": "_b8",
+      "expression": "(_b0 * 0.1)"
+    },
+    {
+      "name": "_b9",
+      "expression": "(_b7 + _b8)"
+    },
+    {
+      "name": "_b10",
+      "expression": "(0.01 * _b1)"
+    },
+    {
+      "name": "_b11",
+      "expression": "(_b10 ^ 2)"
+    },
+    {
+      "name": "_b12",
+      "expression": "(400.0 - _b11)"
+    },
+    {
+      "name": "_b13",
+      "expression": "sqrt(_b12)"
+    },
+    {
+      "name": "_b14",
+      "expression": "(_b13 * 0.1)"
+    },
+    {
+      "name": "_b15",
+      "expression": "(x_axis.motor * 6.103515625e-05)"
+    },
+    {
+      "name": "_b16",
+      "expression": "(-25.0 + _b0)"
+    },
+    {
+      "name": "_b17",
+      "expression": "(y_axis.motor * 0.0125)"
+    },
+    {
+      "name": "_b18",
+      "expression": "(y_axis.motor * 0.1125)"
+    },
+    {
+      "name": "_b19",
+      "expression": "sin(_b18)"
+    },
+    {
+      "name": "_b20",
+      "expression": "(0.25 * _b19)"
+    },
+    {
+      "name": "_b21",
+      "expression": "asin(_b20)"
+    },
+    {
+      "name": "_b22",
+      "expression": "(_b17 * 0.1)"
+    },
+    {
+      "name": "_b23",
+      "expression": "(_b7 + _b22)"
+    },
+    {
+      "name": "_b24",
+      "expression": "(0.01 * _b18)"
+    },
+    {
+      "name": "_b25",
+      "expression": "(_b24 ^ 2)"
+    },
+    {
+      "name": "_b26",
+      "expression": "(400.0 - _b25)"
+    },
+    {
+      "name": "_b27",
+      "expression": "sqrt(_b26)"
+    },
+    {
+      "name": "_b28",
+      "expression": "(_b27 * 0.1)"
+    },
+    {
+      "name": "_b29",
+      "expression": "(y_axis.motor * 6.103515625e-05)"
+    },
+    {
+      "name": "_b30",
+      "expression": "(-25.0 + _b17)"
+    },
+    {
+      "name": "_b31",
+      "expression": "(drive * 0.01)"
+    },
+    {
+      "name": "_b32",
+      "expression": "(_b31 - 0.5)"
+    },
+    {
+      "name": "_b33",
+      "expression": "abs(_b32)"
+    },
+    {
+      "name": "_b34",
+      "expression": "(4.0 * _b31)"
+    },
+    {
+      "name": "_b35",
+      "expression": "floor(_b34)"
+    },
+    {
+      "name": "_b36",
+      "expression": "(3.0 * _b31)"
+    },
+    {
+      "name": "_b37",
+      "expression": "ceil(_b36)"
+    },
+    {
+      "name": "_b38",
+      "expression": "sign(_b32)"
+    },
+    {
+      "name": "_b39",
+      "expression": "(_b38 * 90.0)"
+    },
+    {
+      "name": "_b40",
+      "expression": "min(_b31, 0.5)"
+    },
+    {
+      "name": "_b41",
+      "expression": "max(_b31, 0.25)"
+    },
+    {
+      "name": "_b42",
+      "expression": "abs(_b31)"
+    },
+    {
+      "name": "_b43",
+      "expression": "sqrt(_b42)"
+    },
+    {
+      "name": "_b44",
+      "expression": "max(_b31, 0.1)"
+    },
+    {
+      "name": "_b45",
+      "expression": "min(_b44, 0.9)"
+    },
+    {
+      "name": "_b46",
+      "expression": "(2.0 * _b31)"
+    },
+    {
+      "name": "_b47",
+      "expression": "(_b46 - 0.5)"
+    },
+    {
+      "name": "_b48",
+      "expression": "max(_b47, 0.0)"
+    },
+    {
+      "name": "_b49",
+      "expression": "min(_b48, 1.0)"
+    },
+    {
+      "name": "_b50",
+      "expression": "(_b31 - 0.2)"
+    },
+    {
+      "name": "_b51",
+      "expression": "(_b50 / 0.6000000000000001)"
+    },
+    {
+      "name": "_b52",
+      "expression": "max(_b51, 0.0)"
+    },
+    {
+      "name": "_b53",
+      "expression": "min(_b52, 1.0)"
+    },
+    {
+      "name": "_b54",
+      "expression": "(720.0 * $t)"
+    },
+    {
+      "name": "_b55",
+      "expression": "(_b54 - 180.0)"
+    },
+    {
+      "name": "_b56",
+      "expression": "(_b55 / 360.0)"
+    },
+    {
+      "name": "_b57",
+      "expression": "ceil(_b56)"
+    },
+    {
+      "name": "_b58",
+      "expression": "(360.0 * _b57)"
+    },
+    {
+      "name": "_b59",
+      "expression": "(_b54 - _b58)"
+    },
+    {
+      "name": "_b60",
+      "expression": "max(_b31, 0.0)"
+    },
+    {
+      "name": "_b61",
+      "expression": "min(_b60, 1.0)"
+    },
+    {
+      "name": "_b62",
+      "expression": "(6.0 * _b61)"
+    },
+    {
+      "name": "_b63",
+      "expression": "(2.0 + _b62)"
+    },
+    {
+      "name": "_b64",
+      "expression": "(16 * _b61)"
+    },
+    {
+      "name": "_b65",
+      "expression": "(_b64 * _b61)"
+    },
+    {
+      "name": "_b66",
+      "expression": "(1 - _b61)"
+    },
+    {
+      "name": "_b67",
+      "expression": "(_b65 * _b66)"
+    },
+    {
+      "name": "_b68",
+      "expression": "(_b67 * _b66)"
+    },
+    {
+      "name": "_b69",
+      "expression": "(_b31 - 0.0)"
+    },
+    {
+      "name": "_b70",
+      "expression": "(_b69 / 0.25)"
+    },
+    {
+      "name": "_b71",
+      "expression": "max(_b70, 0.0)"
+    },
+    {
+      "name": "_b72",
+      "expression": "min(_b71, 1.0)"
+    },
+    {
+      "name": "_b73",
+      "expression": "(4.0 * _b72)"
+    },
+    {
+      "name": "_b74",
+      "expression": "(0.0 + _b73)"
+    },
+    {
+      "name": "_b75",
+      "expression": "(_b31 - 0.25)"
+    },
+    {
+      "name": "_b76",
+      "expression": "(_b75 / 0.25)"
+    },
+    {
+      "name": "_b77",
+      "expression": "max(_b76, 0.0)"
+    },
+    {
+      "name": "_b78",
+      "expression": "min(_b77, 1.0)"
+    },
+    {
+      "name": "_b79",
+      "expression": "(2.0 * _b78)"
+    },
+    {
+      "name": "_b80",
+      "expression": "(_b74 + _b79)"
+    },
+    {
+      "name": "_b81",
+      "expression": "(_b32 / 0.5)"
+    },
+    {
+      "name": "_b82",
+      "expression": "max(_b81, 0.0)"
+    },
+    {
+      "name": "_b83",
+      "expression": "min(_b82, 1.0)"
+    },
+    {
+      "name": "_b84",
+      "expression": "(-5.0 * _b83)"
+    },
+    {
+      "name": "_b85",
+      "expression": "(_b80 + _b84)"
+    },
+    {
+      "name": "_b86",
+      "expression": "(360.0 * _b31)"
+    },
+    {
+      "name": "_b87",
+      "expression": "cos(_b86)"
+    },
+    {
+      "name": "_b88",
+      "expression": "(10.0 * _b87)"
+    },
+    {
+      "name": "_b89",
+      "expression": "sin(_b86)"
+    },
+    {
+      "name": "_b90",
+      "expression": "(10.0 * _b89)"
+    },
+    {
+      "name": "_b91",
+      "expression": "(9.0 * _b6)"
+    },
+    {
+      "name": "_b92",
+      "expression": "(1.0 + _b91)"
+    },
+    {
+      "name": "_b93",
+      "expression": "sin(_b5)"
+    },
+    {
+      "name": "_b94",
+      "expression": "(2.0 * _b93)"
+    },
+    {
+      "name": "_b95",
+      "expression": "(_b92 - _b94)"
+    },
+    {
+      "name": "_b96",
+      "expression": "(9.0 * _b93)"
+    },
+    {
+      "name": "_b97",
+      "expression": "(2.0 + _b96)"
+    },
+    {
+      "name": "_b98",
+      "expression": "(2.0 * _b6)"
+    },
+    {
+      "name": "_b99",
+      "expression": "(_b97 + _b98)"
+    },
+    {
+      "name": "_b100",
+      "expression": "(180.0 * _b31)"
+    },
+    {
+      "name": "_b101",
+      "expression": "cos(_b100)"
+    },
+    {
+      "name": "_b102",
+      "expression": "(2.0 * _b101)"
+    },
+    {
+      "name": "_b103",
+      "expression": "sin(_b100)"
+    },
+    {
+      "name": "_b104",
+      "expression": "(3.0 * _b103)"
+    },
+    {
+      "name": "_b105",
+      "expression": "(_b102 - _b104)"
+    },
+    {
+      "name": "_b106",
+      "expression": "(2.0 * _b103)"
+    },
+    {
+      "name": "_b107",
+      "expression": "(3.0 * _b101)"
+    },
+    {
+      "name": "_b108",
+      "expression": "(_b106 + _b107)"
+    },
+    {
+      "name": "_b109",
+      "expression": "(180.0 * $t)"
+    },
+    {
+      "name": "_b110",
+      "expression": "cos(_b109)"
+    },
+    {
+      "name": "_b111",
+      "expression": "(1.0 * _b110)"
+    },
+    {
+      "name": "_b112",
+      "expression": "sin(_b109)"
+    },
+    {
+      "name": "_b113",
+      "expression": "(3.0 * _b112)"
+    },
+    {
+      "name": "_b114",
+      "expression": "(_b111 + _b113)"
+    },
+    {
+      "name": "_b115",
+      "expression": "(3.0 * _b110)"
+    },
+    {
+      "name": "_b116",
+      "expression": "(1.0 * _b112)"
+    },
+    {
+      "name": "_b117",
+      "expression": "(_b115 - _b116)"
+    },
+    {
+      "name": "_b118",
+      "expression": "(90.0 + _b100)"
+    },
+    {
+      "name": "_b119",
+      "expression": "cos(_b118)"
+    },
+    {
+      "name": "_b120",
+      "expression": "(1.0 * _b119)"
+    },
+    {
+      "name": "_b121",
+      "expression": "sin(_b118)"
+    },
+    {
+      "name": "_b122",
+      "expression": "(2.0 * _b121)"
+    },
+    {
+      "name": "_b123",
+      "expression": "(_b120 - _b122)"
+    },
+    {
+      "name": "_b124",
+      "expression": "(1.0 * _b121)"
+    },
+    {
+      "name": "_b125",
+      "expression": "(2.0 * _b119)"
+    },
+    {
+      "name": "_b126",
+      "expression": "(_b124 + _b125)"
+    },
+    {
+      "name": "_b127",
+      "expression": "(2.0 + _b87)"
+    },
+    {
+      "name": "_b128",
+      "expression": "atan2(_b93, _b127)"
+    },
+    {
+      "name": "_b129",
+      "expression": "sin(_b54)"
+    },
+    {
+      "name": "_b130",
+      "expression": "(0.25 * _b129)"
+    },
+    {
+      "name": "_b131",
+      "expression": "asin(_b130)"
+    },
+    {
+      "name": "_b132",
+      "expression": "max(_b31, -1.0)"
+    },
+    {
+      "name": "_b133",
+      "expression": "min(_b132, 1.0)"
+    },
+    {
+      "name": "_b134",
+      "expression": "acos(_b133)"
+    },
+    {
+      "name": "_b135",
+      "expression": "(_b131 + _b134)"
+    },
+    {
+      "name": "_b136",
+      "expression": "atan(_b31)"
+    },
+    {
+      "name": "_b137",
+      "expression": "(_b135 + _b136)"
+    },
+    {
+      "name": "_b138",
+      "expression": "(30.0 * _b61)"
+    },
+    {
+      "name": "_b139",
+      "expression": "tan(_b138)"
+    },
+    {
+      "name": "_b140",
+      "expression": "(_b137 + _b139)"
+    },
+    {
+      "name": "_b141",
+      "expression": "floor(_b5)"
+    },
+    {
+      "name": "_b142",
+      "expression": "(share * 2.0)"
+    },
+    {
+      "name": "_b143",
+      "expression": "(_b141 + _b142)"
+    },
+    {
+      "name": "_b144",
+      "expression": "(_b141 + 1.0)"
+    },
+    {
+      "name": "_b145",
+      "expression": "(lever != 0)"
+    },
+    {
+      "name": "_b146",
+      "expression": "(_b145 ? 12.0 : 4.0)"
+    },
+    {
+      "name": "_b147",
+      "expression": "(4.0 * $t)"
+    },
+    {
+      "name": "_b148",
+      "expression": "(_b147 - 2.0)"
+    },
+    {
+      "name": "_b149",
+      "expression": "(_b148 != 0)"
+    },
+    {
+      "name": "_b150",
+      "expression": "(_b149 ? 7.0 : 8.0)"
+    },
+    {
+      "name": "_b151",
+      "expression": "(lever > 0)"
+    },
+    {
+      "name": "_b152",
+      "expression": "(1.0 - $t)"
+    },
+    {
+      "name": "_b153",
+      "expression": "(_b151 ? $t : _b152)"
+    },
+    {
+      "name": "_b154",
+      "expression": "(_b153 > 0.4)"
+    },
+    {
+      "name": "_b155",
+      "expression": "(_b154 ? 33.0 : 11.0)"
+    },
+    {
+      "name": "_b156",
+      "expression": "($t >= 0.25)"
+    },
+    {
+      "name": "_b157",
+      "expression": "(lever < 0)"
+    },
+    {
+      "name": "_b158",
+      "expression": "(-lever)"
+    },
+    {
+      "name": "_b159",
+      "expression": "(_b158 * 1.5)"
+    },
+    {
+      "name": "_b160",
+      "expression": "(lever + 0.5)"
+    },
+    {
+      "name": "_b161",
+      "expression": "(_b157 ? _b159 : _b160)"
+    },
+    {
+      "name": "_b162",
+      "expression": "(_b156 ? _b161 : 2.5)"
+    },
+    {
+      "name": "_b163",
+      "expression": "($t >= 0.75)"
+    },
+    {
+      "name": "_b164",
+      "expression": "($t > 0.2)"
+    },
+    {
+      "name": "_b165",
+      "expression": "(3.0 * $t)"
+    },
+    {
+      "name": "_b166",
+      "expression": "(_b164 ? _b165 : -1.0)"
+    },
+    {
+      "name": "_b167",
+      "expression": "(_b163 ? 5.0 : _b166)"
+    },
+    {
+      "name": "_b168",
+      "expression": "(lever > 10)"
+    },
+    {
+      "name": "_b169",
+      "expression": "(lever * 0.75)"
+    },
+    {
+      "name": "_b170",
+      "expression": "(_b168 ? _b169 : -7.5)"
+    },
+    {
+      "name": "_b171",
+      "expression": "($t < 0.5)"
+    },
+    {
+      "name": "_b172",
+      "expression": "(90.0 * $t)"
+    },
+    {
+      "name": "_b173",
+      "expression": "(_b171 ? _b172 : 45.0)"
+    },
+    {
+      "name": "_b174",
+      "expression": "(lever >= 20)"
+    },
+    {
+      "name": "_b175",
+      "expression": "(_b129 * 5.0)"
+    },
+    {
+      "name": "_b176",
+      "expression": "(_b175 + 1.0)"
+    },
+    {
+      "name": "_b177",
+      "expression": "(_b175 - 1.0)"
+    },
+    {
+      "name": "_b178",
+      "expression": "(_b174 ? _b176 : _b177)"
     }
   ],
   "cases": [
     {
       "key": "0|Machine/x_axis/carriage#0.0",
-      "expression": "(x_axis.motor * 0.0125)",
+      "expression": "_b0",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -112,7 +822,7 @@
     },
     {
       "key": "0|Machine/x_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((x_axis.motor * 0.1125))))",
+      "expression": "_b4",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -128,7 +838,7 @@
     },
     {
       "key": "0|Machine/x_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((x_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b9",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -176,7 +886,7 @@
     },
     {
       "key": "0|Machine/x_axis/pulley#0.0",
-      "expression": "(x_axis.motor * 0.1125)",
+      "expression": "_b1",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -224,7 +934,7 @@
     },
     {
       "key": "0|Machine/x_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (x_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b14",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -240,7 +950,7 @@
     },
     {
       "key": "0|Machine/x_axis/rail_back#0.0",
-      "expression": "(x_axis.motor * 6.103515625e-05)",
+      "expression": "_b15",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -288,7 +998,7 @@
     },
     {
       "key": "0|Machine/x_axis/rail_front#0.0",
-      "expression": "(-25.0 + (x_axis.motor * 0.0125))",
+      "expression": "_b16",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -400,7 +1110,7 @@
     },
     {
       "key": "0|Machine/y_axis/carriage#0.0",
-      "expression": "(y_axis.motor * 0.0125)",
+      "expression": "_b17",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -448,7 +1158,7 @@
     },
     {
       "key": "0|Machine/y_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((y_axis.motor * 0.1125))))",
+      "expression": "_b21",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -464,7 +1174,7 @@
     },
     {
       "key": "0|Machine/y_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((y_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b23",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -512,7 +1222,7 @@
     },
     {
       "key": "0|Machine/y_axis/pulley#0.0",
-      "expression": "(y_axis.motor * 0.1125)",
+      "expression": "_b18",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -560,7 +1270,7 @@
     },
     {
       "key": "0|Machine/y_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (y_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b28",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -576,7 +1286,7 @@
     },
     {
       "key": "0|Machine/y_axis/rail_back#0.0",
-      "expression": "(y_axis.motor * 6.103515625e-05)",
+      "expression": "_b29",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -624,7 +1334,7 @@
     },
     {
       "key": "0|Machine/y_axis/rail_front#0.0",
-      "expression": "(-25.0 + (y_axis.motor * 0.0125))",
+      "expression": "_b30",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -672,7 +1382,7 @@
     },
     {
       "key": "1|Machine/x_axis/carriage#0.0",
-      "expression": "(x_axis.motor * 0.0125)",
+      "expression": "_b0",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -720,7 +1430,7 @@
     },
     {
       "key": "1|Machine/x_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((x_axis.motor * 0.1125))))",
+      "expression": "_b4",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -736,7 +1446,7 @@
     },
     {
       "key": "1|Machine/x_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((x_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b9",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -784,7 +1494,7 @@
     },
     {
       "key": "1|Machine/x_axis/pulley#0.0",
-      "expression": "(x_axis.motor * 0.1125)",
+      "expression": "_b1",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -832,7 +1542,7 @@
     },
     {
       "key": "1|Machine/x_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (x_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b14",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -848,7 +1558,7 @@
     },
     {
       "key": "1|Machine/x_axis/rail_back#0.0",
-      "expression": "(x_axis.motor * 6.103515625e-05)",
+      "expression": "_b15",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -896,7 +1606,7 @@
     },
     {
       "key": "1|Machine/x_axis/rail_front#0.0",
-      "expression": "(-25.0 + (x_axis.motor * 0.0125))",
+      "expression": "_b16",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -1008,7 +1718,7 @@
     },
     {
       "key": "1|Machine/y_axis/carriage#0.0",
-      "expression": "(y_axis.motor * 0.0125)",
+      "expression": "_b17",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -1056,7 +1766,7 @@
     },
     {
       "key": "1|Machine/y_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((y_axis.motor * 0.1125))))",
+      "expression": "_b21",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -1072,7 +1782,7 @@
     },
     {
       "key": "1|Machine/y_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((y_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b23",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -1120,7 +1830,7 @@
     },
     {
       "key": "1|Machine/y_axis/pulley#0.0",
-      "expression": "(y_axis.motor * 0.1125)",
+      "expression": "_b18",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -1168,7 +1878,7 @@
     },
     {
       "key": "1|Machine/y_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (y_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b28",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -1184,7 +1894,7 @@
     },
     {
       "key": "1|Machine/y_axis/rail_back#0.0",
-      "expression": "(y_axis.motor * 6.103515625e-05)",
+      "expression": "_b29",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -1232,7 +1942,7 @@
     },
     {
       "key": "1|Machine/y_axis/rail_front#0.0",
-      "expression": "(-25.0 + (y_axis.motor * 0.0125))",
+      "expression": "_b30",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -1280,7 +1990,7 @@
     },
     {
       "key": "2|Machine/x_axis/carriage#0.0",
-      "expression": "(x_axis.motor * 0.0125)",
+      "expression": "_b0",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1328,7 +2038,7 @@
     },
     {
       "key": "2|Machine/x_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((x_axis.motor * 0.1125))))",
+      "expression": "_b4",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1344,7 +2054,7 @@
     },
     {
       "key": "2|Machine/x_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((x_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b9",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1392,7 +2102,7 @@
     },
     {
       "key": "2|Machine/x_axis/pulley#0.0",
-      "expression": "(x_axis.motor * 0.1125)",
+      "expression": "_b1",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1440,7 +2150,7 @@
     },
     {
       "key": "2|Machine/x_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (x_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b14",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1456,7 +2166,7 @@
     },
     {
       "key": "2|Machine/x_axis/rail_back#0.0",
-      "expression": "(x_axis.motor * 6.103515625e-05)",
+      "expression": "_b15",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1504,7 +2214,7 @@
     },
     {
       "key": "2|Machine/x_axis/rail_front#0.0",
-      "expression": "(-25.0 + (x_axis.motor * 0.0125))",
+      "expression": "_b16",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1616,7 +2326,7 @@
     },
     {
       "key": "2|Machine/y_axis/carriage#0.0",
-      "expression": "(y_axis.motor * 0.0125)",
+      "expression": "_b17",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1664,7 +2374,7 @@
     },
     {
       "key": "2|Machine/y_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((y_axis.motor * 0.1125))))",
+      "expression": "_b21",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1680,7 +2390,7 @@
     },
     {
       "key": "2|Machine/y_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((y_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b23",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1728,7 +2438,7 @@
     },
     {
       "key": "2|Machine/y_axis/pulley#0.0",
-      "expression": "(y_axis.motor * 0.1125)",
+      "expression": "_b18",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1776,7 +2486,7 @@
     },
     {
       "key": "2|Machine/y_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (y_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b28",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1792,7 +2502,7 @@
     },
     {
       "key": "2|Machine/y_axis/rail_back#0.0",
-      "expression": "(y_axis.motor * 6.103515625e-05)",
+      "expression": "_b29",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1840,7 +2550,7 @@
     },
     {
       "key": "2|Machine/y_axis/rail_front#0.0",
-      "expression": "(-25.0 + (y_axis.motor * 0.0125))",
+      "expression": "_b30",
       "scope": {
         "time": 0.25,
         "drivers": {
@@ -1888,7 +2598,7 @@
     },
     {
       "key": "3|Machine/x_axis/carriage#0.0",
-      "expression": "(x_axis.motor * 0.0125)",
+      "expression": "_b0",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -1936,7 +2646,7 @@
     },
     {
       "key": "3|Machine/x_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((x_axis.motor * 0.1125))))",
+      "expression": "_b4",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -1952,7 +2662,7 @@
     },
     {
       "key": "3|Machine/x_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((x_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b9",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -2000,7 +2710,7 @@
     },
     {
       "key": "3|Machine/x_axis/pulley#0.0",
-      "expression": "(x_axis.motor * 0.1125)",
+      "expression": "_b1",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -2048,7 +2758,7 @@
     },
     {
       "key": "3|Machine/x_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (x_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b14",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -2064,7 +2774,7 @@
     },
     {
       "key": "3|Machine/x_axis/rail_back#0.0",
-      "expression": "(x_axis.motor * 6.103515625e-05)",
+      "expression": "_b15",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -2112,7 +2822,7 @@
     },
     {
       "key": "3|Machine/x_axis/rail_front#0.0",
-      "expression": "(-25.0 + (x_axis.motor * 0.0125))",
+      "expression": "_b16",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -2224,7 +2934,7 @@
     },
     {
       "key": "3|Machine/y_axis/carriage#0.0",
-      "expression": "(y_axis.motor * 0.0125)",
+      "expression": "_b17",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -2272,7 +2982,7 @@
     },
     {
       "key": "3|Machine/y_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((y_axis.motor * 0.1125))))",
+      "expression": "_b21",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -2288,7 +2998,7 @@
     },
     {
       "key": "3|Machine/y_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((y_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b23",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -2336,7 +3046,7 @@
     },
     {
       "key": "3|Machine/y_axis/pulley#0.0",
-      "expression": "(y_axis.motor * 0.1125)",
+      "expression": "_b18",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -2384,7 +3094,7 @@
     },
     {
       "key": "3|Machine/y_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (y_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b28",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -2400,7 +3110,7 @@
     },
     {
       "key": "3|Machine/y_axis/rail_back#0.0",
-      "expression": "(y_axis.motor * 6.103515625e-05)",
+      "expression": "_b29",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -2448,7 +3158,7 @@
     },
     {
       "key": "3|Machine/y_axis/rail_front#0.0",
-      "expression": "(-25.0 + (y_axis.motor * 0.0125))",
+      "expression": "_b30",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -2496,7 +3206,7 @@
     },
     {
       "key": "4|Machine/x_axis/carriage#0.0",
-      "expression": "(x_axis.motor * 0.0125)",
+      "expression": "_b0",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -2544,7 +3254,7 @@
     },
     {
       "key": "4|Machine/x_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((x_axis.motor * 0.1125))))",
+      "expression": "_b4",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -2560,7 +3270,7 @@
     },
     {
       "key": "4|Machine/x_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((x_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b9",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -2608,7 +3318,7 @@
     },
     {
       "key": "4|Machine/x_axis/pulley#0.0",
-      "expression": "(x_axis.motor * 0.1125)",
+      "expression": "_b1",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -2656,7 +3366,7 @@
     },
     {
       "key": "4|Machine/x_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (x_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b14",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -2672,7 +3382,7 @@
     },
     {
       "key": "4|Machine/x_axis/rail_back#0.0",
-      "expression": "(x_axis.motor * 6.103515625e-05)",
+      "expression": "_b15",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -2720,7 +3430,7 @@
     },
     {
       "key": "4|Machine/x_axis/rail_front#0.0",
-      "expression": "(-25.0 + (x_axis.motor * 0.0125))",
+      "expression": "_b16",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -2832,7 +3542,7 @@
     },
     {
       "key": "4|Machine/y_axis/carriage#0.0",
-      "expression": "(y_axis.motor * 0.0125)",
+      "expression": "_b17",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -2880,7 +3590,7 @@
     },
     {
       "key": "4|Machine/y_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((y_axis.motor * 0.1125))))",
+      "expression": "_b21",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -2896,7 +3606,7 @@
     },
     {
       "key": "4|Machine/y_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((y_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b23",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -2944,7 +3654,7 @@
     },
     {
       "key": "4|Machine/y_axis/pulley#0.0",
-      "expression": "(y_axis.motor * 0.1125)",
+      "expression": "_b18",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -2992,7 +3702,7 @@
     },
     {
       "key": "4|Machine/y_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (y_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b28",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -3008,7 +3718,7 @@
     },
     {
       "key": "4|Machine/y_axis/rail_back#0.0",
-      "expression": "(y_axis.motor * 6.103515625e-05)",
+      "expression": "_b29",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -3056,7 +3766,7 @@
     },
     {
       "key": "4|Machine/y_axis/rail_front#0.0",
-      "expression": "(-25.0 + (y_axis.motor * 0.0125))",
+      "expression": "_b30",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -3104,7 +3814,7 @@
     },
     {
       "key": "5|Machine/x_axis/carriage#0.0",
-      "expression": "(x_axis.motor * 0.0125)",
+      "expression": "_b0",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3152,7 +3862,7 @@
     },
     {
       "key": "5|Machine/x_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((x_axis.motor * 0.1125))))",
+      "expression": "_b4",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3168,7 +3878,7 @@
     },
     {
       "key": "5|Machine/x_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((x_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b9",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3216,7 +3926,7 @@
     },
     {
       "key": "5|Machine/x_axis/pulley#0.0",
-      "expression": "(x_axis.motor * 0.1125)",
+      "expression": "_b1",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3264,7 +3974,7 @@
     },
     {
       "key": "5|Machine/x_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (x_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b14",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3280,7 +3990,7 @@
     },
     {
       "key": "5|Machine/x_axis/rail_back#0.0",
-      "expression": "(x_axis.motor * 6.103515625e-05)",
+      "expression": "_b15",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3328,7 +4038,7 @@
     },
     {
       "key": "5|Machine/x_axis/rail_front#0.0",
-      "expression": "(-25.0 + (x_axis.motor * 0.0125))",
+      "expression": "_b16",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3440,7 +4150,7 @@
     },
     {
       "key": "5|Machine/y_axis/carriage#0.0",
-      "expression": "(y_axis.motor * 0.0125)",
+      "expression": "_b17",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3488,7 +4198,7 @@
     },
     {
       "key": "5|Machine/y_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((y_axis.motor * 0.1125))))",
+      "expression": "_b21",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3504,7 +4214,7 @@
     },
     {
       "key": "5|Machine/y_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((y_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b23",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3552,7 +4262,7 @@
     },
     {
       "key": "5|Machine/y_axis/pulley#0.0",
-      "expression": "(y_axis.motor * 0.1125)",
+      "expression": "_b18",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3600,7 +4310,7 @@
     },
     {
       "key": "5|Machine/y_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (y_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b28",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3616,7 +4326,7 @@
     },
     {
       "key": "5|Machine/y_axis/rail_back#0.0",
-      "expression": "(y_axis.motor * 6.103515625e-05)",
+      "expression": "_b29",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3664,7 +4374,7 @@
     },
     {
       "key": "5|Machine/y_axis/rail_front#0.0",
-      "expression": "(-25.0 + (y_axis.motor * 0.0125))",
+      "expression": "_b30",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -3712,7 +4422,7 @@
     },
     {
       "key": "6|Machine/x_axis/carriage#0.0",
-      "expression": "(x_axis.motor * 0.0125)",
+      "expression": "_b0",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -3760,7 +4470,7 @@
     },
     {
       "key": "6|Machine/x_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((x_axis.motor * 0.1125))))",
+      "expression": "_b4",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -3776,7 +4486,7 @@
     },
     {
       "key": "6|Machine/x_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((x_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b9",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -3824,7 +4534,7 @@
     },
     {
       "key": "6|Machine/x_axis/pulley#0.0",
-      "expression": "(x_axis.motor * 0.1125)",
+      "expression": "_b1",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -3872,7 +4582,7 @@
     },
     {
       "key": "6|Machine/x_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (x_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b14",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -3888,7 +4598,7 @@
     },
     {
       "key": "6|Machine/x_axis/rail_back#0.0",
-      "expression": "(x_axis.motor * 6.103515625e-05)",
+      "expression": "_b15",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -3936,7 +4646,7 @@
     },
     {
       "key": "6|Machine/x_axis/rail_front#0.0",
-      "expression": "(-25.0 + (x_axis.motor * 0.0125))",
+      "expression": "_b16",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -4048,7 +4758,7 @@
     },
     {
       "key": "6|Machine/y_axis/carriage#0.0",
-      "expression": "(y_axis.motor * 0.0125)",
+      "expression": "_b17",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -4096,7 +4806,7 @@
     },
     {
       "key": "6|Machine/y_axis/cover#0.0",
-      "expression": "asin((0.25 * sin((y_axis.motor * 0.1125))))",
+      "expression": "_b21",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -4112,7 +4822,7 @@
     },
     {
       "key": "6|Machine/y_axis/cover#1.0",
-      "expression": "((5.0 * cos((360.0 * $t))) + ((y_axis.motor * 0.0125) * 0.1))",
+      "expression": "_b23",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -4160,7 +4870,7 @@
     },
     {
       "key": "6|Machine/y_axis/pulley#0.0",
-      "expression": "(y_axis.motor * 0.1125)",
+      "expression": "_b18",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -4208,7 +4918,7 @@
     },
     {
       "key": "6|Machine/y_axis/pulley#1.2",
-      "expression": "(sqrt((400.0 - ((0.01 * (y_axis.motor * 0.1125)) ^ 2))) * 0.1)",
+      "expression": "_b28",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -4224,7 +4934,7 @@
     },
     {
       "key": "6|Machine/y_axis/rail_back#0.0",
-      "expression": "(y_axis.motor * 6.103515625e-05)",
+      "expression": "_b29",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -4272,7 +4982,7 @@
     },
     {
       "key": "6|Machine/y_axis/rail_front#0.0",
-      "expression": "(-25.0 + (y_axis.motor * 0.0125))",
+      "expression": "_b30",
       "scope": {
         "time": 0.9,
         "drivers": {
@@ -4320,7 +5030,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/builtins#0.0",
-      "expression": "abs(((drive * 0.01) - 0.5))",
+      "expression": "_b33",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4331,7 +5041,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/builtins#0.1",
-      "expression": "floor((4.0 * (drive * 0.01)))",
+      "expression": "_b35",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4342,7 +5052,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/builtins#0.2",
-      "expression": "ceil((3.0 * (drive * 0.01)))",
+      "expression": "_b37",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4353,7 +5063,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/builtins#1.0",
-      "expression": "(sign(((drive * 0.01) - 0.5)) * 90.0)",
+      "expression": "_b39",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4364,7 +5074,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/builtins#2.0",
-      "expression": "min((drive * 0.01), 0.5)",
+      "expression": "_b40",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4375,7 +5085,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/builtins#2.1",
-      "expression": "max((drive * 0.01), 0.25)",
+      "expression": "_b41",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4386,7 +5096,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/builtins#2.2",
-      "expression": "sqrt(abs((drive * 0.01)))",
+      "expression": "_b43",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4397,7 +5107,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/compositions#0.0",
-      "expression": "min(max((drive * 0.01), 0.1), 0.9)",
+      "expression": "_b45",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4408,7 +5118,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/compositions#0.1",
-      "expression": "min(max(((2.0 * (drive * 0.01)) - 0.5), 0.0), 1.0)",
+      "expression": "_b49",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4419,7 +5129,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/compositions#0.2",
-      "expression": "min(max((((drive * 0.01) - 0.2) / 0.6000000000000001), 0.0), 1.0)",
+      "expression": "_b53",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4430,7 +5140,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/compositions#1.0",
-      "expression": "((720.0 * $t) - (360.0 * ceil((((720.0 * $t) - 180.0) / 360.0))))",
+      "expression": "_b59",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4441,7 +5151,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/compositions#2.0",
-      "expression": "(2.0 + (6.0 * min(max((drive * 0.01), 0.0), 1.0)))",
+      "expression": "_b63",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4452,7 +5162,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/compositions#2.1",
-      "expression": "((((16 * min(max((drive * 0.01), 0.0), 1.0)) * min(max((drive * 0.01), 0.0), 1.0)) * (1 - min(max((drive * 0.01), 0.0), 1.0))) * (1 - min(max((drive * 0.01), 0.0), 1.0)))",
+      "expression": "_b68",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4463,7 +5173,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/compositions#2.2",
-      "expression": "(((0.0 + (4.0 * min(max((((drive * 0.01) - 0.0) / 0.25), 0.0), 1.0))) + (2.0 * min(max((((drive * 0.01) - 0.25) / 0.25), 0.0), 1.0))) + (-5.0 * min(max((((drive * 0.01) - 0.5) / 0.5), 0.0), 1.0)))",
+      "expression": "_b85",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4474,7 +5184,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/vectors#0.0",
-      "expression": "(10.0 * cos((360.0 * (drive * 0.01))))",
+      "expression": "_b88",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4485,7 +5195,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/vectors#0.1",
-      "expression": "(10.0 * sin((360.0 * (drive * 0.01))))",
+      "expression": "_b90",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4507,7 +5217,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/vectors#1.0",
-      "expression": "((1.0 + (9.0 * cos((360.0 * $t)))) - (2.0 * sin((360.0 * $t))))",
+      "expression": "_b95",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4518,7 +5228,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/vectors#1.1",
-      "expression": "((2.0 + (9.0 * sin((360.0 * $t)))) + (2.0 * cos((360.0 * $t))))",
+      "expression": "_b99",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4551,7 +5261,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/vectors#2.1",
-      "expression": "((2.0 * cos((180.0 * (drive * 0.01)))) - (3.0 * sin((180.0 * (drive * 0.01)))))",
+      "expression": "_b105",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4562,7 +5272,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/vectors#2.2",
-      "expression": "((2.0 * sin((180.0 * (drive * 0.01)))) + (3.0 * cos((180.0 * (drive * 0.01)))))",
+      "expression": "_b108",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4573,7 +5283,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/vectors#3.0",
-      "expression": "((1.0 * cos((180.0 * $t))) + (3.0 * sin((180.0 * $t))))",
+      "expression": "_b114",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4595,7 +5305,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/vectors#3.2",
-      "expression": "((3.0 * cos((180.0 * $t))) - (1.0 * sin((180.0 * $t))))",
+      "expression": "_b117",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4606,7 +5316,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/vectors#4.0",
-      "expression": "((1.0 * cos((90.0 + (180.0 * (drive * 0.01))))) - (2.0 * sin((90.0 + (180.0 * (drive * 0.01))))))",
+      "expression": "_b123",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4617,7 +5327,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/vectors#4.1",
-      "expression": "((1.0 * sin((90.0 + (180.0 * (drive * 0.01))))) + (2.0 * cos((90.0 + (180.0 * (drive * 0.01))))))",
+      "expression": "_b126",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4639,7 +5349,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/vectors#5.0",
-      "expression": "atan2(sin((360.0 * $t)), (2.0 + cos((360.0 * (drive * 0.01)))))",
+      "expression": "_b128",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4650,7 +5360,7 @@
     },
     {
       "key": "vocabulary0|Vocabulary/vectors#6.0",
-      "expression": "(((asin((0.25 * sin((720.0 * $t)))) + acos(min(max((drive * 0.01), -1.0), 1.0))) + atan((drive * 0.01))) + tan((30.0 * min(max((drive * 0.01), 0.0), 1.0))))",
+      "expression": "_b140",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -4661,7 +5371,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/builtins#0.0",
-      "expression": "abs(((drive * 0.01) - 0.5))",
+      "expression": "_b33",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4672,7 +5382,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/builtins#0.1",
-      "expression": "floor((4.0 * (drive * 0.01)))",
+      "expression": "_b35",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4683,7 +5393,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/builtins#0.2",
-      "expression": "ceil((3.0 * (drive * 0.01)))",
+      "expression": "_b37",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4694,7 +5404,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/builtins#1.0",
-      "expression": "(sign(((drive * 0.01) - 0.5)) * 90.0)",
+      "expression": "_b39",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4705,7 +5415,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/builtins#2.0",
-      "expression": "min((drive * 0.01), 0.5)",
+      "expression": "_b40",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4716,7 +5426,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/builtins#2.1",
-      "expression": "max((drive * 0.01), 0.25)",
+      "expression": "_b41",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4727,7 +5437,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/builtins#2.2",
-      "expression": "sqrt(abs((drive * 0.01)))",
+      "expression": "_b43",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4738,7 +5448,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/compositions#0.0",
-      "expression": "min(max((drive * 0.01), 0.1), 0.9)",
+      "expression": "_b45",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4749,7 +5459,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/compositions#0.1",
-      "expression": "min(max(((2.0 * (drive * 0.01)) - 0.5), 0.0), 1.0)",
+      "expression": "_b49",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4760,7 +5470,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/compositions#0.2",
-      "expression": "min(max((((drive * 0.01) - 0.2) / 0.6000000000000001), 0.0), 1.0)",
+      "expression": "_b53",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4771,7 +5481,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/compositions#1.0",
-      "expression": "((720.0 * $t) - (360.0 * ceil((((720.0 * $t) - 180.0) / 360.0))))",
+      "expression": "_b59",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4782,7 +5492,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/compositions#2.0",
-      "expression": "(2.0 + (6.0 * min(max((drive * 0.01), 0.0), 1.0)))",
+      "expression": "_b63",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4793,7 +5503,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/compositions#2.1",
-      "expression": "((((16 * min(max((drive * 0.01), 0.0), 1.0)) * min(max((drive * 0.01), 0.0), 1.0)) * (1 - min(max((drive * 0.01), 0.0), 1.0))) * (1 - min(max((drive * 0.01), 0.0), 1.0)))",
+      "expression": "_b68",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4804,7 +5514,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/compositions#2.2",
-      "expression": "(((0.0 + (4.0 * min(max((((drive * 0.01) - 0.0) / 0.25), 0.0), 1.0))) + (2.0 * min(max((((drive * 0.01) - 0.25) / 0.25), 0.0), 1.0))) + (-5.0 * min(max((((drive * 0.01) - 0.5) / 0.5), 0.0), 1.0)))",
+      "expression": "_b85",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4815,7 +5525,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/vectors#0.0",
-      "expression": "(10.0 * cos((360.0 * (drive * 0.01))))",
+      "expression": "_b88",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4826,7 +5536,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/vectors#0.1",
-      "expression": "(10.0 * sin((360.0 * (drive * 0.01))))",
+      "expression": "_b90",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4848,7 +5558,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/vectors#1.0",
-      "expression": "((1.0 + (9.0 * cos((360.0 * $t)))) - (2.0 * sin((360.0 * $t))))",
+      "expression": "_b95",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4859,7 +5569,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/vectors#1.1",
-      "expression": "((2.0 + (9.0 * sin((360.0 * $t)))) + (2.0 * cos((360.0 * $t))))",
+      "expression": "_b99",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4892,7 +5602,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/vectors#2.1",
-      "expression": "((2.0 * cos((180.0 * (drive * 0.01)))) - (3.0 * sin((180.0 * (drive * 0.01)))))",
+      "expression": "_b105",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4903,7 +5613,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/vectors#2.2",
-      "expression": "((2.0 * sin((180.0 * (drive * 0.01)))) + (3.0 * cos((180.0 * (drive * 0.01)))))",
+      "expression": "_b108",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4914,7 +5624,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/vectors#3.0",
-      "expression": "((1.0 * cos((180.0 * $t))) + (3.0 * sin((180.0 * $t))))",
+      "expression": "_b114",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4936,7 +5646,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/vectors#3.2",
-      "expression": "((3.0 * cos((180.0 * $t))) - (1.0 * sin((180.0 * $t))))",
+      "expression": "_b117",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4947,7 +5657,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/vectors#4.0",
-      "expression": "((1.0 * cos((90.0 + (180.0 * (drive * 0.01))))) - (2.0 * sin((90.0 + (180.0 * (drive * 0.01))))))",
+      "expression": "_b123",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4958,7 +5668,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/vectors#4.1",
-      "expression": "((1.0 * sin((90.0 + (180.0 * (drive * 0.01))))) + (2.0 * cos((90.0 + (180.0 * (drive * 0.01))))))",
+      "expression": "_b126",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4980,7 +5690,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/vectors#5.0",
-      "expression": "atan2(sin((360.0 * $t)), (2.0 + cos((360.0 * (drive * 0.01)))))",
+      "expression": "_b128",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -4991,7 +5701,7 @@
     },
     {
       "key": "vocabulary1|Vocabulary/vectors#6.0",
-      "expression": "(((asin((0.25 * sin((720.0 * $t)))) + acos(min(max((drive * 0.01), -1.0), 1.0))) + atan((drive * 0.01))) + tan((30.0 * min(max((drive * 0.01), 0.0), 1.0))))",
+      "expression": "_b140",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -5002,7 +5712,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/builtins#0.0",
-      "expression": "abs(((drive * 0.01) - 0.5))",
+      "expression": "_b33",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5013,7 +5723,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/builtins#0.1",
-      "expression": "floor((4.0 * (drive * 0.01)))",
+      "expression": "_b35",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5024,7 +5734,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/builtins#0.2",
-      "expression": "ceil((3.0 * (drive * 0.01)))",
+      "expression": "_b37",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5035,7 +5745,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/builtins#1.0",
-      "expression": "(sign(((drive * 0.01) - 0.5)) * 90.0)",
+      "expression": "_b39",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5046,7 +5756,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/builtins#2.0",
-      "expression": "min((drive * 0.01), 0.5)",
+      "expression": "_b40",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5057,7 +5767,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/builtins#2.1",
-      "expression": "max((drive * 0.01), 0.25)",
+      "expression": "_b41",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5068,7 +5778,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/builtins#2.2",
-      "expression": "sqrt(abs((drive * 0.01)))",
+      "expression": "_b43",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5079,7 +5789,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/compositions#0.0",
-      "expression": "min(max((drive * 0.01), 0.1), 0.9)",
+      "expression": "_b45",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5090,7 +5800,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/compositions#0.1",
-      "expression": "min(max(((2.0 * (drive * 0.01)) - 0.5), 0.0), 1.0)",
+      "expression": "_b49",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5101,7 +5811,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/compositions#0.2",
-      "expression": "min(max((((drive * 0.01) - 0.2) / 0.6000000000000001), 0.0), 1.0)",
+      "expression": "_b53",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5112,7 +5822,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/compositions#1.0",
-      "expression": "((720.0 * $t) - (360.0 * ceil((((720.0 * $t) - 180.0) / 360.0))))",
+      "expression": "_b59",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5123,7 +5833,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/compositions#2.0",
-      "expression": "(2.0 + (6.0 * min(max((drive * 0.01), 0.0), 1.0)))",
+      "expression": "_b63",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5134,7 +5844,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/compositions#2.1",
-      "expression": "((((16 * min(max((drive * 0.01), 0.0), 1.0)) * min(max((drive * 0.01), 0.0), 1.0)) * (1 - min(max((drive * 0.01), 0.0), 1.0))) * (1 - min(max((drive * 0.01), 0.0), 1.0)))",
+      "expression": "_b68",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5145,7 +5855,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/compositions#2.2",
-      "expression": "(((0.0 + (4.0 * min(max((((drive * 0.01) - 0.0) / 0.25), 0.0), 1.0))) + (2.0 * min(max((((drive * 0.01) - 0.25) / 0.25), 0.0), 1.0))) + (-5.0 * min(max((((drive * 0.01) - 0.5) / 0.5), 0.0), 1.0)))",
+      "expression": "_b85",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5156,7 +5866,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/vectors#0.0",
-      "expression": "(10.0 * cos((360.0 * (drive * 0.01))))",
+      "expression": "_b88",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5167,7 +5877,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/vectors#0.1",
-      "expression": "(10.0 * sin((360.0 * (drive * 0.01))))",
+      "expression": "_b90",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5189,7 +5899,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/vectors#1.0",
-      "expression": "((1.0 + (9.0 * cos((360.0 * $t)))) - (2.0 * sin((360.0 * $t))))",
+      "expression": "_b95",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5200,7 +5910,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/vectors#1.1",
-      "expression": "((2.0 + (9.0 * sin((360.0 * $t)))) + (2.0 * cos((360.0 * $t))))",
+      "expression": "_b99",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5233,7 +5943,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/vectors#2.1",
-      "expression": "((2.0 * cos((180.0 * (drive * 0.01)))) - (3.0 * sin((180.0 * (drive * 0.01)))))",
+      "expression": "_b105",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5244,7 +5954,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/vectors#2.2",
-      "expression": "((2.0 * sin((180.0 * (drive * 0.01)))) + (3.0 * cos((180.0 * (drive * 0.01)))))",
+      "expression": "_b108",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5255,7 +5965,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/vectors#3.0",
-      "expression": "((1.0 * cos((180.0 * $t))) + (3.0 * sin((180.0 * $t))))",
+      "expression": "_b114",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5277,7 +5987,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/vectors#3.2",
-      "expression": "((3.0 * cos((180.0 * $t))) - (1.0 * sin((180.0 * $t))))",
+      "expression": "_b117",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5288,7 +5998,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/vectors#4.0",
-      "expression": "((1.0 * cos((90.0 + (180.0 * (drive * 0.01))))) - (2.0 * sin((90.0 + (180.0 * (drive * 0.01))))))",
+      "expression": "_b123",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5299,7 +6009,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/vectors#4.1",
-      "expression": "((1.0 * sin((90.0 + (180.0 * (drive * 0.01))))) + (2.0 * cos((90.0 + (180.0 * (drive * 0.01))))))",
+      "expression": "_b126",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5321,7 +6031,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/vectors#5.0",
-      "expression": "atan2(sin((360.0 * $t)), (2.0 + cos((360.0 * (drive * 0.01)))))",
+      "expression": "_b128",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5332,7 +6042,7 @@
     },
     {
       "key": "vocabulary2|Vocabulary/vectors#6.0",
-      "expression": "(((asin((0.25 * sin((720.0 * $t)))) + acos(min(max((drive * 0.01), -1.0), 1.0))) + atan((drive * 0.01))) + tan((30.0 * min(max((drive * 0.01), 0.0), 1.0))))",
+      "expression": "_b140",
       "scope": {
         "time": 0.37,
         "drivers": {
@@ -5343,7 +6053,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/builtins#0.0",
-      "expression": "abs(((drive * 0.01) - 0.5))",
+      "expression": "_b33",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5354,7 +6064,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/builtins#0.1",
-      "expression": "floor((4.0 * (drive * 0.01)))",
+      "expression": "_b35",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5365,7 +6075,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/builtins#0.2",
-      "expression": "ceil((3.0 * (drive * 0.01)))",
+      "expression": "_b37",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5376,7 +6086,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/builtins#1.0",
-      "expression": "(sign(((drive * 0.01) - 0.5)) * 90.0)",
+      "expression": "_b39",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5387,7 +6097,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/builtins#2.0",
-      "expression": "min((drive * 0.01), 0.5)",
+      "expression": "_b40",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5398,7 +6108,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/builtins#2.1",
-      "expression": "max((drive * 0.01), 0.25)",
+      "expression": "_b41",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5409,7 +6119,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/builtins#2.2",
-      "expression": "sqrt(abs((drive * 0.01)))",
+      "expression": "_b43",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5420,7 +6130,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/compositions#0.0",
-      "expression": "min(max((drive * 0.01), 0.1), 0.9)",
+      "expression": "_b45",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5431,7 +6141,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/compositions#0.1",
-      "expression": "min(max(((2.0 * (drive * 0.01)) - 0.5), 0.0), 1.0)",
+      "expression": "_b49",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5442,7 +6152,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/compositions#0.2",
-      "expression": "min(max((((drive * 0.01) - 0.2) / 0.6000000000000001), 0.0), 1.0)",
+      "expression": "_b53",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5453,7 +6163,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/compositions#1.0",
-      "expression": "((720.0 * $t) - (360.0 * ceil((((720.0 * $t) - 180.0) / 360.0))))",
+      "expression": "_b59",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5464,7 +6174,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/compositions#2.0",
-      "expression": "(2.0 + (6.0 * min(max((drive * 0.01), 0.0), 1.0)))",
+      "expression": "_b63",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5475,7 +6185,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/compositions#2.1",
-      "expression": "((((16 * min(max((drive * 0.01), 0.0), 1.0)) * min(max((drive * 0.01), 0.0), 1.0)) * (1 - min(max((drive * 0.01), 0.0), 1.0))) * (1 - min(max((drive * 0.01), 0.0), 1.0)))",
+      "expression": "_b68",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5486,7 +6196,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/compositions#2.2",
-      "expression": "(((0.0 + (4.0 * min(max((((drive * 0.01) - 0.0) / 0.25), 0.0), 1.0))) + (2.0 * min(max((((drive * 0.01) - 0.25) / 0.25), 0.0), 1.0))) + (-5.0 * min(max((((drive * 0.01) - 0.5) / 0.5), 0.0), 1.0)))",
+      "expression": "_b85",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5497,7 +6207,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/vectors#0.0",
-      "expression": "(10.0 * cos((360.0 * (drive * 0.01))))",
+      "expression": "_b88",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5508,7 +6218,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/vectors#0.1",
-      "expression": "(10.0 * sin((360.0 * (drive * 0.01))))",
+      "expression": "_b90",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5530,7 +6240,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/vectors#1.0",
-      "expression": "((1.0 + (9.0 * cos((360.0 * $t)))) - (2.0 * sin((360.0 * $t))))",
+      "expression": "_b95",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5541,7 +6251,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/vectors#1.1",
-      "expression": "((2.0 + (9.0 * sin((360.0 * $t)))) + (2.0 * cos((360.0 * $t))))",
+      "expression": "_b99",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5574,7 +6284,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/vectors#2.1",
-      "expression": "((2.0 * cos((180.0 * (drive * 0.01)))) - (3.0 * sin((180.0 * (drive * 0.01)))))",
+      "expression": "_b105",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5585,7 +6295,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/vectors#2.2",
-      "expression": "((2.0 * sin((180.0 * (drive * 0.01)))) + (3.0 * cos((180.0 * (drive * 0.01)))))",
+      "expression": "_b108",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5596,7 +6306,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/vectors#3.0",
-      "expression": "((1.0 * cos((180.0 * $t))) + (3.0 * sin((180.0 * $t))))",
+      "expression": "_b114",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5618,7 +6328,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/vectors#3.2",
-      "expression": "((3.0 * cos((180.0 * $t))) - (1.0 * sin((180.0 * $t))))",
+      "expression": "_b117",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5629,7 +6339,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/vectors#4.0",
-      "expression": "((1.0 * cos((90.0 + (180.0 * (drive * 0.01))))) - (2.0 * sin((90.0 + (180.0 * (drive * 0.01))))))",
+      "expression": "_b123",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5640,7 +6350,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/vectors#4.1",
-      "expression": "((1.0 * sin((90.0 + (180.0 * (drive * 0.01))))) + (2.0 * cos((90.0 + (180.0 * (drive * 0.01))))))",
+      "expression": "_b126",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5662,7 +6372,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/vectors#5.0",
-      "expression": "atan2(sin((360.0 * $t)), (2.0 + cos((360.0 * (drive * 0.01)))))",
+      "expression": "_b128",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5673,7 +6383,7 @@
     },
     {
       "key": "vocabulary3|Vocabulary/vectors#6.0",
-      "expression": "(((asin((0.25 * sin((720.0 * $t)))) + acos(min(max((drive * 0.01), -1.0), 1.0))) + atan((drive * 0.01))) + tan((30.0 * min(max((drive * 0.01), 0.0), 1.0))))",
+      "expression": "_b140",
       "scope": {
         "time": 0.75,
         "drivers": {
@@ -5684,7 +6394,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/builtins#0.0",
-      "expression": "abs(((drive * 0.01) - 0.5))",
+      "expression": "_b33",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5695,7 +6405,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/builtins#0.1",
-      "expression": "floor((4.0 * (drive * 0.01)))",
+      "expression": "_b35",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5706,7 +6416,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/builtins#0.2",
-      "expression": "ceil((3.0 * (drive * 0.01)))",
+      "expression": "_b37",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5717,7 +6427,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/builtins#1.0",
-      "expression": "(sign(((drive * 0.01) - 0.5)) * 90.0)",
+      "expression": "_b39",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5728,7 +6438,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/builtins#2.0",
-      "expression": "min((drive * 0.01), 0.5)",
+      "expression": "_b40",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5739,7 +6449,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/builtins#2.1",
-      "expression": "max((drive * 0.01), 0.25)",
+      "expression": "_b41",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5750,7 +6460,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/builtins#2.2",
-      "expression": "sqrt(abs((drive * 0.01)))",
+      "expression": "_b43",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5761,7 +6471,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/compositions#0.0",
-      "expression": "min(max((drive * 0.01), 0.1), 0.9)",
+      "expression": "_b45",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5772,7 +6482,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/compositions#0.1",
-      "expression": "min(max(((2.0 * (drive * 0.01)) - 0.5), 0.0), 1.0)",
+      "expression": "_b49",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5783,7 +6493,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/compositions#0.2",
-      "expression": "min(max((((drive * 0.01) - 0.2) / 0.6000000000000001), 0.0), 1.0)",
+      "expression": "_b53",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5794,7 +6504,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/compositions#1.0",
-      "expression": "((720.0 * $t) - (360.0 * ceil((((720.0 * $t) - 180.0) / 360.0))))",
+      "expression": "_b59",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5805,7 +6515,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/compositions#2.0",
-      "expression": "(2.0 + (6.0 * min(max((drive * 0.01), 0.0), 1.0)))",
+      "expression": "_b63",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5816,7 +6526,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/compositions#2.1",
-      "expression": "((((16 * min(max((drive * 0.01), 0.0), 1.0)) * min(max((drive * 0.01), 0.0), 1.0)) * (1 - min(max((drive * 0.01), 0.0), 1.0))) * (1 - min(max((drive * 0.01), 0.0), 1.0)))",
+      "expression": "_b68",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5827,7 +6537,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/compositions#2.2",
-      "expression": "(((0.0 + (4.0 * min(max((((drive * 0.01) - 0.0) / 0.25), 0.0), 1.0))) + (2.0 * min(max((((drive * 0.01) - 0.25) / 0.25), 0.0), 1.0))) + (-5.0 * min(max((((drive * 0.01) - 0.5) / 0.5), 0.0), 1.0)))",
+      "expression": "_b85",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5838,7 +6548,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/vectors#0.0",
-      "expression": "(10.0 * cos((360.0 * (drive * 0.01))))",
+      "expression": "_b88",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5849,7 +6559,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/vectors#0.1",
-      "expression": "(10.0 * sin((360.0 * (drive * 0.01))))",
+      "expression": "_b90",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5871,7 +6581,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/vectors#1.0",
-      "expression": "((1.0 + (9.0 * cos((360.0 * $t)))) - (2.0 * sin((360.0 * $t))))",
+      "expression": "_b95",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5882,7 +6592,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/vectors#1.1",
-      "expression": "((2.0 + (9.0 * sin((360.0 * $t)))) + (2.0 * cos((360.0 * $t))))",
+      "expression": "_b99",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5915,7 +6625,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/vectors#2.1",
-      "expression": "((2.0 * cos((180.0 * (drive * 0.01)))) - (3.0 * sin((180.0 * (drive * 0.01)))))",
+      "expression": "_b105",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5926,7 +6636,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/vectors#2.2",
-      "expression": "((2.0 * sin((180.0 * (drive * 0.01)))) + (3.0 * cos((180.0 * (drive * 0.01)))))",
+      "expression": "_b108",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5937,7 +6647,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/vectors#3.0",
-      "expression": "((1.0 * cos((180.0 * $t))) + (3.0 * sin((180.0 * $t))))",
+      "expression": "_b114",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5959,7 +6669,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/vectors#3.2",
-      "expression": "((3.0 * cos((180.0 * $t))) - (1.0 * sin((180.0 * $t))))",
+      "expression": "_b117",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5970,7 +6680,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/vectors#4.0",
-      "expression": "((1.0 * cos((90.0 + (180.0 * (drive * 0.01))))) - (2.0 * sin((90.0 + (180.0 * (drive * 0.01))))))",
+      "expression": "_b123",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -5981,7 +6691,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/vectors#4.1",
-      "expression": "((1.0 * sin((90.0 + (180.0 * (drive * 0.01))))) + (2.0 * cos((90.0 + (180.0 * (drive * 0.01))))))",
+      "expression": "_b126",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -6003,7 +6713,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/vectors#5.0",
-      "expression": "atan2(sin((360.0 * $t)), (2.0 + cos((360.0 * (drive * 0.01)))))",
+      "expression": "_b128",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -6014,7 +6724,7 @@
     },
     {
       "key": "vocabulary4|Vocabulary/vectors#6.0",
-      "expression": "(((asin((0.25 * sin((720.0 * $t)))) + acos(min(max((drive * 0.01), -1.0), 1.0))) + atan((drive * 0.01))) + tan((30.0 * min(max((drive * 0.01), 0.0), 1.0))))",
+      "expression": "_b140",
       "scope": {
         "time": 0.5,
         "drivers": {
@@ -6025,7 +6735,7 @@
     },
     {
       "key": "sharing0|SharedValueTree/combo_a#0.0",
-      "expression": "_b3",
+      "expression": "_b143",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -6036,7 +6746,7 @@
     },
     {
       "key": "sharing0|SharedValueTree/combo_a#0.1",
-      "expression": "_b3",
+      "expression": "_b143",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -6058,7 +6768,7 @@
     },
     {
       "key": "sharing0|SharedValueTree/combo_b#0.0",
-      "expression": "_b3",
+      "expression": "_b143",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -6069,7 +6779,7 @@
     },
     {
       "key": "sharing0|SharedValueTree/driver_nested#0.0",
-      "expression": "_b2",
+      "expression": "_b142",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -6102,7 +6812,7 @@
     },
     {
       "key": "sharing0|SharedValueTree/driver_only#0.0",
-      "expression": "_b2",
+      "expression": "_b142",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -6113,7 +6823,7 @@
     },
     {
       "key": "sharing0|SharedValueTree/time_nested#0.0",
-      "expression": "(_b1 + 1.0)",
+      "expression": "_b144",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -6124,7 +6834,7 @@
     },
     {
       "key": "sharing0|SharedValueTree/time_only#0.0",
-      "expression": "_b1",
+      "expression": "_b141",
       "scope": {
         "time": 0.0,
         "drivers": {
@@ -6135,7 +6845,7 @@
     },
     {
       "key": "sharing1|SharedValueTree/combo_a#0.0",
-      "expression": "_b3",
+      "expression": "_b143",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -6146,7 +6856,7 @@
     },
     {
       "key": "sharing1|SharedValueTree/combo_a#0.1",
-      "expression": "_b3",
+      "expression": "_b143",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -6168,7 +6878,7 @@
     },
     {
       "key": "sharing1|SharedValueTree/combo_b#0.0",
-      "expression": "_b3",
+      "expression": "_b143",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -6179,7 +6889,7 @@
     },
     {
       "key": "sharing1|SharedValueTree/driver_nested#0.0",
-      "expression": "_b2",
+      "expression": "_b142",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -6212,7 +6922,7 @@
     },
     {
       "key": "sharing1|SharedValueTree/driver_only#0.0",
-      "expression": "_b2",
+      "expression": "_b142",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -6223,7 +6933,7 @@
     },
     {
       "key": "sharing1|SharedValueTree/time_nested#0.0",
-      "expression": "(_b1 + 1.0)",
+      "expression": "_b144",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -6234,7 +6944,7 @@
     },
     {
       "key": "sharing1|SharedValueTree/time_only#0.0",
-      "expression": "_b1",
+      "expression": "_b141",
       "scope": {
         "time": 0.125,
         "drivers": {
@@ -6245,7 +6955,7 @@
     },
     {
       "key": "sharing2|SharedValueTree/combo_a#0.0",
-      "expression": "_b3",
+      "expression": "_b143",
       "scope": {
         "time": 0.6,
         "drivers": {
@@ -6256,7 +6966,7 @@
     },
     {
       "key": "sharing2|SharedValueTree/combo_a#0.1",
-      "expression": "_b3",
+      "expression": "_b143",
       "scope": {
         "time": 0.6,
         "drivers": {
@@ -6278,7 +6988,7 @@
     },
     {
       "key": "sharing2|SharedValueTree/combo_b#0.0",
-      "expression": "_b3",
+      "expression": "_b143",
       "scope": {
         "time": 0.6,
         "drivers": {
@@ -6289,7 +6999,7 @@
     },
     {
       "key": "sharing2|SharedValueTree/driver_nested#0.0",
-      "expression": "_b2",
+      "expression": "_b142",
       "scope": {
         "time": 0.6,
         "drivers": {
@@ -6322,7 +7032,7 @@
     },
     {
       "key": "sharing2|SharedValueTree/driver_only#0.0",
-      "expression": "_b2",
+      "expression": "_b142",
       "scope": {
         "time": 0.6,
         "drivers": {
@@ -6333,7 +7043,7 @@
     },
     {
       "key": "sharing2|SharedValueTree/time_nested#0.0",
-      "expression": "(_b1 + 1.0)",
+      "expression": "_b144",
       "scope": {
         "time": 0.6,
         "drivers": {
@@ -6344,7 +7054,7 @@
     },
     {
       "key": "sharing2|SharedValueTree/time_only#0.0",
-      "expression": "_b1",
+      "expression": "_b141",
       "scope": {
         "time": 0.6,
         "drivers": {
@@ -6352,6 +7062,886 @@
         }
       },
       "expected": 216.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/bare_driver#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/bare_driver#0.1",
+      "expression": "_b146",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 4.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/bare_driver#0.2",
+      "expression": "0",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/bare_time#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/bare_time#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/bare_time#0.2",
+      "expression": "_b150",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 7.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/nested_condition#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/nested_condition#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/nested_condition#0.2",
+      "expression": "_b155",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 33.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/nested_side#0.0",
+      "expression": "_b162",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 2.5
+    },
+    {
+      "key": "conditional0|ConditionalTree/nested_time#0.0",
+      "expression": "_b167",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": -1.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/over_driver#0.0",
+      "expression": "_b170",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": -7.5
+    },
+    {
+      "key": "conditional0|ConditionalTree/over_driver#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/over_driver#0.2",
+      "expression": "0",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/over_time#0.0",
+      "expression": "_b173",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 9.0
+    },
+    {
+      "key": "conditional0|ConditionalTree/shared_side#0.0",
+      "expression": "_b178",
+      "scope": {
+        "time": 0.1,
+        "drivers": {
+          "lever": 0
+        }
+      },
+      "expected": 3.7552825814757673
+    },
+    {
+      "key": "conditional1|ConditionalTree/bare_driver#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional1|ConditionalTree/bare_driver#0.1",
+      "expression": "_b146",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 12.0
+    },
+    {
+      "key": "conditional1|ConditionalTree/bare_driver#0.2",
+      "expression": "0",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional1|ConditionalTree/bare_time#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional1|ConditionalTree/bare_time#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional1|ConditionalTree/bare_time#0.2",
+      "expression": "_b150",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 7.0
+    },
+    {
+      "key": "conditional1|ConditionalTree/nested_condition#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional1|ConditionalTree/nested_condition#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional1|ConditionalTree/nested_condition#0.2",
+      "expression": "_b155",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 11.0
+    },
+    {
+      "key": "conditional1|ConditionalTree/nested_side#0.0",
+      "expression": "_b162",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 15.5
+    },
+    {
+      "key": "conditional1|ConditionalTree/nested_time#0.0",
+      "expression": "_b167",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 0.8999999999999999
+    },
+    {
+      "key": "conditional1|ConditionalTree/over_driver#0.0",
+      "expression": "_b170",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 11.25
+    },
+    {
+      "key": "conditional1|ConditionalTree/over_driver#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional1|ConditionalTree/over_driver#0.2",
+      "expression": "0",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional1|ConditionalTree/over_time#0.0",
+      "expression": "_b173",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": 27.0
+    },
+    {
+      "key": "conditional1|ConditionalTree/shared_side#0.0",
+      "expression": "_b178",
+      "scope": {
+        "time": 0.3,
+        "drivers": {
+          "lever": 15
+        }
+      },
+      "expected": -3.938926261462365
+    },
+    {
+      "key": "conditional2|ConditionalTree/bare_driver#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional2|ConditionalTree/bare_driver#0.1",
+      "expression": "_b146",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 12.0
+    },
+    {
+      "key": "conditional2|ConditionalTree/bare_driver#0.2",
+      "expression": "0",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional2|ConditionalTree/bare_time#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional2|ConditionalTree/bare_time#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional2|ConditionalTree/bare_time#0.2",
+      "expression": "_b150",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 7.0
+    },
+    {
+      "key": "conditional2|ConditionalTree/nested_condition#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional2|ConditionalTree/nested_condition#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional2|ConditionalTree/nested_condition#0.2",
+      "expression": "_b155",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 11.0
+    },
+    {
+      "key": "conditional2|ConditionalTree/nested_side#0.0",
+      "expression": "_b162",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 18.0
+    },
+    {
+      "key": "conditional2|ConditionalTree/nested_time#0.0",
+      "expression": "_b167",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 1.7999999999999998
+    },
+    {
+      "key": "conditional2|ConditionalTree/over_driver#0.0",
+      "expression": "_b170",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": -7.5
+    },
+    {
+      "key": "conditional2|ConditionalTree/over_driver#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional2|ConditionalTree/over_driver#0.2",
+      "expression": "0",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional2|ConditionalTree/over_time#0.0",
+      "expression": "_b173",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 45.0
+    },
+    {
+      "key": "conditional2|ConditionalTree/shared_side#0.0",
+      "expression": "_b178",
+      "scope": {
+        "time": 0.6,
+        "drivers": {
+          "lever": -12
+        }
+      },
+      "expected": 3.7552825814757673
+    },
+    {
+      "key": "conditional3|ConditionalTree/bare_driver#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional3|ConditionalTree/bare_driver#0.1",
+      "expression": "_b146",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 12.0
+    },
+    {
+      "key": "conditional3|ConditionalTree/bare_driver#0.2",
+      "expression": "0",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional3|ConditionalTree/bare_time#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional3|ConditionalTree/bare_time#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional3|ConditionalTree/bare_time#0.2",
+      "expression": "_b150",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 7.0
+    },
+    {
+      "key": "conditional3|ConditionalTree/nested_condition#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional3|ConditionalTree/nested_condition#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional3|ConditionalTree/nested_condition#0.2",
+      "expression": "_b155",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 33.0
+    },
+    {
+      "key": "conditional3|ConditionalTree/nested_side#0.0",
+      "expression": "_b162",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 25.5
+    },
+    {
+      "key": "conditional3|ConditionalTree/nested_time#0.0",
+      "expression": "_b167",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 5.0
+    },
+    {
+      "key": "conditional3|ConditionalTree/over_driver#0.0",
+      "expression": "_b170",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 18.75
+    },
+    {
+      "key": "conditional3|ConditionalTree/over_driver#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional3|ConditionalTree/over_driver#0.2",
+      "expression": "0",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional3|ConditionalTree/over_time#0.0",
+      "expression": "_b173",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": 45.0
+    },
+    {
+      "key": "conditional3|ConditionalTree/shared_side#0.0",
+      "expression": "_b178",
+      "scope": {
+        "time": 0.9,
+        "drivers": {
+          "lever": 25
+        }
+      },
+      "expected": -3.755282581475769
+    },
+    {
+      "key": "conditional4|ConditionalTree/bare_driver#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional4|ConditionalTree/bare_driver#0.1",
+      "expression": "_b146",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 12.0
+    },
+    {
+      "key": "conditional4|ConditionalTree/bare_driver#0.2",
+      "expression": "0",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional4|ConditionalTree/bare_time#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional4|ConditionalTree/bare_time#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional4|ConditionalTree/bare_time#0.2",
+      "expression": "_b150",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 8.0
+    },
+    {
+      "key": "conditional4|ConditionalTree/nested_condition#0.0",
+      "expression": "0",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional4|ConditionalTree/nested_condition#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional4|ConditionalTree/nested_condition#0.2",
+      "expression": "_b155",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 33.0
+    },
+    {
+      "key": "conditional4|ConditionalTree/nested_side#0.0",
+      "expression": "_b162",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 45.0
+    },
+    {
+      "key": "conditional4|ConditionalTree/nested_time#0.0",
+      "expression": "_b167",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 1.5
+    },
+    {
+      "key": "conditional4|ConditionalTree/over_driver#0.0",
+      "expression": "_b170",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": -7.5
+    },
+    {
+      "key": "conditional4|ConditionalTree/over_driver#0.1",
+      "expression": "0",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional4|ConditionalTree/over_driver#0.2",
+      "expression": "0",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "key": "conditional4|ConditionalTree/over_time#0.0",
+      "expression": "_b173",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": 45.0
+    },
+    {
+      "key": "conditional4|ConditionalTree/shared_side#0.0",
+      "expression": "_b178",
+      "scope": {
+        "time": 0.5,
+        "drivers": {
+          "lever": -30
+        }
+      },
+      "expected": -1.0000000000000013
     }
   ],
   "conversions": [

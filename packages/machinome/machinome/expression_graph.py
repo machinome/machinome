@@ -74,9 +74,45 @@ class SymbolicTruthError(Exception):
         super().__init__(
             f'{value!r} is symbolic: its truth depends on animation time or '
             f'a driver, which have no value until they are bound, so it '
-            f'cannot steer `if`, `and`, `or` or `not`. Compose it with '
-            f'machinome.math instead (min, max, clamp, sign), or bind the '
-            f'drivers first.')
+            f'cannot steer `if`, `and`, `or` or `not`. Choose between two '
+            f'values with machinome.math.when(condition, something, '
+            f'otherwise), compose it with machinome.math (min, max, clamp, '
+            f'sign), or bind the drivers first.')
+
+
+class _Held:
+    """A failure an evaluation holds instead of a value: the operation at
+    postorder position `index` raised `failure`. Only a graph holding a
+    conditional is evaluated this way (`GraphValue.evaluate`), so that a
+    side not chosen raises nothing; whatever consumes a held failure holds
+    it in turn, the earliest in postorder where it meets several, and the
+    root raises the one it holds."""
+
+    __slots__ = ('failure', 'index')
+
+    def __init__(self, failure, index):
+        self.failure = failure
+        self.index = index
+
+
+#: What an operation may raise and still be held: a division by zero, an
+#: overflow, a math domain error, an input no binding resolves. Anything
+#: else is a defect and raises where it happens.
+_HELD_FAILURES = (ArithmeticError, ValueError)
+
+
+def _holds_a_conditional(node):
+    """Whether the graph under `node` holds a conditional, `(C ? A : B)`."""
+    return any(item.kind == 'when' for item in postorder([node]))
+
+
+def _earliest(values):
+    """The earliest held failure among `values`, or None."""
+    held = None
+    for value in values:
+        if type(value) is _Held and (held is None or value.index < held.index):
+            held = value
+    return held
 
 
 #: The plain numbers, decided before any other test: the numeric face pays
@@ -189,46 +225,91 @@ class GraphValue:
                 (node, tuple(positions[child] for child in node.children))
                 for node in ordered)
         values = [None] * len(self._evaluation_order)
-        for index, (node, children) in enumerate(self._evaluation_order):
-            if node.kind == 'num':
-                value = float(node.text)
-            elif node.kind == 'profile':
-                value = node.value
-            elif node.kind == 'name':
-                if node.text not in inputs:
-                    raise ValueError(f'Unresolved motion input {node.text[:80]!r}')
-                value = float(inputs[node.text])
-            elif node.kind == 'binop':
-                if len(children) == 2:
-                    value = operators[node.op](values[children[0]],
-                                               values[children[1]])
-                else:
-                    # Retain Python's original arity error for malformed
-                    # graphs; supported binary nodes need no temporary list.
+        try:
+            for index, (node, children) in enumerate(self._evaluation_order):
+                if node.kind == 'num':
+                    value = float(node.text)
+                elif node.kind == 'profile':
+                    value = node.value
+                elif node.kind == 'name':
+                    if node.text not in inputs:
+                        raise ValueError(
+                            f'Unresolved motion input {node.text[:80]!r}')
+                    value = float(inputs[node.text])
+                elif node.kind == 'binop':
+                    if len(children) == 2:
+                        value = operators[node.op](values[children[0]],
+                                                   values[children[1]])
+                    else:
+                        # Retain Python's original arity error for malformed
+                        # graphs; supported binary nodes need no temporary
+                        # list.
+                        args = [values[child] for child in children]
+                        value = operators[node.op](*args)
+                elif node.kind == 'unary':
                     args = [values[child] for child in children]
-                    value = operators[node.op](*args)
-            elif node.kind == 'unary':
-                args = [values[child] for child in children]
-                value = -args[0] if node.op == '-' else +args[0]
-            elif node.kind == 'call' and node.op in degree_math.SYMBOLIC_BUILTINS:
-                args = [values[child] for child in children]
-                # Every child is numeric. These are precisely the built-ins
-                # used by the numeric faces of degree_math.min/max.
-                if node.op == 'min':
-                    value = (min(*args) if len(args) == 2
-                             else degree_math.min(*args))
-                elif node.op == 'max':
-                    value = (max(*args) if len(args) == 2
-                             else degree_math.max(*args))
+                    value = -args[0] if node.op == '-' else +args[0]
+                elif (node.kind == 'call'
+                      and node.op in degree_math.SYMBOLIC_BUILTINS):
+                    args = [values[child] for child in children]
+                    # Every child is numeric. These are precisely the
+                    # built-ins used by the numeric faces of
+                    # degree_math.min/max.
+                    if node.op == 'min':
+                        value = (min(*args) if len(args) == 2
+                                 else degree_math.min(*args))
+                    elif node.op == 'max':
+                        value = (max(*args) if len(args) == 2
+                                 else degree_math.max(*args))
+                    else:
+                        value = getattr(degree_math, node.op)(*args)
+                elif node.kind == 'call' and node.op == 'profileOverlap':
+                    from machinome.simulation.profile import _profile_call
+                    args = [values[child] for child in children]
+                    value = _profile_call(*args)
+                elif node.kind == 'when':
+                    value = (values[children[1]] if values[children[0]] != 0
+                             else values[children[2]])
                 else:
-                    value = getattr(degree_math, node.op)(*args)
-            elif node.kind == 'call' and node.op == 'profileOverlap':
-                from machinome.simulation.profile import _profile_call
-                args = [values[child] for child in children]
-                value = _profile_call(*args)
+                    raise ValueError(f'Cannot numerically resolve {node!r}')
+                values[index] = value
+        except _HELD_FAILURES:
+            # A graph with no conditional raises where it always has. One
+            # holding a conditional is evaluated again holding failures,
+            # so a side not chosen counts for nothing.
+            if not any(node.kind == 'when'
+                       for node, _children in self._evaluation_order):
+                raise
+            return self._evaluated_holding(inputs, operators, degree_math)
+        return values[-1]
+
+    def _evaluated_holding(self, inputs, operators, degree_math):
+        """Every node in postorder, a failure held rather than raised: a
+        conditional takes its chosen side's value or failure, any other
+        node consuming a failure holds the earliest it consumes, and the
+        root raises the one it holds -- the first in postorder among those
+        its value depends on, as the evaluation above raises."""
+        values = [None] * len(self._evaluation_order)
+        for index, (node, children) in enumerate(self._evaluation_order):
+            if node.kind == 'when':
+                condition = values[children[0]]
+                if type(condition) is _Held:
+                    value = condition
+                else:
+                    value = values[children[1] if condition != 0
+                                   else children[2]]
             else:
-                raise ValueError(f'Cannot numerically resolve {node!r}')
+                args = [values[child] for child in children]
+                value = _earliest(args)
+                if value is None:
+                    try:
+                        value = _node_value(node, args, inputs, operators,
+                                            degree_math)
+                    except _HELD_FAILURES as failure:
+                        value = _Held(failure, index)
             values[index] = value
+        if type(values[-1]) is _Held:
+            raise values[-1].failure
         return values[-1]
 
     # Each operator builds its node directly: one call per operation.
@@ -309,6 +390,34 @@ class GraphValue:
 
     def __abs__(self):
         return call('abs', self)
+
+
+def _node_value(node, args, inputs, operators, degree_math):
+    """One node's value from its operands' values: the dispatch of
+    `GraphValue.evaluate`, node kind for node kind, for the evaluation
+    that holds failures. The conditional is that evaluation's own."""
+    if node.kind == 'num':
+        return float(node.text)
+    if node.kind == 'profile':
+        return node.value
+    if node.kind == 'name':
+        if node.text not in inputs:
+            raise ValueError(f'Unresolved motion input {node.text[:80]!r}')
+        return float(inputs[node.text])
+    if node.kind == 'binop':
+        return operators[node.op](*args)
+    if node.kind == 'unary':
+        return -args[0] if node.op == '-' else +args[0]
+    if node.kind == 'call' and node.op in degree_math.SYMBOLIC_BUILTINS:
+        if node.op == 'min':
+            return min(*args) if len(args) == 2 else degree_math.min(*args)
+        if node.op == 'max':
+            return max(*args) if len(args) == 2 else degree_math.max(*args)
+        return getattr(degree_math, node.op)(*args)
+    if node.kind == 'call' and node.op == 'profileOverlap':
+        from machinome.simulation.profile import _profile_call
+        return _profile_call(*args)
+    raise ValueError(f'Cannot numerically resolve {node!r}')
 
 
 def call(name, *args):

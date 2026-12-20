@@ -1377,7 +1377,7 @@ the app's builder observed them.
 - **Symptom, measured.** `tests/test_widget_e2e.py` fails three cases on
   main `a0a26b96`:
   `test_the_bundle_and_mount_handle_report_one_api_version` expects API 31
-  and reads 32, and
+  and reads 35, and
   `test_navigation_reads_focus_and_hidden_and_notifies_once_per_source` and
   `test_a_targeted_update_notifies_once_with_reconciled_state` expect
   `navigation()` to answer `{root, hidden}` and read `{root, hidden,

@@ -5,6 +5,43 @@ it carries release together and share one version.
 
 ## Unreleased
 
+- The viewer draws each part in its material. It reads a document of
+  version 16, in which a node's `color` may be a look, `{base_color,
+  metallic, roughness, transmission_weight}`, alone or as a side of
+  `{when, on, off}`, and draws the part in that colour, metalness and
+  roughness. A part that lets light through is drawn as plain see-through,
+  at an opacity of `1 − 0.9 × transmission_weight`, after the opaque parts
+  and without hiding another see-through part behind it; nothing seen
+  through it is tinted, a highlight on clear glass is faint, and a press on
+  a control seen through a pane lands on the pane, as on any part in
+  front. A look chosen by state is switched on the same body, see-through
+  or opaque, and a part that declares none takes its nearest ancestor's
+  whole look. A string colour is drawn exactly as before. A look in a
+  document declaring less than 16, or a malformed look, is refused by name
+  before anything is drawn. Viewer API 35; document versions 1 through 16
+  (`draw-a-part-in-its-material`, ADR-093).
+- The viewer reads a document of version 15, whose expressions may hold the
+  conditional `(C ? A : B)` that the framework's `when` publishes, its
+  condition a comparison. Wherever the viewer evaluates one, in a pose, a
+  shared binding, a running law or bound, or a clocked bound, only the
+  chosen value counts: a value not chosen that divides by zero or takes the
+  root of a negative throws nothing and does not reach the result. From
+  version 14 on, the payload says the kind of machine: `clocked` a clocked
+  one, `program` a running one, neither a posed one, both refused. A
+  document declaring less than 15 whose expressions hold a conditional is
+  refused by name before anything is drawn. Viewer API 34; document
+  versions 1 through 15.
+- Every part drawn in a colour is lit by one lighting: plain surroundings the
+  viewer makes when it is mounted, a sky above and a darker ground below,
+  brighter behind the model than in front, in place of the sky-and-ground fill
+  light, with the same sun. A part keeps the light its own colour returned,
+  now from above rather than from the side, and on top of it faintly reflects
+  its surroundings, so every coloured part is drawn a little lighter, dark
+  ones visibly, and a flat face is no longer one exact shade. Parts with no
+  colour are drawn as before. Each viewer holds its surroundings, about 6.3 MB
+  of graphics memory, makes them again when a lost graphics context is
+  restored and releases them when disposed. No option, handle method or
+  document field is added. Viewer API 32; document versions 1 through 14.
 - The viewer reads a document's top-level `layer`, the key of the one layer
   whose parts the document holds, and refuses a document whose `layer` its
   `layers` list does not hold. The handle's `exported()` and

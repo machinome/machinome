@@ -100,7 +100,10 @@ it.each([
   ['profileOverlap(0, 0, 0, 0, 0, 0, 0, 0)', /outside a numeric Bound/],
 ] as const)('refuses %s after a shared clear prefix, including a dead branch and flexible parameter', (bad, error) => {
   for (const flexible of [false, true]) {
-    const doc = document();
+    // A conditional is read from version 15 on (OpenSpec
+    // `read-a-conditional`); below it, the dead branch is refused as a
+    // conditional before anything else is read.
+    const doc = { ...document(), version: 15 } as Manifest;
     doc.bindings!.push({ name: '_bad', expression: bad });
     const expression = 'false ? _bad : _b79';
     if (flexible) doc.root.children![0].flexible!.params.height = expression;

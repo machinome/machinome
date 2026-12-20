@@ -81,6 +81,11 @@ VECTORS = {
     'rotate_z': (lambda x: m.rotate_z((1.0, 2.0, 3.0), x), Angle, ANGLES),
 }
 
+#: The conditional, named on its own: it is neither a composition nor a
+#: vector helper, and its three faces are pinned by `tests/test_when.py`
+#: (OpenSpec change `choose-by-a-condition`).
+CONDITIONAL = ('when',)
+
 
 class ThreeFacesTest(TestCase):
 
@@ -105,7 +110,7 @@ class ThreeFacesTest(TestCase):
         self.assertEqual(covered, set(BUILTINS_0_7_1))
         helpers = set(m.__all__) - set(BUILTINS_0_7_1) - {'SYMBOLIC_BUILTINS'}
         self.assertEqual(helpers, set(COMPOSITIONS) | {
-            name.split()[0] for name in VECTORS})
+            name.split()[0] for name in VECTORS} | set(CONDITIONAL))
 
     def test_primitives_agree_to_the_bit(self):
         for name, (function, kind, points) in PRIMITIVES.items():

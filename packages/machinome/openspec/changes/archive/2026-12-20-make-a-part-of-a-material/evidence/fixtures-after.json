@@ -1,0 +1,246 @@
+{
+  "label": "after",
+  "documents": {
+    "color_project/posed": {
+      "version": 14,
+      "sha256": "8ca47e3da8d7c01be8d4d0b4113832692e01e64cb69b6b9d3ef2cf3750f3fbf6",
+      "neutral_sha256": "dc61b17192fbe923acbbe53a5ac5c28b7a3e5031b0641c1b1f430dd2fe659d51",
+      "models": {
+        "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
+      },
+      "committed_neutral_sha256": "dc61b17192fbe923acbbe53a5ac5c28b7a3e5031b0641c1b1f430dd2fe659d51",
+      "neutral_equal_to_committed": true,
+      "warnings": [
+        [
+          "FutureWarning",
+          "Glass.color: a colour written as a string is deprecated and will be removed; write Color('#e5dfce') from machinome.material",
+          "tests/color_project/model.py",
+          26
+        ],
+        [
+          "FutureWarning",
+          "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+          "tests/color_project/model.py",
+          26
+        ]
+      ]
+    },
+    "color_project/powered": {
+      "version": 14,
+      "sha256": "2e91bf73521add605fb80af229513a2bb985ba18afc7c7c81b714d9333a92a0a",
+      "neutral_sha256": "e8f68c20429b0a74ad805c4680701f9a6ba064b126cf05ddf13d2af1452c972f",
+      "models": {
+        "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
+      },
+      "committed_neutral_sha256": "e8f68c20429b0a74ad805c4680701f9a6ba064b126cf05ddf13d2af1452c972f",
+      "neutral_equal_to_committed": true,
+      "warnings": [
+        [
+          "FutureWarning",
+          "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+          "tests/color_project/model.py",
+          26
+        ]
+      ]
+    },
+    "color_project/clocked": {
+      "version": 14,
+      "sha256": "003b8aa4d3477490dbc849ce72a6a54542bbff968d545a13297364796bd8eddb",
+      "neutral_sha256": "61f049b0cf0138ada38b88fdb621d2d86a9807f38ef2f9d094f4fcd13d0098bd",
+      "models": {
+        "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
+      },
+      "committed_neutral_sha256": "61f049b0cf0138ada38b88fdb621d2d86a9807f38ef2f9d094f4fcd13d0098bd",
+      "neutral_equal_to_committed": true,
+      "warnings": [
+        [
+          "FutureWarning",
+          "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+          "tests/color_project/model.py",
+          26
+        ]
+      ]
+    },
+    "color_project/running": {
+      "version": 14,
+      "sha256": "2164a8e36efcd076b1d9873009aff9ae03f73bca319f5df7321f580f1615fe47",
+      "neutral_sha256": "48a606f9152ced0e381e289e07f324c8f5351130df2c6ea0f0e28fd11775f1f3",
+      "models": {
+        "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
+      },
+      "committed_neutral_sha256": "48a606f9152ced0e381e289e07f324c8f5351130df2c6ea0f0e28fd11775f1f3",
+      "neutral_equal_to_committed": true,
+      "warnings": [
+        [
+          "FutureWarning",
+          "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+          "tests/color_project/model.py",
+          26
+        ]
+      ]
+    },
+    "color_project/invalid-clocked": {
+      "version": 14,
+      "sha256": "eda5311ebdd3d27a2e4998812fce9ad505843a04032f7eadf334a55b989e2184",
+      "neutral_sha256": "6a5a851f19af8f9c2dd1fbb1f3875192a7163cf2bca663ec5ea508ca66409097",
+      "models": {
+        "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
+      },
+      "committed_neutral_sha256": "6a5a851f19af8f9c2dd1fbb1f3875192a7163cf2bca663ec5ea508ca66409097",
+      "neutral_equal_to_committed": true,
+      "warnings": [
+        [
+          "FutureWarning",
+          "Glass.color: a colour written as a string is deprecated and will be removed; write Color('#ffd978') from machinome.material",
+          "tests/color_project/model.py",
+          45
+        ],
+        [
+          "FutureWarning",
+          "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+          "tests/color_project/model.py",
+          26
+        ],
+        [
+          "FutureWarning",
+          "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+          "tests/color_project/model.py",
+          45
+        ]
+      ]
+    },
+    "color_project/relation-property": {
+      "version": 14,
+      "sha256": "b66f4769737c861e3af6111bbcf161bd7b0d055b9010fd279c6b055c7f779410",
+      "neutral_sha256": "78480e1b852c17ff5ed5176415ac56610ab52f13591793b79a520136fcb3cec8",
+      "models": {
+        "models/color_project/model-ObservedGlass-cd6c95724b92.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
+      },
+      "committed_neutral_sha256": "78480e1b852c17ff5ed5176415ac56610ab52f13591793b79a520136fcb3cec8",
+      "neutral_equal_to_committed": true,
+      "warnings": [
+        [
+          "FutureWarning",
+          "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+          "tests/color_project/model.py",
+          69
+        ]
+      ]
+    },
+    "color_project/clocked-state": {
+      "version": 14,
+      "sha256": "0ae6163e449f3ba40124ba8fbe7a96ecf26e8e4fae208f819c0e67aff2738fa3",
+      "neutral_sha256": "925a95b1ae6bda5d6ef79190df72de9c0f1cf8aaea96bfd594fbd96b2a2eb59d",
+      "models": {
+        "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
+      },
+      "committed_neutral_sha256": "925a95b1ae6bda5d6ef79190df72de9c0f1cf8aaea96bfd594fbd96b2a2eb59d",
+      "neutral_equal_to_committed": true,
+      "warnings": [
+        [
+          "FutureWarning",
+          "Glass.color: a colour written as a string is deprecated and will be removed; write Color('#e5dfce') from machinome.material",
+          "tests/color_project/model.py",
+          103
+        ],
+        [
+          "FutureWarning",
+          "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+          "tests/color_project/model.py",
+          26
+        ],
+        [
+          "FutureWarning",
+          "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+          "tests/color_project/model.py",
+          103
+        ]
+      ]
+    },
+    "color_project/publication-safe": {
+      "version": 14,
+      "sha256": "b2056db38091616dc1ad05dc30c3e1a6221feac505f7dfd310f45defde4e658b",
+      "neutral_sha256": "4534bfe92b1e4eb59287f49a5372e2f7dd0417413de2b2d9674f632e8de79b14",
+      "models": {
+        "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
+      },
+      "committed_neutral_sha256": "4534bfe92b1e4eb59287f49a5372e2f7dd0417413de2b2d9674f632e8de79b14",
+      "neutral_equal_to_committed": true,
+      "warnings": [
+        [
+          "FutureWarning",
+          "Glass.color: a colour written as a string is deprecated and will be removed; write Color('#e5dfce') from machinome.material",
+          "tests/color_project/model.py",
+          112
+        ],
+        [
+          "FutureWarning",
+          "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+          "tests/color_project/model.py",
+          26
+        ],
+        [
+          "FutureWarning",
+          "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+          "tests/color_project/model.py",
+          112
+        ]
+      ]
+    },
+    "color_project/publication-unsafe": {
+      "version": 14,
+      "sha256": "1551228265cb7ad57fceeca3582ad076bef9e667ac6e0bd39c5dcbfbad6c1b64",
+      "neutral_sha256": "72821cbf4084562b38ac2fce28108a5cd8d5ffbe1024bc27f23bd79c787764f9",
+      "models": {
+        "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
+      },
+      "committed_neutral_sha256": "72821cbf4084562b38ac2fce28108a5cd8d5ffbe1024bc27f23bd79c787764f9",
+      "neutral_equal_to_committed": true,
+      "warnings": [
+        [
+          "FutureWarning",
+          "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+          "tests/color_project/model.py",
+          26
+        ],
+        [
+          "FutureWarning",
+          "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+          "tests/color_project/model.py",
+          112
+        ]
+      ]
+    },
+    "when_project/bench": {
+      "version": 15,
+      "sha256": "b67d5648960b963c536837c9a59fc0e515584b9248e84d95a1c7000d92e0d6bc",
+      "neutral_sha256": "2799a09148f7b96b5237f1a18a87374dd55b2fd404f81aadfc5be55f0f70e43f",
+      "models": {
+        "models/when_project/model-Lever-2ea541c5d4da.stl": "3d6f3271835b8ecb05ab8022ba01aae2c4a26bfa04bbce222c3a4d3eaf43cd83",
+        "models/when_project/model-Seat-ae4e74c66116.stl": "fe4ad21db9e39641670e3514c254a121fc4cf0627021640b97ff07e8237ac5cc"
+      },
+      "committed_neutral_sha256": "2799a09148f7b96b5237f1a18a87374dd55b2fd404f81aadfc5be55f0f70e43f",
+      "neutral_equal_to_committed": true,
+      "warnings": []
+    },
+    "when_project/lamp": {
+      "version": 15,
+      "sha256": "9de3b8f1f3b3b0e4c830bfb2fc2841519ec78fadb531660df1f192c7d9f36111",
+      "neutral_sha256": "dc0742ae97d9fab18e18608991f241d1f9a97e9d422a5fd825110fc06e179133",
+      "models": {
+        "models/when_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179",
+        "models/when_project/model-Marker-13ce08699c85.stl": "f02631b1f361c8e3005f7ba318fb968e555a924cccae510c956f271acbed9d3b"
+      },
+      "committed_neutral_sha256": "dc0742ae97d9fab18e18608991f241d1f9a97e9d422a5fd825110fc06e179133",
+      "neutral_equal_to_committed": true,
+      "warnings": [
+        [
+          "FutureWarning",
+          "when(condition, '#ffe684', '#b4b1a4'): a colour written as a string is deprecated and will be removed; write Color('#ffe684') and Color('#b4b1a4') from machinome.material",
+          "tests/when_project/model.py",
+          127
+        ]
+      ]
+    }
+  }
+}

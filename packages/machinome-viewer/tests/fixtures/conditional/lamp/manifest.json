@@ -1,0 +1,112 @@
+{
+  "format": "machinome-export",
+  "version": 15,
+  "animation": {
+    "fps": 30,
+    "frames": 360
+  },
+  "drivers": {
+    "switch": {
+      "default": 0.0,
+      "range": [
+        0.0,
+        1.0
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    }
+  },
+  "instructions": {},
+  "root": {
+    "name": "Lamp",
+    "type": "AssemblyNode",
+    "color": null,
+    "mtime": 1797770599.9843373,
+    "operations": [],
+    "children": [
+      {
+        "name": "glass",
+        "type": "LeafNode",
+        "color": {
+          "when": "(switch > 0.5)",
+          "on": "#ffe684",
+          "off": "#b4b1a4"
+        },
+        "mtime": 1797770599.9843373,
+        "operations": [],
+        "model": "models/when_project/model-Glass-82c268188cd6.stl",
+        "piece": "64d3c619575c"
+      },
+      {
+        "name": "marker",
+        "type": "LeafNode",
+        "color": null,
+        "mtime": 1797770599.9843373,
+        "operations": [
+          [
+            "r",
+            "(($t < 0.5) ? (90 * $t) : 45)",
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          [
+            "t",
+            [
+              "20",
+              "0",
+              "0"
+            ]
+          ]
+        ],
+        "model": "models/when_project/model-Marker-13ce08699c85.stl",
+        "piece": "3f69bd27c5ec"
+      }
+    ]
+  },
+  "pieces": [
+    {
+      "id": "64d3c619575c",
+      "name": "Glass",
+      "sources": [
+        "when_project/model.py"
+      ],
+      "models": [
+        "models/when_project/model-Glass-82c268188cd6.stl"
+      ],
+      "count": 1,
+      "size": [
+        12.0,
+        12.0,
+        6.0
+      ],
+      "volume": 864.0,
+      "watertight": true
+    },
+    {
+      "id": "3f69bd27c5ec",
+      "name": "Marker",
+      "sources": [
+        "when_project/model.py"
+      ],
+      "models": [
+        "models/when_project/model-Marker-13ce08699c85.stl"
+      ],
+      "count": 1,
+      "size": [
+        2.0,
+        10.0,
+        2.0
+      ],
+      "volume": 40.0,
+      "watertight": true
+    }
+  ],
+  "source": {
+    "revision": "62ed21dc949b92992b864f0ed02466682492b62d",
+    "dirty": true
+  }
+}

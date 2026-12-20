@@ -22,7 +22,10 @@ import { FlexibleShape } from './flexible';
 import {
   admitGeometry, GeometryBatch, GeometryOwner, ReadingKind, Share,
 } from './geometry-admission';
-import { initialColor, resolveColor } from './color';
+import {
+  initialLook, isChoice, Look, lookParameters, MaterialLook, PLAIN_METALNESS, PLAIN_ROUGHNESS,
+  resolveLook, sameLook,
+} from './color';
 import { MaterialKind, MaterialPresentation, releaseMaterial } from './presentation';
 
 /** What changed since the last update, when not everything did.
@@ -100,31 +103,41 @@ export function assemblyPathKey(path: AssemblyPath): string {
   return JSON.stringify(path);
 }
 
-export function materialForColor(color: string | THREE.Color | null): THREE.Material {
-  if (color === null) {
+/** A part's material in its look (OpenSpec `draw-a-part-in-its-material`,
+ * design Decisions 1 and 2): the normal material for no look; otherwise a
+ * standard material in the look's colour, metalness and roughness, drawn
+ * as plain see-through when the look lets light through. */
+export function materialForLook(look: MaterialLook | null): THREE.Material {
+  if (look === null) {
     return new THREE.MeshNormalMaterial();
   }
-  return new THREE.MeshStandardMaterial({
-    color: new THREE.Color(color),
-    metalness: 0.1,
-    roughness: 0.6,
+  return new THREE.MeshStandardMaterial(lookParameters(look));
+}
+
+/** A colour's material: the plain look of the colour, at metalness 0.1
+ * and roughness 0.6, the material every colour made before a document
+ * could publish a look. A marking's is built on it. */
+export function materialForColor(color: string | THREE.Color | null): THREE.Material {
+  return materialForLook(color === null ? null : {
+    color: new THREE.Color(color), metalness: PLAIN_METALNESS,
+    roughness: PLAIN_ROUGHNESS, transmission: 0,
   });
 }
 
 /** A rigid part's kind of material (OpenSpec
  * `share-one-material-per-appearance`, design Decision 1): the pair
- * `materialForColor` makes, shaded flat (OpenSpec
+ * `materialForLook` makes, shaded flat (OpenSpec
  * `draw-rigid-parts-without-stored-normals`, design Decision 3). A part
  * read from a file holds no normals, so each fragment takes the normal
  * of its facet's plane, on the side facing the viewer, from the
  * derivatives of its position, as a flexible part's does; every look
  * is a clone and keeps the flag. The flag is set here and not in
- * `materialForColor`, which a marking's material is built on: a
+ * `materialForLook`, which a marking's material is built on: a
  * marking keeps its own smoothed normals. */
 export const RIGID: MaterialKind = {
   name: 'rigid',
-  make: (color) => {
-    const material = materialForColor(color) as THREE.MeshStandardMaterial | THREE.MeshNormalMaterial;
+  make: (look) => {
+    const material = materialForLook(look) as THREE.MeshStandardMaterial | THREE.MeshNormalMaterial;
     material.flatShading = true;
     return material;
   },
@@ -205,9 +218,10 @@ export function markingMaterial(color: string | THREE.Color): THREE.Material {
   return material;
 }
 
-/** A marking's kind of material: a marking's colour is always its own. */
+/** A marking's kind of material: a marking's colour is always its own,
+ * drawn as the plain look of that colour whatever it is handed. */
 export const MARKING: MaterialKind = {
-  name: 'marking', make: (color) => markingMaterial(color as THREE.Color),
+  name: 'marking', make: (look) => markingMaterial((look?.color ?? null) as THREE.Color),
 };
 
 /** One marking as this viewer holds it: the entry the document
@@ -267,7 +281,13 @@ export class WidgetTree {
   name: string;
   private model: string | undefined;
   private mtime: number | undefined;
+  // The look this node shows now, and its base colour, the colour the
+  // assembly publishes (OpenSpec `draw-a-part-in-its-material`, design
+  // Decision 5).
+  private look: Look | null;
   private color: string | null;
+  // The published look this node shows: its own `color`, or its nearest
+  // ancestor's, whole.
   private colorSpec: ManifestColor;
   // The layers this node is on, its ancestors' included, in the
   // document's order; replaced on every reconcile like `colorSpec`.
@@ -311,7 +331,7 @@ export class WidgetTree {
   // than tagged meshes because three existing sites filter the DIRECT
   // mesh children of a node's group, and two of them would be wrong for
   // a decal: `removeMesh` would destroy the decals whenever the part's
-  // own model was replaced, and `setColor` would repaint a decal in the
+  // own model was replaced, and `setLook` would repaint a decal in the
   // part's inherited colour. A group is correct by construction at both,
   // and at every site written later.
   private decals: THREE.Group | undefined;
@@ -336,14 +356,15 @@ export class WidgetTree {
 
     this.colorSpec = data.color ?? inheritedColor;
     this.layerKeys = effectiveLayers(data, layerScope);
-    const color = initialColor(this.colorSpec);
-    this.color = color;
+    const look = initialLook(this.colorSpec);
+    this.look = look;
+    this.color = look?.color ?? null;
     this.model = data.model;
     this.mtime = data.mtime;
     const pending: Promise<void>[] = [];
 
     if (data.model) {
-      pending.push(this.loadModel(baseUrl + data.model, color));
+      pending.push(this.loadModel(baseUrl + data.model, look));
     }
 
     if ((data.markings ?? []).length > 0) {
@@ -355,7 +376,7 @@ export class WidgetTree {
     // before the camera frames anything), so a flexible node is on
     // screen at the driver defaults exactly as a rigid one is.
     if (data.flexible) {
-      this.flexible = new FlexibleShape(data.name, data.flexible, color, bindings,
+      this.flexible = new FlexibleShape(data.name, data.flexible, look, bindings,
                                         this.presentation);
       this.group.add(this.flexible.mesh);
     }
@@ -373,8 +394,8 @@ export class WidgetTree {
     });
   }
 
-  private async loadModel(url: string, color: string | null): Promise<void> {
-    const mesh = await loadMesh(url, color, RIGID, this.presentation, this.owner);
+  private async loadModel(url: string, look: Look | null): Promise<void> {
+    const mesh = await loadMesh(url, look, RIGID, this.presentation, this.owner);
     if (this.disposed) { disposeMesh(mesh); throw this.owner.cancellation; }
     this.group.add(mesh);
   }
@@ -426,7 +447,7 @@ export class WidgetTree {
     collect(this);
     await Promise.all([
       ...replacements.map(async (replacement) => {
-        replacement.mesh = await loadMesh(baseUrl + path, replacement.tree.color, RIGID,
+        replacement.mesh = await loadMesh(baseUrl + path, replacement.tree.look, RIGID,
                                           this.presentation, owner);
       }),
       ...decals.map(async (decal) => {
@@ -494,11 +515,11 @@ export class WidgetTree {
     const owner = batch.owner();
     const nextColorSpec = data.color ?? inheritedColor;
     const nextLayerKeys = effectiveLayers(data, layerScope);
-    const nextColor = initialColor(nextColorSpec);
+    const nextLook = initialLook(nextColorSpec);
     const skipMtimeCheck = this.freshFromArtifact;
     const modelChanged = this.model !== data.model || (this.mtime !== data.mtime && !skipMtimeCheck);
     const replacement = data.model && modelChanged
-      ? await loadMesh(baseUrl + data.model, nextColor, RIGID, this.presentation, owner)
+      ? await loadMesh(baseUrl + data.model, nextLook, RIGID, this.presentation, owner)
       : undefined;
 
     // Built here rather than below for the reason the mesh above is:
@@ -509,7 +530,7 @@ export class WidgetTree {
     // buffers behind them survive the republish.
     const nextFlexible = data.flexible
       && !this.flexible?.describes(data.flexible)
-      ? new FlexibleShape(data.name, data.flexible, nextColor, bindings, this.presentation)
+      ? new FlexibleShape(data.name, data.flexible, nextLook, bindings, this.presentation)
       : undefined;
     if (nextFlexible) batch.own(() => nextFlexible.dispose());
 
@@ -587,7 +608,7 @@ export class WidgetTree {
       this.colorSpec = nextColorSpec;
       this.layerKeys = nextLayerKeys;
       this.colorVars = undefined;
-      this.setColor(nextColor);
+      this.setLook(nextLook);
 
       if (nextFlexible) {
         this.removeFlexible();
@@ -692,23 +713,28 @@ export class WidgetTree {
       });
   }
 
-  private setColor(color: string | null): void {
-    if (this.color === color) return;
-    const colored = this.color !== null && color !== null;
-    this.color = color;
-    if (colored) {
+  /** Show `look` (OpenSpec `draw-a-part-in-its-material`, design Decision
+   * 5). Between two looks the meshes move keeping their place, see-through
+   * and opaque included; when one side is no look they take a new place,
+   * as a colour did. */
+  private setLook(look: Look | null): void {
+    if (sameLook(this.look, look)) return;
+    const kept = this.look !== null && look !== null;
+    this.look = look;
+    this.color = look?.color ?? null;
+    if (kept) {
       this.group.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh)
-        .forEach(mesh => this.presentation.setBaseColor(mesh, color!));
+        .forEach(mesh => this.presentation.setBaseColor(mesh, look!));
       return;
     }
     if (this.flexible) {
       // Its own material, of the flexible kind: a swept indexed surface
       // shaded flat, as the rigid parts are.
-      this.flexible.setColor(color);
+      this.flexible.setLook(look);
       return;
     }
     this.group.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh)
-      .forEach((mesh) => this.presentation.recolor(mesh, color));
+      .forEach((mesh) => this.presentation.recolor(mesh, look));
   }
 
   /** Whether anything under here reads `$t`, and therefore whether the
@@ -750,7 +776,8 @@ export class WidgetTree {
 
   private get colorFree(): ReadonlySet<string> {
     if (this.colorVars === undefined) {
-      const names = this.colorSpec !== null && typeof this.colorSpec === 'object'
+      // Only a choice has a condition; a look object reads nothing.
+      const names = isChoice(this.colorSpec)
         ? freeVariables(this.colorSpec.when) : new Set<string>();
       this.colorVars = this.bindings.closure(names);
     }
@@ -842,16 +869,16 @@ export class WidgetTree {
       // A clocked request poses BEFORE assigning its bank. Prepare every
       // affected transform before touching the scene, so a later sibling's
       // domain error cannot leave an earlier sibling at the refused bank.
-      const prepared: Array<{ tree: WidgetTree; matrix: THREE.Matrix4; color?: string | null }> = [];
+      const prepared: Array<{ tree: WidgetTree; matrix: THREE.Matrix4; look?: Look | null }> = [];
       this.prepareTransforms(scope, changed, [], undefined, false, prepared);
       // Raised before the first write, so a write followed by a throw is
       // still drawn (OpenSpec `draw-only-when-the-picture-changes`,
       // design Decision 2); a change set that reaches no node raises
       // nothing.
       if (prepared.length > 0) this.presentation.picture.raise();
-      prepared.forEach(({ tree, matrix, color }) => {
+      prepared.forEach(({ tree, matrix, look }) => {
         tree.group.matrix.copy(matrix);
-        if (color !== undefined) tree.setColor(color);
+        if (look !== undefined) tree.setLook(look);
       });
       this.updateShapes(scope, changed);
     });
@@ -890,7 +917,7 @@ export class WidgetTree {
   private prepareTransforms(
     scope: EvalScope, changed: Changed, path: string[],
     parent: (() => THREE.Matrix4) | undefined, ancestorChanged: boolean,
-    prepared: Array<{ tree: WidgetTree; matrix: THREE.Matrix4; color?: string | null }>,
+    prepared: Array<{ tree: WidgetTree; matrix: THREE.Matrix4; look?: Look | null }>,
   ): void {
     const ownChanged = this.needsUpdate(changed);
     const matrix = ownChanged
@@ -913,8 +940,8 @@ export class WidgetTree {
       throw new Error(`Cannot pose ${posePath(path)}: transform composition is not finite.`);
     }
     const colorChanged = touchedBy(this.colorFree, changed);
-    const color = colorChanged ? resolveColor(this.colorSpec, scope, posePath(path)) : undefined;
-    if (ownChanged || colorChanged) prepared.push({ tree: this, matrix, color });
+    const look = colorChanged ? resolveLook(this.colorSpec, scope, posePath(path)) : undefined;
+    if (ownChanged || colorChanged) prepared.push({ tree: this, matrix, look });
     this.children.forEach((child) => child.prepareTransforms(
       scope, changed, [...path, child.name], composed,
       ownChanged || ancestorChanged, prepared));
@@ -963,7 +990,7 @@ function admitPresentation(data: ManifestNode, scope: EvalScope,
     throw new Error(`Cannot pose ${posePath(path)}: transform composition is not finite.`);
   }
   const color = data.color ?? inherited;
-  resolveColor(color, scope, posePath(path));
+  resolveLook(color, scope, posePath(path));
   for (const child of data.children ?? []) {
     admitPresentation(child, scope, color, [...path, child.name], world);
   }
@@ -1001,7 +1028,7 @@ function isPathPrefix(prefix: AssemblyPath, path: AssemblyPath): boolean {
 }
 
 async function loadMesh(
-  url: string, color: string | null,
+  url: string, look: Look | string | null,
   kind: MaterialKind, presentation: MaterialPresentation,
   owner = new GeometryOwner(),
 ): Promise<THREE.Mesh> {
@@ -1011,7 +1038,7 @@ async function loadMesh(
   // one response beat another. The placeholder is never attached to the
   // scene; a ready mesh takes the existing attachment path.
   const placeholder = new THREE.BufferGeometry();
-  const mesh = presentation.mesh(placeholder, kind, color);
+  const mesh = presentation.mesh(placeholder, kind, look);
   const forget = owner.own(() => disposeMesh(mesh));
   meshOwnership.set(mesh, forget);
   let share: Share<THREE.BufferGeometry> | undefined;

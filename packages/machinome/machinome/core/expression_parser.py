@@ -62,6 +62,16 @@ class Parser:
         left = yield self.prefix()
         while True:
             self.space()
+            if minimum == 0 and self.text[self.i:self.i + 1] == '?':
+                # The conditional `c ? a : b`, the language's own: below
+                # every operator, and right-associative, its last operand
+                # read at the lowest level again.
+                self.i += 1
+                something = yield self.expr(0)
+                self.take(':')
+                otherwise = yield self.expr(0)
+                return self.interner.compound('when', '?',
+                                              (left, something, otherwise))
             op = self.text[self.i:self.i + 2]
             if op not in _OPS:
                 op = self.text[self.i:self.i + 1]

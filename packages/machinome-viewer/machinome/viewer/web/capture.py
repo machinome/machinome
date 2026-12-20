@@ -67,13 +67,14 @@ def carries_clocked(document):
     it holds, and it carries a ``clocked`` object where a running one
     carries a ``program``.
 
-    Version 14 adds color choices to every execution kind, so its
-    existing payload, rather than the version number, selects the kind.
+    Version 14 adds color choices to every execution kind, so from it
+    on the existing payload, rather than the version number, selects the
+    kind; version 15 adds the conditional to every kind as well.
     """
     if not isinstance(document, dict):
         return False
     version = document.get("version")
-    if version == 14:
+    if isinstance(version, int) and version >= 14:
         return document.get("clocked") is not None
     return (document.get("clocked") is not None
             or (isinstance(version, int) and version >= 8))
@@ -94,15 +95,15 @@ def carries_program(document):
     publishes a ``program`` or a ``clocked`` machine and never both
     (OpenSpec ``execute-the-commit``, design section 10).
 
-    Version 14 is shared by posed, clocked and running color-choice
-    documents; only its existing ``program`` payload identifies a run.
+    From version 14 on a version is shared by posed, clocked and running
+    documents; only the existing ``program`` payload identifies a run.
     """
     if not isinstance(document, dict):
         return False
     if carries_clocked(document):
         return False
     version = document.get("version")
-    if version == 14:
+    if isinstance(version, int) and version >= 14:
         return document.get("program") is not None
     return (document.get("program") is not None
             or (isinstance(version, int) and version >= 5))

@@ -322,7 +322,8 @@ describe('what a clocked request costs', () => {
     // eslint-disable-next-line no-console
     console.log(`  the whole corpus: ${steps} steps over `
       + `${fixture.machines.length} machines in ${elapsed.toFixed(1)} ms`);
-    expect(steps).toBe(81);
+    // 81 and `Bench`'s seven (machinome `choose-by-a-condition`).
+    expect(steps).toBe(88);
     expect(elapsed).toBeLessThan(2000);
   });
 });

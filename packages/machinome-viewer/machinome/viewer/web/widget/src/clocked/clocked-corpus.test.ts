@@ -179,10 +179,14 @@ describe('the clocked corpus', () => {
     expect(fixture.corpus).toBe('tests/clocked_project/');
   });
 
+  // The framework's `choose-by-a-condition` added `Bench`, the Pobeda
+  // car's seat written with `when`; this copy has lacked `EndpointRelease`,
+  // which the framework's file carries, since before that change, and still
+  // does (recorded in `read-a-conditional`'s evidence).
   it('is the producer\'s file, byte for byte', () => {
-    expect(CORPUS_BYTES.length).toBe(145643);
+    expect(CORPUS_BYTES.length).toBe(153358);
     expect(createHash('md5').update(CORPUS_BYTES).digest('hex'))
-      .toBe('720735fa6e162da8e0bce16cfc7c7f52');
+      .toBe('823ddefd8c5061fa074efbdbc7e6934e');
   });
 
   it('carries a NEGATIVE ZERO, which the reader must preserve', () => {
@@ -195,10 +199,15 @@ describe('the clocked corpus', () => {
     expect(Object.is(fraction, -0)).toBe(true);
   });
 
-  it('carries thirty machines, every one of them version 8', () => {
-    expect(fixture.machines.length).toBe(30);
+  it('carries thirty-one machines, version 8 but for one publishing a conditional', () => {
+    expect(fixture.machines.length).toBe(31);
+    const conditional = fixture.machines
+      .filter((entry) => JSON.stringify(entry.document).includes(' ? '))
+      .map((entry) => entry.name);
+    expect(conditional).toEqual(['Bench']);
     for (const entry of fixture.machines) {
-      expect(entry.document.version, entry.name).toBe(8);
+      expect(entry.document.version, entry.name)
+        .toBe(conditional.includes(entry.name) ? 15 : 8);
       expect(entry.document.clocked, entry.name).toBeDefined();
       expect(entry.document.states, entry.name).toBeDefined();
       expect(entry.document.program, entry.name).toBeUndefined();
@@ -220,9 +229,10 @@ describe('the census this build claims', () => {
   const clocked = fixture.machines
     .filter((entry) => clockMoves(entry).length > 0);
 
-  it('is 81 steps over 30 machines', () => {
-    expect(fixture.machines.length).toBe(30);
-    expect(steps).toBe(81);
+  // `Bench` added seven steps.
+  it('is 88 steps over 31 machines', () => {
+    expect(fixture.machines.length).toBe(31);
+    expect(steps).toBe(88);
   });
 
   it('names the three machines that move a clock, off the file', () => {
@@ -233,21 +243,23 @@ describe('the census this build claims', () => {
     for (const entry of clocked) expect(clockMoves(entry)[0]).toBe(0);
   });
 
-  it('carries 917 recorded numbers in all', () => {
+  // `Bench` added 61 recorded numbers.
+  it('carries 978 recorded numbers in all', () => {
     let recorded = 0;
     for (const entry of fixture.machines) {
       for (const request of entry.requests) recorded += numbersIn(request);
     }
-    expect(recorded).toBe(917);
+    expect(recorded).toBe(978);
   });
 
-  it('counts the 13 machines whose interlocks this build must execute',
+  // `Bench`, its two bounds and its seven steps, is the fourteenth.
+  it('counts the 14 machines whose interlocks this build must execute',
      () => {
        const bounded = fixture.machines.filter((entry) => (
          ((entry.document.clocked as { bounds: unknown[] }).bounds).length > 0));
-       expect(bounded.length).toBe(13);
+       expect(bounded.length).toBe(14);
        expect(bounded.reduce((total, entry) => total + entry.script.length, 0))
-         .toBe(41);
+         .toBe(48);
      });
 
   it('is derived from the file: a machine added to it is counted', () => {
@@ -261,8 +273,8 @@ describe('the census this build claims', () => {
     widened.machines.push(extra);
     const grown = widened.machines.reduce(
       (total, entry) => total + entry.script.length, 0);
-    expect(widened.machines.length).toBe(31);
-    expect(grown).toBe(81 + extra.script.length);
+    expect(widened.machines.length).toBe(32);
+    expect(grown).toBe(88 + extra.script.length);
     expect(grown).not.toBe(steps);
   });
 
@@ -399,9 +411,9 @@ describe('the viewer reproduces the framework\'s own clocked corpus', () => {
 
 describe('the census, closed', () => {
   it('replayed every machine, every step and every recorded number', () => {
-    expect(compared.machines.size).toBe(30);
-    expect(compared.steps).toBe(81);
-    expect(compared.numbers).toBe(917);
+    expect(compared.machines.size).toBe(31);
+    expect(compared.steps).toBe(88);
+    expect(compared.numbers).toBe(978);
   });
 });
 

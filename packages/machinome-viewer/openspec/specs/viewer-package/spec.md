@@ -461,13 +461,20 @@ view, so a host that supplies neither sees no change.
 
 ### Requirement: Colour is inherited and falls back to a normal material
 
-The viewer SHALL use a node colour or its nearest ancestor colour, and SHALL
-use the framework's normal-based material when no colour is available.
+The viewer SHALL draw a node in its own look or, when it publishes none, in
+its nearest ancestor's look, whole — colour, finish and what it lets through —
+and SHALL use the framework's normal-based material when no look is
+available.
 
 #### Scenario: A part inherits its assembly's colour
 
 - **WHEN** a node has no colour and an ancestor does
 - **THEN** the part renders in the ancestor's colour
+
+#### Scenario: A part inherits its assembly's look
+
+- **WHEN** a node publishes no look and an ancestor publishes a look object
+- **THEN** the part renders in that look, see-through if it lets light through
 
 #### Scenario: A colourless assembly
 
@@ -6107,4 +6114,210 @@ machine SHALL never notify.
 - **WHEN** a machine declaring a clock plays its transport
 - **THEN** a subscriber is notified once for each frame the clock advanced
   in
+
+### Requirement: Every lit part is lit by one lighting: the viewer's surroundings and the sun
+
+The viewer SHALL light every part drawn in a colour by one lighting and no other: plain surroundings the viewer makes itself, and one sun. The surroundings SHALL be a radiance over every direction, with the model's up direction (+Z) above: the sky above the horizon, darker ground below it, both brighter behind the model (+Y) than in front of it (−Y), the side its default view looks from. The sun SHALL shine from above, in front and to the right, along (1, −1, 2). The lighting SHALL be the same for rigid parts, flexible parts and markings, in every look a part takes: plain, hovered, highlighted with the others kept, dimmed or ghosted, hidden and shown again. It SHALL stay fixed to the model's coordinates whatever view, up direction or field of view a host sets.
+
+A part with no colour SHALL be drawn with the normal-based material, which no light affects, exactly as it would be drawn with no lighting at all.
+
+The surroundings SHALL light the parts and SHALL NOT be drawn: every pixel no part covers SHALL stay as transparent as the host's page lets it be, in the page and in a photograph.
+
+The lighting SHALL be in place before the first picture a mount draws, in every way the viewer draws: a continuous viewer, an on-demand viewer, the export page, the development page and a photograph taken by `machinome snapshot --viewer web` or `machinome viewer capture`. After a lost graphics context is restored, the parts SHALL be lit as before it was lost. Each viewer of a page SHALL have its own surroundings, released when that viewer is disposed or its mount is refused, and disposing one viewer SHALL NOT change what another draws.
+
+#### Scenario: A box seen from the default view
+
+- **WHEN** a box-shaped part in a colour is drawn from the default view, which looks from the front, the right and above
+- **THEN** its three faces are lit in three distinct strengths, the top the brightest and the right face brighter than the front face, and none is black
+
+#### Scenario: A box seen from below and behind
+
+- **WHEN** the same part is seen from the left, behind and below
+- **THEN** the face that looks down is darker than the faces that look sideways, which see the sky
+
+#### Scenario: Every look and every kind of part
+
+- **WHEN** a document with coloured rigid parts, a coloured flexible part and markings is drawn, and a part is hovered, highlighted with the others kept, dimmed or ghosted, and hidden and shown again
+- **THEN** every coloured part and marking, in every look, is lit by the same surroundings and sun, and a part with no colour shows the normal-based material unchanged by any light
+
+#### Scenario: The lighting does not follow the camera
+
+- **WHEN** a host sets another view, another up direction or another field of view
+- **THEN** each face of a part keeps the lighting it has from the same side, and only the camera moves
+
+#### Scenario: The first picture is lit
+
+- **WHEN** a document is mounted continuously, mounted on demand and drawn by the host, shown by the export page or the development page, or photographed
+- **THEN** the first picture drawn shows its parts lit by the surroundings and the sun, never by the sun alone
+
+#### Scenario: A lost graphics context is restored
+
+- **WHEN** a viewer's graphics context is lost and restored and the viewer draws again
+- **THEN** the picture equals the one drawn before the context was lost
+
+#### Scenario: The background stays transparent
+
+- **WHEN** a model is photographed, or drawn by a host whose page shows through the canvas
+- **THEN** every pixel no part covers is fully transparent and the surroundings appear nowhere but in how the parts are lit
+
+#### Scenario: Two viewers on one page
+
+- **WHEN** two viewers are mounted on one page and one of them is disposed
+- **THEN** each was lit by its own surroundings, the disposed one releases its surroundings with the rest of its graphics resources, and the other's picture is unchanged
+
+### Requirement: A conditional is read and only its chosen side counts
+
+The viewer SHALL advertise API 34 and document versions 1 to 15. In a document
+of version 14 or later, the `clocked` payload SHALL identify an event-driven
+machine, the `program` payload a mechanistic one, the absence of both a posed
+one, and both together SHALL refuse the document. A document declaring a
+version below 15 whose expressions hold the conditional `(C ? A : B)` SHALL be
+refused by name before anything is rendered. A reader supporting only versions
+1 to 14 refuses version 15 by its version list.
+
+Wherever the viewer evaluates an expression holding a conditional — a pose,
+the flat pass, a `bindings` entry, a running law or bound, a clocked bound or
+event level — the result SHALL be the chosen side's value, its truth read from
+the comparison that is the condition, and a side not chosen SHALL throw
+nothing and contribute nothing to the result, whatever it holds. Every value
+SHALL agree with the producer's in the parity fixture and the running and
+clocked corpora the framework generates.
+
+#### Scenario: The seat bench stops where the producer stops
+
+- **WHEN** the framework's bench whose bounds are `when(lift >= 1, -TRAVEL, x)`
+  and `when(lift >= 1, TRAVEL, x)` is mounted from its standard export and slid
+  with the lever down and then lifted, through ordinary controls
+- **THEN** its stops and positions are the producer's
+
+#### Scenario: The lamp chooses its colour
+
+- **WHEN** the framework's lamp whose colour is `when(switch > 0.5, '#ffe684',
+  '#b4b1a4')` is mounted and switched off, on and off
+- **THEN** `assembly().color` reads `#b4b1a4`, `#ffe684` and `#b4b1a4` and the
+  glass is drawn in those colours
+
+#### Scenario: A side not chosen divides by zero
+
+- **WHEN** `((x != 0) ? (1 / x) : 7)` and the same with `(1 / x)` published in
+  `bindings` are evaluated at `x = 0`
+- **THEN** both give 7, through the walk and through a pose served by the flat
+  pass
+
+#### Scenario: Version 15 keeps each execution kind
+
+- **WHEN** standard-produced posed, mechanistic and event-driven documents of
+  version 15 are mounted
+- **THEN** each runs as its own kind, and the posed one is not taken for a
+  running document without a program
+
+#### Scenario: A conditional below version 15 is refused
+
+- **WHEN** a document declaring version 14 carries `(C ? A : B)` in an
+  operation
+- **THEN** the viewer refuses it before rendering, naming the version
+
+### Requirement: A part is drawn in its published look
+
+The viewer SHALL draw each part in the look its document publishes in `color`,
+or its nearest ancestor's: the base colour, as an sRGB `#rrggbb`, the
+metalness and the roughness of the look, under the one lighting of the
+surroundings and the sun. A `#rrggbb` string SHALL be drawn exactly as before
+this change, at metalness 0.1 and roughness 0.6, so that a document publishing
+no look object draws the picture it drew before.
+
+A part whose look lets light through (`transmission_weight` T above 0) SHALL be
+drawn as plain see-through: at an opacity of `1 − 0.9 × T`, a tenth of its own
+colour where it lets everything through; after every opaque part, farther
+see-through parts before nearer ones; without hiding a see-through part behind
+it; showing its front faces only, as every part does; with nothing behind it
+tinted. Hovering, highlighting and dimming SHALL act on it as on any part, at
+its own opacity, and ghosting SHALL draw it at the lesser of its opacity and
+the ghost's. Flexible parts SHALL be drawn by the same rules; a marking SHALL
+keep its own opaque colour.
+
+Picking SHALL stay as it was: a press or a hover SHALL name the nearest visible
+part under the pointer whatever its look, so a control seen through a pane is
+not pressed through it; locating a part on screen SHALL see through ghosted
+parts only.
+
+#### Scenario: A seat seen through the windscreen
+
+- **WHEN** the framework's scratch model, a seat behind a pane of glass that
+  lets everything through, is drawn from the front
+- **THEN** the seat is seen through the pane, its colour faintly veiled by the
+  pane's, and a second pane behind the seat is seen through the first
+
+#### Scenario: Chrome and paint
+
+- **WHEN** the scratch model's chromed knob (metallic 1, roughness 0.05) and
+  painted seat are drawn
+- **THEN** the knob reflects the surroundings as a metal and the seat is drawn
+  in its paint's colour and finish
+
+#### Scenario: A document without a material is unchanged
+
+- **WHEN** the Pobeda car's existing build, a version 14 document, is drawn by
+  this viewer and by the viewer before this change from the same views
+- **THEN** the two pictures are equal pixel for pixel
+
+#### Scenario: A ghosted pane
+
+- **WHEN** a host highlights a part with the others ghosted and one of the
+  others is a clear pane
+- **THEN** the pane is drawn at an opacity of 0.1 and the highlighted part is
+  seen through it
+
+#### Scenario: A control behind glass
+
+- **WHEN** a maker presses where a declared control is seen through a pane
+- **THEN** the press names no control, as it names none through any part in
+  front; with the pane hidden the same press names the control
+
+### Requirement: A look chosen by state follows the standing pose
+
+The viewer SHALL accept, from version 16 on, a node colour choice `{when, on,
+off}` whose `on` and `off` are each a `#rrggbb` string or a look object, select
+`off` for a finite zero and `on` for a finite non-zero, and show the chosen look
+on the same body at every pose, from the same standing scope as placement,
+through ordinary controls, reset, restore and replay, with the admission and
+overlay rules a colour choice has. A look switched between see-through and
+opaque SHALL be drawn as each look is. The public assembly colour SHALL remain a
+string or `null`: the base colour of the look the part shows.
+
+#### Scenario: A lamp's lens lit and dark
+
+- **WHEN** the scratch model's lamp is switched off, on and off
+- **THEN** its lens is see-through, opaque in its lit colour and see-through,
+  on the same body, and `assembly().color` reads the base colour of each look
+
+### Requirement: A document of version 16 is read
+
+The viewer SHALL advertise API 35 and document versions 1 to 16. A look object
+SHALL have exactly the keys `base_color`, `metallic`, `roughness` and
+`transmission_weight`, a six-digit hex colour and numbers from 0 to 1, and any
+other SHALL be refused by name before rendering. A look object, or a choice with
+a look-object side, in a document declaring a version below 16 SHALL be refused
+by name before rendering. From version 14 on, the `clocked` payload SHALL
+identify an event-driven machine, the `program` payload a mechanistic one, the
+absence of both a posed one, and both together SHALL refuse the document. A
+reader supporting only versions 1 to 15 refuses version 16 by its version list.
+
+#### Scenario: Version 16 keeps each execution kind
+
+- **WHEN** standard-produced posed, mechanistic and event-driven documents of
+  version 16 are mounted
+- **THEN** each runs as its own kind
+
+#### Scenario: A look below version 16 is refused
+
+- **WHEN** a document declaring version 15 carries a look object
+- **THEN** the viewer refuses it before rendering, naming the version and the
+  node
+
+#### Scenario: A malformed look is refused
+
+- **WHEN** a version 16 document carries a look with `metallic` 2, a colour
+  `#5c7b8940` or a fifth key
+- **THEN** the viewer refuses it before rendering, naming the node
 

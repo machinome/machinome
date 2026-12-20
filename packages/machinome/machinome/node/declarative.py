@@ -1081,6 +1081,8 @@ class NodeMeta(type):
             _validate_controls(cls, name, namespace['controls'])
         cls._declared_layers = _collect_layers(cls, name)
         cls._declared_app = _collect_app(cls, name)
+        cls._declared_material, cls._declared_surface = _collect_materials(
+            cls, name, namespace)
         if _declares_marking(cls):
             _validate_markings(cls, name, namespace)
         # Descriptor __set_name__ and every class-level declaration check are
@@ -1197,6 +1199,122 @@ def _collect_app(cls, name):
             f'replace an inherited app, assign the new one to the name it '
             f'is inherited under')
     return apps[0][2] if apps else None
+
+
+#: The framework's own records of what a class declares, which hold a
+#: declaration a second time and are never one.
+_RECORDS = ('_declared_app', '_declared_material', '_declared_surface')
+
+
+def _framework_class(klass):
+    module = getattr(klass, '__module__', '') or ''
+    return module == 'machinome' or module.startswith('machinome.')
+
+
+def _colour_string(cls, name, namespace, holder, value):
+    """A colour string a class statement takes under `color`: refused with
+    `ValueError` where malformed, and warned once for the class body that
+    wrote it, at the class statement -- a node class's own body, or a
+    plain mixin's, which no node metaclass sees. A node base's string was
+    checked and warned at its own class statement, so a subclass of it
+    skips both (an economy: the warning's memory of bodies would keep it
+    from warning twice anyway)."""
+    if holder is not cls and isinstance(holder, NodeMeta):
+        return
+    from machinome import material
+
+    where = (f'{name}.color' if holder is cls
+             else f'{name} (color inherited from {holder.__name__})')
+    material._from_string(value, where)
+    if not _framework_class(holder):
+        material._warn_class_body(holder, namespace, where, value)
+
+
+def _two(name, cls, found, kind, noun):
+    """The refusal of two declarations of one kind, `found` holding
+    `(class, attribute, value)` in method resolution order; `kind` and
+    `noun` are the words the refusal says, the plural and the class."""
+    places = ' and '.join(f'{klass.__name__}.{attribute}'
+                          for klass, attribute, _ in found[:2])
+    inherited = [attribute for klass, attribute, _ in found if klass is not cls]
+    advice = (f"to replace an inherited one, assign the new one to "
+              f"'{inherited[0]}', the name it is inherited under"
+              if inherited else 'keep one of them')
+    return TypeError(f'{name} has two {kind}, {places}: a node has one '
+                     f'{noun}; {advice}')
+
+
+def _collect_materials(cls, name, namespace):
+    """The class's material and surface: the one `machinome.material.
+    Material` and the one `SurfaceMaterial` ordinary attribute lookup on
+    the class finds, under whatever names, each or None (OpenSpec change
+    `make-a-part-of-a-material`, design Decisions 4 and 6).
+
+    The walk is `_collect_app`'s: each attribute of each class of the
+    method resolution order, a plain mixin's included, counted once at
+    the first class holding it, the framework's records skipped. A
+    subclass assigning to its base's name replaces the base's; one
+    assigning anything else there removes it. One object under two names
+    is one declaration, so `color = PAINT` beside `surface = PAINT` is one
+    surface. A value inside another value is no declaration.
+
+    Refused with `TypeError`, here at the class statement: two materials,
+    two surfaces (`color` included), a `Material` under `color`, and a
+    surface declared under another name beside anything under `color` but
+    None -- a string, a property, a choice -- unless that `color` is a
+    framework node type's own (the STEP node's colour read from its file),
+    which the declared surface replaces. A colour string under `color` is
+    checked and warned by `_colour_string`.
+
+    Nothing is imported for a class that holds no material: while
+    `machinome.material` is not imported, no class can hold one of its
+    objects, and the first colour string imports it. The records are not
+    `Declaration`s: they never reach `identity_values`.
+    """
+    holder = next((klass for klass in cls.__mro__
+                   if 'color' in vars(klass)), None)
+    colour = None if holder is None else vars(holder)['color']
+    if isinstance(colour, str):
+        _colour_string(cls, name, namespace, holder, colour)
+    material = sys.modules.get('machinome.material')
+    if material is None:
+        return None, None
+    if isinstance(colour, material.Material):
+        raise TypeError(
+            f"{holder.__name__}.color is a Material; `color` names the "
+            f"part's surface (a SurfaceMaterial such as Color('#…')): "
+            f"declare the material under another name, as "
+            f"`material = ...`")
+    seen = set(_RECORDS)
+    materials, surfaces = [], []
+    for klass in cls.__mro__:
+        for attribute, value in vars(klass).items():
+            if attribute in seen:
+                continue
+            seen.add(attribute)
+            if isinstance(value, material.Material):
+                found = materials
+            elif isinstance(value, material.SurfaceMaterial):
+                found = surfaces
+            else:
+                continue
+            if not any(value is other for _, _, other in found):
+                found.append((klass, attribute, value))
+    if len(materials) > 1:
+        raise _two(name, cls, materials, 'materials', 'Material')
+    if len(surfaces) > 1:
+        raise _two(name, cls, surfaces, 'surfaces', 'SurfaceMaterial')
+    surface = surfaces[0] if surfaces else None
+    if (surface is not None and colour is not None
+            and colour is not surface[2] and not _framework_class(holder)):
+        written = ('a computed colour' if hasattr(colour, '__get__')
+                   else repr(colour))
+        raise TypeError(
+            f'{name} has two surfaces, {surface[0].__name__}.{surface[1]} '
+            f'and {holder.__name__}.color, {written}: a node has one '
+            f'surface; write it as `color = ...`, or set `color = None`')
+    return (materials[0][2] if materials else None,
+            surface[2] if surface else None)
 
 
 _LAYERS_FORM = (

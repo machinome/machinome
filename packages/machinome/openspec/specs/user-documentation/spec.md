@@ -1469,12 +1469,12 @@ addresses `machinome_mechanics` and `machinome_viewer`, the version of
 
 ### Requirement: The state color helper has one public contract
 
-The public API reference SHALL document `machinome.color.color_when(condition, *, on, off)`, its finite zero/nonzero semantics, two fixed hex colors, same-body effect, symbolic publication and reset/restore/replay behavior. The compatibility reference SHALL state its format/consumer requirement and distinguish two-color visual selection from emitted light. Work after a released version SHALL be recorded as unreleased without restating the release as having this new capability. The Studio-owned API shop skill SHALL be synchronized with this public spelling and semantics before the coordinated feature is called complete.
+The public API reference SHALL document choosing a node's colour or surface by state with `machinome.math.when` over two `Color`s or `SurfaceMaterial`s from `machinome.material`, its finite zero/nonzero semantics, its same-body effect, its symbolic publication and its reset/restore/replay behaviour, and SHALL name `machinome.color.color_when(condition, *, on, off)` and `when` over two strings only as deprecated. The compatibility reference SHALL state the format/consumer requirement of a colour choice (14) and of a look (16), and distinguish visual selection from emitted light. Work after a released version SHALL be recorded as unreleased without restating the release as having this new capability. The Studio-owned API shop skill SHALL be synchronized with this public spelling and semantics before the coordinated feature is called complete.
 
 #### Scenario: A maker finds a supported model spelling
 
 - **WHEN** a maker looks up how to color a body from a state observation
-- **THEN** the reference shows the public helper in `simulate()` and ordinary publication, with no host script or duplicate-body workaround
+- **THEN** the reference shows `when` over two `Color`s in `simulate()` and ordinary publication, with no host script or duplicate-body workaround
 
 #### Scenario: Existing installed versions remain described honestly
 
@@ -1751,6 +1751,68 @@ changelog's `Unreleased` section SHALL record the node.
 - **WHEN** a reader edits a Blender master after reading the section
 - **THEN** the section has told them that the edit rebuilds the part on the
   next build, and that installing a new Blender does not
+
+### Requirement: The conditional is documented with its limit
+
+The API reference SHALL document `machinome.math.when(condition, something,
+otherwise)` under the expression math, from its docstring: what counts as
+true, the kinds it chooses between and what each refuses, that only the chosen
+side counts wherever an expression is evaluated, that called with plain
+numbers Python computes both arguments first, and that it chooses between
+values and never which parts exist or what shape they have. The reference
+SHALL say how it is published and that a document publishing one needs format
+15 and the viewer API that reads it, through the configuration's
+substitutions. The state-selected colour section SHALL teach `when` and name
+`color_when` as deprecated in favour of it. The changelog's `Unreleased`
+section and the status page SHALL record the new function and the deprecation. The
+Studio-owned API contract skill SHALL teach the same spelling, kinds and
+limits, and SHALL name `color_when` only as deprecated.
+
+#### Scenario: A maker finds how to choose by state
+
+- **WHEN** a maker looks up how to choose a value or a colour from a driver or
+  an observation
+- **THEN** the reference shows `when` imported from `machinome.math` with a
+  bound and a colour example, and `color_when` appears only as deprecated
+
+#### Scenario: The contract skill follows the framework
+
+- **WHEN** the Studio's contract test reads the API skill
+- **THEN** it finds `from machinome.math import when`, its signature, the
+  format 15 requirement and `color_when` named as deprecated
+
+### Requirement: Giving a part its material is documented
+
+The manual SHALL have a how-to page on giving a part its material: a
+`Material` and a `SurfaceMaterial` from `machinome.material` declared on a
+part class under names the project chooses, one of each; glass seen through,
+chrome over steel, paint, a film over glass; a look chosen by state under
+`color` with `when`; what the browser viewer and OpenSCAD draw of a look; and
+that a material is no part of a part's identity and that production does not
+read it. The API reference SHALL document the three classes from their
+docstrings, with Blender's parameter names and defaults. The tutorial's, the
+README's and every other page's colour SHALL be written `Color('#RRGGBB')`,
+the README's example staying the text of a tutorial module. The upgrading page
+SHALL map `machinome.production.material` to `machinome.material` and a colour
+string to `Color`. The publishing and compatibility pages SHALL state format 16
+and the viewer API that reads it through the configuration's substitutions,
+and the changelog's `Unreleased` section and the status page SHALL record the
+change as unreleased. The Studio-owned API contract skill SHALL teach the same
+spelling and SHALL name a colour string and the old import path only as
+deprecated.
+
+#### Scenario: A maker looks for glass
+
+- **WHEN** a maker looks up how to make a part that can be seen through
+- **THEN** the how-to shows `material = Material('glass', base_color=…,
+  transmission_weight=1)` on the part class and says what the viewer draws
+
+#### Scenario: The contract skill follows the framework
+
+- **WHEN** the Studio's contract test reads the API skill
+- **THEN** it finds `from machinome.material import`, `Material`,
+  `SurfaceMaterial`, `Color(`, format 16 and API 35, and every colour string it
+  shows under a node's `color` is named deprecated
 
 ### Requirement: Exporting one layer of a machine is documented
 

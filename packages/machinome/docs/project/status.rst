@@ -19,11 +19,18 @@ new.
 Current source after this release
 ---------------------------------
 
-``machinome.color.color_when`` is unreleased. It selects two fixed colors
-on the same body from model state; conditional live documents require
-format 14 and viewer API |source_viewer_api|. The source reader supports
-|source_document_versions|, while the released viewer facts above remain
-those of |release|. No package publication is implied.
+``machinome.math.when`` and the deprecated ``machinome.color.color_when``
+are unreleased. ``when`` chooses between two values, or between two fixed
+colors on the same body, from model state; a document that publishes a
+conditional requires format 15, and a conditional live color format 14.
+``machinome.material``, a part's ``Material`` and ``SurfaceMaterial`` with
+the ``Color`` helper, and the deprecations of a colour written as a string
+and of the ``machinome.production.material`` import path, are unreleased
+too; a document that publishes a look other than a plain colour requires
+format 16. All three formats are read by viewer API |source_viewer_api|.
+The source reader supports |source_document_versions|, while the released
+viewer facts above remain those of |release|. No package publication is
+implied.
 
 What |version| is
 -----------------

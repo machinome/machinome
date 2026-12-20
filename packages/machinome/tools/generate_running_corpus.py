@@ -119,6 +119,7 @@ REQUIRED = (
     'non-integer play contact',
     'split play requests',
     'play snapshot replay',
+    'a conditional in a planned law or bound',
 )
 
 #: The CONTINUOUS SELECTIONS of the symbolic vocabulary, each of which
@@ -349,6 +350,27 @@ CORPUS = (
         {'tick': 1, 'move': {'input': 'lever', 'by': 40.0,
                              'duration': 0.1}, 'handle': 'h0'},
     ]},
+    # A running law holding a conditional, `when(feed < 0.05, sqrt(0.1 -
+    # feed), 0)`: the condition flips inside the second tick, and from
+    # the fourth the side not chosen takes the root of a negative and
+    # counts for nothing (OpenSpec change `choose-by-a-condition`).
+    {'name': 'Feed', 'dt': 0.05, 'steps': 8, 'script': [
+        {'tick': 1, 'move': {'input': 'feed', 'to': 0.2,
+                             'duration': 0.3}, 'handle': 'h0'},
+    ]},
+    # The Pobeda car's seat under a running root: a declared range whose
+    # bounds choose with `when`, held while the handle is down, stopped at
+    # either end of the travel once it is lifted.
+    {'name': 'LatchedSeat', 'dt': 0.05, 'steps': 20, 'script': [
+        {'tick': 1, 'move': {'input': 'slide', 'by': 5.0,
+                             'duration': 0.1}, 'handle': 'h0'},
+        {'tick': 4, 'move': {'input': 'handle', 'to': 1.0,
+                             'duration': 0.1}, 'handle': 'h1'},
+        {'tick': 7, 'move': {'input': 'slide', 'by': 30.0,
+                             'duration': 0.2}, 'handle': 'h2'},
+        {'tick': 13, 'move': {'input': 'slide', 'by': -50.0,
+                              'duration': 0.2}, 'handle': 'h3'},
+    ]},
 )
 
 
@@ -557,6 +579,9 @@ def uncovered_features(machines):
                              else primitive)
         bindings = {item['name']: item['expression']
                     for item in entry['document'].get('bindings', ())}
+        if any(_conditional(expression, bindings)
+               for expression in _planned(program)):
+            seen.add('a conditional in a planned law or bound')
         banked = set(program.get('coordinates') or ())
         for identifier, span in (program.get('spans') or {}).items():
             for side in ('low', 'high'):
@@ -707,6 +732,42 @@ def _calls(expression, bindings):
             elif item.kind == 'name' and item.text in bindings:
                 pending.append(bindings[item.text])
     return found
+
+
+def _planned(program):
+    """Every law expression, jump-plan skeleton and expression bound the
+    published program carries."""
+    for edge in program.get('edges', ()):
+        for expression in edge.get('expressions') or ():
+            if expression is not None:
+                yield expression
+        for plan in edge.get('plans') or ():
+            if plan is not None:
+                yield plan['skeleton']
+    for span in (program.get('spans') or {}).values():
+        for side in ('low', 'high'):
+            if isinstance(span[side], dict):
+                yield span[side]['expression']
+
+
+def _conditional(expression, bindings):
+    """Whether `expression` holds the conditional `(C ? A : B)`, through
+    the document's own ordered `bindings` table."""
+    from machinome.core.expressions import parse
+    from machinome.expression_graph import postorder
+
+    pending, seen = [expression], set()
+    while pending:
+        text = str(pending.pop())
+        if text in seen:
+            continue
+        seen.add(text)
+        for item in postorder([parse(text)]):
+            if item.kind == 'when':
+                return True
+            if item.kind == 'name' and item.text in bindings:
+                pending.append(bindings[item.text])
+    return False
 
 
 def _member_of(program, coordinate):

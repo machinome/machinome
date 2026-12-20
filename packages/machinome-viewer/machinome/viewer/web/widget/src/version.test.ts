@@ -179,8 +179,25 @@ describe('API_VERSION', () => {
   // API 33 (OpenSpec `export-one-layer`, design Decision 6): a document's
   // top-level `layer` is read and the handle answers it (`exported()`).
   // Additive: the document list does not move.
-  it('declares the exported layer as API 33', () => {
-    expect(API_VERSION).toBe(33);
+  it('declares the exported layer as API 33 or later', () => {
+    expect(API_VERSION).toBeGreaterThanOrEqual(33);
+  });
+
+  // API 34 (OpenSpec `read-a-conditional`, design Decision 3): a version 15
+  // document, whose expressions may hold the conditional `(C ? A : B)`, is
+  // read, and a conditional in a document declaring less is refused. Not
+  // additive: the document list moves with it, as at 8, 15, 16 and 17.
+  it('declares the conditional as API 34 or later', () => {
+    expect(API_VERSION).toBeGreaterThanOrEqual(34);
+  });
+
+  // API 35 (OpenSpec `draw-a-part-in-its-material`, design Decision 6): a
+  // version 16 document, whose parts may publish a look -- a base colour,
+  // a metalness, a roughness and what the part lets through -- is read and
+  // each part drawn in its look, and a look in a document declaring less is
+  // refused. Not additive: the document list moves with it, as at 34.
+  it('declares a part drawn in its look as API 35', () => {
+    expect(API_VERSION).toBe(35);
   });
 });
 
@@ -188,7 +205,7 @@ describe('DOCUMENT_VERSIONS', () => {
   it('is declared in package.json, where a Python caller can read it', () => {
     expect(Array.isArray(pkg.machinomeDocumentVersions)).toBe(true);
     expect(pkg.machinomeDocumentVersions)
-      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
   });
 
   it('is the list the package declares, not a second copy', () => {

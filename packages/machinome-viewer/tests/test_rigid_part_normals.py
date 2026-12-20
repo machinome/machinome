@@ -9,10 +9,12 @@ OpenSpec `draw-rigid-parts-without-stored-normals`, design Decision 9, R1
 to R3: the WebGL buffers a mount creates, counted by
 `test_share_one_geometry.py`'s init script; the bytes a document's
 markings add; and the picture, judged by what must hold within one run
-(each facet flat, lit on the side facing the viewer, never black, in
-every look). No picture is stored: the few numbers R2 and R3 compare
-with were recorded once, from the bundle built from the base, and are
-written below. The model files are written here, as
+(each facet lit by one normal, on the side facing the viewer, never
+black, in every look; a coloured facet's shade varies by a few steps
+with the direction of view, since the viewer's surroundings light it).
+No picture is stored: the few numbers R2 and R3 compare with were
+recorded once, from the bundle built from the base, and are written
+below, with the spreads of a coloured face recorded again since. The model files are written here, as
 `test_share_one_geometry.py` writes its tetrahedron; served by
 `QuietHandler`, in Chromium with SwiftShader, in a host of 321 by 241
 pixels.
@@ -158,6 +160,8 @@ DOCUMENTS = {
     'colourless.json': document([leaf('cube', 'cube.stl', None),
                                  leaf('other', 'small.stl', '#4080c0', 0, 80)]),
     'inside-out.json': document([leaf('cube', 'inside-out.stl', '#c08040')]),
+    # R1: no part at all, to count what a mount makes of its own.
+    'empty.json': document([]),
 }
 
 OPTIONS = {'renderMode': 'on-demand', 'animation': 'external', 'autoplay': False,
@@ -273,23 +277,46 @@ def pixels(image):
 MARKINGS_BYTES = 12924
 
 #: R3: per look of the coloured cube, the faces' order from the
-#: brightest (indices into NEAR_FACES), the gaps between them and each
-#: face's spread.
-_PLAIN = {'order': [2, 0, 1], 'gaps': [52.0, 55.0], 'spread': [0, 0, 0]}
-_LIT = {'order': [2, 0, 1], 'gaps': [17.0, 14.0], 'spread': [0, 0, 0]}
-COLOURED = {
+#: brightest (indices into NEAR_FACES) and the gaps between them.
+_PLAIN = {'order': [2, 0, 1], 'gaps': [52.0, 55.0]}
+_LIT = {'order': [2, 0, 1], 'gaps': [17.0, 14.0]}
+_RANKED = {
     'plain': _PLAIN,
     'lit, the others kept': _LIT,
     'lit, the others dimmed': _LIT,
     'lit, the others ghosted': _LIT,
     'among the others, kept': _PLAIN,
-    'among the others, dimmed': {'order': [2, 0, 1], 'gaps': [37.0, 32.24], 'spread': [0, 1, 0]},
-    'among the others, ghosted': {'order': [2, 0, 1], 'gaps': [8.08, 7.96], 'spread': [0, 1, 1]},
+    'among the others, dimmed': {'order': [2, 0, 1], 'gaps': [37.0, 32.24]},
+    'among the others, ghosted': {'order': [2, 0, 1], 'gaps': [8.08, 7.96]},
     'hidden and shown': _PLAIN,
 }
 
-#: R3: the inside-out cube, plain, over FAR_FACES.
-INSIDE_OUT = {'order': [2, 0, 1], 'gaps': [52.0, 55.0], 'spread': [0, 0, 0]}
+#: R3: the inside-out cube, plain, over FAR_FACES: its order and gaps.
+_INSIDE_OUT_RANKED = {'order': [2, 0, 1], 'gaps': [52.0, 55.0]}
+
+#: R3: each face's spread, per look of the coloured cube and for the
+#: inside-out cube. Recorded again on 19 December 2026 from the bundle of
+#: OpenSpec `light-every-part-from-its-surroundings` (SHA256
+#: 1f9d8aac85534dbcb0db5023ee3e9250020b1a0eda48268bab134f8a442cef26);
+#: every other figure of this block is still the older base's named
+#: above (whose spreads were 0, 0, 0; 0, 1, 0 dimmed; 0, 1, 1 ghosted).
+#: A coloured part now faintly reflects the viewer's surroundings, and
+#: the reflection depends on the direction each pixel is seen from, so a
+#: flat face lit by one normal varies by a few steps over its pixels.
+SPREADS = {
+    'plain': [2, 2, 7],
+    'lit, the others kept': [2, 2, 7],
+    'lit, the others dimmed': [2, 2, 7],
+    'lit, the others ghosted': [2, 2, 7],
+    'among the others, kept': [2, 2, 7],
+    'among the others, dimmed': [2, 2, 9],
+    'among the others, ghosted': [1, 1, 1],
+    'hidden and shown': [2, 2, 7],
+}
+INSIDE_OUT_SPREAD = [2, 0, 2]
+
+COLOURED = {name: {**figures, 'spread': SPREADS[name]} for name, figures in _RANKED.items()}
+INSIDE_OUT = {**_INSIDE_OUT_RANKED, 'spread': INSIDE_OUT_SPREAD}
 
 #: R3: per look of the colourless cube, each face's strongest channel and
 #: spread.
@@ -327,9 +354,10 @@ class RigidPartNormalsTest(unittest.TestCase):
         strip_markings(stage / 'marked' / 'manifest.json', stage / 'marked' / 'unmarked.json')
         (stage / 'index.html').write_text(
             '<html><style>html,body{margin:0}'
-            f'#a{{width:{WIDTH}px;height:{HEIGHT}px}}canvas{{display:block}}'
+            f'#a,#b{{width:{WIDTH}px;height:{HEIGHT}px}}canvas{{display:block}}'
             '.machinome-fullscreen{display:none}</style>'
-            '<body><div id="a"></div><script src="viewer.js"></script></body></html>')
+            '<body><div id="a"></div><div id="b"></div>'
+            '<script src="viewer.js"></script></body></html>')
         server = ThreadingHTTPServer(('127.0.0.1', 0),
                                      partial(QuietHandler, directory=str(stage)))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -383,8 +411,16 @@ class RigidPartNormalsTest(unittest.TestCase):
     # -- what is measured ---------------------------------------------
 
     def measure_buffers(self, page):
+        """The buffers the three files' mount creates, and those a mount
+        of no part creates in a second host of the same page: what every
+        mount makes of its own, the surroundings' generation among it."""
         self.mount(page, '/three.json', THREE_VIEW)
-        return page.evaluate("buffers('a')")
+        page.evaluate("""async ([options, view]) => {
+          window.empty = await MachinomeViewer.mount('#b', '/empty.json', options);
+          empty.setView(view);
+        }""", [{**OPTIONS, 'view': {'camera': THREE_VIEW['camera'], 'target': THREE_VIEW['target']}},
+               THREE_VIEW])
+        return page.evaluate("buffers('a')"), page.evaluate("buffers('b')")
 
     def measure_markings_bytes(self):
         """The buffers the marked fixture and its unmarked twin create at
@@ -427,14 +463,18 @@ class RigidPartNormalsTest(unittest.TestCase):
     # -- R1 to R3 -----------------------------------------------------
 
     def test_r1_a_file_geometry_is_one_buffer_of_positions(self):
-        counted = self.measure_buffers(self.page())
-        print('R1 mount', counted, flush=True)
+        counted, empty = self.measure_buffers(self.page())
+        print('R1 mount', counted, 'empty mount', empty, flush=True)
         vertices = 3 * sum(len(FACETS[name]) for name in ('cube.stl', 'sphere.stl', 'cylinder.stl'))
         # The stated reason on the base: two buffers a geometry, the
-        # positions' and the normals', twice the bytes.
-        self.assertEqual(counted['created'], 3)
-        self.assertEqual(counted['bytes'], 12 * vertices)
-        self.assertEqual(counted['deleted'], 0)
+        # positions' and the normals', twice the bytes. Since OpenSpec
+        # `light-every-part-from-its-surroundings` a mount generates its
+        # surroundings, which creates and deletes buffers of its own and
+        # leaves none: the three files' figures are counted above it.
+        self.assertEqual(empty['created'], empty['deleted'], 'a mount of no part left a buffer')
+        self.assertEqual(counted['created'], empty['created'] + 3)
+        self.assertEqual(counted['bytes'], empty['bytes'] + 12 * vertices)
+        self.assertEqual(counted['deleted'], empty['deleted'])
 
     def test_r2_the_markings_add_the_bytes_they_added(self):
         counted = self.measure_markings_bytes()

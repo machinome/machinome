@@ -5,6 +5,7 @@
 import os
 import io
 import re
+import sys
 import time
 import inspect
 import hashlib
@@ -507,6 +508,21 @@ def binding_hash(values):
     return hashlib.sha256(canonical.encode()).hexdigest()[:_HASH_LEN]
 
 
+def _node_look(node):
+    """The look `node` shows by its own declarations, or None
+    (`machinome.material._look`). While `machinome.material` is not
+    imported no class can hold a material, so a node whose `color` is
+    None shows none and nothing is imported."""
+    material = sys.modules.get('machinome.material')
+    if material is None:
+        colour = node.color
+        if colour is None:
+            return None
+        from machinome import material
+        return material._look(node, colour)
+    return material._look(node)
+
+
 class AbstractBaseNode(metaclass=NodeMeta):
     """A mechanical project in machinome is represented by a
     tree, and this is the abstract base class for all nodes.
@@ -514,8 +530,18 @@ class AbstractBaseNode(metaclass=NodeMeta):
     LeafNode and InternalNode.
     """
 
-    # The rendering colors
+    # The part's surface: a `machinome.material.SurfaceMaterial`, such as
+    # `Color('#RRGGBB')`, a choice of two made by `when`, or None. A
+    # string is deprecated and means `Color(string)`.
     color = None
+
+    # The part's material and surface this class declares: the one
+    # `machinome.material.Material` and the one `SurfaceMaterial` its body,
+    # its bases' or a mixin's declared, under any name, found by
+    # `NodeMeta` (OpenSpec change `make-a-part-of-a-material`). A class
+    # with none reads None.
+    _declared_material = None
+    _declared_surface = None
 
     # The layers this class is on: what its body and its bases' bodies
     # declared under `layers`, collected by `NodeMeta` (OpenSpec change
@@ -566,6 +592,24 @@ class AbstractBaseNode(metaclass=NodeMeta):
     # Whether the render in progress left this node out of the machine.
     # Set by omit(), cleared by the parent's render before it runs.
     _omitted = False
+
+    def __setattr__(self, name, value):
+        # Only `color` is looked at (OpenSpec change
+        # `make-a-part-of-a-material`, design Decisions 4 and 6), then the
+        # assignment goes on as any other, a node type's own setter
+        # included: a colour string is checked and warned once at the
+        # assigning line, and a Material, or any colour beside a surface
+        # the class declares under another name, is refused.
+        if name == 'color' and value is not None:
+            material = sys.modules.get('machinome.material')
+            if isinstance(value, str):
+                if material is None:
+                    from machinome import material
+                material._from_string(value, f'{type(self).__name__}.color')
+                material._warn_assignment(self, value)
+            if material is not None:
+                material._check_assigned(self, value)
+        super().__setattr__(name, value)
 
     def __new__(cls, *args, **kwargs):
         # A call in a node class body is a declaration, never an
@@ -1042,18 +1086,15 @@ class AbstractBaseNode(metaclass=NodeMeta):
         return self._colorize(self.model)
 
     def _colorize(self, presented):
-        """`presented` in this node's colour, as a description."""
-        if self.color is None:
+        """`presented` in this node's look, as a description: its base
+        colour, and what passes through as alpha (OpenSpec change
+        `make-a-part-of-a-material`, design Decision 9)."""
+        look = _node_look(self)
+        if look is None:
             return described(presented)
-        from machinome.color import _ColorChoice
-        if isinstance(self.color, _ColorChoice):
-            return Color(self.color.rgb(), 1, described(presented))
-        hex_code = self.color.lstrip('#')
-        if len(hex_code) != 6:
-            raise ValueError(f"Invalid self.color at {self}. "
-                             "It should be in the format #RRGGBB")
-        colors = tuple(int(hex_code[i:i + 2], 16) / 255 for i in (0, 2, 4))
-        return Color(colors, 1, described(presented))
+        from machinome.material import _described_colour
+        rgb, alpha = _described_colour(look)
+        return Color(rgb, alpha, described(presented))
 
     @property
     def stl(self):

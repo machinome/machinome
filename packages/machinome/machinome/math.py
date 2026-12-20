@@ -71,11 +71,14 @@ itself are bound privately below, before anything shadows them.
 """
 
 import math as _math
+import numbers as _numbers
+import sys as _sys
 
-from machinome.expression_graph import (ExpressionNode, GraphValue,
+from machinome.expression_graph import (ExpressionNode, GraphValue, as_node,
                                         call as expression_call, symbolic)
 
-from machinome.parameters import Expression, function_formula
+from machinome.parameters import (Declaration, DimensionError, Expression,
+                                  function_formula)
 
 # The builtins this module shadows, kept before the shadowing so its
 # own numeric faces can still reach them (`abs` calling `abs` would
@@ -466,6 +469,190 @@ def bump(u):
 
 
 ##############################################
+# Choosing
+#
+# `when` is the one conditional of the language. Unlike every function
+# above it is not a call on the wire: it is published as the language's
+# own `(C ? A : B)`, which the language's native evaluators and the viewer
+# evaluate lazily, so it is not in SYMBOLIC_BUILTINS.
+
+#: The comparisons a published condition is made of: a condition that is
+#: one is published as it is, any other as `(c != 0)`, so every runtime
+#: reads its truth identically (JavaScript calls a NaN false where Python
+#: and the language's native evaluators call it true; all agree on every
+#: comparison).
+_COMPARISONS = ('<', '<=', '>', '>=', '==', '!=')
+
+#: The kinds `when` chooses between beyond the two this module knows
+#: itself (scalars and declared quantities), as `(test, choose)` pairs
+#: consulted in order. `test(something, otherwise)` answers whether the
+#: pair is of its kind, raising for a member of its kind that is
+#: malformed; `choose(condition, something, otherwise)` builds the choice
+#: under a symbolic `condition`. A kind is registered by the module that
+#: defines it, when that module is imported (`_register_chooser`): a value
+#: of the kind cannot exist before, so this module never names the kind.
+#: Private: no interface of machinome, and documented here only.
+_CHOOSERS = []
+
+
+def _register_chooser(test, choose):
+    """Add one kind `when` chooses between (see `_CHOOSERS`)."""
+    _CHOOSERS.append((test, choose))
+
+
+def _is_plain(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_scalar(value):
+    return _is_plain(value) or (not isinstance(value, bool)
+                                and _is_symbolic(value))
+
+
+def _choose_scalars(condition, something, otherwise):
+    node = symbolic(condition)
+    if not (node.kind == 'binop' and node.op in _COMPARISONS):
+        node = ExpressionNode('binop', '!=',
+                              (node, ExpressionNode('num', text='0')))
+    return GraphValue(ExpressionNode(
+        'when', '?', (node, as_node(something), as_node(otherwise))))
+
+
+def _choose_declarations(condition, something, otherwise):
+    # `_face`'s own refusal: a declaration never meets time or a driver.
+    _face('when', condition, something, otherwise)
+
+
+def _dimension(value):
+    return value.dimension if isinstance(value, Expression) else {}
+
+
+def _equal_dimensions(something, otherwise):
+    """The rule a sum applies to its two terms: equal dimensions, or either
+    unchecked."""
+    first, second = _dimension(something), _dimension(otherwise)
+    if first is None or second is None:
+        return
+    if ({axis: power for axis, power in first.items() if power}
+            == {axis: power for axis, power in second.items() if power}):
+        return
+
+    def reads(value):
+        return (value.describe_dimension() if isinstance(value, Expression)
+                else 'dimensionless')
+    raise DimensionError(
+        f'when(condition, {_describe(something)}, {_describe(otherwise)}): '
+        f'{_describe(something)} is {reads(something)} and '
+        f'{_describe(otherwise)} is {reads(otherwise)}. The two values of a '
+        f'choice need equal dimensions, as the two terms of a sum do.')
+
+
+def _chooser(something, otherwise):
+    """How the pair is chosen between, or the refusal naming both."""
+    if _is_scalar(something) and _is_scalar(otherwise):
+        return _choose_scalars
+    if ((_is_formula(something) or _is_plain(something))
+            and (_is_formula(otherwise) or _is_plain(otherwise))):
+        _equal_dimensions(something, otherwise)
+        return _choose_declarations
+    if (isinstance(something, str) or isinstance(otherwise, str)) \
+            and 'machinome.color' not in _sys.modules:
+        # A colour is a string, which exists without the module that
+        # registers the colour kind: import it on the first string met,
+        # and only then.
+        import machinome.color  # noqa: F401
+    for test, choose in _CHOOSERS:
+        if test(something, otherwise):
+            return choose
+    raise TypeError(
+        f'when(condition, {_describe(something)}, {_describe(otherwise)}): '
+        f'the two values are not of one kind. when chooses between two '
+        f'numbers or symbolic values, two declared quantities of one '
+        f'dimension, two #RRGGBB colours, or two materials of one kind '
+        f"(two Materials, or two SurfaceMaterials such as Color('#…')); "
+        f'a bool is written 1 or 0.')
+
+
+def _decided(condition):
+    """True or False for a condition decided now; None for a symbolic one,
+    whose truth is never asked."""
+    if isinstance(condition, Declaration):
+        # The refusal a declaration already gives when asked its truth:
+        # a condition on it belongs where it is a value.
+        bool(condition)
+    if isinstance(condition, Expression):
+        condition._compare(condition)
+    if isinstance(condition, _numbers.Real):
+        return condition != 0
+    if symbolic(condition) is not None:
+        return None
+    raise TypeError(
+        f'when({_describe(condition)}, ...): a condition is a bool, a real '
+        f'number or a symbolic value, true when it is not zero.')
+
+
+def when(condition, something, otherwise, /):
+    """`something` where `condition` is not zero, `otherwise` where it is.
+
+    The three parameters are positional only: ``when(lift >= 1, -TRAVEL,
+    x)``. A condition is true when it is not zero, so a NaN or an infinity
+    chooses `something`. A bool or a real number decides at once and the
+    chosen value is returned itself; a symbolic condition (animation time,
+    a driver, a port value, anything built on them) returns a symbolic
+    value that chooses when it is evaluated, and its truth is never asked.
+    A declared parameter or formula is not a condition: a condition on a
+    declaration belongs where it is a value.
+
+    The two values are of one kind, checked whatever the condition is:
+
+    - two scalars: plain numbers (not bools) or symbolic values, mixed;
+    - two declared quantities or formulas, or one and a plain number, of
+      equal dimensions or either unchecked, as the terms of a sum; chosen
+      with a plain condition only, since a declaration never meets time or
+      a driver;
+    - two six-digit ``#RRGGBB`` colours, whose choice a node's ``color``
+      accepts: the chosen string, or under a symbolic condition the
+      two-colour choice of state-selected colour. A colour string is
+      deprecated, and warns once at the line calling ``when``;
+    - two materials of one kind from ``machinome.material``: two
+      ``SurfaceMaterial``\\ s, ``Color`` included, whose choice a node's
+      ``color`` accepts; or two ``Material``\\ s, with a plain condition
+      only, since a part's material does not change with its state.
+
+    Anything else, two kinds, a bool, a sequence or ``None``, is refused
+    with ``TypeError``; a dimension mismatch with ``DimensionError``; a
+    colour that is not six-digit hex with ``ValueError``.
+
+    Published, the choice is the language's own conditional, ``(C ? A :
+    B)``, with ``C`` always a comparison (``(c != 0)`` for a condition that
+    is not one), in a document of format 15. Wherever a symbolic value is
+    evaluated -- by the framework, by the running and clocked engines,
+    by the browser viewer and by the language's native evaluators -- only
+    the chosen side counts: a side not chosen that divides by zero or takes
+    the root of a negative raises nothing and puts no NaN in the result.
+    Called with plain numbers, Python computes both arguments before
+    ``when`` receives them, as for any function, so
+    ``when(x > 0, sqrt(x), 0)`` raises for a negative number ``x`` as
+    ``sqrt(x)`` does. That includes a model's own code wherever the
+    framework runs it on numbers: a model posed at its drivers' values, and
+    a machine's laws and bounds at its starting state when its simulation
+    is built.
+
+    It chooses between values. It does not choose which parts exist or
+    what shape they have. In a running law, a ``Follow`` envelope or a
+    clocked bound, a side that itself jumps (a comparison, ``floor``,
+    ``ceil``, ``sign``, ``%`` or another ``when``) is refused when the
+    machine is built; a running machine's declared range bound admits one,
+    as it admits any jump.
+    """
+    choose = _chooser(something, otherwise)
+    decided = _decided(condition)
+    if decided is not None:
+        return something if decided else otherwise
+    return choose(condition, something, otherwise)
+
+
+##############################################
 # Vector helpers
 #
 # Composition over the scalar functions above and nothing else, so a
@@ -530,5 +717,6 @@ __all__ = [
     'sqrt',
     'abs', 'floor', 'ceil', 'sign', 'min', 'max',
     'clamp', 'clamp01', 'ramp', 'lerp', 'wrap', 'piecewise', 'bump',
+    'when',
     'polar', 'turn', 'rotate_x', 'rotate_y', 'rotate_z',
 ]

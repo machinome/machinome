@@ -63,6 +63,17 @@ one-layer export holds, and adds :js:meth:`ViewerHandle.exported`. The field is
 additive within the same document versions: a reader before API 33 ignores it
 and draws the parts the document holds, and a page that needs ``exported``
 checks for API 33 or later.
+API 34 reads format 15, whose expressions may hold the conditional
+``(C ? A : B)`` that ``machinome.math.when`` publishes, its condition a
+comparison: only the chosen value counts, and the ``program`` and
+``clocked`` payloads keep their meanings. A document declaring less than 15
+that holds one is refused, and older readers refuse format 15. API 35 reads
+format 16, in which a node's ``color`` may be a look,
+``{base_color, metallic, roughness, transmission_weight}``, alone or as a
+side of ``{when, on, off}``: the viewer draws its colour, metalness and
+roughness, and a part that lets light through as plain see-through
+(:doc:`/howto/materials`). A document declaring less than 16 that holds a
+look is refused, and older readers refuse format 16.
 :doc:`/project/status` records publication state.
 
 Document capabilities
@@ -103,6 +114,11 @@ Document capabilities
        inclusive-contact flag inside an ordinary numeric running Bound.
    * - 14
      - State-selected node colors, with execution kind selected by payload.
+   * - 15
+     - The conditional ``(C ? A : B)`` in any expression.
+   * - 16
+     - A node's look: base colour, metalness, roughness and transmission,
+       alone or chosen by state.
 
 A profile-contact call requires its producer-supplied version-13 table
 and returns a numeric contact flag. It does not add a browser-host operation

@@ -86,7 +86,13 @@ vi.mock('three', async (importOriginal) => {
   class RecordedScene extends actual.Scene {
     constructor() { super(); bench.scenes.push(this); }
   }
-  return { ...actual, WebGLRenderer: CountingRenderer, Scene: RecordedScene };
+  /** The surroundings' generator, minus the GPU: a target, nothing drawn. */
+  class StandInGenerator {
+    fromScene(): unknown { return new actual.WebGLRenderTarget(1, 1); }
+    dispose(): void { /* nothing held */ }
+  }
+  return { ...actual, WebGLRenderer: CountingRenderer, Scene: RecordedScene,
+           PMREMGenerator: StandInGenerator };
 });
 
 vi.mock('./geometry-admission', async (importOriginal) => {

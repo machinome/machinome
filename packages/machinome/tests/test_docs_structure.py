@@ -967,3 +967,101 @@ class StateColorReferenceTest(unittest.TestCase):
         self.assertIn('unreleased', status)
         for name in ('source_viewer_api', 'source_document_versions'):
             self.assertIn(f'|{name}|', (DOCS / 'conf.py').read_text())
+
+    def test_the_conditional_has_one_reference_with_its_limits(self):
+        # `choose-by-a-condition`: `when` is documented where the expression
+        # math is, the state-selected colour is taught with it, and
+        # `color_when` is named only as deprecated.
+        from machinome.math import when
+
+        api = (DOCS / 'reference/api.rst').read_text()
+        self.assertEqual(api.count('.. autofunction:: machinome.math.when'), 1)
+        colour = api.split('State-selected color\n', 1)[1].split('\nLayers\n', 1)[0]
+        self.assertIn('from machinome.math import when', colour)
+        self.assertNotIn('import color_when', api)
+        self.assertIn('deprecated', colour.lower())
+        choosing = api.split('\nChoosing\n', 1)[1].split('\nVector helpers\n', 1)[0]
+        for phrase in ('format 15', 'OpenSCAD', 'not-a-number',
+                       'both values read'):
+            self.assertIn(phrase, choosing)
+        for phrase in ('Python computes both arguments before',
+                       'drivers\' values', 'starting state',
+                       'which parts exist'):
+            self.assertIn(phrase, ' '.join(when.__doc__.split()))
+        status = (DOCS / 'project/status.rst').read_text()
+        self.assertIn('machinome.math.when', status)
+
+
+class MaterialsDocumentationTest(unittest.TestCase):
+    """A part's material and surface are documented, and a colour is taught
+    as ``Color`` (change `make-a-part-of-a-material`). The upgrading page
+    and the changelog's released sections keep the strings they map."""
+
+    #: A node's colour written as a string, in a class body or assigned; a
+    #: marking's keyword, ``color='#FFFFFF'``, stays a string.
+    STRING_COLOUR = re.compile(r'''^\s*(self(\.\w+)*\.)?color = ['"]#''',
+                               re.M)
+    #: `when` over two colour strings.
+    STRING_CHOICE = re.compile(r'''when\([^)]*,\s*['"]#[0-9a-fA-F]{6}['"]''')
+
+    def sources(self):
+        """Every reader-facing page and example module under docs/, and the
+        README, but the upgrading page and the changelog's released part."""
+        for path in sorted(DOCS.rglob('*')):
+            relative = path.relative_to(DOCS).as_posix()
+            if (path.suffix not in ('.rst', '.py')
+                    or relative.startswith(('_build', 'adrs/', 'releases/'))
+                    or relative in ('conf.py', 'project/upgrading.rst')):
+                continue
+            text = path.read_text()
+            if relative == 'project/changelog.rst':
+                text = text[:text.index('\nMachinome ')]
+            yield relative, text
+        yield 'README.rst', (REPO / 'README.rst').read_text()
+
+    def test_the_how_to_gives_a_part_its_material(self):
+        index = (DOCS / 'index.rst').read_text()
+        how_to = re.search(r':caption:\s*How-to guides\n\n((?:   \S+\n)+)',
+                           index)
+        self.assertIn('howto/materials', how_to.group(1).split())
+        page = ' '.join((DOCS / 'howto' / 'materials.rst').read_text().split())
+        for spelled in ('from machinome.material import',
+                        "Material('glass'", 'transmission_weight=1',
+                        'SurfaceMaterial(', 'Color(', 'when(', 'OpenSCAD',
+                        'no part of', 'production'):
+            with self.subTest(spelled=spelled):
+                self.assertIn(spelled, page)
+
+    def test_the_api_reference_documents_the_three_classes(self):
+        api = (DOCS / 'reference' / 'api.rst').read_text()
+        for name in ('Material', 'SurfaceMaterial', 'Color'):
+            with self.subTest(name=name):
+                self.assertEqual(
+                    api.count(f'.. autoclass:: machinome.material.{name}\n'), 1)
+        self.assertIn('\nMaterials\n=========\n', api)
+        self.assertNotIn('machinome.production.material`` and', api)
+
+    def test_no_example_writes_a_colour_as_a_string(self):
+        for relative, text in self.sources():
+            for pattern in (self.STRING_COLOUR, self.STRING_CHOICE):
+                for found in pattern.finditer(text):
+                    with self.subTest(page=relative, line=found.group(0)):
+                        self.fail(f'{relative} teaches a colour string: '
+                                  f'{found.group(0).strip()!r}')
+
+    def test_the_upgrading_page_maps_the_deprecated_spellings(self):
+        text = ' '.join((DOCS / 'project' / 'upgrading.rst').read_text().split())
+        for spelled in ('machinome.production.material', 'machinome.material',
+                        "Color('#", 'color_when', 'FutureWarning'):
+            with self.subTest(spelled=spelled):
+                self.assertIn(spelled, text)
+
+    def test_format_16_is_stated_with_its_reader(self):
+        for relative in ('concepts/publishing.rst',
+                         'reference/viewer/compatibility.rst'):
+            text = (DOCS / relative).read_text()
+            with self.subTest(page=relative):
+                self.assertRegex(text, r'\n   \* - 16\n')
+                self.assertIn('|source_viewer_api|', text)
+        status = (DOCS / 'project' / 'status.rst').read_text()
+        self.assertIn('machinome.material', status)

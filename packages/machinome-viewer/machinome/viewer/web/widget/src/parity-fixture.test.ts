@@ -86,6 +86,29 @@ const fixtureTable = bindingTable(
 const scopeOf = (parity: ParityCase): EvalScope =>
   ({ ...parity.scope, bindings: fixtureTable.roots() });
 
+// A case's expression TEXT with every `bindings` name it reads replaced by
+// that entry's own text, recursively: what the case computes, written out.
+// The producer publishes a subexpression used more than once as an entry
+// and names it, so since the framework's `choose-by-a-condition` the
+// fixture's own texts name entries (179 of them) where the spike's terms
+// stood; a test that picks cases by what they compute reads this. Every
+// entry the producer writes is parenthesized already, so the expansion of
+// each of the 451 cases the fixture carried before is that case's former
+// text exactly.
+const IDENTIFIER = /[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*/g;
+const entryText = new Map(fixtureBindings.map((entry) => [entry.name, entry.expression]));
+const expandedEntries = new Map<string, string>();
+const expandText = (text: string): string => text.replace(IDENTIFIER, (name) => {
+  const entry = entryText.get(name);
+  if (entry === undefined) return name;
+  let expanded = expandedEntries.get(name);
+  if (expanded === undefined) {
+    expanded = expandText(entry);
+    expandedEntries.set(name, expanded);
+  }
+  return expanded;
+});
+const expanded = (parity: ParityCase): string => expandText(parity.expression);
 // ADR-022's discipline is identical SEMANTICS with only float rounding
 // between runtimes. The spike measured the worst deviation over this
 // corpus at 2.5e-14; this bound is far above that and far below every
@@ -99,13 +122,13 @@ const deviation = (parity: ParityCase): number =>
 describe('evaluator parity with the producer', () => {
   it('carries the spike corpus, `^` terms included', () => {
     expect(cases.length).toBeGreaterThan(100);
-    expect(cases.filter((one) => one.expression.includes('^')).length)
+    expect(cases.filter((one) => expanded(one).includes('^')).length)
       .toBeGreaterThan(0);
-    expect(cases.filter((one) => one.expression.includes('$t')).length)
+    expect(cases.filter((one) => expanded(one).includes('$t')).length)
       .toBeGreaterThan(0);
-    expect(cases.filter((one) => one.expression.includes('asin')).length)
+    expect(cases.filter((one) => expanded(one).includes('asin')).length)
       .toBeGreaterThan(0);
-    expect(cases.filter((one) => one.expression.includes('.motor')).length)
+    expect(cases.filter((one) => expanded(one).includes('.motor')).length)
       .toBeGreaterThan(0);
   });
 
@@ -115,11 +138,35 @@ describe('evaluator parity with the producer', () => {
   // cases carried over unmoved (same key, same `expression`, same
   // `expected`), 30 new, `conversions` unchanged at 22, `flexible`
   // byte-identical, and a fourth driver (`share`) alongside the table.
-  it('carries the framework\'s regenerated corpus: 451 cases, the fixture\'s own bindings table', () => {
-    expect(cases.length).toBe(451);
+  // The framework's `choose-by-a-condition` regenerated it again: its 451
+  // cases keep their keys and expected values, 80 are new (the
+  // conditional tree, 16 slots at 5 snapshots each), and the table the
+  // generator writes holds 179 entries, which the texts name.
+  it('carries the framework\'s regenerated corpus: 531 cases, the fixture\'s own bindings table', () => {
+    expect(cases.length).toBe(531);
     expect(conversions.length).toBe(22);
     expect(Object.keys(fixture.drivers)).toContain('share');
-    expect(fixtureBindings.length).toBe(4);
+    expect(fixtureBindings.length).toBe(179);
+  });
+
+  it('carries the conditional tree, nested conditionals and shared sides included', () => {
+    const conditional = cases.filter((one) => one.key.startsWith('conditional'));
+    expect(conditional.length).toBe(80);
+    // A case whose own text, or an entry it names, holds `(C ? A : B)`.
+    const choosing = conditional.filter((one) => expanded(one).includes(' ? '));
+    expect(choosing.length).toBeGreaterThan(0);
+    // A conditional inside a conditional.
+    expect(choosing.some((one) => (expanded(one).match(/ \? /g) ?? []).length > 1)).toBe(true);
+    // A conditional whose side is an entry: the side's text published once
+    // in `bindings` and named. The producer publishes each conditional of
+    // this tree as an entry of its own.
+    expect(fixtureBindings.some((entry) => {
+      const sides = /^\(\S+ \? (\S+) : (\S+)\)$/.exec(entry.expression);
+      return sides !== null && (entryText.has(sides[1]) || entryText.has(sides[2]));
+    })).toBe(true);
+    for (const one of conditional) {
+      expect(deviation(one), one.key).toBeLessThanOrEqual(TOLERANCE);
+    }
   });
 
   it('pins the table\'s own shape: a chain, a driver-scoped entry, and shared reads', () => {
@@ -171,7 +218,7 @@ describe('evaluator parity with the producer', () => {
   });
 
   it('agrees on every `^` term, which XOR would not', () => {
-    const powers = cases.filter((one) => one.expression.includes('^'));
+    const powers = cases.filter((one) => expanded(one).includes('^'));
 
     expect(powers.length).toBeGreaterThan(0);
     for (const one of powers) {
@@ -186,7 +233,7 @@ describe('evaluator parity with the producer', () => {
     // sign -- so these cases agree at the one setting where the two
     // readings meet and disagree at every other, which is why a spot
     // check does not find it and this corpus does.
-    const leading = cases.filter((one) => one.expression.includes('(-25.0 +'));
+    const leading = cases.filter((one) => expanded(one).includes('(-25.0 +'));
 
     expect(leading.length).toBeGreaterThan(0);
     for (const one of leading) {
@@ -196,7 +243,7 @@ describe('evaluator parity with the producer', () => {
 
   it('agrees on the mixed $t-and-driver formula', () => {
     const mixed = cases.filter((one) =>
-      one.expression.includes('$t') && one.expression.includes('.motor'));
+      expanded(one).includes('$t') && expanded(one).includes('.motor'));
 
     expect(mixed.length).toBeGreaterThan(0);
     for (const one of mixed) {
