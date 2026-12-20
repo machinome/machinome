@@ -3066,3 +3066,36 @@ event-driven kind as it stands. Neither is triaged.
   them (a relation on time, at t = 2/3) by this, and none with the order
   taken from the landing and the branch read at the start. Not reproduced
   on a request that moves one input.
+
+## Findings from the corpora, met by the `when` cycle (20 December 2026)
+
+Found while the materials campaign's second cycle (`choose-by-a-condition`,
+bench `WTs/materials`) added its cases to the three committed corpora; the
+measurements are in that change's `evidence.md` and `evidence/`. All three
+predate the cycle. None is triaged.
+
+- **The parity fixture was not the generator's output.** The viewer's
+  `widget/src/parity-fixture.json` as committed at `14c414e1` held 4
+  `bindings` entries; `tools/generate_parity_fixture.py` on the same
+  source writes 145 and names them in the text of 249 of the 451 cases
+  (its `build` compiles every corpus's roots into one fixture-wide table).
+  No expected value differs. Nothing compares the committed fixture with a
+  fresh generation, so a fixture can stay behind its generator unseen. The
+  cycle takes the generator's own output, drift included; four viewer
+  tests that pick cases by a `^` or a `-` in their text then find none,
+  and the cycle's viewer companion is to make them read through
+  `bindings`. Not done when this was written.
+- **The mechanistic corpus cannot be regenerated whole.** Its 28 scenarios
+  keep the documents they were published with, versions 5 to 10, which
+  `tests/source_timing_compatibility.py` reads as historical controls;
+  `tools/generate_running_corpus.py` now writes every one as version 11
+  with a new program identity, and the ticks of `ShiftedCarry` and
+  `RangedBlock` differ from the committed ones in the last bits. A new
+  scenario is therefore appended to the committed file by hand from the
+  generator's output (the cycle's `evidence/append_new_scenarios.py`); the
+  generator has no way to say so itself.
+- **The viewer's copy of the event-driven corpus lacks `EndpointRelease`.**
+  `tests/clocked-corpus.json` has carried that machine since `c8e5e124`;
+  the viewer's copy, `widget/src/clocked-corpus.json`, has 30 machines to
+  the framework's 31, and its test pins the 30 and the file's bytes. The
+  viewer therefore does not replay that machine.
