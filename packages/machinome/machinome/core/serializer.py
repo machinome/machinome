@@ -1070,10 +1070,10 @@ def document_body(node, root, drivers, instructions, program=None,
     return body
 
 
-def _publish_layers(root):
-    """Replace each node entry's declared ``Layer`` objects by their keys,
-    in place, and answer the document's ``layers`` table (``[]`` when no
-    node declares one).
+def layer_table(root):
+    """The document's ``layers`` table of a serialized tree whose entries
+    still hold their declared ``Layer`` objects, read without changing the
+    tree: ``[]`` when no node declares one.
 
     The walk is depth-first in child order, so the table lists the layers
     in the order a reader of the tree first meets them, each node's own in
@@ -1087,24 +1087,39 @@ def _publish_layers(root):
 
     def visit(entry, prefix):
         path = f"{prefix}{entry['name']}"
-        declared = entry.get('layers')
-        if declared is not None:
-            for layer in declared:
-                seen = first.get(layer.key)
-                if seen is None:
-                    first[layer.key] = (layer, path)
-                    table.append({'key': layer.key, 'label': layer.label})
-                elif seen[0] is not layer:
-                    raise ValueError(
-                        f'two different layers share the key '
-                        f'{layer.key!r}: {seen[0]!r} on {seen[1]} and '
-                        f'{layer!r} on {path}; define a layer once and '
-                        f'import it where it is declared')
-            entry['layers'] = [layer.key for layer in declared]
+        for layer in entry.get('layers') or ():
+            seen = first.get(layer.key)
+            if seen is None:
+                first[layer.key] = (layer, path)
+                table.append({'key': layer.key, 'label': layer.label})
+            elif seen[0] is not layer:
+                raise ValueError(
+                    f'two different layers share the key '
+                    f'{layer.key!r}: {seen[0]!r} on {seen[1]} and '
+                    f'{layer!r} on {path}; define a layer once and '
+                    f'import it where it is declared')
         for child in entry.get('children', ()):
             visit(child, f'{path}/')
 
     visit(root, '')
+    return table
+
+
+def _publish_layers(root):
+    """Replace each node entry's declared ``Layer`` objects by their keys,
+    in place, and answer the document's ``layers`` table (``[]`` when no
+    node declares one); see ``layer_table`` for the table and its
+    refusal."""
+    table = layer_table(root)
+
+    def visit(entry):
+        declared = entry.get('layers')
+        if declared is not None:
+            entry['layers'] = [layer.key for layer in declared]
+        for child in entry.get('children', ()):
+            visit(child)
+
+    visit(root)
     return table
 
 

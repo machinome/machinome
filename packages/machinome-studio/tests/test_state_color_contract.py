@@ -20,7 +20,7 @@ class StateColorContractTest(unittest.TestCase):
             self.assertIn(phrase, self.text)
 
     def test_the_conditional_and_its_limits(self):
-        for phrase in ('not zero', 'document 15', 'API 33',
+        for phrase in ('not zero', 'document 15', 'API 34',
                        '(C ? A : B)', 'Python computes both',
                        'starting state', 'refused when the machine is built',
                        'which parts exist'):
@@ -38,7 +38,7 @@ class StateColorContractTest(unittest.TestCase):
         # materials and the format and viewer that read a look.
         for phrase in ('from machinome.material import', 'Material(',
                        'SurfaceMaterial(', 'Color(', 'transmission_weight',
-                       'document 16', 'API 34', 'plain see-through'):
+                       'document 16', 'API 35', 'plain see-through'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, self.text)
 

@@ -18,7 +18,7 @@ Unreleased
   its surface over its material, what passes through being the product of
   what each lets through, and ``when`` chooses between two surfaces by
   state. A look other than a plain colour is published in a document of
-  version 16, which viewer API 34 reads, drawing glass as plain
+  version 16, which viewer API 35 reads, drawing glass as plain
   see-through; OpenSCAD draws its colour and an alpha
   (:doc:`/howto/materials`). A colour is ``Color('#RRGGBB')``: a colour
   written as a string, ``when`` over two strings and the import path
@@ -34,7 +34,7 @@ Unreleased
   is: a seat's stop that applies only while its lever is lifted, a lamp's
   colour chosen by its switch. A plain-number condition returns the chosen
   value itself; a symbolic one is published as the conditional
-  ``(C ? A : B)`` in a document of version 15, which viewer API 33 reads.
+  ``(C ? A : B)`` in a document of version 15, which viewer API 34 reads.
   The two values are two numbers or symbolic values, two declared
   quantities of one dimension, or two ``#RRGGBB`` colours. Only the chosen
   value counts in the steps of a running or clocked simulation, in the

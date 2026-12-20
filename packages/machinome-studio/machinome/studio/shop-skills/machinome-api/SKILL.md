@@ -1579,6 +1579,12 @@ absent where nothing is declared, no document version moves, and a model
 with no layer publishes the bytes it published before. A model's app shows
 one layer through the viewer's handle, `show(layer)` and `show(null)`,
 which needs viewer API 32; the viewer adds no layer control of its own.
+`machinome export --layer KEY` exports the parts of one declared layer
+only, with every driver, state and instruction of the whole machine kept,
+the tree cut of what is left empty and the controls following it, and a
+top-level `layer` in the document (viewer API 33); a model's app reads it
+as `useLayers().exported`, the layer's own object, or `null` in a whole
+export.
 
 The viewer scopes the driving panel to the focused assembly, with a breadcrumb into
 subassemblies; declare a whole-machine move on the root. Versions 1–4 use
@@ -1655,7 +1661,7 @@ paint or a `Color` over any material looks like the paint (a `Color` on
 glass makes it opaque), and a part that declares neither takes its nearest
 ancestor's whole look or is colourless. A look that is not a plain colour
 is published as `{base_color, metallic, roughness, transmission_weight}`
-in document 16, which viewer API 34 reads; a part that lets light through
+in document 16, which viewer API 35 reads; a part that lets light through
 is drawn as plain see-through at an opacity of `1 − 0.9 ×
 transmission_weight`: nothing behind it is tinted, a highlight on clear
 glass is faint, and a press on a control seen through a pane lands on the
@@ -2194,7 +2200,7 @@ such as `Color('#RRGGBB')`, two `Material`s under a plain-number condition,
 or, deprecated, two `#RRGGBB` strings; any other pair is refused with
 `TypeError` (`DimensionError` for two dimensions), whatever the condition. A plain-number condition returns
 the chosen value itself; a symbolic one is published as `(C ? A : B)`, `C`
-a comparison, in document 15, which viewer API 33 reads. In the steps of a
+a comparison, in document 15, which viewer API 34 reads. In the steps of a
 running or clocked simulation, in the browser viewer and in OpenSCAD only
 the chosen value counts, and a value not chosen that is NaN or infinite
 never reaches the result. Python computes both values first wherever it
@@ -2786,7 +2792,7 @@ machinome snapshot [ref] [--set ...] -o out.png [--time 0..1] [--autocenter]
       [--projection ortho|perspective] [--colorscheme Cornfield|...]
       [--render | --preview] [--view axes,crosshairs,edges,scales,wireframe]
 machinome export  [ref] [--set ...] [-o export] [--fps 30] [--frames 360]
-      [--viewer web] [--no-widget]
+      [--viewer web] [--layer KEY] [--no-widget]
 machinome develop [ref] [--set ...] [--viewer web] [--web | --openscad | --web-dev | --no-web]
       [--callback URL] [--debug-builder]
 machinome viewer
@@ -2855,6 +2861,9 @@ own; regenerate only by removing them.
 `machinome-viewer` package; without that package, export with
 `--no-widget` or the command fails naming the `viewer` extra. Exports
 carry drivers, instructions and animation and never freeze a pose.
+`--layer KEY` exports one layer's parts: a key the model does not declare, a
+model with no layer and a layer holding no part are refused (exit 1,
+nothing written), and the manifest gains a top-level `layer`.
 When the project root is inside a Git work tree with a commit checked
 out, `manifest.json` also carries a top-level `source: {revision,
 dirty}`: the full commit hash and whether `git status --porcelain`

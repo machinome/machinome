@@ -994,7 +994,9 @@ descendants and of other branches SHALL NOT be presented. When a
 document update removes the focused node and focus resets, the
 controls SHALL re-scope with it. A focused layer declaring nothing
 SHALL present no sliders or buttons while the focus affordance remains
-available.
+available. A document that names the layer it holds SHALL instead present
+its controls as the `layers` capability's requirement "The panels of a
+one-layer document list the whole machine's inputs" states.
 
 #### Scenario: Focusing an axis reveals its controls
 
@@ -1016,6 +1018,13 @@ available.
 - **WHEN** a document update removes the focused instance and the
   viewer resets focus to the root
 - **THEN** the presented controls become the root layer's
+
+#### Scenario: A one-layer document is not scoped
+
+- **WHEN** the maker views the root of a document that names the layer it
+  holds and declares drivers on its children
+- **THEN** every driver is presented at the root, labelled by its qualified
+  id
 
 ### Requirement: The host chooses how driver controls are presented
 
@@ -6158,7 +6167,7 @@ The lighting SHALL be in place before the first picture a mount draws, in every 
 
 ### Requirement: A conditional is read and only its chosen side counts
 
-The viewer SHALL advertise API 33 and document versions 1 to 15. In a document
+The viewer SHALL advertise API 34 and document versions 1 to 15. In a document
 of version 14 or later, the `clocked` payload SHALL identify an event-driven
 machine, the `program` payload a mechanistic one, the absence of both a posed
 one, and both together SHALL refuse the document. A document declaring a
@@ -6284,7 +6293,7 @@ string or `null`: the base colour of the look the part shows.
 
 ### Requirement: A document of version 16 is read
 
-The viewer SHALL advertise API 34 and document versions 1 to 16. A look object
+The viewer SHALL advertise API 35 and document versions 1 to 16. A look object
 SHALL have exactly the keys `base_color`, `metallic`, `roughness` and
 `transmission_weight`, a six-digit hex colour and numbers from 0 to 1, and any
 other SHALL be refused by name before rendering. A look object, or a choice with

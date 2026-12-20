@@ -3027,3 +3027,101 @@ pilot as the plan `ongoing/materials.md`; the second is not triaged.
   Any mistyped colour gets the same treatment. Seen on a scratch model of
   one pane before a block, not on a project. The materials plan deprecates
   the string form; the acceptance stands until then.
+
+## Findings from the clock-with-inputs spike (19 December 2026)
+
+Found by a spike the pilot ordered for the one-simulation-model plan
+(workspace repository, `workflow/ongoing/unified-simulation-model.md`; the
+spike's report, scripts and raw outputs are beside it in
+`unified-simulation-model-probes/clock_with_inputs/`; its code is on the
+bench branch `clock-with-inputs-spike`, not merged). Both are in the
+event-driven kind as it stands. Neither is triaged.
+
+- **An event-driven request loses an event whose crossing lies a few ulps
+  past the request's start.** On main `14c414e1`, a machine with a
+  relation `at = floor(crank / 36)`: `move('crank',
+  to=251.99999999999997)` then `move('crank', to=254.99999999999997)`
+  leaves the counted teeth at 6 and reports no event in the second
+  request, where 251 then 255 gives 7 and so does one request from 0
+  (`lost_event.py` in the spike's folder). As read: a relation's
+  `next_event` in `simulation/clocked.py` reads the branch the path came
+  from at the midpoint between the start and the crossing, and that
+  midpoint rounds onto the far side. The browser viewer's runtime reads
+  the same midpoint (`widget/src/clocked/events.ts`) and loses the same
+  event on the same two requests, run in node on the machine's published
+  document. A page that moves an input one small request a frame, as the
+  Curta's does with its crank, can stand on such a value. Reading the
+  branch at the path's own start instead finds the event in both runtimes
+  (the spike's opt-in switch, off by default); the three project machines
+  the spike ran (the Curta, the Pobeda car, the Enigma's `Operation`) gave
+  the same events with it on and off.
+- **The next event of a request is chosen by solved fraction and not by
+  landing.** `Sim._next_event` takes the relation with the smallest
+  fraction and fires every relation whose landing equals that one's; the
+  viewer's `machine.ts` does the same. Where two relations' landings come
+  out in the opposite order to their fractions, the later one fires first
+  and the other's surface is left behind. Seen only on the spike's own
+  request, in which the clock and inputs move together: a test machine
+  lost 3 of 30 firings with this and the finding above uncorrected, one of
+  them (a relation on time, at t = 2/3) by this, and none with the order
+  taken from the landing and the branch read at the start. Not reproduced
+  on a request that moves one input.
+
+## Findings from the corpora, met by the `when` cycle (20 December 2026)
+
+Found while the materials campaign's second cycle (`choose-by-a-condition`,
+bench `WTs/materials`) added its cases to the three committed corpora; the
+measurements are in that change's `evidence.md` and `evidence/`. All three
+predate the cycle. None is triaged.
+
+- **The parity fixture was not the generator's output.** The viewer's
+  `widget/src/parity-fixture.json` as committed at `14c414e1` held 4
+  `bindings` entries; `tools/generate_parity_fixture.py` on the same
+  source writes 145 and names them in the text of 249 of the 451 cases
+  (its `build` compiles every corpus's roots into one fixture-wide table).
+  No expected value differs. Nothing compares the committed fixture with a
+  fresh generation, so a fixture can stay behind its generator unseen. The
+  cycle takes the generator's own output, drift included; four viewer
+  tests that pick cases by a `^` or a `-` in their text then find none,
+  and the cycle's viewer companion is to make them read through
+  `bindings`. Not done when this was written.
+- **The mechanistic corpus cannot be regenerated whole.** Its 28 scenarios
+  keep the documents they were published with, versions 5 to 10, which
+  `tests/source_timing_compatibility.py` reads as historical controls;
+  `tools/generate_running_corpus.py` now writes every one as version 11
+  with a new program identity, and the ticks of `ShiftedCarry` and
+  `RangedBlock` differ from the committed ones in the last bits. A new
+  scenario is therefore appended to the committed file by hand from the
+  generator's output (the cycle's `evidence/append_new_scenarios.py`); the
+  generator has no way to say so itself.
+- **The viewer's copy of the event-driven corpus lacks `EndpointRelease`.**
+  `tests/clocked-corpus.json` has carried that machine since `c8e5e124`;
+  the viewer's copy, `widget/src/clocked-corpus.json`, has 30 machines to
+  the framework's 31, and its test pins the 30 and the file's bytes. The
+  viewer therefore does not replay that machine.
+- **The printing presses' root manifest loads its models but not their
+  tests.** `scripts/load-projects` (the workspace's) on
+  `printing-presses-reconstruction`: each of the six models loads from the
+  repository's root manifest, and importing its companion test modules
+  then fails with `TypeError: expected str, bytes or os.PathLike object,
+  not NoneType` in `core/loader.py` `_within`, reached from
+  `import_module_from_path`. The same six load with their tests from each
+  press's own manifest. Seen on the bench after the cycle and, run again
+  for this note, identically against main `ecfa9c59`; `loader.py` was last
+  changed on 10 October 2026.
+
+## A browser test of the layers fixture fails on main, met by the one-layer export cycle (20 December 2026)
+
+Found while the change `export-one-layer` (bench `WTs/export-one-layer`) ran
+the neighbouring suites; it predates the change and is not triaged.
+
+- **`tests/test_layers.py` X1 fails on main.**
+  `PageTest.test_x1_the_exported_page_shows_one_layer_through_its_own_app`
+  times out waiting for `.layers-app .layers-app-button`: 1 failed, 30
+  passed on the primary checkout at `9b116991` with the workspace venv. The
+  fixture's app, `tests/layers_project/app/index.tsx`, reads `layers` from
+  `useMachine()`, which answers only the bank and the drawing flag since the
+  app's layer hook became `useLayers()` (the viewer's change
+  `give-an-app-hooks-for-any-model`, 13 December 2026). The fixture was not
+  ported with the five project apps, so the framework's one end-to-end proof
+  that an exported page shows a layer through its app has been red since.

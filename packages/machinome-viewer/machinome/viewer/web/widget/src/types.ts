@@ -195,6 +195,11 @@ export interface Manifest {
    * document version; absent when nothing is declared, and a viewer that
    * ignores it draws the whole machine. */
   layers?: ManifestLayer[];
+  /** The key of the one layer whose parts the document holds (OpenSpec
+   * `export-one-layer`), a key of `layers`. ADDITIVE and gated on NO
+   * document version; absent in a whole export, and a viewer that ignores
+   * it draws the parts the document holds. */
+  layer?: string;
   animation: {
     fps: number;
     frames: number;

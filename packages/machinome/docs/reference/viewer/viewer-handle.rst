@@ -192,6 +192,17 @@ layer is the frozen object ``{key, label}``.
    Return the layer the document declares under ``key``. An unknown key throws
    naming it and the keys the document declares; it never answers nothing.
 
+.. js:method:: ViewerHandle.exported()
+
+   Return the layer the document holds when it is a one-layer export, or
+   ``null`` for a whole document. It is the very object
+   :js:meth:`ViewerHandle.layers` holds under the document's top-level
+   ``layer``, so an app compares it by identity, as it does the shown layer. It
+   changes object exactly when the list or that key changes, and a republish
+   installs the new answer before the one notification of the update. It needs
+   no tree and never throws. Every part of a one-layer document is on that
+   layer, so ``show(exported())`` shows the whole document.
+
 .. js:method:: ViewerHandle.show(layer)
 
    Show only the parts on ``layer``, or the whole machine for ``null``; return

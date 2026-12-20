@@ -608,3 +608,37 @@ describe('A9: a document without an app is mounted as before', () => {
     expect(bench.attached).toEqual([]);
   });
 });
+
+// OpenSpec `export-one-layer` (viewer), design Decision 5, V18: the
+// CLOCKED panel's call site. A clocked one-layer document whose input is
+// qualified under a node (`chassis`) its tree does not hold.
+describe('V18: the clocked panel of a one-layer document offers no path the tree lacks', () => {
+  const oneLayer = () => ({
+    ...CLOCKED,
+    drivers: { ...CLOCKED.drivers, 'chassis.feed': FLOAT([0, 2], 'mm') },
+    layers: [{ key: 'brakes', label: 'Braking' }],
+    layer: 'brakes',
+  });
+
+  it('lists every input by its whole id and offers no descent', async () => {
+    publish('one.json', oneLayer());
+    await open('one.json');
+    expect(panel(), 'a clocked model with no app shows the clocked panel').not.toBeNull();
+    expect(panel()!.querySelectorAll('.clocked-descend')).toHaveLength(0);
+    const rows = [...panel()!.querySelectorAll('.clocked-input')];
+    expect(rows.map((row) => (row as HTMLElement).dataset.input))
+      .toContain('chassis.feed');
+    const feed = rows.find((row) => (row as HTMLElement).dataset.input === 'chassis.feed')!;
+    expect(feed.querySelector('span')!.textContent).toBe('chassis.feed');
+  });
+
+  it('keeps the scoped panel of a whole clocked document', async () => {
+    const whole: Record<string, unknown> = oneLayer();
+    delete whole.layer;
+    publish('whole.json', whole);
+    await open('whole.json');
+    expect([...panel()!.querySelectorAll('.clocked-descend')]
+      .map((button) => button.textContent)).toEqual(['chassis ▸']);
+    expect(panel()!.querySelector('.clocked-input[data-input="chassis.feed"]')).toBeNull();
+  });
+});

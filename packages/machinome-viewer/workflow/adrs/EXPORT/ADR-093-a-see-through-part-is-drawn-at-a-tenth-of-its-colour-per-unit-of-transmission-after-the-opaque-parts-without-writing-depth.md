@@ -1,4 +1,4 @@
-# ADR-092: A see-through part is drawn at a tenth of its colour per unit of transmission, after the opaque parts, without writing depth
+# ADR-093: A see-through part is drawn at a tenth of its colour per unit of transmission, after the opaque parts, without writing depth
 
 **Status:** Accepted (at the review of the implementation on 20 December
 2026 by the orchestrating agent of the materials campaign, under the
@@ -9,12 +9,12 @@ delegated review)
 
 **Date:** 2026-12-20
 
-**Change:** [draw-a-part-in-its-material](../../../openspec/changes/archive/2026-12-20-draw-a-part-in-its-material/), the companion of the framework's [make-a-part-of-a-material](../../../../machinome/openspec/changes/archive/2026-12-20-make-a-part-of-a-material/) (framework ADR-209)
+**Change:** [draw-a-part-in-its-material](../../../openspec/changes/archive/2026-12-20-draw-a-part-in-its-material/), the companion of the framework's [make-a-part-of-a-material](../../../../machinome/openspec/changes/archive/2026-12-20-make-a-part-of-a-material/) (framework ADR-210)
 
 **Builds on:** [ADR-076: A part's presented look has one owner](ADR-076-a-parts-presented-look-has-one-owner.md)
 (appearances shared per look, and every overlay computed from the plain
 material's own values),
-[ADR-091: Every lit part is lit by surroundings the viewer makes at mount](ADR-091-every-lit-part-is-lit-by-surroundings-the-viewer-makes-at-mount.md)
+[ADR-092: Every lit part is lit by surroundings the viewer makes at mount](ADR-092-every-lit-part-is-lit-by-surroundings-the-viewer-makes-at-mount.md)
 (the one lighting every look is drawn under)
 
 ## Context
@@ -32,7 +32,7 @@ admitted only a string or a choice of two strings.
 
 The pilot ruled on 19 December 2026: "Keep this fully compatible with
 blender", "let's have plain see-through", and "One lighting for all", which
-ADR-091 delivered; asked about the pointer on a pane, he struck any new
+ADR-092 delivered; asked about the pointer on a pane, he struck any new
 behaviour. The probe of the campaign's plan, in this machine's headless
 browser under software rendering, drew a pane before a seat at an opacity
 of 0.1 on front faces without writing depth: it read as a clean windscreen
@@ -72,7 +72,7 @@ through is drawn as plain see-through.**
    transparent lists. A node that publishes no look takes its nearest
    ancestor's, whole. `assembly().color` stays a string or `null`: the base
    colour of the look shown.
-6. **Admission.** Viewer API 34 reads document versions 1 to 16. A look
+6. **Admission.** Viewer API 35 reads document versions 1 to 16. A look
    object has exactly its four keys, a six-digit hex colour and numbers from
    0 to 1; a malformed look, and a look or a choice with a look side in a
    document declaring less than 16, are refused by name before anything is
@@ -129,7 +129,7 @@ rendering and says nothing of a graphics card:
 - The chromed knob of the scratch model (metallic 1, roughness 0.05) and
   the copy's chrome read as dark polished metal with a bright top, not
   unmistakably as chrome: a mirror shows the viewer's surroundings
-  (ADR-091), which are dark at the sides. Left as it is.
+  (ADR-092), which are dark at the sides. Left as it is.
 - Two see-through parts that pass through each other, or whose centres
   mislead the order, can be drawn in the wrong order; the car's panes are
   separate solids.

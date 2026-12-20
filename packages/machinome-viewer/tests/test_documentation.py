@@ -54,7 +54,7 @@ def test_the_pages_are_in_the_manual():
 
 
 def test_model_color_is_an_unreleased_source_capability():
-    assert widget()['machinomeViewerApi'] == 34
+    assert widget()['machinomeViewerApi'] == 35
     assert widget()['machinomeDocumentVersions'] == list(range(1, 17))
     entry = (ROOT / 'CHANGELOG.md').read_text().split('## Unreleased\n')[1].split('\n## ')[0]
     assert 'Viewer API 30' in entry
@@ -65,7 +65,7 @@ def test_model_color_is_an_unreleased_source_capability():
 def test_layers_are_an_unreleased_source_capability():
     # OpenSpec `show-only-a-layer`: the viewer's pages say what `show` takes,
     # the shared how-to exists, and the changelog names the API.
-    assert widget()['machinomeViewerApi'] == 34
+    assert widget()['machinomeViewerApi'] >= 32
     handle = flat('reference/viewer/viewer-handle.rst')
     for member in ('ViewerHandle.layers()', 'ViewerHandle.layer(key)',
                    'ViewerHandle.show(layer)'):
@@ -84,6 +84,22 @@ def test_layers_are_an_unreleased_source_capability():
     assert 'show-a-layer' in flat('howto/give-a-model-its-app.rst')
     entry = (ROOT / 'CHANGELOG.md').read_text().split('## Unreleased\n')[1].split('\n## ')[0]
     assert 'Viewer API 32' in ' '.join(entry.split())
+
+
+def test_the_exported_layer_is_an_unreleased_source_capability():
+    # OpenSpec `export-one-layer`: API 33 reads a document's top-level
+    # `layer`; the pages that own the handle, the hook, the compatibility
+    # facts and the refusals say so, and the changelog names the API.
+    assert widget()['machinomeViewerApi'] >= 33
+    assert 'ViewerHandle.exported()' in flat('reference/viewer/viewer-handle.rst')
+    assert 'exported' in flat('reference/viewer/app.rst')
+    assert 'API 33' in flat('reference/viewer/compatibility.rst')
+    troubleshooting = flat('reference/viewer/troubleshooting.rst')
+    assert '"layer" is not a key' in troubleshooting
+    assert '"layer" names' in troubleshooting
+    assert 'exported' in flat('howto/show-a-layer.rst')
+    entry = (ROOT / 'CHANGELOG.md').read_text().split('## Unreleased\n')[1].split('\n## ')[0]
+    assert 'Viewer API 33' in ' '.join(entry.split())
 
 
 def test_docs_contains_no_development_records():
@@ -126,7 +142,7 @@ def test_release_facts_stay_separate_from_current_source_capability():
     assert conf_value('viewer_api') == '29'
     assert conf_value('document_versions') == '1 to 13'
     assert conf_value('source_viewer_api') == str(widget()['machinomeViewerApi'])
-    assert conf_value('source_viewer_api') == '34'
+    assert conf_value('source_viewer_api') == '35'
     assert conf_value('source_document_versions') == '1 to 16'
     assert conf_value('viewer_version') == widget()['version']
 

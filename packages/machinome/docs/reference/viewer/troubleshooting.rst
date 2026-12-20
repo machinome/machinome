@@ -90,8 +90,12 @@ false picture. The refusal names the document and says which of these it is:
 ``layers`` is not a list; an entry is not an object, declares no key or no
 label, or repeats a key; a node's ``layers`` is not a list of keys, holds an
 entry that is not a string, or names a key twice; or a node names a layer the
-document's ``layers`` does not list. It is a producer error: publish the model
-again with the framework that produced the document.
+document's ``layers`` does not list. A document's top-level ``layer`` is read
+the same way: it is refused when it is not a non-empty string (*the document's
+"layer" is not a key*) and when it names a key the document's ``layers`` does
+not list, or the document has no list (*the document's "layer" names "x", which
+the document's "layers" does not list*). It is a producer error: publish the
+model again with the framework that produced the document.
 
 :js:meth:`ViewerHandle.show` refuses a string, ``undefined`` and a layer whose
 key the document does not declare, by name: *show() takes a layer from layers()

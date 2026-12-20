@@ -59,10 +59,10 @@ class BundleLookupTest(TestCase):
         # `play-the-instruction`) -- is the one after that. API 28 is the
         # film annotations (`track-a-part-on-screen`); API 29 is an
         # on-demand mount of a clocked machine (`on-demand-clocked`).
-        # API 33 reads a version 15 document, the conditional
-        # (`read-a-conditional`). API 34 reads a version 16 document,
+        # API 34 reads a version 15 document, the conditional
+        # (`read-a-conditional`). API 35 reads a version 16 document,
         # whose parts publish their looks (`draw-a-part-in-its-material`).
-        self.assertEqual(bundle.api_version(), 34)
+        self.assertEqual(bundle.api_version(), 35)
 
     def test_declares_the_document_versions_this_build_reads(self):
         self.assertEqual(bundle.document_versions(),

@@ -402,3 +402,44 @@ describe('what a drawn frame rewrites in the panel', () => {
     expect(following.readouts[0].readout).toBe('2.5000');
   });
 });
+
+// OpenSpec `export-one-layer` (viewer), design Decision 5 and K3: with
+// `unscoped`, the clocked chrome lists every input, state readout, clock
+// and instruction by its whole id and offers no descent. The flag goes
+// through a cast, so this file loads on a build that does not know it.
+describe('K3: an unscoped clocked control layer', () => {
+  const NESTED: ClockedMachineView = {
+    drivers: { crank: { ...FREE }, 'a.b.setting': { ...FREE } },
+    states: { 'w0.digit': { ...FREE, dtype: 'int' } },
+    instructions: { 'a.Turn': { targets: { crank: 360 }, duration: 1 } },
+    clock: 'time',
+  };
+  const unscopedLayer = (focus: string[] | null, unscoped?: boolean) =>
+    clockedControlLayer({
+      machine: NESTED, values: {}, focus, unscoped,
+    } as Parameters<typeof clockedControlLayer>[0]);
+
+  it.each([[null], [['a']], [['w0']]] as Array<[string[] | null]>)(
+    'lists every id by its whole id at focus %j', (focus) => {
+      const layer = unscopedLayer(focus, true);
+      expect(layer.inputs.map((one) => one.id))
+        .toEqual(['crank', 'a.b.setting']);
+      expect(layer.inputs.map((one) => one.label))
+        .toEqual(['crank', 'a.b.setting']);
+      expect(layer.readouts.map((one) => one.id))
+        .toEqual(['w0.digit', 'time']);
+      expect(layer.readouts.map((one) => one.label))
+        .toEqual(['w0.digit', 'time']);
+      expect(layer.instructions.map((one) => one.label)).toEqual(['a.Turn']);
+      expect(layer.children).toEqual([]);
+      expect(layer.present).toBe(true);
+    });
+
+  it('leaves the scoped output as it was without the flag', () => {
+    expect(unscopedLayer(null).inputs.map((one) => one.id)).toEqual(['crank']);
+    expect(unscopedLayer(null).children).toEqual(['a', 'w0']);
+    expect(unscopedLayer(['a']).instructions.map((one) => one.label))
+      .toEqual(['Turn']);
+    expect(unscopedLayer(null, false).inputs).toHaveLength(1);
+  });
+});

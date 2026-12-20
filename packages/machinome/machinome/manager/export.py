@@ -8,8 +8,8 @@ from machinome import viewer as viewers
 from machinome.core.loader import ProjectManifestError, load_node, select_model
 from machinome.core.app import widgetless_refusal
 from machinome.core.export import (
-    ExportAppRefused, ExportModelPathError, WidgetBundleMissing, embedder,
-    export_node,
+    ExportAppRefused, ExportLayerRefused, ExportModelPathError,
+    WidgetBundleMissing, embedder, export_node,
 )
 from machinome.manifest import reference_origin
 
@@ -49,6 +49,14 @@ class Export:
             default=None,
             help='The viewer whose files the export embeds (default: the '
                  f"project's viewer, else {viewers.DEFAULTS['embed']})",
+        )
+        parser.add_argument(
+            '--layer',
+            metavar='KEY',
+            default=None,
+            help='Export only the parts on the layer the model declares '
+                 'under KEY, the whole machine\'s behaviour kept (default: '
+                 'the whole model)',
         )
         parser.add_argument(
             '--no-widget',
@@ -96,8 +104,9 @@ class Export:
         try:
             export_node(node, args.output,
                         fps=args.fps, frames=args.frames,
-                        widget=args.widget, viewer=viewer)
-        except (ExportAppRefused, ExportModelPathError,
+                        widget=args.widget, viewer=viewer,
+                        layer=getattr(args, 'layer', None))
+        except (ExportAppRefused, ExportLayerRefused, ExportModelPathError,
                 WidgetBundleMissing) as error:
             sys.stderr.write(f'Error: {error}\n')
             sys.exit(1)

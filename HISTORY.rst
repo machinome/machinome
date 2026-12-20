@@ -16,7 +16,7 @@ Unreleased
   passes through being the product of what each lets through, and ``when``
   chooses between two surfaces by state. A look other than a plain colour
   is published as ``{base_color, metallic, roughness,
-  transmission_weight}`` in a document of version 16, which viewer API 34
+  transmission_weight}`` in a document of version 16, which viewer API 35
   reads, drawing glass as plain see-through; OpenSCAD draws its colour and
   an alpha. ``Color('#RRGGBB')`` is a colour: a colour written as a
   string, ``when`` over two strings and the import path
@@ -25,7 +25,7 @@ Unreleased
   written, and a colour string that is not six hexadecimal digits is now
   refused with ``ValueError`` where it is written. Production reads a
   material's name and density, as before (``make-a-part-of-a-material``,
-  ``draw-a-part-in-its-material``, ADR-209).
+  ``draw-a-part-in-its-material``, ADR-210).
 
 * **A choice by a condition**: ``when(condition, something, otherwise)``,
   imported from ``machinome.math``, three positional parameters, gives
@@ -33,7 +33,7 @@ Unreleased
   is. A plain-number condition returns the chosen value itself; a symbolic
   one returns a value that chooses when it is evaluated, published as the
   conditional ``(C ? A : B)``, ``C`` a comparison, in a document of
-  version 15, which viewer API 33 reads. The two values are two numbers or
+  version 15, which viewer API 34 reads. The two values are two numbers or
   symbolic values, two declared quantities of one dimension, or two
   ``#RRGGBB`` colours; any other pair is refused whatever the condition.
   Only the chosen value counts in the steps of a running or clocked
@@ -46,7 +46,17 @@ Unreleased
   ``machinome.color.color_when``, listed below and never released, is
   deprecated: it warns with a ``FutureWarning`` at its caller's line and
   returns what ``when`` returns, so its models publish the same documents
-  (``choose-by-a-condition``, ADR-208).
+  (``choose-by-a-condition``, ADR-209).
+
+* **Export one layer of a model**: ``machinome export --layer KEY`` exports the
+  parts of one declared layer. The tree is cut (groups left with no part are
+  removed, a group whose only child is a group is joined to it with the names
+  joined by `` · `` and the operations composed, the root named by the layer's
+  label); every driver, state, instruction and event stays; the controls of a
+  running document follow the cut tree; only the kept parts' models and pieces
+  are written. The document carries a top-level ``layer``, absent from a whole
+  export, which is unchanged. An undeclared key, a model with no layer and a
+  layer with no part are refused, writing nothing (``export-one-layer``).
 
 * **A part from a Blender file**: ``BlenderNode`` (``machinome.node.blender``,
   installed by ``machinome[blender]``, the new distribution

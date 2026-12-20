@@ -18,8 +18,8 @@ it carries release together and share one version.
   or opaque, and a part that declares none takes its nearest ancestor's
   whole look. A string colour is drawn exactly as before. A look in a
   document declaring less than 16, or a malformed look, is refused by name
-  before anything is drawn. Viewer API 34; document versions 1 through 16
-  (`draw-a-part-in-its-material`, ADR-092).
+  before anything is drawn. Viewer API 35; document versions 1 through 16
+  (`draw-a-part-in-its-material`, ADR-093).
 - The viewer reads a document of version 15, whose expressions may hold the
   conditional `(C ? A : B)` that the framework's `when` publishes, its
   condition a comparison. Wherever the viewer evaluates one, in a pose, a
@@ -29,7 +29,7 @@ it carries release together and share one version.
   version 14 on, the payload says the kind of machine: `clocked` a clocked
   one, `program` a running one, neither a posed one, both refused. A
   document declaring less than 15 whose expressions hold a conditional is
-  refused by name before anything is drawn. Viewer API 33; document
+  refused by name before anything is drawn. Viewer API 34; document
   versions 1 through 15.
 - Every part drawn in a colour is lit by one lighting: plain surroundings the
   viewer makes when it is mounted, a sky above and a darker ground below,
@@ -42,6 +42,13 @@ it carries release together and share one version.
   of graphics memory, makes them again when a lost graphics context is
   restored and releases them when disposed. No option, handle method or
   document field is added. Viewer API 32; document versions 1 through 14.
+- The viewer reads a document's top-level `layer`, the key of the one layer
+  whose parts the document holds, and refuses a document whose `layer` its
+  `layers` list does not hold. The handle's `exported()` and
+  `useLayers().exported` answer that layer as the list's own object, or `null`
+  for a whole export. The panels of a one-layer document list every input of
+  the machine by its qualified id and offer no descent. Viewer API 33 (the
+  document versions stay 1 through 14) (`export-one-layer`).
 - The viewer reads a document's `layers` and puts every part on its effective
   layers, its own entry's and every entry above it, as a part inherits its
   colour. The handle's `layers()`, `layer(key)` (an unknown key refused by

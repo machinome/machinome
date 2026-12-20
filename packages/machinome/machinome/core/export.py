@@ -26,9 +26,10 @@ import tempfile
 
 from machinome._artifact import ArtifactChanged
 from machinome.manifest import project_root
+from . import one_layer
 from .serializer import (
     DOCUMENT_FORMAT, DOCUMENT_VERSION, compiled_clocked, compiled_controls,
-    compiled_program, document_body,
+    compiled_program, document_body, layer_table,
     drivers_table, instructions_table, serialize_node, symbolic_document,
 )
 from .app import (AppRefused, bundle, bundler, checked_entry, declared_app,
@@ -86,6 +87,22 @@ class ExportAppRefused(Exception):
     is written (OpenSpec change `declare-a-models-app`)."""
 
 
+class ExportLayerRefused(Exception):
+    """The layer asked for cannot be exported: the model declares none, it
+    does not declare that key, or the layer holds no part. The message is
+    the sentence; nothing is written (OpenSpec change `export-one-layer`)."""
+
+
+class _PendingPiece:
+    """What a rigid entry's `piece` holds in a one-layer export until the
+    cut is made: a part that is dropped is never registered, so it is not
+    counted, not read and not pinned."""
+
+    def __init__(self, node, model):
+        self.node = node
+        self.model = model
+
+
 class ExportModelPathError(Exception):
     """A rigid artifact is outside the build directory that owns it."""
 
@@ -120,7 +137,7 @@ def _copy_artifact(source, target):
 
 
 def export_node(node, output_dir, fps=30, frames=360, widget=True,
-                viewer=None):
+                viewer=None, layer=None):
     """Builds all STLs for `node`, then writes into `output_dir`:
 
     - manifest.json: the serialized node tree plus animation parameters
@@ -166,6 +183,16 @@ def export_node(node, output_dir, fps=30, frames=360, widget=True,
     is a widget-less export of such a root, before anything is built;
     either way no output directory is created or modified.
 
+    `layer`, the key of a layer the model declares, exports the parts on
+    that layer only: the tree is cut on the serialized whole tree (see
+    `one_layer`), every driver, state, instruction, program and clocked
+    object of the whole model is kept, the controls follow the cut tree, the
+    models and pieces of the parts dropped are never registered, pinned or
+    copied, and the document carries a top-level `layer`. A key the model
+    does not declare, a model that declares no layer and a layer holding no
+    part are `ExportLayerRefused`, checked once the model is built, and
+    nothing is written. A whole export is unchanged in every byte.
+
     Returns the manifest dict."""
     refusal = None if widget else widgetless_refusal(node)
     if refusal is not None:
@@ -197,7 +224,7 @@ def export_node(node, output_dir, fps=30, frames=360, widget=True,
             raise ExportAppRefused(str(refused)) from None
     try:
         manifest = _write_export(node, output_dir, fps, frames, viewer,
-                                 source, record, staging)
+                                 source, record, staging, layer)
     finally:
         if staging is not None:
             shutil.rmtree(staging, ignore_errors=True)
@@ -209,9 +236,10 @@ def export_node(node, output_dir, fps=30, frames=360, widget=True,
 
 
 def _write_export(node, output_dir, fps, frames, viewer, source, app,
-                  staging):
+                  staging, layer=None):
     """The manifest and the models of `export_node`, and the app's files
-    bundled into `staging` when `app` names them."""
+    bundled into `staging` when `app` names them. With `layer`, the
+    document of that one layer: see `_cut_one_layer`."""
     # An external atomic writer is not required to take the project lock.
     # Retry a changed path from a wholly fresh inventory so copied bytes and
     # facts can never come from different artifact identities.
@@ -242,7 +270,8 @@ def _write_export(node, output_dir, fps, frames, viewer, source, app,
                         lambda rigid_node: models.setdefault(
                             rigid_node.stl_file, _model_path(rigid_node),
                         ),
-                        inventory.register,
+                        inventory.register if layer is None
+                        else _PendingPiece,
                         graph_values=True,
                         marking_path=lambda rigid_node, artifact:
                             markings.setdefault(
@@ -256,11 +285,19 @@ def _write_export(node, output_dir, fps, frames, viewer, source, app,
                         version_five_or_above=(program is not None
                                                or clocked is not None))
 
+                controls = compiled_controls(program, initial)
+                if layer is not None:
+                    root, controls = _cut_one_layer(
+                        node, root, controls, layer, inventory, models,
+                        markings)
                 manifest = document_body(
                     node, root, drivers, events, program,
                     initial if program is not None else bank, fps, frames,
-                    controls=compiled_controls(program, initial),
-                    clocked=clocked, app=app)
+                    controls=controls, clocked=clocked, app=app)
+                if layer is not None:
+                    # Producer-owned, as `source` is: `document_body` does
+                    # not write it, so `viewer.json` never carries it.
+                    manifest['layer'] = layer
                 manifest['root'] = root
                 manifest['pieces'] = inventory.pieces()
                 if source is not None:
@@ -297,6 +334,58 @@ def _write_export(node, output_dir, fps, frames, viewer, source, app,
             if attempt == 2:
                 raise
     return manifest
+
+
+def _cut_one_layer(node, root, controls, layer, inventory, models, markings):
+    """The serialized tree `root` and the `controls` table cut to the layer
+    `layer`, with the pieces of the kept parts registered, and `models` and
+    `markings` restricted to the files a kept entry names.
+
+    The key is checked against the WHOLE tree's layers, before anything is
+    cut, so a model with two layers of one key is refused as its whole
+    export is, though the parts that declare them are dropped here.
+    """
+    model = type(node).__name__
+    table = layer_table(root)
+    if not table:
+        raise ExportLayerRefused(
+            f'{model} declares no layer, so it has no layer {layer!r} to '
+            'export')
+    declared = {entry['key']: entry['label'] for entry in table}
+    if layer not in declared:
+        raise ExportLayerRefused(
+            f'{model} declares no layer {layer!r}; it declares the layers '
+            + ', '.join(declared))
+    if not one_layer.kept_parts(root, layer):
+        raise ExportLayerRefused(
+            f'the layer {layer!r} ({declared[layer]}) of {model} holds no '
+            'part, so its export would hold nothing')
+    joints = one_layer.joint_groups(root, layer, controls)
+    cut, paths = one_layer.cut_tree(root, layer, declared[layer], joints)
+
+    kept_models = set()
+    kept_markings = set()
+
+    def register(entry):
+        if 'model' in entry:
+            kept_models.add(entry['model'])
+            for marking in entry.get('markings', ()):
+                kept_markings.add(marking['model'])
+            pending = entry.get('piece')
+            if isinstance(pending, _PendingPiece):
+                entry['piece'] = inventory.register(pending.node,
+                                                    pending.model)
+        for child in entry.get('children', ()):
+            register(child)
+
+    register(cut)
+    for stl_file in [stl for stl, path in models.items()
+                     if path not in kept_models]:
+        del models[stl_file]
+    for artifact in [one for one, path in markings.items()
+                     if path not in kept_markings]:
+        del markings[artifact]
+    return cut, one_layer.rewrite_controls(controls, paths)
 
 
 def _source_record(root):

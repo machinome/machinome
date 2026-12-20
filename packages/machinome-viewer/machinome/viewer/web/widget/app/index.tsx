@@ -10,8 +10,9 @@
 //
 //   <Viewport/>    places the model's picture where the app renders it;
 //   useViewer()    the mount's handle, whole;
-//   useLayers()    on any model, the layers the document declares and the
-//                  one shown, and the handle's `show`;
+//   useLayers()    on any model, the layers the document declares, the one
+//                  shown, the one a one-layer export holds (`exported`),
+//                  and the handle's `show`;
 //   useMachine()   the clocked machine's committed bank and whether a
 //                  transition is being drawn, re-rendering after every
 //                  change, whoever made it;
@@ -235,6 +236,9 @@ export interface LayersReading {
   readonly layers: readonly Layer[];
   /** The layer shown, as the object `layers` holds, or null for the whole machine. */
   readonly shown: Layer | null;
+  /** The layer the document holds when it is a one-layer export, as the
+   * object `layers` holds, or null for a whole document. */
+  readonly exported: Layer | null;
   /** The handle's `show`: one of `layers`, or null for the whole machine. */
   show(layer: Layer | null): void;
 }
@@ -252,11 +256,12 @@ class LayersStore extends ReadingStore<LayersReading> {
     const key = this.viewer.navigation().layer?.key;
     const shown = key === undefined
       ? null : layers.find((one) => one.key === key) ?? null;
+    const exported = this.viewer.exported();
     if (previous !== null && previous.layers === layers
-        && previous.shown === shown) {
+        && previous.shown === shown && previous.exported === exported) {
       return previous;
     }
-    return Object.freeze({ layers, shown, show: this.show });
+    return Object.freeze({ layers, shown, exported, show: this.show });
   }
 
   protected listen(changed: () => void): () => void {

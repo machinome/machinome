@@ -1,4 +1,4 @@
-# ADR-209: A Part's Material and Surface Are Objects Found by Their Type, and the Look Is the Surface over the Material
+# ADR-210: A Part's Material and Surface Are Objects Found by Their Type, and the Look Is the Surface over the Material
 
 **Status:** Accepted (at the review of the implementation on 20 December
 2026 by the orchestrating agent of the materials campaign, under the
@@ -15,7 +15,7 @@ by agents under that delegated review)
 - [ADR-197: A state color is presentation on the existing body](../EXPORT/ADR-197-a-state-color-is-presentation-on-the-existing-body.md) — the `{when, on, off}` form, extended so that either side may be a look
 - [ADR-201: A layer is defined once and declared on node classes as `layers`](ADR-201-a-layer-is-defined-once-and-declared-on-node-classes-as-layers.md) — a class-level record, inherited down the published tree by the consumer, an instance holding one refused at publication
 - [ADR-203: A model's app is an `App` object found by its type](../BUILD/ADR-203-a-model-s-app-is-an-app-object-found-by-its-type.md) — the collection by type under any name, whose walk this one follows
-- [ADR-208: A conditional is the language's own `?:`](../MATH/ADR-208-a-conditional-is-the-language-s-own-and-only-its-chosen-side-counts.md) — `when` and the private table of kinds a module registers into
+- [ADR-209: A conditional is the language's own `?:`](../MATH/ADR-209-a-conditional-is-the-language-s-own-and-only-its-chosen-side-counts.md) — `when` and the private table of kinds a module registers into
 
 ## Context and Problem Statement
 
@@ -246,7 +246,7 @@ are not written.
 - OpenSCAD shows a look's colour and alpha only, and its full render no
   colour, as before.
 - A marking's `color` stays a string.
-- In the browser viewer (its ADR-092), nothing seen through glass is
+- In the browser viewer (its ADR-093), nothing seen through glass is
   tinted by it and there is no refraction or reflection of the scene; a
   highlighted pane of clear glass shows its highlight faintly; a press
   through glass still lands on the glass.

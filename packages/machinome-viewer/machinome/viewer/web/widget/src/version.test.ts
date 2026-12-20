@@ -176,21 +176,28 @@ describe('API_VERSION', () => {
     expect(API_VERSION).toBeGreaterThanOrEqual(32);
   });
 
-  // API 33 (OpenSpec `read-a-conditional`, design Decision 3): a version 15
-  // document, whose expressions may hold the conditional `(C ? A : B)`, is
-  // read, and a conditional in a document declaring less is refused. Not
-  // additive: the document list moves with it, as at 8, 15, 16 and 17.
-  it('declares the conditional as API 33 or later', () => {
+  // API 33 (OpenSpec `export-one-layer`, design Decision 6): a document's
+  // top-level `layer` is read and the handle answers it (`exported()`).
+  // Additive: the document list does not move.
+  it('declares the exported layer as API 33 or later', () => {
     expect(API_VERSION).toBeGreaterThanOrEqual(33);
   });
 
-  // API 34 (OpenSpec `draw-a-part-in-its-material`, design Decision 6): a
+  // API 34 (OpenSpec `read-a-conditional`, design Decision 3): a version 15
+  // document, whose expressions may hold the conditional `(C ? A : B)`, is
+  // read, and a conditional in a document declaring less is refused. Not
+  // additive: the document list moves with it, as at 8, 15, 16 and 17.
+  it('declares the conditional as API 34 or later', () => {
+    expect(API_VERSION).toBeGreaterThanOrEqual(34);
+  });
+
+  // API 35 (OpenSpec `draw-a-part-in-its-material`, design Decision 6): a
   // version 16 document, whose parts may publish a look -- a base colour,
   // a metalness, a roughness and what the part lets through -- is read and
   // each part drawn in its look, and a look in a document declaring less is
-  // refused. Not additive: the document list moves with it, as at 33.
-  it('declares a part drawn in its look as API 34', () => {
-    expect(API_VERSION).toBe(34);
+  // refused. Not additive: the document list moves with it, as at 34.
+  it('declares a part drawn in its look as API 35', () => {
+    expect(API_VERSION).toBe(35);
   });
 });
 

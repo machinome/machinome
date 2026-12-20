@@ -181,6 +181,10 @@ the form this manual's committed exports take. ``--fps`` and ``--frames``
 govern the ``$t`` timeline of a model without a declared ``Time``;
 drivers have no frame grid. An export never freezes a pose.
 
+``--layer KEY`` exports the parts of one layer only, and its manifest then
+carries a top-level ``layer`` naming it; :doc:`/howto/show-a-layer` says what
+the export keeps and cuts.
+
 When the project is a Git repository with a commit, the manifest records
 the revision it was made from in its ``source`` object:
 

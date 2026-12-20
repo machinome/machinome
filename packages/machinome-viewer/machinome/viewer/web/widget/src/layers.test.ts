@@ -791,3 +791,269 @@ describe('V11: a republish moves the layers it inherits and the label it shows',
     expect(drawn(['case'], viewer)).toBe(false);
   });
 });
+
+// ---------------------------------------------------------------------
+// OpenSpec `export-one-layer` (viewer), design Decision 7, V12 to V16: a
+// hand-written one-layer document. The root is named by the layer's
+// label and carries two operations (the groups it absorbed); `left ·
+// brake` is a joined group; the drivers keep the whole model's
+// qualification (`chassis.front.left.steer`), which the cut tree holds no
+// node for. `exported` is read through the namespace so this file loads,
+// and fails by name, on a viewer that does not have it.
+
+const WHEELS = { key: 'wheels', label: 'Wheels' };
+const BRAKES = { key: 'brakes', label: 'Braking' };
+const JOINED = 'left · brake';
+
+const FREE_DRIVER = { default: 0, range: [0, 10], unit: null, dtype: null, scale: null };
+
+function oneLayer(): Doc {
+  return {
+    format: 'machinome-export', version: 3, animation: { fps: 30, frames: 360 },
+    drivers: {
+      'chassis.front.left.steer': { ...FREE_DRIVER },
+      'chassis.pedal': { ...FREE_DRIVER },
+    },
+    instructions: {},
+    layers: [WHEELS, BRAKES],
+    layer: 'brakes',
+    root: group('Braking', [
+      group(JOINED, [
+        leaf('drum', [['t', ['1', '0', '0']]]),
+        leaf('shoe', [['t', ['0', '1', '0']]]),
+      ], {
+        layers: ['wheels', 'brakes'],
+        operations: [['r', '(chassis.pedal * 3)', [1, 0, 0]],
+                     ['t', ['10', '(chassis.front.left.steer * 0.1)', '0']]],
+      }),
+      group('pedal_box', [leaf('pedal_arm', [['t', ['0', '0', '5']]])],
+            { layers: ['brakes'] }),
+    ], {
+      operations: [['t', ['0', '0', '5']],
+                   ['r', '(chassis.front.left.steer * 1)', [0, 0, 1]]],
+    }),
+  };
+}
+
+interface Exported { exported(): Layer | null }
+const exported_ = (viewer: ViewerHandle): Exported => viewer as unknown as Exported;
+
+const PARTS = [[JOINED, 'drum'], [JOINED, 'shoe'], ['pedal_box', 'pedal_arm']];
+
+describe('V12: the handle answers the exported layer', () => {
+  it('answers the very object layers() holds for the document\'s layer', async () => {
+    put('one.json', oneLayer());
+    const viewer = await rested('one.json');
+    const handle = layered_(viewer);
+    expect(exported_(viewer).exported()).toBe(handle.layers()[1]);
+    expect(exported_(viewer).exported()).toBe(handle.layer('brakes'));
+    expect(exported_(viewer).exported()).toEqual(BRAKES);
+    expect(exported_(viewer).exported()).toBe(exported_(viewer).exported());
+  });
+
+  it('answers null for a whole document, and for one with no layers', async () => {
+    const viewer = await rested('layers.json');
+    expect(exported_(viewer).exported()).toBeNull();
+    const plain = layered();
+    delete plain.layers;
+    plain.root.children.forEach((child: Doc) => { delete child.layers; });
+    plain.root.children[1].children.forEach((child: Doc) => { delete child.layers; });
+    put('plain.json', plain);
+    const other = await rested('plain.json');
+    expect(exported_(other).exported()).toBeNull();
+  });
+
+  it('mounts the one-layer document and poses its root by its own operations', async () => {
+    put('one.json', oneLayer());
+    const viewer = await rested('one.json');
+    PARTS.forEach((path) => expect(drawn(path, viewer), path.join('/')).toBe(true));
+    expect(groupAt([], viewer).matrix.elements[14]).toBeCloseTo(5);
+  });
+});
+
+describe('V13: a layer the document does not list is refused', () => {
+  const refused: Array<[string, (document: Doc) => void, RegExp]> = [
+    ['a key the list does not hold', (d) => { d.layer = 'brakez'; },
+     /the document's "layer" names "brakez", which the document's "layers" does not list/],
+    ['a layer where there is no list', (d) => {
+      delete d.layers;
+      d.root.children.forEach((child: Doc) => { delete child.layers; });
+      d.root.children[0].children.forEach((child: Doc) => { delete child.layers; });
+    }, /the document's "layer" names "brakes", which the document's "layers" does not list/],
+    ['an empty layer', (d) => { d.layer = ''; },
+     /the document's "layer" is not a key \(/],
+    ['a layer that is not a string', (d) => { d.layer = 3; },
+     /the document's "layer" is not a key \(3\)/],
+  ];
+
+  it.each(refused)('refuses %s by name, drawing nothing', async (_name, edit, pattern) => {
+    const document = oneLayer();
+    edit(document);
+    put('bad.json', document);
+    await expect(mount(container, 'bad.json', { autoplay: false })).rejects.toThrow(pattern);
+    await expect(mount(container, 'bad.json', { autoplay: false })).rejects.toThrow(
+      /Refusing the document rather than showing part of a machine as one of its layers/);
+    expect(bench.scene).toBeUndefined();
+  });
+});
+
+describe('V14: a republish moves the exported layer with the document', () => {
+  it('answers the new list\'s object, notifying once, with the new value read inside', async () => {
+    put('one.json', oneLayer());
+    const viewer = await rested('one.json');
+    const handle = layered_(viewer);
+    const before = exported_(viewer).exported();
+    const heard: Array<Layer | null> = [];
+    viewer.onAssemblyChange(() => { heard.push(exported_(viewer).exported()); });
+
+    const next = oneLayer();
+    next.layer = 'wheels';
+    put('one.json', next);
+    await viewer.manifestChanged();
+    expect(exported_(viewer).exported()).toBe(handle.layers()[0]);
+    expect(exported_(viewer).exported()).toEqual(WHEELS);
+    expect(heard).toEqual([WHEELS]);
+    expect(heard[0]).toBe(handle.layer('wheels'));
+    expect(before).toEqual(BRAKES);
+  });
+
+  it('answers null after a republish to a whole document', async () => {
+    put('one.json', oneLayer());
+    const viewer = await rested('one.json');
+    const heard: Array<Layer | null> = [];
+    viewer.onAssemblyChange(() => { heard.push(exported_(viewer).exported()); });
+    const whole = oneLayer();
+    delete whole.layer;
+    put('one.json', whole);
+    await viewer.manifestChanged();
+    expect(exported_(viewer).exported()).toBeNull();
+    expect(heard).toEqual([null]);
+  });
+
+  it('answers the same object when nothing changed, and a new one when the list did', async () => {
+    put('one.json', oneLayer());
+    const viewer = await rested('one.json');
+    const before = exported_(viewer).exported();
+    await viewer.manifestChanged();
+    expect(exported_(viewer).exported()).toBe(before);
+
+    const renamed = oneLayer();
+    renamed.layers = [WHEELS, { ...BRAKES, label: 'Stopping' }];
+    put('one.json', renamed);
+    await viewer.manifestChanged();
+    expect(exported_(viewer).exported()).not.toBe(before);
+    expect(exported_(viewer).exported()).toEqual({ key: 'brakes', label: 'Stopping' });
+    expect(exported_(viewer).exported()).toBe(layered_(viewer).layer('brakes'));
+  });
+});
+
+describe('V15: showing the exported layer draws every part', () => {
+  it('draws every part of the document', async () => {
+    put('one.json', oneLayer());
+    const viewer = await rested('one.json');
+    const handle = layered_(viewer);
+    handle.show(exported_(viewer).exported());
+    PARTS.forEach((path) => expect(drawn(path, viewer), path.join('/')).toBe(true));
+    handle.show(handle.layer('wheels'));
+    expect(drawn(['pedal_box', 'pedal_arm'], viewer)).toBe(false);
+    expect(drawn([JOINED, 'drum'], viewer)).toBe(true);
+  });
+});
+
+describe('V16: the panel of a one-layer document offers no path the tree lacks', () => {
+  const panel = () => container.querySelector('.driver-controls') as HTMLElement;
+
+  it('lists every driver by its whole id and offers no descent', async () => {
+    put('one.json', oneLayer());
+    const viewer = await rested('one.json');
+    expect(panel(), 'a model with no app shows the posed panel').not.toBeNull();
+    expect(panel().querySelectorAll('.driver-descend')).toHaveLength(0);
+    const labels = [...panel().querySelectorAll('.driver-control input[type=range]')]
+      .map((input) => input.getAttribute('aria-label'));
+    expect(labels).toEqual(['chassis.front.left.steer', 'chassis.pedal']);
+    // The breadcrumb still returns to the root.
+    expect(panel().querySelector('.driver-breadcrumb-step')!.textContent).toBe('Braking');
+    viewer.setRoot([JOINED]);
+    expect(panel().querySelectorAll('.driver-descend')).toHaveLength(0);
+    expect([...panel().querySelectorAll('.driver-control input[type=range]')]
+      .map((input) => input.getAttribute('aria-label'))).toEqual(labels);
+  });
+
+  it('keeps the scoped panel of a whole document', async () => {
+    const whole = oneLayer();
+    delete whole.layer;
+    put('whole.json', whole);
+    await rested('whole.json');
+    expect([...panel().querySelectorAll('.driver-descend')]
+      .map((button) => button.textContent)).toEqual(['chassis ▸']);
+    expect(panel().querySelectorAll('.driver-control')).toHaveLength(0);
+  });
+});
+
+// OpenSpec `export-one-layer` (viewer), design Decision 5, V17: the
+// RUNNING panel's call site. A running one-layer document whose input is
+// qualified under a node (`chassis`) its tree does not hold.
+function runningOneLayer(): Doc {
+  return {
+    format: 'machinome-export', version: 5, animation: { fps: 30, frames: 360 },
+    drivers: { 'chassis.feed': { ...FREE_DRIVER } },
+    instructions: {},
+    layers: [WHEELS, BRAKES],
+    layer: 'brakes',
+    program: {
+      identity: 'one-layer-run',
+      clock: 'time',
+      coordinates: {
+        'chassis.feed': { kind: 'input', initial: 0, domain: null },
+        'units.drum.turn': {
+          kind: 'coordinate', initial: 0, unit: 'deg', domain: 'rotational',
+        },
+      },
+      intermediates: [],
+      edges: [{
+        kind: 'law',
+        needs: ['chassis.feed'],
+        gives: ['units.drum.turn'],
+        description: 'feed drives units.drum.turn',
+        stated_by: 'Bench',
+        expressions: ['(36.0 * chassis.feed)'],
+        affine: [true],
+        plans: [null],
+      }],
+      spans: {},
+      sources: { 'chassis.feed': ['chassis.feed'], 'units.drum.turn': ['chassis.feed'] },
+      limits: {
+        crossing_tolerance: 1e-12, subdivisions: 64, bisection_rounds: 64,
+        max_crossings: 1000, agreement: 1e-9,
+      },
+    },
+    root: group('Braking', [
+      leaf('drum', [['r', 'units.drum.turn', [0, 0, 1]]], { layers: ['brakes'] }),
+    ]),
+  };
+}
+
+describe('V17: the running panel of a one-layer document offers no path the tree lacks', () => {
+  const panel = () => container.querySelector('.run-controls') as HTMLElement;
+
+  it('lists every input by its whole id and offers no descent', async () => {
+    put('run.json', runningOneLayer());
+    await rested('run.json');
+    expect(panel(), 'a running model with no app shows the running panel').not.toBeNull();
+    expect(panel().querySelectorAll('.run-descend')).toHaveLength(0);
+    expect([...panel().querySelectorAll('.run-input')]
+      .map((row) => (row as HTMLElement).dataset.input)).toEqual(['chassis.feed']);
+    expect([...panel().querySelectorAll('.run-input-name')]
+      .map((name) => name.textContent)).toEqual(['chassis.feed']);
+  });
+
+  it('keeps the scoped panel of a whole running document', async () => {
+    const whole = runningOneLayer();
+    delete whole.layer;
+    put('run-whole.json', whole);
+    await rested('run-whole.json');
+    expect([...panel().querySelectorAll('.run-descend')]
+      .map((button) => button.textContent)).toEqual(['chassis ▸']);
+    expect(panel().querySelectorAll('.run-input')).toHaveLength(0);
+  });
+});
