@@ -1,0 +1,297 @@
+{
+  "label": "car-base",
+  "python": "/home/asa/devel/machinome/machinome/WTs/materials/.venv/bin/python",
+  "repeat": 5,
+  "repositories": {
+    "engines-reconstruction": {
+      "status_before": "?? .jpg\n?? \"pobeda-car-1955/sources/1956 GAZ M20 Concours Restoration.mp4\"\n?? pobeda-car-1955/sources/GAZ-10.jpg\n?? pobeda-car-1955/sources/pobeda-driver.png\n?? pobeda-car-1955/sources/pobeda-engine.png\n",
+      "models": {
+        "pobeda_car": [
+          {
+            "model": "pobeda_car",
+            "loaded_seconds": 14.446,
+            "seconds": 15.597,
+            "sha256": "d328c254e487a543a288386849c6b6bb41f8ef4604adc9331a8921b42a031fd6",
+            "version": 14,
+            "bindings": 2696,
+            "colors": 24,
+            "kind": "clocked",
+            "ok": true,
+            "warnings": [
+              [
+                "DeprecationWarning",
+                "The 'ArcArcTangentArc' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1682,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'ArcArcTangentLine' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1586,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'PointArcTangentArc' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1432,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'PointArcTangentLine' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1353,
+                1
+              ],
+              [
+                "FutureWarning",
+                "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+                "pobeda-car-1955/simulation/common/optics.py",
+                15,
+                23
+              ],
+              [
+                "FutureWarning",
+                "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+                "pobeda-car-1955/simulation/interior/furnishings.py",
+                84,
+                1
+              ]
+            ],
+            "wall_seconds": 16.43
+          },
+          {
+            "model": "pobeda_car",
+            "loaded_seconds": 14.757,
+            "seconds": 15.794,
+            "sha256": "d328c254e487a543a288386849c6b6bb41f8ef4604adc9331a8921b42a031fd6",
+            "version": 14,
+            "bindings": 2696,
+            "colors": 24,
+            "kind": "clocked",
+            "ok": true,
+            "warnings": [
+              [
+                "DeprecationWarning",
+                "The 'ArcArcTangentArc' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1682,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'ArcArcTangentLine' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1586,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'PointArcTangentArc' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1432,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'PointArcTangentLine' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1353,
+                1
+              ],
+              [
+                "FutureWarning",
+                "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+                "pobeda-car-1955/simulation/common/optics.py",
+                15,
+                23
+              ],
+              [
+                "FutureWarning",
+                "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+                "pobeda-car-1955/simulation/interior/furnishings.py",
+                84,
+                1
+              ]
+            ],
+            "wall_seconds": 16.64
+          },
+          {
+            "model": "pobeda_car",
+            "loaded_seconds": 14.386,
+            "seconds": 15.433,
+            "sha256": "d328c254e487a543a288386849c6b6bb41f8ef4604adc9331a8921b42a031fd6",
+            "version": 14,
+            "bindings": 2696,
+            "colors": 24,
+            "kind": "clocked",
+            "ok": true,
+            "warnings": [
+              [
+                "DeprecationWarning",
+                "The 'ArcArcTangentArc' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1682,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'ArcArcTangentLine' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1586,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'PointArcTangentArc' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1432,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'PointArcTangentLine' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1353,
+                1
+              ],
+              [
+                "FutureWarning",
+                "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+                "pobeda-car-1955/simulation/common/optics.py",
+                15,
+                23
+              ],
+              [
+                "FutureWarning",
+                "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+                "pobeda-car-1955/simulation/interior/furnishings.py",
+                84,
+                1
+              ]
+            ],
+            "wall_seconds": 16.27
+          },
+          {
+            "model": "pobeda_car",
+            "loaded_seconds": 14.897,
+            "seconds": 16.004,
+            "sha256": "d328c254e487a543a288386849c6b6bb41f8ef4604adc9331a8921b42a031fd6",
+            "version": 14,
+            "bindings": 2696,
+            "colors": 24,
+            "kind": "clocked",
+            "ok": true,
+            "warnings": [
+              [
+                "DeprecationWarning",
+                "The 'ArcArcTangentArc' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1682,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'ArcArcTangentLine' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1586,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'PointArcTangentArc' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1432,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'PointArcTangentLine' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1353,
+                1
+              ],
+              [
+                "FutureWarning",
+                "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+                "pobeda-car-1955/simulation/common/optics.py",
+                15,
+                23
+              ],
+              [
+                "FutureWarning",
+                "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+                "pobeda-car-1955/simulation/interior/furnishings.py",
+                84,
+                1
+              ]
+            ],
+            "wall_seconds": 16.85
+          },
+          {
+            "model": "pobeda_car",
+            "loaded_seconds": 14.423,
+            "seconds": 15.495,
+            "sha256": "d328c254e487a543a288386849c6b6bb41f8ef4604adc9331a8921b42a031fd6",
+            "version": 14,
+            "bindings": 2696,
+            "colors": 24,
+            "kind": "clocked",
+            "ok": true,
+            "warnings": [
+              [
+                "DeprecationWarning",
+                "The 'ArcArcTangentArc' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1682,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'ArcArcTangentLine' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1586,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'PointArcTangentArc' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1432,
+                1
+              ],
+              [
+                "DeprecationWarning",
+                "The 'PointArcTangentLine' object is deprecated and will be removed in a future version.",
+                "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+                1353,
+                1
+              ],
+              [
+                "FutureWarning",
+                "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+                "pobeda-car-1955/simulation/common/optics.py",
+                15,
+                23
+              ],
+              [
+                "FutureWarning",
+                "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+                "pobeda-car-1955/simulation/interior/furnishings.py",
+                84,
+                1
+              ]
+            ],
+            "wall_seconds": 16.44
+          }
+        ]
+      },
+      "status_after": "?? .jpg\n?? \"pobeda-car-1955/sources/1956 GAZ M20 Concours Restoration.mp4\"\n?? pobeda-car-1955/sources/GAZ-10.jpg\n?? pobeda-car-1955/sources/pobeda-driver.png\n?? pobeda-car-1955/sources/pobeda-engine.png\n",
+      "status_unchanged": true,
+      "modified_during_run": []
+    }
+  }
+}

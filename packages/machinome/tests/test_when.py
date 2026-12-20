@@ -590,4 +590,11 @@ class ColorWhenIdentityTest(TestCase):
                                  deprecated[name]['manifest'])
                 self.assertEqual(written[name]['models'],
                                  deprecated[name]['models'])
-                self.assertEqual(written[name]['warnings'], [])
+                # `when` over two colour strings warns once at the line
+                # that calls it (OpenSpec change
+                # `make-a-part-of-a-material`): `with_when`'s, and no other.
+                for filename, line in written[name]['warnings']:
+                    self.assertEqual(Path(filename).resolve(),
+                                     Path(__file__).resolve())
+                    self.assertEqual(line,
+                                     with_when.__code__.co_firstlineno + 1)

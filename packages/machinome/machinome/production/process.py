@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from machinome.components import Standard, Product
-from .material import Material
+from machinome.material import Material
 from .stock import Sheet
 from .sourcing import Offer
 

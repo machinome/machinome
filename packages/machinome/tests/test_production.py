@@ -552,7 +552,7 @@ from machinome.production.profile import Production
 from machinome.production.item import Item
 from machinome.production.process import Printed
 from machinome.production.instruction import Step, Markdown
-from machinome.production.material import Material
+from machinome.material import Material
 class Same(Production[Pair]):
     a = Item(Pair.first, Printed())
     b = Item(Pair.second, Printed())
@@ -587,6 +587,78 @@ class Materials(Production[Pair]):
         1,
         1,
     ]
+
+
+def test_two_looks_of_one_name_are_two_lines(tmp_path):
+    """Production groups by the moved `Material`'s equality, every field
+    of it: two materials of one name that differ only in look stay two
+    lines, as two materials do, and equal ones are one (OpenSpec change
+    `make-a-part-of-a-material`, design Decision 3)."""
+    from tests.production_project.model import Pair
+
+    module = _profile_module(
+        tmp_path / "profiles",
+        "production_looks",
+        """
+from tests.production_project.model import Pair
+from machinome.production.profile import Production
+from machinome.production.item import Item
+from machinome.production.process import Printed
+from machinome.material import Material
+class Alike(Production[Pair]):
+    a = Item(Pair.first, Printed(Material('a')))
+    b = Item(Pair.second, Printed(Material('a')))
+class Looks(Production[Pair]):
+    a = Item(Pair.first, Printed(Material('a')))
+    b = Item(Pair.second, Printed(Material('a', base_color='#ff0000')))
+""",
+    )
+    model = Pair()
+    for name in ("first", "second"):
+        node = getattr(model, name)
+        node.basepath = str(tmp_path / name)
+        node.stl_file = str(tmp_path / f"{name}.stl")
+    assert [
+        line.quantity
+        for line in module.Alike(model).bom
+        if line.status == "assigned"
+    ] == [2]
+    assert [
+        line.quantity
+        for line in module.Looks(model).bom
+        if line.status == "assigned"
+    ] == [1, 1]
+
+
+def test_a_material_is_recorded_whole_from_its_new_module():
+    from machinome.material import Material
+    from machinome.production.profile import _serial
+
+    assert _serial(Material("MDF", density_kg_m3=700)) == {
+        "name": "MDF",
+        "density_kg_m3": 700,
+        "base_color": "#e7e7e7",
+        "metallic": 0.0,
+        "roughness": 0.5,
+        "transmission_weight": 0.0,
+        "type": "machinome.material:Material",
+    }
+
+
+def test_a_parts_declared_material_is_not_productions():
+    from tests.test_model_consumption import NativeBox
+    from machinome.material import Material
+
+    class Plate(NativeBox):
+        material = Material("steel", density_kg_m3=7850)
+
+    class Profile(Production[Plate]):
+        piece = Item(Plate, Printed())
+
+    assigned = [
+        line for line in Profile(Plate()).bom if line.status == "assigned"
+    ]
+    assert [line.material for line in assigned] == [None]
 
 
 @pytest.mark.parametrize(
@@ -708,7 +780,7 @@ def test_export_refuses_nonempty_destination(tmp_path):
 def test_representative_exact_cut_stock_and_lazy_nominal_dxf(tmp_path):
     from tests.sheet_project.frame_panel import FramePanel
     from machinome.production.process import Cut
-    from machinome.production.material import Material
+    from machinome.material import Material
     from machinome.production.stock import Sheet
 
     class Panels(AssemblyNode):
@@ -795,7 +867,7 @@ def test_solid_mass_scales_before_overflow_and_refuses_underflow(
     density, large, expected
 ):
     from tests.test_model_consumption import NativeBox
-    from machinome.production.material import Material
+    from machinome.material import Material
     from machinome.production.mass import SolidMass
 
     class LargeBox(NativeBox):

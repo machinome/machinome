@@ -1,0 +1,91 @@
+# Copyright (C) 2026 Luis Henrique Cassis Fagundes
+# SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
+"""Retain the viewer's materials fixtures; never edit their delivered documents.
+
+Exports `Cabin`, `RunningCabin` and `ClockedCabin` of `model.py` with the
+ordinary `export_node(widget=False)` into the viewer package's
+`tests/fixtures/materials/`, and writes a receipt beside them: each
+document's version, payload and SHA-256 and each model's SHA-256, and the
+producer's own values the viewer's browser test compares with: every
+part's published `color`, and the lens's look with the switch off, on and
+off, from the framework's own numeric publication. Run from
+`packages/machinome` as `python -m tests.materials_project.export_fixtures`.
+"""
+import hashlib
+import json
+import platform
+import sys
+from pathlib import Path
+
+from machinome.core.export import export_node
+from machinome.core.serializer import serialize_node
+from machinome.simulation.enumeration import bind_declared_defaults
+from .model import Cabin, ClockedCabin, RunningCabin
+
+
+def looks(entry, path, found):
+    """Every node's published `color`, by its path of names."""
+    found[path] = entry.get('color')
+    for child in entry.get('children', ()):
+        looks(child, f'{path}/{child["name"]}', found)
+    return found
+
+
+def lens_sequence():
+    """The lens's look published numerically with the switch off, on and
+    off, on one body."""
+    node = Cabin()
+    bind_declared_defaults(node)
+    lens = node.lamp.lens
+    sequence = []
+    for value in (0, 1, 0):
+        node.set_state(switch=value)
+        published = looks(serialize_node(node, lambda leaf: leaf.name),
+                          'Cabin', {})
+        assert node.lamp.lens is lens
+        sequence.append({'switch': value,
+                         'color': published['Cabin/lamp/lens']})
+    return sequence
+
+
+def main():
+    destination = (Path(__file__).resolve().parents[3]
+                   / 'machinome-viewer/tests/fixtures/materials')
+    destination.mkdir(parents=True, exist_ok=True)
+    receipt = {'producer': 'machinome.core.export.export_node(widget=False)',
+               'source': 'packages/machinome/tests/materials_project/model.py',
+               'documents': {}}
+    for name, cls in (('posed', Cabin), ('running', RunningCabin),
+                      ('clocked', ClockedCabin)):
+        node = cls()
+        bind_declared_defaults(node)
+        result = export_node(node, str(destination / name), widget=False)
+        assert result['version'] == 16, (name, result['version'])
+        document = destination / name / 'manifest.json'
+        receipt['documents'][name] = {
+            'version': result['version'],
+            'program': 'program' in result,
+            'clocked': 'clocked' in result,
+            'sha256': hashlib.sha256(document.read_bytes()).hexdigest(),
+            'models': {str(p.relative_to(document.parent)):
+                       hashlib.sha256(p.read_bytes()).hexdigest()
+                       for p in sorted((document.parent / 'models').rglob('*.stl'))},
+            'looks': looks(result['root'], result['root']['name'], {}),
+        }
+    receipt['lens'] = {'sequence': lens_sequence(),
+                       'opacity': 'alpha = 1 - 0.9 * transmission_weight'}
+    repository = Path(__file__).resolve().parents[4]
+    receipt['sources'] = {
+        path: hashlib.sha256((repository / path).read_bytes()).hexdigest()
+        for path in ('packages/machinome/tests/materials_project/model.py',
+                     'packages/machinome/tests/materials_project/export_fixtures.py',
+                     'packages/machinome/machinome/material.py',
+                     'packages/machinome/machinome/core/serializer.py',
+                     'uv.lock')}
+    receipt['runtime'] = {'python': sys.version, 'executable': sys.executable,
+                          'platform': platform.platform()}
+    (destination / 'receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
+
+
+if __name__ == '__main__':
+    main()

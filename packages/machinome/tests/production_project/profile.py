@@ -1,7 +1,7 @@
 from machinome.production.profile import Production
 from machinome.production.item import Item
 from machinome.production.process import Printed
-from machinome.production.material import Material
+from machinome.material import Material
 from machinome.production.mass import MeasuredMass, SolidMass
 from machinome.production.instruction import Step, Markdown
 from .model import Pair

@@ -568,7 +568,9 @@ def _chooser(something, otherwise):
         f'when(condition, {_describe(something)}, {_describe(otherwise)}): '
         f'the two values are not of one kind. when chooses between two '
         f'numbers or symbolic values, two declared quantities of one '
-        f'dimension, or two #RRGGBB colours; a bool is written 1 or 0.')
+        f'dimension, two #RRGGBB colours, or two materials of one kind '
+        f"(two Materials, or two SurfaceMaterials such as Color('#…')); "
+        f'a bool is written 1 or 0.')
 
 
 def _decided(condition):
@@ -610,7 +612,12 @@ def when(condition, something, otherwise, /):
       a driver;
     - two six-digit ``#RRGGBB`` colours, whose choice a node's ``color``
       accepts: the chosen string, or under a symbolic condition the
-      two-colour choice of state-selected colour.
+      two-colour choice of state-selected colour. A colour string is
+      deprecated, and warns once at the line calling ``when``;
+    - two materials of one kind from ``machinome.material``: two
+      ``SurfaceMaterial``\\ s, ``Color`` included, whose choice a node's
+      ``color`` accepts; or two ``Material``\\ s, with a plain condition
+      only, since a part's material does not change with its state.
 
     Anything else, two kinds, a bool, a sequence or ``None``, is refused
     with ``TypeError``; a dimension mismatch with ``DimensionError``; a

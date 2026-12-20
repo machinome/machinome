@@ -39,6 +39,13 @@ def _colours(something, otherwise):
         if isinstance(value, str) and _HEX.fullmatch(value) is None:
             raise ValueError(f'when {name} must be a six-digit #RRGGBB '
                              f'colour, not {value!r}')
+    # A colour string is deprecated (OpenSpec change
+    # `make-a-part-of-a-material`): warned once at the line calling `when`,
+    # and not at all when the caller is the framework's own `color_when`,
+    # whose own warning its callers keep.
+    if isinstance(something, str) or isinstance(otherwise, str):
+        from machinome import material
+        material._warn_when(something, otherwise)
     return True
 
 

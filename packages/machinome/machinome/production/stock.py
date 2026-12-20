@@ -1,7 +1,8 @@
 """Chosen starting stock and its explicit dimensions."""
 
 from dataclasses import dataclass
-from .material import Material, positive
+from machinome.material import Material
+from .material import positive
 
 
 @dataclass(frozen=True)

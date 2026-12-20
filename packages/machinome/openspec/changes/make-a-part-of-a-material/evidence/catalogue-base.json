@@ -1,0 +1,550 @@
+{
+  "label": "base",
+  "python": "/home/asa/devel/machinome/machinome/WTs/materials/.venv/bin/python",
+  "repeat": 1,
+  "repositories": {
+    "engines-reconstruction": {
+      "status_before": "?? .jpg\n?? \"pobeda-car-1955/sources/1956 GAZ M20 Concours Restoration.mp4\"\n?? pobeda-car-1955/sources/GAZ-10.jpg\n?? pobeda-car-1955/sources/pobeda-driver.png\n?? pobeda-car-1955/sources/pobeda-engine.png\n",
+      "models": {
+        "pobeda": {
+          "model": "pobeda",
+          "loaded_seconds": 7.651,
+          "seconds": 7.856,
+          "sha256": "60795934bacd3c0f65bc728b8cd3a8d02eed4f3b25620c1c6a72101c8a2f4983",
+          "version": 4,
+          "bindings": 1166,
+          "colors": 0,
+          "kind": "posed",
+          "ok": true,
+          "warnings": [
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1682,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1586,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1432,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1353,
+              1
+            ]
+          ],
+          "wall_seconds": 8.76
+        },
+        "pobeda_car": {
+          "model": "pobeda_car",
+          "loaded_seconds": 15.829,
+          "seconds": 16.881,
+          "sha256": "d328c254e487a543a288386849c6b6bb41f8ef4604adc9331a8921b42a031fd6",
+          "version": 14,
+          "bindings": 2696,
+          "colors": 24,
+          "kind": "clocked",
+          "ok": true,
+          "warnings": [
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1682,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1586,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1432,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1353,
+              1
+            ],
+            [
+              "FutureWarning",
+              "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+              "pobeda-car-1955/simulation/common/optics.py",
+              15,
+              23
+            ],
+            [
+              "FutureWarning",
+              "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+              "pobeda-car-1955/simulation/interior/furnishings.py",
+              84,
+              1
+            ]
+          ],
+          "wall_seconds": 17.97
+        },
+        "r51": {
+          "model": "r51",
+          "loaded_seconds": 6.669,
+          "seconds": 6.707,
+          "sha256": "85d83191b76993f280c2f554f2eb9ec4c25ac416d48ca44607934fddb9f41477",
+          "version": 4,
+          "bindings": 179,
+          "colors": 0,
+          "kind": "posed",
+          "ok": true,
+          "warnings": [
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1682,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1586,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1432,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1353,
+              1
+            ]
+          ],
+          "wall_seconds": 7.41
+        },
+        "dd671": {
+          "model": "dd671",
+          "loaded_seconds": 5.77,
+          "seconds": 5.851,
+          "sha256": "58a1e35752e977fd2eb31527d6f8ae8584d4dea8997ad738cfbb32ec88cd8f6d",
+          "version": 4,
+          "bindings": 253,
+          "colors": 0,
+          "kind": "posed",
+          "ok": true,
+          "warnings": [
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1682,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1586,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1432,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1353,
+              1
+            ]
+          ],
+          "wall_seconds": 6.58
+        },
+        "rx7": {
+          "model": "rx7",
+          "loaded_seconds": 6.01,
+          "seconds": 6.029,
+          "sha256": "7ca0c916801924aae117d5c5528b90c07567b19d0d218ceee864e77519e566b4",
+          "version": 4,
+          "bindings": 4,
+          "colors": 0,
+          "kind": "posed",
+          "ok": true,
+          "warnings": [
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1682,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1586,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1432,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1353,
+              1
+            ]
+          ],
+          "wall_seconds": 6.66
+        },
+        "otto": {
+          "model": "otto",
+          "loaded_seconds": 4.115,
+          "seconds": 4.135,
+          "sha256": "edc53782b8164222bc9192bf71a74ce626e0e39606babfab51eef62104b67249",
+          "version": 4,
+          "bindings": 174,
+          "colors": 0,
+          "kind": "posed",
+          "ok": true,
+          "warnings": [],
+          "wall_seconds": 4.67
+        },
+        "antoinette": {
+          "model": "antoinette",
+          "loaded_seconds": 5.583,
+          "seconds": 5.768,
+          "sha256": "66f37a4c04980f6cf00f4a4bc087fe00ff7699c4ed70bd5b3d4c0eae7ce4c228",
+          "version": 14,
+          "bindings": 289,
+          "colors": 8,
+          "kind": "posed",
+          "ok": true,
+          "warnings": [
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1682,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1586,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1432,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1353,
+              1
+            ],
+            [
+              "FutureWarning",
+              "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+              "antoinette-1906/simulation/engine.py",
+              31,
+              48
+            ]
+          ],
+          "wall_seconds": 6.46
+        },
+        "bis": {
+          "model": "bis",
+          "loaded_seconds": 7.972,
+          "seconds": 8.265,
+          "sha256": "456efbab770cf4dd5fb50d214415009d808582b89927ee074f148f1fb3e786a1",
+          "version": 14,
+          "bindings": 361,
+          "colors": 8,
+          "kind": "posed",
+          "ok": true,
+          "warnings": [
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1682,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1586,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1432,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1353,
+              1
+            ],
+            [
+              "FutureWarning",
+              "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+              "antoinette-1906/simulation/engine.py",
+              31,
+              56
+            ]
+          ],
+          "wall_seconds": 8.96
+        }
+      },
+      "status_after": "?? .jpg\n?? \"pobeda-car-1955/sources/1956 GAZ M20 Concours Restoration.mp4\"\n?? pobeda-car-1955/sources/GAZ-10.jpg\n?? pobeda-car-1955/sources/pobeda-driver.png\n?? pobeda-car-1955/sources/pobeda-engine.png\n",
+      "status_unchanged": true,
+      "modified_during_run": []
+    },
+    "printing-presses-reconstruction": {
+      "status_before": "?? 1830-adams/pictures/\n",
+      "models": {
+        "gutenberg-1450": {
+          "model": "gutenberg-1450",
+          "loaded_seconds": 5.077,
+          "seconds": 5.621,
+          "sha256": "32d0c637ad4229c926f4bd2ac4a01efae0d7aacb0cd6775e30765a6d9ad84fe9",
+          "version": 14,
+          "bindings": 2447,
+          "colors": 84,
+          "kind": "clocked",
+          "ok": true,
+          "warnings": [
+            [
+              "FutureWarning",
+              "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+              "1450-gutenberg/gutenberg/work.py",
+              107,
+              12
+            ],
+            [
+              "FutureWarning",
+              "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+              "1450-gutenberg/gutenberg/work.py",
+              170,
+              48
+            ],
+            [
+              "FutureWarning",
+              "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+              "1450-gutenberg/gutenberg/work.py",
+              182,
+              24
+            ]
+          ],
+          "wall_seconds": 6.24
+        },
+        "moxon-1683": {
+          "model": "moxon-1683",
+          "loaded_seconds": 4.846,
+          "seconds": 4.95,
+          "sha256": "44589a9a90d9119579b2ae029f6189bab9a8ebb4a352c0b3d1b0dc407214b0d8",
+          "version": 14,
+          "bindings": 757,
+          "colors": 24,
+          "kind": "clocked",
+          "ok": true,
+          "warnings": [
+            [
+              "FutureWarning",
+              "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+              "1683-moxon/simulation/moxon.py",
+              1919,
+              18
+            ],
+            [
+              "FutureWarning",
+              "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+              "1683-moxon/simulation/moxon.py",
+              1958,
+              6
+            ]
+          ],
+          "wall_seconds": 5.49
+        },
+        "adams-1830": {
+          "model": "adams-1830",
+          "loaded_seconds": 4.198,
+          "seconds": 4.287,
+          "sha256": "b66e61f23b34fa9bf644ddf74dcdb1350b7bb6b116190891a0e1486bad2aafac",
+          "version": 14,
+          "bindings": 400,
+          "colors": 9,
+          "kind": "clocked",
+          "ok": true,
+          "warnings": [
+            [
+              "FutureWarning",
+              "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+              "1830-adams/adams/press.py",
+              88,
+              9
+            ]
+          ],
+          "wall_seconds": 4.8
+        },
+        "chandler-price-1923": {
+          "model": "chandler-price-1923",
+          "loaded_seconds": 4.436,
+          "seconds": 4.626,
+          "sha256": "38253e32fe4e5fcb59b98f1b651cc0093e00b067b14f356fbbd4fd4e07085a0c",
+          "version": 14,
+          "bindings": 1059,
+          "colors": 29,
+          "kind": "clocked",
+          "ok": true,
+          "warnings": [
+            [
+              "FutureWarning",
+              "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+              "1923-chandler-price/series/press.py",
+              106,
+              29
+            ]
+          ],
+          "wall_seconds": 5.23
+        },
+        "chandler-price-1950": {
+          "model": "chandler-price-1950",
+          "loaded_seconds": 11.859,
+          "seconds": 12.335,
+          "sha256": "52804427fefd2021764af6695741c4c3c6dd5eeb192a3d36a8b19af1b772bfd7",
+          "version": 14,
+          "bindings": 3809,
+          "colors": 30,
+          "kind": "clocked",
+          "ok": true,
+          "warnings": [
+            [
+              "FutureWarning",
+              "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+              "1950-chandler-price/pilot/press.py",
+              524,
+              30
+            ]
+          ],
+          "wall_seconds": 12.87
+        },
+        "vandercook-1950": {
+          "model": "vandercook-1950",
+          "loaded_seconds": 5.337,
+          "seconds": 6.392,
+          "sha256": "ed9cd3e0b3f67a438150681bf2d71b0d1ef6587b969eb58d8f2aa519b5220047",
+          "version": 14,
+          "bindings": 11814,
+          "colors": 24,
+          "kind": "clocked",
+          "ok": true,
+          "warnings": [
+            [
+              "FutureWarning",
+              "color_when is deprecated and will be removed; write when(condition, on, off) from machinome.math",
+              "1950-vandercook/simulation/cuts.py",
+              119,
+              24
+            ]
+          ],
+          "wall_seconds": 7.07
+        }
+      },
+      "status_after": "?? 1830-adams/pictures/\n",
+      "status_unchanged": true,
+      "modified_during_run": []
+    },
+    "enigma-i": {
+      "status_before": " M screenshot.png\n",
+      "models": {
+        "": {
+          "model": null,
+          "ok": false,
+          "error": "AttributeError: module 'build123d' has no attribute 'SheetMetalParameters'",
+          "warnings": [
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1682,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'ArcArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1586,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentArc' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1432,
+              1
+            ],
+            [
+              "DeprecationWarning",
+              "The 'PointArcTangentLine' object is deprecated and will be removed in a future version.",
+              "/home/asa/devel/machinome/machinome/WTs/materials/.venv/lib/python3.12/site-packages/build123d/objects_curve.py",
+              1353,
+              1
+            ]
+          ],
+          "stderr": "/machinome-projects/enigma-i/simulation/machine.py\", line 24, in <module>\n    from simulation.enclosure import Enclosure\n  File \"<frozen importlib._bootstrap>\", line 1360, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1331, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\", line 935, in _load_unlocked\n  File \"/home/asa/devel/machinome/machinome/WTs/materials/packages/machinome/machinome/source_generation.py\", line 310, in exec_module\n    exec(code, module.__dict__)\n  File \"/mnt/data/machinome-projects/enigma-i/simulation/enclosure/__init__.py\", line 3, in <module>\n    from simulation.enclosure.assembly import Enclosure\n  File \"<frozen importlib._bootstrap>\", line 1360, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1331, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\", line 935, in _load_unlocked\n  File \"/home/asa/devel/machinome/machinome/WTs/materials/packages/machinome/machinome/source_generation.py\", line 310, in exec_module\n    exec(code, module.__dict__)\n  File \"/mnt/data/machinome-projects/enigma-i/simulation/enclosure/assembly.py\", line 12, in <module>\n    from simulation.enclosure.formed import (\n  File \"<frozen importlib._bootstrap>\", line 1360, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1331, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\", line 935, in _load_unlocked\n  File \"/home/asa/devel/machinome/machinome/WTs/materials/packages/machinome/machinome/source_generation.py\", line 310, in exec_module\n    exec(code, module.__dict__)\n  File \"/mnt/data/machinome-projects/enigma-i/simulation/enclosure/formed.py\", line 29, in <module>\n    class EnclosureStock(Build123dBentSheetNode):\n  File \"/mnt/data/machinome-projects/enigma-i/simulation/enclosure/formed.py\", line 30, in EnclosureStock\n    stock = b.SheetMetalParameters(thickness=1., k_factor=.5)\n            ^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: module 'build123d' has no attribute 'SheetMetalParameters'\n",
+          "wall_seconds": 9.26
+        }
+      },
+      "status_after": " M screenshot.png\n",
+      "status_unchanged": true,
+      "modified_during_run": []
+    }
+  }
+}

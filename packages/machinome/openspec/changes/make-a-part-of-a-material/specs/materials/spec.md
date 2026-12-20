@@ -192,9 +192,11 @@ A node's own look SHALL be computed from its own material M and surface S:
 - neither: no look;
 - M only: M's base colour, metallic, roughness and transmission;
 - S only: S's;
-- both: the base colour `(1 − t_S)·S + t_S·M`, mixed in linear light and
-  written back as the nearest `#rrggbb`; S's metallic and roughness; and the
-  transmission `t_S × t_M`, the product of what each lets through.
+- both: the base colour of S lying over M, each counted by what it shows,
+  `((1 − t_S)·S + t_S·(1 − t_M)·M) / ((1 − t_S) + t_S·(1 − t_M))`, mixed in
+  linear light and written back as the nearest `#rrggbb`, and M's where both
+  let everything through; S's metallic and roughness; and the transmission
+  `t_S × t_M`, the product of what each lets through.
 
 A string under `color` SHALL count as `Color(string)`. A node with no look of
 its own SHALL show the look of the nearest node above it that has one, whole,
@@ -216,8 +218,22 @@ what OpenSCAD draws.
 
 - **WHEN** a pane has `material = GLASS` (transmission 1) and `surface = FILM`
   (transmission 0.3)
-- **THEN** it lets through 0.3, its base colour is 0.7 of the film's and 0.3 of
-  the glass's in linear light, and its finish is the film's
+- **THEN** it lets through 0.3, and its base colour and its finish are the
+  film's
+
+#### Scenario: Window film on steel
+
+- **WHEN** a part has an opaque `material = STEEL` and `surface = FILM`
+  (transmission 0.3)
+- **THEN** it lets nothing through, and its base colour is 0.7 of the film's
+  and 0.3 of the steel's in linear light
+
+#### Scenario: Window film on a half-clear material
+
+- **WHEN** a part has a material of transmission 0.5 and `surface = FILM`
+  (transmission 0.3)
+- **THEN** it lets through 0.15, and its base colour is 0.7 of the film's and
+  0.15 of the material's, over their sum 0.85, in linear light
 
 #### Scenario: A colour on glass
 
@@ -247,7 +263,9 @@ it takes, writes it, at its class statement; once for each line that assigns
 it to a node; once for each line that calls `when` over two strings; and once
 for each getter of a computed `color` that returns one. A colour a framework
 node type supplies by itself SHALL NOT warn. `color_when` SHALL give its own
-warning and no other. A marking's colour SHALL stay a `#RRGGBB` string and
+warning and none for the strings given to it; a string it returns, under a
+condition that is a plain number, is a colour string like any other where it
+is then assigned to a node or returned by a getter. A marking's colour SHALL stay a `#RRGGBB` string and
 SHALL NOT warn.
 
 #### Scenario: Fifty panels built through one line

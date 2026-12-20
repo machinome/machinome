@@ -203,15 +203,16 @@ It is computed in one private function of `machinome.material`, which the serial
 | neither | none: the colourless normal-shaded look, as today | — | — |
 | M only | M's | M's | M's `transmission_weight` |
 | S only | S's | S's | S's `transmission_weight` |
-| both | (1 − t_S)·S + t_S·M, mixed in linear light | S's | t_S × t_M |
+| both | S lying over M: ((1 − t_S)·S + t_S·(1 − t_M)·M) / ((1 − t_S) + t_S·(1 − t_M)), mixed in linear light | S's | t_S × t_M |
 
 - **What passes through** is the product of what each lets through, as ruled. A missing layer lets everything through, so S alone lets through t_S.
-- **The base colour** is the surface's over the material's, in the proportion the surface lets through (the plan's "the body's colour shows through a surface in the same proportion"). It is mixed in linear light, by the sRGB curve of IEC 61966-2-1 that three.js uses, and written back as the nearest `#rrggbb`. When t_S is 0 the result is S's colour exactly, and when it is 1 it is M's, so the common cases round nothing.
+- **The base colour** is the surface's lying over the material's, each counted by what it shows: the surface by what it does not let through, 1 − t_S, and the material by what the surface lets through of what the material itself does not let through, t_S·(1 − t_M). The two weights are divided by their sum. Over an opaque material that is (1 − t_S)·S + t_S·M, the plan's "the body's colour shows through a surface in the same proportion". A material that is itself see-through has less colour to show, and clear glass has none: window film on clear glass has the film's colour. Where neither shows anything, both letting everything through, the colour is the material's. It is mixed in linear light, by the sRGB curve of IEC 61966-2-1 that three.js uses, and written back as the nearest `#rrggbb`. When t_S is 0 the result is S's colour exactly, and when it is 1 it is M's, so the common cases round nothing.
+  - *Changed at the implementation review, 20 December 2026, by the orchestrating agent.* As proposed the rule was (1 − t_S)·S + t_S·M whatever the material. On the scratch model it made the dark film `#20242a` on clear glass a pale grey, `#8d9191`, because the glass's near white, which for glass is the tint of the light passing and not a colour seen, was mixed in as paint would be. The rule above is the same wherever the material is opaque, which is every other case the tests and the catalogue hold. What passes through is unchanged: the product, as the pilot ruled.
 - **The finish is the surface's.**
 - **Consequences** a modeller sees:
   - Paint or a `Color` over any `Material` looks exactly like the paint.
   - Glass alone is see-through.
-  - Window film (t 0.3) over glass lets through 0.3.
+  - Window film (t 0.3) over glass lets through 0.3 and has the film's colour.
   - A `Color` on a glass pane makes it opaque, as paint on glass would. The car's panes therefore drop their colour when they take glass (finding 2).
 - **Considered:** mixing metalness in the same proportion as the colour, which a clear lacquer over brass would want. Not chosen: no project has a transmitting surface over a metal, and the plan's rule is simpler.
 
@@ -221,7 +222,7 @@ It is computed in one private function of `machinome.material`, which the serial
 
 *Tests that fail without these rules:* `tests/test_material_document.py` publishes the scratch model (Decision 11) and asserts, per part:
 
-- every row of the table, the mixed colour of the film included;
+- every row of the table, the film on clear glass, on steel and on a half-clear material included;
 - a `Color` over glass published as the colour's string;
 - an assembly's look on an undeclared child;
 - the pane under a painted assembly keeping its glass.
