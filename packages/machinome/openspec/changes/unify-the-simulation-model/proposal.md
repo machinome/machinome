@@ -221,7 +221,7 @@ machine. `usePose` and `usePlay` are gone.
   --time`, a page's `?t=` and the Sphinx directive's `:t:` keep their
   names; the machine is built at rest and runs to the instant with the
   signals that are on by default and nothing sent.
-- **One document form**, version 15, with a `machine` block where the
+- **One document form**, version 17, with a `machine` block where the
   event-driven block was `clocked`, gaining `rates` and `plays`. The viewer
   opens only that form.
 - **Two defects of the event-driven engine are fixed**: an event a few ulps
@@ -267,7 +267,7 @@ to write instead.
   directive, `:autoplay:`.
 - In the document: the `program` block, the loop, the timeline, `$t`, the
   `animation` object (`fps`, `frames`, `loop`), and every version before
-  15.
+  17.
 - In the framework: the mechanistic engine (`simulation/run.py` and the
   integrating half of `simulation/program.py`), the stepped loop and its
   ramps, and the three conformance corpora of the mechanistic engine.
@@ -322,7 +322,9 @@ given; `inventory.md` and `design.md` cite them as "ruling n".
    `sim.state`; snapshots and a film's record carry it; a part's position
    is read from the part (`sim.node.<part>.<joint>.value`). "accept
    recommendation".
-9. **The document.** Version 15; the block `machine`, gaining `rates` and
+9. **The document.** Version 17 (he was told 15; the materials campaign
+   took 15 and 16 on main the same day, and the number is not a word a
+   developer writes); the block `machine`, gaining `rates` and
    `plays`; the clock named `time` in the formulas where a motor reads it;
    `$t` and the `animation` object (`fps`, `frames`, `loop`) gone. Told to
    him as the inside of a form he had ruled on, taken unless he objects.
@@ -502,7 +504,9 @@ viewer, the movie and the Studio, is `inventory.md`.
 
 The plan of one OpenSpec change, built in six phases on the framework
 worktree `machinome/WTs/unified-model`, branch `unified-model`, from
-framework main `719bc257`. Nothing is committed there. The interfaces in
+framework main `d6814812`, to which the branch was rebased on
+20 December 2026 after the materials campaign merged (it was cut from
+`719bc257`). The interfaces in
 "What a developer writes" were ratified by the pilot between 19 and
 20 December 2026: the workspace's
 `workflow/ongoing/unified-simulation-model.md` gathers them in "What is

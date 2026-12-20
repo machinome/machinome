@@ -689,7 +689,9 @@ import graph before deleting.
 
 Ratified 20 December 2026: "Only the new form. 0.9 bundles the viewer in the
 application, so the loss is not that much." Every machine publishes one
-form, version 15 (ruling 9).
+form, version 17 (ruling 9). The number was 15 when the plan was written;
+the materials campaign, merged into main on 20 December 2026, took 15 (a
+conditional) and 16 (a look), and both are part of the one form.
 
 - **The `machine` block** is today's `clocked` block renamed (ratified:
   "`Clocked` becomes `Machine` ... in the document's block"): `identity`,
@@ -710,8 +712,8 @@ form, version 15 (ruling 9).
   `frames`, `loop`), which only paced the timeline (ruling 9); everything
   versions 5 to 13 added for the mechanistic engine. `drivers`, `states`,
   `instructions`, `controls` (now on every
-  machine), `bindings`, `layers`, markings, colours and the tree stay as
-  version 14 has them.
+  machine), `bindings`, `layers`, markings, colours, conditionals, looks
+  and the tree stay as version 16 has them.
 - **Identity**: `described()` always lists `clock time`, and gains a line
   per rate and per play relation. Every identity changes once, so every
   recorded snapshot and every film take is refused until re-recorded;

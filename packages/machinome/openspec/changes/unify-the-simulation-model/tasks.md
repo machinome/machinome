@@ -331,7 +331,7 @@ How to read these tasks:
 
 - [ ] 4.1 Red, `tests/test_machine_document.py` (renamed from
   `test_clocked_document.py`) and the export tests: every machine publishes
-  version 15 with the `machine` block; a machine with no `State` has
+  version 17 with the `machine` block; a machine with no `State` has
   an empty `commits`; `rates` and `plays` carry what design section 19
   says; the clock is the free name `time` in a motor's position and
   nowhere else, and `$t` is never published; no `program`, no `animation`
