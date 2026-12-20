@@ -354,5 +354,22 @@ bench. Nothing below is on main until the pilot orders the merge.
   as covering it. The pilot has not ruled on the reflection, the grading
   or the sky's brightness; all three are constants he is shown in
   pictures.
-- **2, `when`:** being proposed.
+- **2, `when`: closed on the bench, 20 December 2026**, commits `62ed21dc`
+  (proposal) and `0b017ce7` (implementation), framework change
+  `choose-by-a-condition` with the viewer's `read-a-conditional`,
+  ADR-208. `when(condition, something, otherwise)` from `machinome.math`,
+  as the pilot ruled; published as OpenSCAD's `(C ? A : B)` in a document
+  of version 15, read by viewer API 33; `color_when` deprecated and
+  returning what `when` returns, its nine catalogue models publishing the
+  same bodies. Decided by agents under the delegated review, and told to
+  the pilot as limits he has not ruled on: with plain numbers Python
+  computes both values, which reaches a model posed at its drivers' values
+  and a simulation built at its starting state (the proposal's remedy,
+  not-a-number from `sqrt`, `asin`, `acos`, `floor` and `ceil`, was struck:
+  no project needs it); a value that itself jumps is refused in a
+  mechanistic law, a `Follow` envelope and an event-driven bound; a block
+  of laws is ordered by what both values read. A new kind for `when`, a
+  material among them, is added through a private table of
+  `machinome.math` that the kind's own module registers into.
+- **3, materials:** being proposed.
 - **3, materials** and **4, the car:** not started.

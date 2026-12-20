@@ -3099,3 +3099,13 @@ predate the cycle. None is triaged.
   the viewer's copy, `widget/src/clocked-corpus.json`, has 30 machines to
   the framework's 31, and its test pins the 30 and the file's bytes. The
   viewer therefore does not replay that machine.
+- **The printing presses' root manifest loads its models but not their
+  tests.** `scripts/load-projects` (the workspace's) on
+  `printing-presses-reconstruction`: each of the six models loads from the
+  repository's root manifest, and importing its companion test modules
+  then fails with `TypeError: expected str, bytes or os.PathLike object,
+  not NoneType` in `core/loader.py` `_within`, reached from
+  `import_module_from_path`. The same six load with their tests from each
+  press's own manifest. Seen on the bench after the cycle and, run again
+  for this note, identically against main `ecfa9c59`; `loader.py` was last
+  changed on 10 October 2026.
