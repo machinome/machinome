@@ -98,6 +98,7 @@ from machinome.units.label import Label  # noqa: E402
 
 import machinome.math as sn_math  # noqa: E402
 
+from tests.expression_project.conditional import ConditionalTree  # noqa: E402
 from tests.expression_project.sharing import SharedValueTree  # noqa: E402
 from tests.expression_project.vocabulary import Vocabulary  # noqa: E402
 from tests.flexible_project import spring as flexible_fixture  # noqa: E402
@@ -143,6 +144,21 @@ SHARING_SNAPSHOTS = [
     {'share': 30, 'time': 0.125},
     {'share': 70, 'time': 0.6},
 ]
+
+#: The conditional corpus's own snapshots
+#: (tests/expression_project/conditional.py): every conditional takes
+#: both its sides across them, the driver both signs and zero, and time
+#: lands once on the value where its bare condition is zero.
+CONDITIONAL_SNAPSHOTS = [
+    {'lever': 0,   'time': 0.1},
+    {'lever': 15,  'time': 0.3},
+    {'lever': -12, 'time': 0.6},
+    {'lever': 25,  'time': 0.9},
+    {'lever': -30, 'time': 0.5},
+]
+
+#: What the coverage check calls the conditional, which is not a call.
+CONDITIONAL = 'the conditional (C ? A : B)'
 
 WHOLE_TARGETS = [0.5, 1.5, 2.5, -0.5, -1.5, 3.4, -3.6]
 
@@ -296,6 +312,53 @@ def sharing_cases():
     return cases, table, bindings
 
 
+def conditional_scalars(snapshot=None):
+    """The conditional corpus, walked like the vocabulary corpus: a fresh
+    tree per binding, read back as a render result."""
+    tree = ConditionalTree()
+    bind_declared_defaults(tree)
+    if snapshot is None:
+        with symbolic_document(tree) as (declarations, _):
+            return scalars(document(tree)), drivers_table(declarations)
+    tree.set_state(**snapshot)
+    return scalars(document(tree)), None
+
+
+def conditional_cases():
+    """One case per operation slot per snapshot, keyed apart from every
+    other corpus's so a regeneration leaves each pinned case untouched.
+    Its shared subexpressions are published through the fixture-wide
+    `bindings` table `build` compiles."""
+    symbolic, table = conditional_scalars()
+    cases = []
+    for index, snapshot in enumerate(CONDITIONAL_SNAPSHOTS):
+        numeric, _ = conditional_scalars(snapshot)
+        if set(numeric) != set(symbolic):
+            raise SystemExit(
+                'the conditional corpus\'s numeric and symbolic walks '
+                'disagree on structure; the fixture would pair unrelated '
+                'operations')
+        scope = {'time': snapshot['time'], 'drivers': driver_scope(snapshot)}
+        for key in sorted(symbolic):
+            cases.append({
+                'key': f'conditional{index}|{key}',
+                'expression': symbolic[key],
+                'scope': scope,
+                'expected': float(numeric[key]),
+            })
+    return cases, table
+
+
+def uncovered_conditional(cases, bindings=()):
+    """`[CONDITIONAL]` when neither a case nor a `bindings` entry holds the
+    conditional the language publishes as `(C ? A : B)`, else `[]`: a
+    corpus without one would leave the one lazily evaluated form of the
+    language pinned by nothing."""
+    texts = [case['expression'] for case in cases]
+    texts.extend(entry['expression'] for entry in bindings)
+    return [] if any('?' in str(text) for text in texts) else [CONDITIONAL]
+
+
 def uncovered_builtins(cases, bindings=()):
     """Every name `machinome.math` may emit that no case, and no
     `bindings` entry, exercises.
@@ -446,6 +509,9 @@ def build():
     sharing, sharing_table, bindings = sharing_cases()
     cases.extend(sharing)
     table = dict(table, **sharing_table)
+    conditional, conditional_table = conditional_cases()
+    cases.extend(conditional)
+    table = dict(table, **conditional_table)
     # Compile all native roots together. The sharing sub-corpus already has a
     # local table; import that closure for those slots before minting the final
     # fixture-wide table. Expected numeric values remain the original renders.
@@ -467,11 +533,17 @@ def build():
             f'no case exercises {", ".join(missing)}, so the fixture would '
             f'pin a vocabulary narrower than the one machinome.math can '
             f'emit; add the call to tests/expression_project/vocabulary.py')
+    if uncovered_conditional(cases, bindings):
+        raise SystemExit(
+            f'no case exercises {CONDITIONAL}, so the fixture would leave '
+            f'the language\'s one lazily evaluated form pinned by nothing; '
+            f'keep tests/expression_project/conditional.py in the corpus')
     return {
         'generated_by': 'tools/generate_parity_fixture.py',
         'corpus': ('spike/expressions/machine_model.py, '
                    'tests/expression_project/vocabulary.py, '
-                   'tests/expression_project/sharing.py'),
+                   'tests/expression_project/sharing.py, '
+                   'tests/expression_project/conditional.py'),
         'drivers': table,
         # Beside `cases`, as `viewer.json`/`manifest.json` carry `bindings`
         # beside `root`: the compiler now shares every symbolic corpus.
@@ -508,11 +580,14 @@ def main(argv=None):
     powers = sum(1 for case in fixture['cases'] if '^' in case['expression'])
     vocabulary = sum(1 for case in fixture['cases']
                      if case['key'].startswith('vocabulary'))
+    conditional = sum(1 for case in fixture['cases']
+                      if case['key'].startswith('conditional'))
     flexible = fixture['flexible']
     print(f'{path}: {len(fixture["cases"])} expression cases '
           f'({powers} containing `^`, {vocabulary} from the vocabulary '
-          f'corpus, covering all {len(sn_math.SYMBOLIC_BUILTINS)} emitted '
-          f'builtins), '
+          f'corpus, {conditional} from the conditional corpus, covering '
+          f'all {len(sn_math.SYMBOLIC_BUILTINS)} emitted builtins and the '
+          f'conditional), '
           f'{len(fixture["conversions"])} conversions, '
           f'{len(flexible["cases"])} flexible bindings of '
           f'{flexible["vertex_count"]} vertices '

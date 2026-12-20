@@ -43,13 +43,26 @@ hold where the side's subexpressions are published once in the document's
 
 Called with plain numbers, Python computes `something` and `otherwise` before
 `when` receives them, as for any function, so a side that cannot be computed
-raises there whether it is chosen or not; the manual SHALL say so. No existing
-function of `machinome.math` changes what it returns or raises.
+raises there whether it is chosen or not; the manual SHALL say so. That
+includes a model's own code wherever the framework runs it on numbers: a
+model posed at its drivers' values, and a machine's laws and bounds computed
+at its starting state when the simulation is built. A side that cannot be
+computed at that state therefore refuses the model there, chosen or not; a
+side that can be computed and gives not-a-number or an infinity does not, and
+its value never reaches the result. No existing function of `machinome.math`
+changes what it returns or raises.
 
 #### Scenario: Plain numbers are computed before when sees them
 
 - **WHEN** `when(x > 0, sqrt(x), 0)` is called with the plain number `x = -4`
 - **THEN** it raises what `sqrt(-4)` raises, as before this change
+
+#### Scenario: A machine whose unchosen side cannot be computed at its start
+
+- **WHEN** a running machine's law is `when(a > 1, 1 / a, 0)` and `a` starts
+  at 0
+- **THEN** building its simulation raises the division by zero, as the same
+  law written without `when` would
 
 #### Scenario: The seat line chooses its stop
 

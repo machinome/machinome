@@ -6,6 +6,12 @@ that release's section.
 
 ## Unreleased
 
+- The API skill the agents read teaches `when(condition, something,
+  otherwise)` from `machinome.math`, the framework's choice between two
+  values or two colours by state, with its limits: Python computes both
+  values where the framework runs a model on numbers, and in a running law,
+  a `Follow` envelope or a clocked bound a value that itself jumps is
+  refused. It names `color_when` only as deprecated.
 - **Correction.** An agent running on Claude Code holds its profile prompt
   from its first turn. The session was told to read the prompt from a file
   outside the project, which none of its tools can open, so every agent of

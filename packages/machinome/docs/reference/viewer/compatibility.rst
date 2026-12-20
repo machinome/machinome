@@ -58,6 +58,11 @@ API 31 ignores it and shows the automatic panel. API 32 reads a document's
 :js:meth:`ViewerHandle.assembly`. The fields are additive within the same
 document versions: a reader before API 32 ignores them and draws the whole
 machine, and a page that needs ``show`` checks for API 32 or later.
+API 33 reads format 15, whose expressions may hold the conditional
+``(C ? A : B)`` that ``machinome.math.when`` publishes, its condition a
+comparison: only the chosen value counts, and the ``program`` and
+``clocked`` payloads keep their meanings. A document declaring less than 15
+that holds one is refused, and older readers refuse format 15.
 :doc:`/project/status` records publication state.
 
 Document capabilities

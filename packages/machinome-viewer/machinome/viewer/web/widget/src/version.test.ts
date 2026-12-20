@@ -172,8 +172,16 @@ describe('API_VERSION', () => {
   // `layers` are read and the handle shows one of them (`layers()`,
   // `layer(key)`, `show(layer | null)`). Additive: the document list does
   // not move.
-  it('declares a model\'s layers as API 32', () => {
-    expect(API_VERSION).toBe(32);
+  it('declares a model\'s layers as API 32 or later', () => {
+    expect(API_VERSION).toBeGreaterThanOrEqual(32);
+  });
+
+  // API 33 (OpenSpec `read-a-conditional`, design Decision 3): a version 15
+  // document, whose expressions may hold the conditional `(C ? A : B)`, is
+  // read, and a conditional in a document declaring less is refused. Not
+  // additive: the document list moves with it, as at 8, 15, 16 and 17.
+  it('declares the conditional as API 33', () => {
+    expect(API_VERSION).toBe(33);
   });
 });
 
@@ -181,7 +189,7 @@ describe('DOCUMENT_VERSIONS', () => {
   it('is declared in package.json, where a Python caller can read it', () => {
     expect(Array.isArray(pkg.machinomeDocumentVersions)).toBe(true);
     expect(pkg.machinomeDocumentVersions)
-      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
   });
 
   it('is the list the package declares, not a second copy', () => {

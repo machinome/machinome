@@ -231,10 +231,12 @@ describe('the running corpus', () => {
   it('is the framework\'s own fixture, unedited', () => {
     expect(fixture.generated_by).toBe('tools/generate_running_corpus.py');
     expect(fixture.corpus).toBe('tests/running_project/machine.py');
-    expect(fixture.machines).toHaveLength(28);
-    expect(new Set(fixture.machines.map((one) => one.name)).size).toBe(25);
+    // The framework's `choose-by-a-condition` added `Feed` (8 ticks) and
+    // `LatchedSeat` (20), each one scenario, each published at version 15.
+    expect(fixture.machines).toHaveLength(30);
+    expect(new Set(fixture.machines.map((one) => one.name)).size).toBe(27);
     expect(fixture.machines.reduce((total, one) => total + one.ticks.length, 0))
-      .toBe(401);
+      .toBe(429);
   });
 
   fixture.machines.forEach((entry, index) => {

@@ -42,9 +42,9 @@ import type { RunIdentity } from './run/republish';
 import { EvalScope, freeVariables, TIME_ID } from './evaluator';
 import {
   validationProfileInspector, prepare, releaseExpressions, retainExpressions,
-  withDocumentLoad,
+  structureOf, withDocumentLoad,
 } from './expressions';
-import type { DocumentSettlement } from './expressions';
+import type { DocumentSettlement, NodeId } from './expressions';
 import { BindingTable, bindingTable, EMPTY_BINDINGS } from './bindings';
 import { loadProgram, uncomputedValues } from './run/program';
 import type {
@@ -2882,12 +2882,15 @@ export async function mount(
         // with the incoming table, without mutating the standing runtime.
         const keepMachine = incomingMachine !== null && machine !== undefined
           && loadedMachine?.identity === incomingMachine.identity;
+        // From version 14 on the payload, not the number, says the kind
+        // (OpenSpec `read-a-conditional`, design Decision 1).
+        const byPayload = document.version >= 14;
         const candidateScope = (): EvalScope => {
-          if (document.version === 14 && incomingMachine !== null) {
+          if (byPayload && incomingMachine !== null) {
             return clockedScope(keepMachine ? drawnBank ?? machine!.state()
               : incomingMachine.initial, time, table);
           }
-          if (document.version !== 14 && machine !== undefined) {
+          if (!byPayload && machine !== undefined) {
             return clockedScope(drawnBank ?? machine.state(), time, table);
           }
           if (program !== null) {
@@ -2908,7 +2911,7 @@ export async function mount(
         drivers.reconcile(document.drivers ?? {}, document.instructions ?? {});
         bindingsTable = table;
         const hadMachine = machine !== undefined;
-        if (document.version === 14) {
+        if (byPayload) {
           if (keepMachine) loadedMachine = incomingMachine;
           else startMachine(incomingMachine);
         }
@@ -3939,6 +3942,78 @@ export function assertLayers(document: Manifest, sourceUrl: string): ManifestLay
   return (declared ?? []) as ManifestLayer[];
 }
 
+/** The first document version whose expressions may hold the language's
+ * conditional `(C ? A : B)` (machinome `choose-by-a-condition`). */
+const CONDITIONAL_DOCUMENT_VERSION = 15;
+
+/** Whether `expression` holds a conditional: decided on the interned node
+ * kind, never on the text, so a `?` that is not one is not counted. Only a
+ * text holding `?` can hold one, and only such a text is parsed here; a
+ * text that does not parse holds none, and is refused by name where it is
+ * read. */
+function holdsConditional(expression: string): boolean {
+  if (!expression.includes('?')) return false;
+  let root: NodeId;
+  try {
+    root = prepare(expression);
+  } catch {
+    return false;
+  }
+  const pending = [root];
+  const seen = new Set<NodeId>();
+  while (pending.length > 0) {
+    const id = pending.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const node = structureOf(id);
+    if (node.kind === 'ternary') return true;
+    pending.push(...node.children);
+  }
+  return false;
+}
+
+/** Refuses a document declaring a version below 15 one of whose expressions
+ * holds a conditional: an operation's, a flexible parameter's, a colour
+ * condition's, a `bindings` entry's, and every text of its `program` and
+ * its `clocked` machine. The version is the producer's statement of what a
+ * reader needs; reading the form without it would make it mean nothing. */
+function assertNoConditional(document: Manifest, sourceUrl: string): void {
+  const refuse = (expression: string): never => {
+    const shown = expression.length > 80 ? `${expression.slice(0, 80)}…` : expression;
+    throw new Error(
+      `${sourceUrl} declares document version ${document.version}, but its ` +
+      `expression "${shown}" holds the conditional (C ? A : B), which a ` +
+      `document declares from version ${CONDITIONAL_DOCUMENT_VERSION} on. ` +
+      'The document is malformed: refusing it rather than reading what its ' +
+      'version does not declare.',
+    );
+  };
+  const check = (expression: unknown): void => {
+    if (typeof expression === 'string' && holdsConditional(expression)) refuse(expression);
+  };
+  const everyText = (value: unknown): void => {
+    if (typeof value === 'string') check(value);
+    else if (Array.isArray(value)) value.forEach(everyText);
+    else if (value !== null && typeof value === 'object') Object.values(value).forEach(everyText);
+  };
+  const visit = (node: ManifestNode | undefined): void => {
+    if (node === null || typeof node !== 'object') return;
+    if (node.color !== null && typeof node.color === 'object') check(node.color.when);
+    // An operation's expressions: a rotation's angle, or a list of them.
+    for (const operation of Array.isArray(node.operations) ? node.operations : []) {
+      everyText(operation[1]);
+    }
+    if (node.flexible) everyText(node.flexible.params);
+    (Array.isArray(node.children) ? node.children : []).forEach(visit);
+  };
+  for (const entry of Array.isArray(document.bindings) ? document.bindings : []) {
+    check(entry?.expression);
+  }
+  visit(document.root);
+  everyText((document as RunDocument).program);
+  everyText((document as ClockedDocument).clocked);
+}
+
 export function assertRenderable(document: Manifest,
                                  sourceUrl: string): LoadedDocument {
   const { value, settlement } = withDocumentLoad(
@@ -3966,6 +4041,12 @@ function assertRenderableScoped(document: Manifest,
       'schema this build cannot read: refusing it rather than rendering ' +
       'part of a machine it does not understand.',
     );
+  }
+  // A conditional where the document does not declare one (OpenSpec
+  // `read-a-conditional`, design Decision 2), refused before anything is
+  // read or rendered, as a colour choice below 14 is.
+  if (document.version < CONDITIONAL_DOCUMENT_VERSION) {
+    assertNoConditional(document, sourceUrl);
   }
   // The model's app record, read and checked with the document whatever
   // the mount presents (`show-a-models-own-app`, design Decisions 1 and

@@ -8,6 +8,23 @@ Changelog
 Unreleased
 ----------
 
+* **A choice by a condition**: ``when(condition, something, otherwise)``,
+  imported from ``machinome.math``, three positional parameters, gives
+  ``something`` where the condition is not zero and ``otherwise`` where it
+  is: a seat's stop that applies only while its lever is lifted, a lamp's
+  colour chosen by its switch. A plain-number condition returns the chosen
+  value itself; a symbolic one is published as the conditional
+  ``(C ? A : B)`` in a document of version 15, which viewer API 33 reads.
+  The two values are two numbers or symbolic values, two declared
+  quantities of one dimension, or two ``#RRGGBB`` colours. Only the chosen
+  value counts in the steps of a running or clocked simulation, in the
+  browser viewer and in OpenSCAD; called with plain numbers, Python
+  computes both values first, as it does where the framework poses a model
+  at its drivers' values and builds a simulation at its starting state
+  (:ref:`api-reference`). ``machinome.color.color_when``, listed below, is
+  deprecated: it warns with a ``FutureWarning`` and returns what ``when``
+  returns, so its models publish the same documents.
+
 * **A part from a Blender file**: ``BlenderNode``, imported from
   ``machinome.node.blender`` and installed by ``machinome[blender]``, is
   one mesh object of a committed ``.blend``, declared with

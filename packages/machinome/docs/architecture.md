@@ -3214,6 +3214,25 @@ law is added. The publication context's restoration boundary includes its
 initial symbolic tree traversal, so a failure there restores numeric drivers,
 colors and pose through the existing replay rather than leaking tokens.
 
+**The conditional is a content gate above that one** (ADR-208).
+`machinome.math.when(condition, something, otherwise)` returns the chosen
+argument for a plain-number condition and, for a symbolic one, a graph node
+of kind `when`, published in the scalar expression language as OpenSCAD's own
+`(C ? A : B)` with `C` a comparison. A document that publishes one anywhere,
+a `bindings` entry included, declares 15 ahead of the color gate and the
+execution ladder, and the payload still names the execution kind; a document
+without one keeps its version and bytes. The graph evaluator and the running
+engine's path evaluator walk a graph holding a conditional a second time when
+the plain walk fails, holding each failure in place of a value, so a side not
+chosen counts for nothing; a graph without one takes the code it always took.
+The condition is planned as the jump it is; a jump inside a side is refused
+in a running law, a `Follow` envelope and a clocked bound, and a block's
+order reads the union of both sides, as the viewer does. Two colors are a
+kind `when` chooses between through a private table that `machinome.color`
+registers into, which is how `color_when`, deprecated, returns what `when`
+returns and its documents keep their bytes at 14. The paired viewer (API 33)
+reads 15 and refuses a conditional in a document that declares less.
+
 **Version 8 is the CLOCKED rung** (ADR-128), read off the declaration by
 the same rule and DOMINATING every other: a tree in which anything
 declares a `State` publishes 8 whatever its content, because its pose

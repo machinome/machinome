@@ -94,22 +94,28 @@ emits the lowest its content needs:
    * - 14
      - A state-selected node color ``{when, on, off}``, with a scalar
        condition and two fixed six-digit hex colors.
+   * - 15
+     - The conditional ``(C ? A : B)`` in any expression, its condition a
+       comparison.
 
-A document containing a symbolic color choice declares 14, ahead of all
-other version rules. It remains posed when neither execution payload is
-present, clocked when it carries ``clocked``, and running when it carries
-``program``; the two payloads together are invalid. The condition shares
-placement's expression scope and bindings. Numeric snapshots containing only
-resolved hex colors keep their earlier schema. Reading 14 requires viewer
-API |source_viewer_api|, whose source reader supports
-|source_document_versions| (:doc:`/project/status`).
+A document whose expressions hold the conditional ``machinome.math.when``
+publishes declares 15, and otherwise one containing a symbolic color choice
+declares 14, ahead of all other version rules. Either remains posed when
+neither execution payload is present, clocked when it carries ``clocked``,
+and running when it carries ``program``; the two payloads together are
+invalid. The condition shares placement's expression scope and bindings.
+Numeric snapshots containing only resolved hex colors keep their earlier
+schema, and a ``when`` whose condition is a plain number publishes only the
+value it chose. Reading 14 and 15 requires viewer API |source_viewer_api|,
+whose source reader supports |source_document_versions|
+(:doc:`/project/status`).
 
-Without a symbolic color choice, a posed model is 2 to 4. A root declaring ``Time.running()`` now publishes 11,
+Without a symbolic color choice or a conditional, a posed model is 2 to 4. A root declaring ``Time.running()`` now publishes 11,
 12 when its program carries a ``Follow`` relation, or 13 when a running
 ``Bound`` uses finite profile contact; older running exports
 used 5, 6, 7, 9 or 10 according to their laws.
 A tree declaring a ``State``
-publishes 8 unless it carries that version-14 color choice. Markings and controls are additive within their
+publishes 8 unless it carries that color choice or a conditional. Markings and controls are additive within their
 version. The bumps from 5 upward are **not** additive: a consumer that
 cannot read the declared version refuses the document by name rather
 than rendering part of a machine it does not understand.

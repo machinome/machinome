@@ -5,9 +5,12 @@
 A conditional SHALL be published in the scalar expression language as
 `(C ? A : B)`, OpenSCAD's own conditional, wherever an expression is published:
 an operation, a flexible part's parameter, a `bindings` entry, a running
-program and a clocked machine. `C` SHALL always be a comparison: a condition
-whose expression is not already one SHALL be published as `(c != 0)`. A
-subexpression of a side SHALL be shared through `bindings` as any other.
+program and a clocked machine. `C` SHALL always be a comparison, written in
+place or published once in `bindings` and read by its entry's name: a
+condition whose expression is not already one SHALL be published as
+`(c != 0)`. A subexpression of a side SHALL be shared through `bindings` as
+any other, and a conditional published only in a `bindings` entry SHALL
+count for the version.
 
 A document that publishes a conditional anywhere SHALL declare version 15,
 read off the document's own expressions as the other content gates are. This

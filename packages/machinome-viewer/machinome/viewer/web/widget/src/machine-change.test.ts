@@ -157,6 +157,12 @@ const CLOCKED_14_REBUILT = {
   clocked: { ...CLOCKED.clocked, identity: 'machine-change-rebuilt' },
 };
 
+/** The same pair at version 15 (OpenSpec `read-a-conditional`, design
+ * Decision 1): from version 14 on the payload, not the number, says the
+ * kind, so a republish at 15 rebuilds the machine as one at 14 does. */
+const CLOCKED_15 = { ...CLOCKED, version: 15 };
+const CLOCKED_15_REBUILT = { ...CLOCKED_14_REBUILT, version: 15 };
+
 /** A posed document: drivers and an instruction, no machine. */
 const POSED = {
   format: 'machinome-export', version: 2, animation: { fps: 30, frames: 360 },
@@ -169,6 +175,7 @@ const DOCUMENTS: Record<string, string> = {
   'clocked.json': JSON.stringify(CLOCKED),
   'clocked-clock.json': JSON.stringify(CLOCKED_CLOCK),
   'clocked-14.json': JSON.stringify(CLOCKED_14),
+  'clocked-15.json': JSON.stringify(CLOCKED_15),
   'posed.json': JSON.stringify(POSED),
 };
 
@@ -407,6 +414,18 @@ describe('M5: the subscription belongs to the mount and survives a republish', (
     expect(heard).toHaveLength(3);
     expect(heard[2]).toMatchObject({ identity: 'machine-change-rebuilt',
                                      bank: { wheel: 2 } });
+  });
+
+  it('M5: a republish at version 15 rebuilds the machine as one at 14 does', async () => {
+    const viewer = await rested('clocked-15.json');
+    const heard = listen(viewer);
+    viewer.machine()!.move('press', { to: 1.2 });
+    expect(heard[0].identity).toBe('machine-change');
+    bench.documents.set('clocked-15.json', JSON.stringify(CLOCKED_15_REBUILT));
+    await viewer.manifestChanged();
+    expect(heard).toHaveLength(2);
+    expect(heard[1].identity).toBe('machine-change-rebuilt');
+    expect(heard[1].bank).toEqual({ press: 0, wheel: 0, count: 0 });
   });
 
   it('M5: a republish that keeps the machine notifies too, and so does a reload', async () => {

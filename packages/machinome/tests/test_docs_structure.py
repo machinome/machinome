@@ -967,3 +967,26 @@ class StateColorReferenceTest(unittest.TestCase):
         self.assertIn('unreleased', status)
         for name in ('source_viewer_api', 'source_document_versions'):
             self.assertIn(f'|{name}|', (DOCS / 'conf.py').read_text())
+
+    def test_the_conditional_has_one_reference_with_its_limits(self):
+        # `choose-by-a-condition`: `when` is documented where the expression
+        # math is, the state-selected colour is taught with it, and
+        # `color_when` is named only as deprecated.
+        from machinome.math import when
+
+        api = (DOCS / 'reference/api.rst').read_text()
+        self.assertEqual(api.count('.. autofunction:: machinome.math.when'), 1)
+        colour = api.split('State-selected color\n', 1)[1].split('\nLayers\n', 1)[0]
+        self.assertIn('from machinome.math import when', colour)
+        self.assertNotIn('import color_when', api)
+        self.assertIn('deprecated', colour.lower())
+        choosing = api.split('\nChoosing\n', 1)[1].split('\nVector helpers\n', 1)[0]
+        for phrase in ('format 15', 'OpenSCAD', 'not-a-number',
+                       'both values read'):
+            self.assertIn(phrase, choosing)
+        for phrase in ('Python computes both arguments before',
+                       'drivers\' values', 'starting state',
+                       'which parts exist'):
+            self.assertIn(phrase, ' '.join(when.__doc__.split()))
+        status = (DOCS / 'project/status.rst').read_text()
+        self.assertIn('machinome.math.when', status)

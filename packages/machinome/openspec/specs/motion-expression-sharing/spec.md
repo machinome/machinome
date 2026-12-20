@@ -308,8 +308,10 @@ whose evaluation follows the operation in its written operand order; and
 and unary `+` SHALL raise `TypeError`. Asking for its truth SHALL raise
 `machinome.expression_graph.SymbolicTruthError`, a subclass of `Exception`
 that is not a `TypeError`, whose message identifies the value with bounded
-detail and names composing with `machinome.math` (`min`, `max`, `clamp`,
-`sign`) or binding the drivers first as the remedy.
+detail and names, as the remedy, choosing between two values with
+`machinome.math.when(condition, something, otherwise)`, composing with
+`machinome.math` (`min`, `max`, `clamp`, `sign`), or binding the drivers
+first.
 
 Its `str()` and `value` SHALL be the framework's compact closed scalar text,
 the same text the framework emitted for the same construction before this
@@ -336,6 +338,12 @@ the document version SHALL NOT change because of the type.
 - **WHEN** a project writes `if self.time < 0.5:` on a symbolic time
 - **THEN** `SymbolicTruthError` is raised naming the comparison with bounded
   detail, and an `except TypeError` around it does not catch it
+
+#### Scenario: The refusal names when
+
+- **WHEN** a project writes `x if self.time < 0.5 else y` on a symbolic time
+- **THEN** the `SymbolicTruthError` message names
+  `machinome.math.when(condition, something, otherwise)`
 
 #### Scenario: Outputs do not change
 

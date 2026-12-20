@@ -5,6 +5,17 @@ it carries release together and share one version.
 
 ## Unreleased
 
+- The viewer reads a document of version 15, whose expressions may hold the
+  conditional `(C ? A : B)` that the framework's `when` publishes, its
+  condition a comparison. Wherever the viewer evaluates one, in a pose, a
+  shared binding, a running law or bound, or a clocked bound, only the
+  chosen value counts: a value not chosen that divides by zero or takes the
+  root of a negative throws nothing and does not reach the result. From
+  version 14 on, the payload says the kind of machine: `clocked` a clocked
+  one, `program` a running one, neither a posed one, both refused. A
+  document declaring less than 15 whose expressions hold a conditional is
+  refused by name before anything is drawn. Viewer API 33; document
+  versions 1 through 15.
 - Every part drawn in a colour is lit by one lighting: plain surroundings the
   viewer makes when it is mounted, a sky above and a darker ground below,
   brighter behind the model than in front, in place of the sky-and-ground fill

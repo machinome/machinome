@@ -2,9 +2,11 @@
 
 ### Requirement: A conditional in a planned law or bound selects by its condition
 
-A running law, a declared range's bound, a clocked bound and a clocked event
-level MAY hold a conditional (`machinome.math.when` with a symbolic
-condition). Its condition, a comparison, SHALL be a jump of the law like any
+A running law, a declared range's bound and a clocked bound MAY hold a
+conditional (`machinome.math.when` with a symbolic condition). A clocked event
+level keeps its rule of exactly one jump, which a conditional's condition
+beside the level's own comparison exceeds. Its condition, a comparison, SHALL
+be a jump of the law like any
 other comparison: located inside the tick or the request, recorded as a
 crossing where crossings are recorded, and read at each piece's midpoint. On
 each piece the law SHALL take the side its condition's branch chooses, and a
@@ -13,18 +15,20 @@ side not chosen SHALL raise nothing and contribute nothing on that piece.
 A side whose quantity is affine in the sources on a piece SHALL be solved as
 any affine quantity is, and a conditional over two affine sides SHALL be
 classified affine; over a kinked side, kinked. A kink inside a side whose level
-cannot be evaluated at a point SHALL cut nothing there. A selection that reads
-a coordinate only in one side SHALL read it only on the pieces where that side
-is chosen, and SHALL count it among the reads a block has on every piece only
-when both sides read it or the condition does.
+cannot be evaluated at a point SHALL cut nothing there. For the ordering of a
+block a conditional SHALL read, on every piece, every coordinate its condition
+or either of its sides reads: the union, as the viewer reads it, so that the
+two runtimes accept and order the same blocks.
 
-A planned law or bound that holds a jump inside a side of a conditional —
-a comparison, `floor`, `ceil`, `sign` or `%` there, a nested conditional's
-condition included — SHALL be refused with `UnsupportedLaw` when the machine is
-built, naming the relation or the bound as authored, its declarer and the
-coordinate, and saying that a side of a conditional cannot itself jump in a
-planned law. A conditional in a condition SHALL be accepted. A commit law,
-which is evaluated at a point and not planned, SHALL NOT be refused for it.
+A running law, a `Follow` envelope or a clocked bound that holds a jump inside
+a side of a conditional — a comparison, `floor`, `ceil`, `sign` or `%` there, a
+nested conditional's condition included — SHALL be refused with
+`UnsupportedLaw` when the machine is built, naming the relation or the bound as
+authored, its declarer and the coordinate, and saying that a side of a
+conditional cannot itself jump in a planned law. A conditional in a condition
+SHALL be accepted. A commit law and a running machine's declared range bound,
+which are evaluated at a point and not planned, SHALL NOT be refused for it: a
+jump inside a side of one is admitted as any jump there already is.
 
 #### Scenario: The seat bound written with when
 
@@ -49,6 +53,13 @@ which is evaluated at a point and not planned, SHALL NOT be refused for it.
   `when(a > 0, when(b > 0, 1, 2), 0)`
 - **THEN** building the simulation raises `UnsupportedLaw` naming the relation
   or bound, its declarer, the coordinate and the jump inside a side
+
+#### Scenario: A block reads both sides of a conditional
+
+- **WHEN** two running laws each read the other's coordinate in one side only
+  of a conditional, on sides that are never chosen together
+- **THEN** building the simulation refuses the block as a cycle the run cannot
+  order, as the viewer refuses it
 
 #### Scenario: A conditional in a condition is accepted
 

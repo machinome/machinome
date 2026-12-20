@@ -56,6 +56,7 @@ from .program import (JumpPlan, TooManyCrossings, _CROSSING_TOLERANCE,
                       _on_surface, _placeholder_prefix, _plan_of,
                       _published_plan, _shape_of, checked_expression,
                       far_side_of)
+from .program import UnsupportedLaw, _refuse_a_jump_in_a_side
 
 
 class ClockedError(CouplingError):
@@ -1461,6 +1462,16 @@ def _constrained(chains, drivers, identifier, node, joint, unit, side, bound,
         level = _binop('-', compiled, chain)
     root, jumps = checked_expression(level, refuse, 'a bound')
     _over_the_bank(chains, root, refuse)
+
+    def unsupported(detail):
+        # The running engine's refusal of the same graph, stated as this
+        # bound's other refusals are.
+        site, named = _binding_site(node, joint)
+        raise UnsupportedLaw(
+            f"{_where(site)}: {named} -- the coordinate "
+            f"'{identifier}' -- declares a {side} bound, and {detail}")
+
+    _refuse_a_jump_in_a_side(root, jumps, unsupported)
     plan = _plan_of(root, jumps)
     skeleton = as_node(plan.skeleton)
     entry = Bounded(identifier, side, node, joint, unit, chain, compiled,

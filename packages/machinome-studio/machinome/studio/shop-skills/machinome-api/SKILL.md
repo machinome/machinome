@@ -29,7 +29,6 @@ the published 0.6.0 package or what an installed checkout contains.
 Each module answers one question, and an import line says which:
 
 ```python
-from machinome.color import color_when           # select the same body’s visual color
 from machinome.node.assembly import AssemblyNode   # what the machine is made of
 from machinome.node.fusion import FusionNode
 from machinome.node.cadquery import CadQueryNode
@@ -71,7 +70,8 @@ from machinome.test import (
 from machinome.math import (
     sin, cos, tan, asin, acos, atan, atan2, sqrt,   # DEGREES
     abs, min, max, floor, ceil, sign,
-    clamp, clamp01, ramp, lerp, wrap, piecewise)
+    clamp, clamp01, ramp, lerp, wrap, piecewise,
+    when)                                # choose between two values by state
 ```
 
 The parameter kinds are exported by `machinome.parameters` and by nothing
@@ -1622,21 +1622,25 @@ actual pointer operation, not its package version or export alone.
   and on a bent tube the bend file's `bend_file, = node.kept_artifacts()`
   (no attribute).
 
-`color_when(condition, *, on, off)` from `machinome.color` takes two required
-six-digit hex strings. A finite zero numeric condition selects off; every
-other finite bool/real selects on. A supported symbolic scalar retains the
-condition without Python truth evaluation. Invalid palettes/conditions refuse
-by argument name. Assign in `simulate()` where a resolved observation is
-available, for example `self.glass.color = color_when(self.energized > .5,
-on='#ffd978', off='#e5dfce')`. The same body keeps its geometry, physical
+A color chosen by state is `when(condition, on, off)` over two six-digit hex
+strings (`from machinome.math import when`, below). A numeric condition
+selects the string at once; a supported symbolic scalar retains the
+condition without Python truth evaluation. Invalid palettes refuse by
+argument name. Assign in `simulate()` where a resolved observation is
+available, for example `self.glass.color = when(self.energized > .5,
+'#ffd978', '#e5dfce')`. The same body keeps its geometry, physical
 identity and calculations; reset, restore and replay recompute its color from
 standing state, with no retained appearance history. This is visual color,
 not emitted light. Conditional live publication requires document 14 and a
 reader supporting it, viewer API 30; this source capability is unreleased.
 Numeric selections are ordinary hex strings and retain the earlier format.
+`color_when(condition, *, on, off)` from `machinome.color` is deprecated: it
+warns with a `FutureWarning` at its caller's line and returns what
+`when(condition, on, off)` returns, refusing as before a non-finite numeric
+condition. Write `when`.
 
 A relation output is read after it settles. An authored `@property color`
-may call `color_when` on an explicitly referenced SignalPort's `.value` when
+may call `when` on an explicitly referenced SignalPort's `.value` when
 normal presentation reads color after whole-tree solving. Pass its resolved
 scalar, not the port object. Reading it early in `simulate()` is still refused;
 no manual phase calls, callbacks or appearance state are needed. The wire
@@ -2133,6 +2137,32 @@ is refused; so is a jumping law into only plain ports/derived coordinates,
 which cannot retain its history. Put the law into the joint and let a port
 follow the joint. A group mixing banked and nonbanked driven ends is
 refused. A constant law contributes zero; an undriven joint holds.
+
+**Choosing by state.** `when(condition, something, otherwise)` from
+`machinome.math`, three positional parameters, is `something` where the
+condition is not zero and `otherwise` where it is; a NaN or infinite
+condition is not zero. Write a stop that holds only while a lever is lifted
+as `Bound(lambda x, lift: when(lift >= 1, TRAVEL, x), reads=(lift,))`, not
+as `x + (TRAVEL - x) * (lift >= 1)`. The two values are two numbers or
+symbolic values, two declared quantities of one dimension, or two `#RRGGBB`
+colours; any other pair is refused with `TypeError` (`DimensionError` for
+two dimensions), whatever the condition. A plain-number condition returns
+the chosen value itself; a symbolic one is published as `(C ? A : B)`, `C`
+a comparison, in document 15, which viewer API 33 reads. In the steps of a
+running or clocked simulation, in the browser viewer and in OpenSCAD only
+the chosen value counts, and a value not chosen that is NaN or infinite
+never reaches the result. Python computes both values first wherever it
+runs your code on numbers: a model posed at its drivers' values, a
+machine's laws and bounds at its starting state when its simulation is
+built, a test; a value that cannot be computed there (`sqrt` of a
+negative, a division by zero) raises, chosen or not, so start the machine
+where both can be computed. In a running law, a `Follow` envelope or a
+clocked bound a value that itself jumps (a comparison, `floor`, `ceil`,
+`sign`, `%`, another `when`) is refused when the machine is built; a
+running range bound admits one. A block of laws that read each other is
+ordered by what the condition and both values read. `when` chooses between
+values, never which parts exist or what shape they have. Python's `if` on a
+symbolic value raises `SymbolicTruthError`, whose message names `when`.
 
 Disengagement is a zero-slope region or a gate in a multi-source law:
 

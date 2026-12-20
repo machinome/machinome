@@ -220,14 +220,15 @@ describe('assertRenderable on a flexible document', () => {
     // is rendered too, so it moves to 9. OpenSpec
     // `execute-running-play`: version 9 carries PLAY, so it moves to 10.
     // `execute-running-time-drives`: version 10 is executed; 11 is refused.
+    // `read-a-conditional`: version 15 is read, so the refused one is 16.
     const manifest = document({
-      version: 15 as unknown as Manifest['version'],
+      version: 16 as unknown as Manifest['version'],
       root: node('root', []),
     });
 
-    expect(() => assertRenderable(manifest, '/m.json')).toThrow(/\b15\b/);
+    expect(() => assertRenderable(manifest, '/m.json')).toThrow(/\b16\b/);
     expect(() => assertRenderable(manifest, '/m.json'))
-      .toThrow(/1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13/);
+      .toThrow(/1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15/);
     expect(() => assertRenderable(manifest, '/m.json')).toThrow(/m\.json/);
   });
 
@@ -507,8 +508,8 @@ function withProgram(overrides: Record<string, unknown> = {},
 }
 
 describe('assertRenderable on a document carrying a program', () => {
-  it('renders versions 1 through 14 and says so in its list', () => {
-    expect(RENDERED_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+  it('renders versions 1 through 15 and says so in its list', () => {
+    expect(RENDERED_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
   });
 
   it('accepts a version 6 document -- one whose program carries a law '

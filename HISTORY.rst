@@ -5,6 +5,27 @@ History
 Unreleased
 ----------
 
+* **A choice by a condition**: ``when(condition, something, otherwise)``,
+  imported from ``machinome.math``, three positional parameters, gives
+  ``something`` where the condition is not zero and ``otherwise`` where it
+  is. A plain-number condition returns the chosen value itself; a symbolic
+  one returns a value that chooses when it is evaluated, published as the
+  conditional ``(C ? A : B)``, ``C`` a comparison, in a document of
+  version 15, which viewer API 33 reads. The two values are two numbers or
+  symbolic values, two declared quantities of one dimension, or two
+  ``#RRGGBB`` colours; any other pair is refused whatever the condition.
+  Only the chosen value counts in the steps of a running or clocked
+  simulation, in the browser viewer and in OpenSCAD; called with plain
+  numbers, Python computes both values first, as it does where the
+  framework poses a model at its drivers' values and builds a simulation at
+  its starting state. In a running law, a ``Follow`` envelope or a clocked
+  bound a value that itself jumps is refused when the machine is built.
+  The refusal of a symbolic ``if`` names ``when``.
+  ``machinome.color.color_when``, listed below and never released, is
+  deprecated: it warns with a ``FutureWarning`` at its caller's line and
+  returns what ``when`` returns, so its models publish the same documents
+  (``choose-by-a-condition``, ADR-208).
+
 * **A part from a Blender file**: ``BlenderNode`` (``machinome.node.blender``,
   installed by ``machinome[blender]``, the new distribution
   ``machinome-node-blender``) is one mesh object of a committed ``.blend``,

@@ -10,14 +10,19 @@ API Reference
 State-selected color
 ====================
 
+A node's color is chosen from model state with :func:`machinome.math.when`
+over two six-digit ``#RRGGBB`` strings: a plain-number condition gives the
+chosen string, and a symbolic one a choice the document carries, using the
+same scope and shared bindings as placement.
+
 .. py:function:: machinome.color.color_when(condition, *, on, off)
 
-   Return ``off`` for finite numeric zero and ``on`` for every other finite
-   bool or real. Both required colors must be six-digit ``#RRGGBB`` strings.
-   A supported symbolic scalar retains its expression and palette for ordinary
-   publication, using the same scope and shared bindings as placement.
-   Invalid palettes, unsupported conditions and non-finite numeric conditions
-   are refused by argument name.
+   Deprecated: it warns with a ``FutureWarning`` at the line that calls it
+   and returns what ``when(condition, on, off)`` returns; write ``when``
+   instead. Return ``off`` for finite numeric zero and ``on`` for every other
+   finite bool or real. Both required colors must be six-digit ``#RRGGBB``
+   strings. Invalid palettes, unsupported conditions and non-finite numeric
+   conditions are refused by argument name.
 
 The selection changes the same body: geometry, part identity and physical
 calculations stay the same. Reset, restore and replay recompute its color from
@@ -30,14 +35,13 @@ This fragment omits the glass declaration and the machine's observation:
 
 .. code-block:: python
 
-   from machinome.color import color_when
+   from machinome.math import when
 
    def simulate(self):
-       self.glass.color = color_when(
-           self.energized > 0.5, on='#ffd978', off='#e5dfce')
+       self.glass.color = when(self.energized > 0.5, '#ffd978', '#e5dfce')
 
 A relation output must be settled before it is read. When it settles after
-``simulate()``, an authored ``color`` property can call ``color_when`` on an
+``simulate()``, an authored ``color`` property can call ``when`` on an
 explicitly referenced signal's ``value`` when ordinary presentation reads the
 color after tree solving. The helper accepts the resolved scalar, not the port
 object; it does not bypass the normal refusal of an early relation read.
@@ -1048,7 +1052,9 @@ carrying dimension rules when a value is a declared parameter. See
 :doc:`/howto/timeline`.
 
 Every function here has all three faces, so one formula serves the
-tests, the build and the browser.
+tests, the build and the browser; ``when`` chooses between declared
+parameters only by a plain-number condition, since a declaration never
+meets time or a driver.
 
 Primitives
 --------------
@@ -1092,6 +1098,41 @@ their own.
 .. autofunction:: machinome.math.wrap
 .. autofunction:: machinome.math.piecewise
 .. autofunction:: machinome.math.bump
+
+Choosing
+----------------
+
+.. autofunction:: machinome.math.when
+
+A seat held where it stands until its lever is lifted, then stopped at
+either end of its travel, and a lamp whose glass is lit by its switch:
+
+.. code-block:: python
+
+   from machinome.math import when
+   from machinome.motion.joints import Bound, Prismatic
+
+   TRAVEL = 20.0
+
+   seat = Seat(travel=Prismatic(axis=(1, 0, 0), range=(
+       Bound(lambda x, lift: when(lift >= 1, -TRAVEL, x), reads=(lift,)),
+       Bound(lambda x, lift: when(lift >= 1, TRAVEL, x), reads=(lift,)))))
+
+   def simulate(self):
+       self.glass.color = when(self.switch > 0.5, '#ffe684', '#b4b1a4')
+
+The fragment omits the classes, their ``lift`` and ``switch`` drivers and
+the glass declaration.
+
+A side that can be computed and gives not-a-number or an infinity does no
+harm when it is not chosen, where ``x + (TRAVEL - x) * (lift >= 1)``
+carries it into the result. In the steps of a running or clocked
+simulation, in the browser viewer and in OpenSCAD only the chosen value
+counts, so a side that cannot be computed at a later state raises nothing
+there. A block of running laws that read each other is ordered by what
+the condition and both values read, whichever is chosen. A document that
+publishes a conditional is format 15 and needs viewer API
+|source_viewer_api| (:doc:`/project/status`).
 
 Vector helpers
 ------------------

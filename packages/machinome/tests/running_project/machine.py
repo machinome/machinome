@@ -36,7 +36,8 @@ affine. Each has its own untimed twin for the same reason.
 
 import math
 
-from machinome.math import abs, clamp01, floor, min, sign, sin, wrap
+from machinome.math import (abs, clamp01, floor, min, sign, sin, sqrt, when,
+                            wrap)
 from machinome.motion.joints import Bound, Free, Prismatic, Revolute
 from machinome.motion.ports import RotationalPort, Time
 from machinome.node.assembly import AssemblyNode
@@ -3338,3 +3339,51 @@ class MeasuredPlayCorpus(AssemblyNode):
     def simulate(self):
         if self.wheel.turn.value is None:
             self.wheel.turn = 0.0
+
+
+def fed(source, target):
+    """A follower lifted by the root of what is left of its feed, until
+    the feed passes 0.05 and the follower is let go. The side not chosen
+    takes the root of a negative once the feed passes 0.1, and counts for
+    nothing (OpenSpec change `choose-by-a-condition`)."""
+    return lambda feed: when(feed < 0.05, sqrt(0.1 - feed), 0)
+
+
+class FeedBody(AssemblyNode):
+    """A running law holding a conditional."""
+
+    feed = Driver(default=0.0, unit=Label('mm'))
+    follower = Carriage()
+
+    feed.drives(follower.travel, law=fed)
+
+
+class Feed(FeedBody):
+    time = Time.running()
+
+
+#: The latched seat's travel either side of its middle.
+SEAT_TRAVEL = 20.0
+
+
+class LatchedSeatBody(AssemblyNode):
+    """The Pobeda car's front bench under a running root: held where it
+    stands until the lever is lifted, then free to either end of its
+    travel. A declared range whose bounds hold a conditional."""
+
+    slide = Driver(default=0.0, unit=Label('mm'))
+    handle = Driver(default=0.0, unit=Label('mm'))
+
+    lever = Pin()
+    seat = Carriage(travel=Prismatic(axis=(1, 0, 0), range=(
+        Bound(lambda x, h: when(h >= 1, -SEAT_TRAVEL, x),
+              reads=(lever.lift,)),
+        Bound(lambda x, h: when(h >= 1, SEAT_TRAVEL, x),
+              reads=(lever.lift,)))))
+
+    slide.drives(seat.travel, ratio=1.0)
+    handle.drives(lever.lift, ratio=1.0)
+
+
+class LatchedSeat(LatchedSeatBody):
+    time = Time.running()

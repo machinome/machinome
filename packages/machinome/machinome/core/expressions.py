@@ -57,8 +57,9 @@ class Node:
     """One structurally-interned expression node.
 
     `kind` is one of `'num'`, `'name'` (leaves, carrying their own literal
-    `text`) or `'unary'`, `'binop'`, `'call'` (compound, carrying `children`
-    and an `op` -- the operator symbol or the called name). Interning makes
+    `text`) or `'unary'`, `'binop'`, `'call'`, `'when'` (compound, carrying
+    `children` and an `op` -- the operator symbol, the called name, or `?`
+    for the conditional's condition, chosen and otherwise). Interning makes
     identity equality structural equality: two parses of equal structure
     return the SAME `Node` object, which is what lets occurrence counting
     and the round-trip test (tasks.md 1.4) use `is`.
@@ -166,6 +167,12 @@ def render(node, names=None):
                 if index:
                     stack.append(', ')
             stack.append(item.op + '(')
+        elif item.kind == 'when':
+            # The language's own conditional, `?:`, fully parenthesized
+            # as every other operation is.
+            condition, something, otherwise = item.children
+            stack.extend([')', otherwise, ' : ', something, ' ? ',
+                          condition, '('])
         else:
             raise AssertionError(f'unknown node kind {item.kind!r}')
     return ''.join(output)

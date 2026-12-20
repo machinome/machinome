@@ -1,7 +1,7 @@
 {
   "name": "@machinome/viewer",
   "version": "0.9.0",
-  "machinomeViewerApi": 32,
+  "machinomeViewerApi": 33,
   "machinomeDocumentVersions": [
     1,
     2,
@@ -16,7 +16,8 @@
     11,
     12,
     13,
-    14
+    14,
+    15
   ],
   "private": true,
   "license": "GPL-2.0-or-later OR CERN-OHL-S-2.0+",

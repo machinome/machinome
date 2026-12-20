@@ -1,0 +1,242 @@
+{
+  "format": "machinome-export",
+  "version": 15,
+  "animation": {
+    "fps": 30,
+    "frames": 360
+  },
+  "drivers": {
+    "lift": {
+      "default": 0.0,
+      "range": [
+        0.0,
+        1.0
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    },
+    "slide": {
+      "default": 0.0,
+      "range": [
+        -20.0,
+        20.0
+      ],
+      "unit": "mm",
+      "dtype": null,
+      "scale": null
+    }
+  },
+  "states": {
+    "lifts": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+    }
+  },
+  "instructions": {},
+  "bindings": [
+    {
+      "name": "_b0",
+      "expression": "(lift - 1)"
+    },
+    {
+      "name": "_b1",
+      "expression": "(lift >= 1)"
+    }
+  ],
+  "clocked": {
+    "identity": "638f47cde233c6de36cb0da4a07a44921ceb2f6f30a7eb88c04a6601616a3130",
+    "clock": null,
+    "own": "_own",
+    "commits": [
+      {
+        "sources": [
+          "lift",
+          "lifts"
+        ],
+        "targets": [
+          "lifts"
+        ],
+        "at": {
+          "primitive": ">=",
+          "level": "_b0"
+        },
+        "law": [
+          "(lifts + 1)"
+        ],
+        "shapes": {
+          "lift": "affine"
+        },
+        "description": "(lift, lifts) commits lifts",
+        "stated_by": "Bench"
+      }
+    ],
+    "bounds": [
+      {
+        "coordinate": "seat.travel",
+        "side": "low",
+        "unit": "mm",
+        "value": "slide",
+        "bound": "(_b1 ? -20.0 : _own)",
+        "plan": {
+          "skeleton": "((_j0 ? -20.0 : _own) - slide)",
+          "jumps": [
+            {
+              "name": "_j0",
+              "primitive": ">=",
+              "level": "_b0",
+              "affine": true
+            }
+          ]
+        },
+        "shapes": {
+          "lift": {
+            "level": "constant",
+            "jumps": [
+              "affine"
+            ]
+          },
+          "slide": {
+            "level": "affine",
+            "jumps": [
+              "constant"
+            ]
+          }
+        },
+        "node": "Seat",
+        "joint": "travel",
+        "description": "the low bound of 'seat.travel'"
+      },
+      {
+        "coordinate": "seat.travel",
+        "side": "high",
+        "unit": "mm",
+        "value": "slide",
+        "bound": "(_b1 ? 20.0 : _own)",
+        "plan": {
+          "skeleton": "(slide - (_j1 ? 20.0 : _own))",
+          "jumps": [
+            {
+              "name": "_j1",
+              "primitive": ">=",
+              "level": "_b0",
+              "affine": true
+            }
+          ]
+        },
+        "shapes": {
+          "lift": {
+            "level": "constant",
+            "jumps": [
+              "affine"
+            ]
+          },
+          "slide": {
+            "level": "affine",
+            "jumps": [
+              "constant"
+            ]
+          }
+        },
+        "node": "Seat",
+        "joint": "travel",
+        "description": "the high bound of 'seat.travel'"
+      }
+    ],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    }
+  },
+  "root": {
+    "name": "Bench",
+    "type": "AssemblyNode",
+    "color": null,
+    "mtime": 1797770599.9843373,
+    "operations": [],
+    "children": [
+      {
+        "name": "lever",
+        "type": "LeafNode",
+        "color": null,
+        "mtime": 1797770599.9843373,
+        "operations": [
+          [
+            "r",
+            "(22 * lift)",
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        ],
+        "model": "models/when_project/model-Lever-2ea541c5d4da.stl",
+        "piece": "e042ccd04eaf"
+      },
+      {
+        "name": "seat",
+        "type": "LeafNode",
+        "color": null,
+        "mtime": 1797770599.9843373,
+        "operations": [
+          [
+            "t",
+            [
+              "slide",
+              "0",
+              "0"
+            ]
+          ]
+        ],
+        "model": "models/when_project/model-Seat-ae4e74c66116.stl",
+        "piece": "925f914655c7"
+      }
+    ]
+  },
+  "pieces": [
+    {
+      "id": "e042ccd04eaf",
+      "name": "Lever",
+      "sources": [
+        "when_project/model.py"
+      ],
+      "models": [
+        "models/when_project/model-Lever-2ea541c5d4da.stl"
+      ],
+      "count": 1,
+      "size": [
+        4.0,
+        4.0,
+        12.0
+      ],
+      "volume": 192.0,
+      "watertight": true
+    },
+    {
+      "id": "925f914655c7",
+      "name": "Seat",
+      "sources": [
+        "when_project/model.py"
+      ],
+      "models": [
+        "models/when_project/model-Seat-ae4e74c66116.stl"
+      ],
+      "count": 1,
+      "size": [
+        40.0,
+        20.0,
+        6.0
+      ],
+      "volume": 4800.0,
+      "watertight": true
+    }
+  ],
+  "source": {
+    "revision": "62ed21dc949b92992b864f0ed02466682492b62d",
+    "dirty": true
+  }
+}

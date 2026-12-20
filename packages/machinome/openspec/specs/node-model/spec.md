@@ -642,8 +642,9 @@ in every phase.
 
 The system SHALL accept a class-level `color` in `#RRGGBB` form and reject
 any other non-None value with `ValueError` during colorization, except the
-validated symbolic two-color value returned by `machinome.color.color_when`
-under the `state-color` capability.
+validated symbolic two-color value returned by `machinome.math.when` over two
+colours, or by the deprecated `machinome.color.color_when`, under the
+`state-color` capability.
 
 A node's `color` remains one colour for the whole node and remains optional. A
 **marking** declared on a rigid node under the `markings` capability carries
@@ -667,6 +668,11 @@ declare nothing. A marking's colour SHALL NOT change the node's own.
 
 - **WHEN** a node's color is the supported two-color choice rather than a fixed hex
 - **THEN** it colors that same node as a whole, inherits through uncolored descendants as before, and does not change fixed marking colors
+
+#### Scenario: The choice when makes is accepted
+
+- **WHEN** a node's `color` is `when(c, '#ff4b22', '#682e2a')` with a symbolic `c`
+- **THEN** assembling and colorizing it succeeds exactly as for the same `color_when` call
 
 ### Requirement: Leaf adapters are distinct types
 

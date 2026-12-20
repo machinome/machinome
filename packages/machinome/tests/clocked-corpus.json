@@ -6197,6 +6197,336 @@
           "stops": []
         }
       ]
+    },
+    {
+      "name": "Bench",
+      "document": {
+        "format": "machinome-export",
+        "version": 15,
+        "drivers": {
+          "lift": {
+            "default": 0.0,
+            "range": [
+              0.0,
+              1.0
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          },
+          "slide": {
+            "default": 0.0,
+            "range": [
+              -20.0,
+              20.0
+            ],
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {
+          "lifts": {
+            "default": 0,
+            "range": null,
+            "unit": null,
+            "dtype": "int",
+            "scale": null
+          }
+        },
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(lift - 1)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(lift >= 1)"
+          }
+        ],
+        "clocked": {
+          "identity": "638f47cde233c6de36cb0da4a07a44921ceb2f6f30a7eb88c04a6601616a3130",
+          "clock": null,
+          "own": "_own",
+          "commits": [
+            {
+              "sources": [
+                "lift",
+                "lifts"
+              ],
+              "targets": [
+                "lifts"
+              ],
+              "at": {
+                "primitive": ">=",
+                "level": "_b0"
+              },
+              "law": [
+                "(lifts + 1)"
+              ],
+              "shapes": {
+                "lift": "affine"
+              },
+              "description": "(lift, lifts) commits lifts",
+              "stated_by": "Bench"
+            }
+          ],
+          "bounds": [
+            {
+              "coordinate": "seat.travel",
+              "side": "low",
+              "unit": "mm",
+              "value": "slide",
+              "bound": "(_b1 ? -20.0 : _own)",
+              "plan": {
+                "skeleton": "((_j0 ? -20.0 : _own) - slide)",
+                "jumps": [
+                  {
+                    "name": "_j0",
+                    "primitive": ">=",
+                    "level": "_b0",
+                    "affine": true
+                  }
+                ]
+              },
+              "shapes": {
+                "lift": {
+                  "level": "constant",
+                  "jumps": [
+                    "affine"
+                  ]
+                },
+                "slide": {
+                  "level": "affine",
+                  "jumps": [
+                    "constant"
+                  ]
+                }
+              },
+              "node": "Seat",
+              "joint": "travel",
+              "description": "the low bound of 'seat.travel'"
+            },
+            {
+              "coordinate": "seat.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "slide",
+              "bound": "(_b1 ? 20.0 : _own)",
+              "plan": {
+                "skeleton": "(slide - (_j1 ? 20.0 : _own))",
+                "jumps": [
+                  {
+                    "name": "_j1",
+                    "primitive": ">=",
+                    "level": "_b0",
+                    "affine": true
+                  }
+                ]
+              },
+              "shapes": {
+                "lift": {
+                  "level": "constant",
+                  "jumps": [
+                    "affine"
+                  ]
+                },
+                "slide": {
+                  "level": "affine",
+                  "jumps": [
+                    "constant"
+                  ]
+                }
+              },
+              "node": "Seat",
+              "joint": "travel",
+              "description": "the high bound of 'seat.travel'"
+            }
+          ],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          }
+        }
+      },
+      "script": [
+        {
+          "move": {
+            "input": "lift",
+            "to": 1.0
+          }
+        },
+        {
+          "move": {
+            "input": "slide",
+            "by": 30.0
+          }
+        },
+        {
+          "move": {
+            "input": "slide",
+            "to": -30.0
+          }
+        },
+        {
+          "move": {
+            "input": "slide",
+            "to": 4.0
+          }
+        },
+        {
+          "move": {
+            "input": "lift",
+            "to": 0.0
+          }
+        },
+        {
+          "move": {
+            "input": "slide",
+            "by": 5.0
+          }
+        },
+        {
+          "move": {
+            "input": "slide",
+            "by": -3.0
+          }
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "lift": 1.0,
+            "lifts": 1,
+            "slide": 0.0
+          },
+          "admitted": 1.0,
+          "origin": 0.0,
+          "end": 1.0,
+          "commits": [
+            {
+              "relations": [
+                "(lift, lifts) commits lifts"
+              ],
+              "fraction": 1.0,
+              "value": 1.0,
+              "targets": {
+                "lifts": 1
+              }
+            }
+          ],
+          "stops": []
+        },
+        {
+          "bank": {
+            "lift": 1.0,
+            "lifts": 1,
+            "slide": 20.0
+          },
+          "admitted": 20.0,
+          "origin": 0.0,
+          "end": 20.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "seat.travel",
+              "side": "high",
+              "bound": 20.0,
+              "value": 20.0,
+              "input": 20.0,
+              "fraction": 0.6666666666666666
+            }
+          ]
+        },
+        {
+          "bank": {
+            "lift": 1.0,
+            "lifts": 1,
+            "slide": -20.0
+          },
+          "admitted": -40.0,
+          "origin": 20.0,
+          "end": -20.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "seat.travel",
+              "side": "low",
+              "bound": -20.0,
+              "value": -20.0,
+              "input": -20.0,
+              "fraction": 0.8
+            }
+          ]
+        },
+        {
+          "bank": {
+            "lift": 1.0,
+            "lifts": 1,
+            "slide": 4.0
+          },
+          "admitted": 24.0,
+          "origin": -20.0,
+          "end": 4.0,
+          "commits": [],
+          "stops": []
+        },
+        {
+          "bank": {
+            "lift": 0.0,
+            "lifts": 1,
+            "slide": 4.0
+          },
+          "admitted": -1.0,
+          "origin": 1.0,
+          "end": 0.0,
+          "commits": [],
+          "stops": []
+        },
+        {
+          "bank": {
+            "lift": 0.0,
+            "lifts": 1,
+            "slide": 4.0
+          },
+          "admitted": 0.0,
+          "origin": 4.0,
+          "end": 4.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "seat.travel",
+              "side": "high",
+              "bound": 4.0,
+              "value": 4.0,
+              "input": 4.0,
+              "fraction": 0.0
+            }
+          ]
+        },
+        {
+          "bank": {
+            "lift": 0.0,
+            "lifts": 1,
+            "slide": 4.0
+          },
+          "admitted": 0.0,
+          "origin": 4.0,
+          "end": 4.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "seat.travel",
+              "side": "low",
+              "bound": 4.0,
+              "value": 4.0,
+              "input": 4.0,
+              "fraction": -0.0
+            }
+          ]
+        }
+      ]
     }
   ]
 }
