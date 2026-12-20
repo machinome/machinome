@@ -5,6 +5,17 @@ it carries release together and share one version.
 
 ## Unreleased
 
+- Every part drawn in a colour is lit by one lighting: plain surroundings the
+  viewer makes when it is mounted, a sky above and a darker ground below,
+  brighter behind the model than in front, in place of the sky-and-ground fill
+  light, with the same sun. A part keeps the light its own colour returned,
+  now from above rather than from the side, and on top of it faintly reflects
+  its surroundings, so every coloured part is drawn a little lighter, dark
+  ones visibly, and a flat face is no longer one exact shade. Parts with no
+  colour are drawn as before. Each viewer holds its surroundings, about 6.3 MB
+  of graphics memory, makes them again when a lost graphics context is
+  restored and releases them when disposed. No option, handle method or
+  document field is added. Viewer API 32; document versions 1 through 14.
 - The viewer reads a document's `layers` and puts every part on its effective
   layers, its own entry's and every entry above it, as a part inherits its
   colour. The handle's `layers()`, `layer(key)` (an unknown key refused by

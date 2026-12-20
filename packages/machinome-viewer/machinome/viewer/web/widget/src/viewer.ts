@@ -91,6 +91,7 @@ import {
 } from './screen';
 import type { CanvasBounds, Point, ScreenRect } from './screen';
 import { drawOrderSort, highlightRequest, MaterialPresentation } from './presentation';
+import { makeSurroundings } from './surroundings';
 import { cameraReading, sameReading } from './picture';
 import { assertColor } from './color';
 import type {
@@ -472,8 +473,10 @@ export async function mount(
       corner: viewport,
     });
   }
+  // One lighting for every part drawn in a colour: the surroundings made
+  // below, as the scene's environment, and the sun (OpenSpec
+  // `light-every-part-from-its-surroundings`).
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x556677, 1.2));
   const sun = new THREE.DirectionalLight(0xffffff, 1.5);
   sun.position.set(1, -1, 2);
   scene.add(sun);
@@ -485,6 +488,20 @@ export async function mount(
   // place instead: the order the shipped per-part materials were made in
   // (OpenSpec `share-one-material-per-appearance`, design Decision 3).
   renderer.setOpaqueSort(drawOrderSort);
+  // The surroundings, made here, synchronously, before anything is drawn
+  // or loaded, so that the first picture of every way the viewer draws is
+  // lit by them. three.js applies them to every `MeshStandardMaterial`
+  // without a map of its own; no material is touched, and the background
+  // stays null, so the canvas stays transparent where no part is
+  // (`light-every-part-from-its-surroundings`, design Decisions 3 and 4).
+  let surroundings = makeSurroundings(renderer);
+  scene.environment = surroundings.texture;
+  /** Releases the surroundings: before `renderer.dispose()`, which does
+   * not release a target it was handed (design Decision 5). */
+  const releaseSurroundings = (): void => {
+    scene.environment = null;
+    surroundings.dispose();
+  };
   renderer.setPixelRatio(window.devicePixelRatio);
   container.style.position = 'relative';
   renderer.domElement.style.display = 'block';
@@ -2591,13 +2608,30 @@ export async function mount(
   // raised inside replaceTree's loadDocument/assertRenderable --
   // never leaves a hold behind: no handle is ever produced for such
   // a mount, so no dispose() would ever exist to release it.
+  //
+  // A restored graphics context, in either mode: the surroundings died
+  // with the old context, so they are released and made again, after
+  // three.js's own listener, registered in the renderer's constructor,
+  // has made the renderer whole; and a continuous viewer draws the next
+  // frame. Registered before the initial load and removed by both
+  // disposal paths (`light-every-part-from-its-surroundings`, design
+  // Decision 5; `draw-only-when-the-picture-changes`, Decision 2).
+  const onContextRestored = (): void => {
+    surroundings.dispose();
+    surroundings = makeSurroundings(renderer);
+    scene.environment = surroundings.texture;
+    if (continuous) drawn = null;
+  };
+  renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
   try { await mountRetained(() => replaceTree(resolved.view)); }
   catch (error) {
+    renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
     runtime?.dispose();
     drivers.dispose();
     partSurface.dispose();
     fullscreen.dispose();
     controls.dispose();
+    releaseSurroundings();
     renderer.dispose();
     throw error;
   }
@@ -2649,16 +2683,14 @@ export async function mount(
   const changed = (): boolean => drawn === null || drawn.tree !== tree
     || drawn.revision !== presentation.picture.value()
     || !sameReading(drawn.camera, cameraReading(camera));
-  // A restored graphics context and a page shown again draw the next
-  // frame (design Decision 2, point 1). Continuous mode only.
-  const onContextRestored = (): void => { drawn = null; };
+  // A page shown again draws the next frame (design Decision 2, point 1),
+  // as a restored graphics context does (above). Continuous mode only.
   const onVisibilityChange = (): void => {
     if (!document.hidden) drawn = null;
   };
 
   let lastTimestamp: number | undefined;
   if (continuous) {
-    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
     document.addEventListener('visibilitychange', onVisibilityChange);
   }
   // The loop runs on every animation frame and draws only when the
@@ -2750,8 +2782,8 @@ export async function mount(
       // (`show-a-models-own-app`, design Decisions 6 and 10).
       machineChanges.dispose();
       renderer.setAnimationLoop(null);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       if (continuous) {
-        renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
         document.removeEventListener('visibilitychange', onVisibilityChange);
       }
       clockedDrawing = null;
@@ -2787,6 +2819,7 @@ export async function mount(
       tree?.dispose();
       // Empty by now; disposes anything still held.
       presentation.dispose();
+      releaseSurroundings();
       renderer.dispose();
       container.replaceChildren();
       // Releases this mount's hold on the shared expression table
