@@ -3099,3 +3099,19 @@ predate the cycle. None is triaged.
   the viewer's copy, `widget/src/clocked-corpus.json`, has 30 machines to
   the framework's 31, and its test pins the 30 and the file's bytes. The
   viewer therefore does not replay that machine.
+
+## A browser test of the layers fixture fails on main, met by the one-layer export cycle (20 December 2026)
+
+Found while the change `export-one-layer` (bench `WTs/export-one-layer`) ran
+the neighbouring suites; it predates the change and is not triaged.
+
+- **`tests/test_layers.py` X1 fails on main.**
+  `PageTest.test_x1_the_exported_page_shows_one_layer_through_its_own_app`
+  times out waiting for `.layers-app .layers-app-button`: 1 failed, 30
+  passed on the primary checkout at `9b116991` with the workspace venv. The
+  fixture's app, `tests/layers_project/app/index.tsx`, reads `layers` from
+  `useMachine()`, which answers only the bank and the drawing flag since the
+  app's layer hook became `useLayers()` (the viewer's change
+  `give-an-app-hooks-for-any-model`, 13 December 2026). The fixture was not
+  ported with the five project apps, so the framework's one end-to-end proof
+  that an exported page shows a layer through its app has been red since.

@@ -131,7 +131,9 @@ maker SHALL be able to reach every layer that declares drivers or
 instructions; a child with none declared anywhere beneath it need not
 be offered. The affordance SHALL drive the same focus state as the
 host focus API and SHALL reflect focus changes the host makes, so the
-two never disagree about what is focused.
+two never disagree about what is focused. In a document that names the
+layer it holds, the affordance SHALL offer no descent, every control
+being presented at every focus, and SHALL still return to any ancestor.
 
 #### Scenario: A maker descends to an axis and comes back
 
@@ -153,6 +155,13 @@ two never disagree about what is focused.
 - **WHEN** the host calls `setRoot` while the driver chrome is shown
 - **THEN** the affordance shows the new focused path and the controls
   re-scope to it
+
+#### Scenario: A one-layer document offers no descent
+
+- **WHEN** the driver chrome of a document that names the layer it holds is
+  shown, with drivers qualified under a node its tree does not hold
+- **THEN** the affordance offers no subassembly, and no click in it focuses a
+  path the tree does not hold
 
 ### Requirement: A host reads the viewer's assembly navigation state
 

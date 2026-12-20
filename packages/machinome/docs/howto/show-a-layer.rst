@@ -199,6 +199,82 @@ leaves it out. ``navigation().layer`` reports the shown layer, and the
 assembly's ``layers`` report what each node is on; :doc:`/reference/viewer/layouts`
 describes the rows.
 
+Export one layer of a model
+===========================
+
+``machinome export --layer electrical`` writes an export that holds the parts
+on one layer, to show one subsystem of a machine as a page of its own. The
+machine does not shrink with it: every driver, state, instruction and event of
+the whole model stays, so a part moves exactly as it does in the whole export,
+at every input. Only what the parts need is written: the models and pieces of
+the parts left out are not.
+
+The tree is cut so that nothing empty is left:
+
+* a part not on the layer goes, and so does a group left with no part;
+* a group whose only child is a group is joined to it, and so on down a chain,
+  the names joined by a spaced middle dot (``left · upright · brake``) and the operations
+  composed so that every part below keeps its place; the joined entry takes
+  the colour of the inner group unless it has none, and is on the layers of
+  both;
+* a group with a part as its only child, and a group with two or more
+  children, are left alone;
+* the root is always kept, joins an only-child group the same way, and is
+  named by the layer's label.
+
+A running machine's controls follow the cut tree: the control of a part left
+out is dropped, its instruction stays, and a group a kept control names as its
+joint is never joined to the group below it, so the control keeps its place in
+the joint's operations. The document carries a top-level ``layer``, the key of
+the layer, which is also a key of its ``layers``, and no other layer than those
+a kept part is on; the viewer refuses a document whose ``layer`` it does not
+list (:doc:`/reference/viewer/troubleshooting`). The document declares the
+version its own content needs, so an export of parts with no colour choice may
+declare a lower one than the whole export does.
+
+The key is checked once the model is built. A key the model does not declare,
+a model that declares no layer and a layer that holds no part are refused,
+naming the model and the layer, and nothing is written. ``--no-widget`` is
+allowed; a model with an app is still refused without the widget.
+
+A model's app reads the exported layer with ``exported`` from ``useLayers()``.
+It is the very object ``layers`` holds, so the app compares a layer with it by
+identity, and it is ``null`` in a whole export. Every part of a one-layer
+export is on that layer, so ``show(exported)`` shows all of it:
+
+.. code-block:: tsx
+
+   import { Viewport, useLayers } from '@machinome/viewer/app';
+
+   export default function ExportApp() {
+     const { exported, shown, show } = useLayers();
+     return (
+       <div className="export-app">
+         <Viewport className="export-app-picture" />
+         <h2>{exported === null ? 'Whole machine' : exported.label}</h2>
+         <button aria-pressed={shown === exported}
+                 onClick={() => show(exported)}>
+           Show all
+         </button>
+       </div>
+     );
+   }
+
+A path an app names, in ``setRoot``, ``setVisible``, ``partOnScreen`` or
+``highlight``, is a path of the tree the document holds. In a one-layer export
+that is the cut tree, whose names differ from the whole model's wherever a
+group was joined to the group below it or absorbed by the root. An app that
+addresses the machine by layer key, driver name and coordinate never meets the
+difference.
+
+A model without an app gets the viewer's own panels. In a one-layer export
+they list every input, instruction, state readout and clock of the machine, each
+labelled by its whole qualified id, whatever part of the machine is focused,
+and offer no subassembly to descend into: the ids keep the whole model's
+qualification, which the cut tree no longer holds. The breadcrumb still returns
+to the root, and focusing a subassembly in the navigator still scopes the
+picture.
+
 When the model is published again
 =================================
 

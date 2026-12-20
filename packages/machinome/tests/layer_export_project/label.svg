@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"
+     viewBox="0 0 8 8">
+  <!-- One closed region: the artwork of a marking on a part. -->
+  <path d="M 1 1 L 7 1 L 7 7 L 1 7 Z" fill="black"/>
+</svg>

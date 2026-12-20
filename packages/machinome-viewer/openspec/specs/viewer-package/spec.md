@@ -987,7 +987,9 @@ descendants and of other branches SHALL NOT be presented. When a
 document update removes the focused node and focus resets, the
 controls SHALL re-scope with it. A focused layer declaring nothing
 SHALL present no sliders or buttons while the focus affordance remains
-available.
+available. A document that names the layer it holds SHALL instead present
+its controls as the `layers` capability's requirement "The panels of a
+one-layer document list the whole machine's inputs" states.
 
 #### Scenario: Focusing an axis reveals its controls
 
@@ -1009,6 +1011,13 @@ available.
 - **WHEN** a document update removes the focused instance and the
   viewer resets focus to the root
 - **THEN** the presented controls become the root layer's
+
+#### Scenario: A one-layer document is not scoped
+
+- **WHEN** the maker views the root of a document that names the layer it
+  holds and declares drivers on its children
+- **THEN** every driver is presented at the root, labelled by its qualified
+  id
 
 ### Requirement: The host chooses how driver controls are presented
 

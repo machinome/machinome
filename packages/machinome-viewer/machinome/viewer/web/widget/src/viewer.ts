@@ -319,6 +319,12 @@ export interface ViewerHandle {
   /** The layer the document declares under `key`. An unknown key throws,
    * naming it and the keys the document declares. */
   layer(key: string): Layer;
+  /** The layer the document holds, when it is a one-layer export: the very
+   * object `layers()` holds under the document's top-level `layer`, so an
+   * app compares it by identity as it does the shown layer. `null` for a
+   * whole document. Needs no tree and so never throws (OpenSpec
+   * `export-one-layer`, design Decision 2). */
+  exported(): Layer | null;
   /** Show only the parts on `layer`, or the whole machine for `null`. A
    * part the layer leaves out is absent: not drawn, not pressed, not
    * framed. The focused root and the hidden paths are not touched, and
@@ -572,6 +578,14 @@ export async function mount(
       documentLayers = Object.freeze(next.map(
         (one) => Object.freeze({ key: one.key, label: one.label })));
     }
+  };
+  // The layer the installed document holds, one of `documentLayers`'
+  // own objects, or null for a whole document (OpenSpec
+  // `export-one-layer`, design Decision 2). Set after `installLayers`.
+  let documentExported: Layer | null = null;
+  const installExported = (key: string | undefined): void => {
+    documentExported = key === undefined
+      ? null : documentLayers.find((one) => one.key === key) ?? null;
   };
   const layerScope = (declared: readonly ManifestLayer[] | undefined): LayerScope =>
     ({ order: (declared ?? []).map((one) => one.key), inherited: new Set() });
@@ -2064,6 +2078,7 @@ export async function mount(
       values: drawnBank ?? machine.state(),
       focus: assemblyNavigation.root(),
       rootLabel: tree?.name ?? 'root',
+      unscoped: documentExported !== null,
       nudge: clockedNudge,
       outcomes: clockedOutcomes,
       clockPlaying,
@@ -2323,6 +2338,7 @@ export async function mount(
       tree = next;
       scene.add(tree.group);
       installLayers(document.layers);
+      installExported(document.layer);
       assemblyNavigation.reconcile(tree, documentLayers);
       applyFrame(view);
       // One of the three places a mesh can be replaced (design D4).
@@ -2465,6 +2481,10 @@ export async function mount(
       values: nativeValues(),
       focus: assemblyNavigation.root(),
       rootLabel: tree?.name ?? 'root',
+      // A one-layer document lists every input by its whole id and offers
+      // no descent its tree cannot take (OpenSpec `export-one-layer`,
+      // design Decision 5).
+      unscoped: documentExported !== null,
     }), {
       setDriver(id: string, value: number) {
         // Marked so the change we hear back does not write over the
@@ -2491,6 +2511,7 @@ export async function mount(
       : runtime.bank(),
     focus: assemblyNavigation.root(),
     rootLabel: tree?.name ?? 'root',
+    unscoped: documentExported !== null,
     nudge: nudgeSettings,
     jog: jogSettings,
     outcomes,
@@ -2887,6 +2908,7 @@ export async function mount(
         // Decision 9).
         releaseStaleApp(document.app ?? null);
         installLayers(document.layers);
+        installExported(document.layer);
         if (tree) {
           const rootChanged = assemblyNavigation.reconcile(tree, documentLayers);
           tree.update(scope());
@@ -2919,6 +2941,7 @@ export async function mount(
     navigation: () => assemblyNavigation.state(),
     layers: () => documentLayers,
     layer: (key: string) => requireLayer(key),
+    exported: () => documentExported,
     show(layer: Layer | null) {
       if (!tree) {
         throw new Error('Viewer assembly is unavailable');
@@ -3876,6 +3899,19 @@ export function assertLayers(document: Manifest, sourceUrl: string): ManifestLay
       }
       keys.add(key);
     });
+  }
+  // The layer a one-layer export holds (OpenSpec `export-one-layer`,
+  // design Decision 1): a key of the list, as a node's keys are.
+  const exportedLayer = (document as { layer?: unknown }).layer;
+  if (exportedLayer !== undefined) {
+    if (typeof exportedLayer !== 'string' || exportedLayer === '') {
+      refuse('the document\'s "layer" is not a key '
+             + `(${JSON.stringify(exportedLayer)})`);
+    }
+    if (!keys.has(exportedLayer as string)) {
+      refuse(`the document\'s "layer" names "${exportedLayer}", which the `
+             + 'document\'s "layers" does not list');
+    }
   }
   const visit = (node: ManifestNode, path: string): void => {
     const own = (node as { layers?: unknown }).layers;

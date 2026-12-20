@@ -2896,6 +2896,28 @@ a document whose tree declares no layer is byte-identical to the one
 published before layers existed, and a consumer that ignores them draws the
 whole machine.
 
+**A one-layer export** (`machinome export --layer KEY`, change
+`export-one-layer`) is cut on the serialized whole tree inside `_write_export`,
+after `serialize_node` and before `document_body`; nothing before that line
+changes, so the whole tree is built, the program and the clocked machine are
+compiled off it, and a whole export hands `serialize_node` the callbacks it
+always did. With a key, `piece_id` returns a pending placeholder, the key is
+checked against the whole tree's `layer_table` (the read-only half of
+`_publish_layers`, so a key conflict is refused as in a whole export), and
+`core/one_layer.py`, functions over dictionaries only, keeps the parts on the
+layer, drops groups left empty, joins a group whose only child is a group
+(names joined by ` · `, the inner node's operations then the outer's, the
+inner colour unless unset, the larger `mtime`, both nodes' layers) and names
+the root by the layer's label. A group a kept control names as its joint is
+never the outer group of a join, so no `operation_span` changes; the controls
+table only drops the entries of dropped parts and rewrites `part` and `joint`
+to cut paths. Pieces are then registered for the kept parts in cut order, and
+`models` and `markings` are restricted to the files a kept entry names, so a
+dropped part is never read, counted, pinned or copied. Drivers, states,
+instructions, program and clocked object stay whole and keep the whole
+model's qualified ids. The top-level `layer` is producer-owned like `source`,
+written before `root`, and the version is the one the cut content needs.
+
 **An export records the revision it was made from** (ADR-158). Before it
 builds, `export_node` asks Git at the node's project root (`project_root`,
 the root the build directory is anchored on) for `rev-parse --verify HEAD`

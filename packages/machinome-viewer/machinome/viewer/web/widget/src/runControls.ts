@@ -144,6 +144,10 @@ export interface RunControlsInput {
   values: Record<string, number>;
   focus: ControlPath | null;
   rootLabel?: string;
+  /** Present every input and instruction whatever the focus, each labelled
+   * by its whole id, and offer no descent (OpenSpec `export-one-layer`,
+   * design Decision 5). */
+  unscoped?: boolean;
   /** Per-input request settings a maker has edited, by id. */
   nudge?: Readonly<Record<string, NudgePlan>>;
   jog?: Readonly<Record<string, JogPlan>>;
@@ -214,6 +218,7 @@ export function runControlLayer(input: RunControlsInput): RunControlLayer {
   const nudge = input.nudge ?? {};
   const jog = input.jog ?? {};
   const outcomes = input.outcomes ?? {};
+  const unscoped = input.unscoped === true;
   return {
     // A document carrying a program is driven by requests; one carrying
     // none reaches exactly the chrome it reached before this change.
@@ -222,24 +227,30 @@ export function runControlLayer(input: RunControlsInput): RunControlLayer {
     // The SAME focus rule as the posed chrome's, by segment equality and
     // never by string prefix: `x_axis_two.motor` starts with `x_axis` as
     // text and belongs to another branch entirely.
-    inputs: scopedIds(inputIds, input.focus).map((id) => runInputControl(
-      id,
-      (program as RunProgramView).drivers[id],
-      input.values[id] ?? (program as RunProgramView).drivers[id].default,
-      nudge[id] ?? DEFAULT_NUDGE,
-      jog[id] ?? DEFAULT_JOG,
-      outcomes[id] ?? null,
-    )),
+    inputs: (unscoped ? inputIds : scopedIds(inputIds, input.focus))
+      .map((id) => {
+        const control = runInputControl(
+          id,
+          (program as RunProgramView).drivers[id],
+          input.values[id] ?? (program as RunProgramView).drivers[id].default,
+          nudge[id] ?? DEFAULT_NUDGE,
+          jog[id] ?? DEFAULT_JOG,
+          outcomes[id] ?? null,
+        );
+        return unscoped ? { ...control, label: id } : control;
+      }),
     // A button REFERENCES the instruction rather than repeating its
     // definition, so a travel (`by`) and a target (`targets`) are one
     // button apiece and the run reads which it is.
-    instructions: scopedIds(instructionNames, input.focus).map((name) => ({
-      name,
-      label: segments(name).slice(-1)[0],
-      outcome: outcomes[name] ?? null,
-    })),
-    children: navigableChildren([...inputIds, ...instructionNames],
-                                input.focus),
+    instructions: (unscoped
+      ? instructionNames : scopedIds(instructionNames, input.focus))
+      .map((name) => ({
+        name,
+        label: unscoped ? name : segments(name).slice(-1)[0],
+        outcome: outcomes[name] ?? null,
+      })),
+    children: unscoped ? []
+      : navigableChildren([...inputIds, ...instructionNames], input.focus),
     transport: transportPlan(input.transport),
   };
 }
