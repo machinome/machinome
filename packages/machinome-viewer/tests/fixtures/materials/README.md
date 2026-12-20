@@ -14,7 +14,9 @@ assembly over one undeclared part and one with its own glass, an
 undeclared part, a part with a legacy colour string, and a lamp whose lens
 is glass, clear when its switch is off and lit `#ffe684` when it is on.
 `running` and `clocked` are the same cabin as a running and a clocked
-machine; `clocked` counts each switching on.
+machine; in `running` the knob rides a push rod and is a declared
+control, a press that switches the lamp on, and `clocked` counts each
+switching on.
 
 `receipt.json` records the producer, each document's version, payload and
 SHA-256, each model's SHA-256, and the producer's own values: every part's

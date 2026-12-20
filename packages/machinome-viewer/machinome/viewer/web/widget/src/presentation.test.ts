@@ -15,8 +15,9 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_HIGHLIGHT_COLOR, DIM_FACTOR, GHOST_OPACITY, HOVER_EMISSIVE,
-  highlightRequest, MaterialKind, MaterialPresentation,
+  highlightRequest, MaterialKind, MaterialPresentation, placeOf,
 } from './presentation';
+import * as colorModule from './color';
 import { RIGID } from './tree';
 
 function coloured(owner: MaterialPresentation, hex: number,
@@ -32,15 +33,15 @@ function colourless(owner: MaterialPresentation): THREE.Mesh {
 function glowing(emissive: number): MaterialKind {
   return {
     name: `glowing ${emissive}`,
-    make: (color) => new THREE.MeshStandardMaterial({ color: color ?? undefined, emissive }),
+    make: (look) => new THREE.MeshStandardMaterial({ color: look?.color, emissive }),
   };
 }
 
 /** A kind whose plain material is already transparent at opacity 0.5. */
 const GLASS: MaterialKind = {
   name: 'glass',
-  make: (color) => new THREE.MeshStandardMaterial({
-    color: color ?? undefined, transparent: true, opacity: 0.5,
+  make: (look) => new THREE.MeshStandardMaterial({
+    color: look?.color, transparent: true, opacity: 0.5,
   }),
 };
 
@@ -220,6 +221,122 @@ describe('MaterialPresentation', () => {
     expect(owner.isGhosted(hub)).toBe(false);
     owner.setHighlight(null);
     expect(owner.isGhosted(blade)).toBe(false);
+  });
+});
+
+// A part drawn in its look (OpenSpec `draw-a-part-in-its-material`,
+// design Decision 3): an appearance is keyed by its kind and its whole
+// look, and every overlay is computed from a see-through plain material's
+// own values. Read through the namespace, so the file loads on the base.
+describe('MaterialPresentation of looks', () => {
+  const looks = colorModule as unknown as {
+    initialLook(published: unknown): unknown;
+  };
+  const GLASS = { base_color: '#eef3f2', metallic: 0, roughness: 0.5, transmission_weight: 1 };
+  const FILM = { base_color: '#20242a', metallic: 0, roughness: 0.5, transmission_weight: 0.3 };
+  const PAINT = { base_color: '#5288a4', metallic: 0, roughness: 0.3, transmission_weight: 0 };
+
+  function inLook(owner: MaterialPresentation, published: unknown): THREE.Mesh {
+    return owner.mesh(new THREE.BufferGeometry(), RIGID, looks.initialLook(published) as never);
+  }
+
+  it('gives two parts of one look one material', () => {
+    const owner = new MaterialPresentation();
+    expect(inLook(owner, GLASS).material).toBe(inLook(owner, { ...GLASS }).material);
+    expect(inLook(owner, '#5288a4').material).toBe(inLook(owner, '#5288a4').material);
+  });
+
+  it.each([
+    ['colour', { ...PAINT, base_color: '#5288a5' }],
+    ['metalness', { ...PAINT, metallic: 0.5 }],
+    ['roughness', { ...PAINT, roughness: 0.31 }],
+    ['transmission', { ...PAINT, transmission_weight: 0.2 }],
+  ])('gives two looks that differ only in %s two materials', (_field, other) => {
+    const owner = new MaterialPresentation();
+    const one = inLook(owner, PAINT), two = inLook(owner, other);
+    expect(one.material).not.toBe(two.material);
+    expect(owner.counts().appearances.map((appearance) => appearance.users)).toEqual([1, 1]);
+  });
+
+  it('a plain colour and the look object of the same values are one appearance', () => {
+    const owner = new MaterialPresentation();
+    const plain = { base_color: '#5288a4', metallic: 0.1, roughness: 0.6, transmission_weight: 0 };
+    expect(inLook(owner, '#5288a4').material).toBe(inLook(owner, plain).material);
+  });
+
+  it('hovers and highlights a see-through part at its own opacity', () => {
+    const owner = new MaterialPresentation();
+    const pane = inLook(owner, GLASS);
+    const plain = look(pane);
+    owner.setHover([pane]);
+    expect(look(pane)).toEqual({ ...plain, emissive: HOVER_EMISSIVE });
+    owner.setHover([]);
+    owner.setHighlight({ lit: [pane], others: [], color: '#00ff00', mode: 'keep' });
+    expect(look(pane)).toEqual({ ...plain, emissive: 0x00ff00 });
+    expect(look(pane)).toMatchObject({ transparent: true, depthWrite: false });
+    expect(look(pane).opacity).toBeCloseTo(0.1, 12);
+    owner.setHighlight(null);
+    expect(look(pane)).toEqual(plain);
+  });
+
+  it('dims a see-through part at its own opacity', () => {
+    const owner = new MaterialPresentation();
+    const lit = inLook(owner, PAINT);
+    const film = inLook(owner, FILM);
+    const plain = look(film), base = standard(film).color.clone();
+    owner.setHighlight({ lit: [lit], others: [film], color: '#00ff00', mode: 'dim' });
+    expect(standard(film).color.r).toBeCloseTo(base.r * DIM_FACTOR);
+    expect(standard(film).color.b).toBeCloseTo(base.b * DIM_FACTOR);
+    expect(look(film)).toMatchObject({ transparent: true, depthWrite: false, opacity: plain.opacity });
+    owner.setHighlight(null);
+    expect(look(film)).toEqual(plain);
+  });
+
+  it('ghosts a see-through part at the lesser of its opacity and the ghost\'s', () => {
+    const owner = new MaterialPresentation();
+    const lit = inLook(owner, PAINT);
+    const pane = inLook(owner, GLASS);
+    const film = inLook(owner, FILM);
+    const plains = [pane.material, film.material];
+    owner.setHighlight({ lit: [lit], others: [pane, film], color: '#00ff00', mode: 'ghost' });
+    expect(look(pane).opacity).toBeCloseTo(0.1, 12);
+    expect(look(film).opacity).toBeCloseTo(GHOST_OPACITY, 12);
+    for (const mesh of [pane, film]) {
+      expect(look(mesh)).toMatchObject({ transparent: true, depthWrite: false });
+    }
+    // A clear pane is already fainter than a ghost: its plain material is
+    // its ghost's. The film's ghost is a variant.
+    expect(pane.material).toBe(plains[0]);
+    expect(film.material).not.toBe(plains[1]);
+    owner.setHighlight(null);
+    expect([pane.material, film.material]).toEqual(plains);
+    // The ghost of a see-through part is transparent as its plain
+    // material is, so it is not kept once no mesh points at it.
+    expect(owner.counts().appearances.map(({ variants, kept }) => ({ variants, kept })))
+      .toEqual([{ variants: 0, kept: 0 }, { variants: 0, kept: 0 }, { variants: 0, kept: 0 }]);
+  });
+
+  it('moves a part between an opaque and a see-through look keeping its place', () => {
+    const owner = new MaterialPresentation();
+    const lens = inLook(owner, GLASS);
+    const place = placeOf(lens);
+    owner.setBaseColor(lens, looks.initialLook('#ffe684') as never);
+    expect(look(lens)).toMatchObject({ color: 0xffe684, transparent: false, opacity: 1, depthWrite: true });
+    expect(placeOf(lens)).toBe(place);
+    owner.setBaseColor(lens, looks.initialLook(GLASS) as never);
+    expect(look(lens)).toMatchObject({ color: 0xeef3f2, transparent: true, depthWrite: false });
+    expect(look(lens).opacity).toBeCloseTo(0.1, 12);
+    expect(placeOf(lens)).toBe(place);
+  });
+
+  it('moves a highlighted part to a see-through look under its highlight and puts back its plain material', () => {
+    const owner = new MaterialPresentation();
+    const lens = inLook(owner, '#ffe684');
+    owner.setHighlight({ lit: [lens], others: [], color: '#00ff00', mode: 'keep' });
+    owner.setBaseColor(lens, looks.initialLook(GLASS) as never);
+    expect(look(lens)).toMatchObject({ emissive: 0x00ff00, transparent: true, depthWrite: false });
+    owner.setHighlight(null);
+    expect(lens.material).toBe(inLook(owner, GLASS).material);
   });
 });
 

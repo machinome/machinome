@@ -541,3 +541,358 @@ the wall seconds moved by several seconds between runs.
 The same body both ways. The difference of the means, 0.09 s (0.7 %), is
 inside the spread of either row. `git status --short` of
 `engines-reconstruction` was the same before and after.
+
+## Part B
+
+Written by the applying agent of the records, the gate and the archive,
+20 December 2026, on the bench above `f3e783b4`, nothing committed. Run
+from `packages/machinome` on the bench's interpreter unless said.
+
+### The scratch model gains one control
+
+Owed by the viewer's review (its design Decision 4: a press on a control
+seen through a pane). `tests/materials_project/model.py`: `RunningCabin`
+replaces its knob with `PushKnob`, an assembly holding the chromed `Knob`
+as `cap` on `push = Prismatic(axis=(0, 1, 0))`, driven by
+`Cabin.switch.drives(knob.push, ratio=2.0)`, and declares
+`instructions = {'Switch on': Instruction({'switch': 1.0}, duration=0.5)}`
+and `controls = {'press knob': Button(knob.cap, 'Switch on')}`, as
+`tests/running_project/machine.py`'s `Columns` declares a press. A control
+needs a running root and a part posed by a coordinate the run owns
+(`test_controls.py`: `NotRunning`, `Unposed`), so the knob takes a joint;
+no interface was added and `Cabin` and `ClockedCabin` are unchanged.
+
+- `tests/test_material.py tests/test_material_declaration.py
+  tests/test_material_document.py tests/test_material_openscad.py
+  tests/test_production.py`: **204 passed, 161 subtests passed**; nothing
+  went red.
+- `python -m tests.materials_project.export_fixtures`: the running
+  document gains the instruction, the control table, the coordinate
+  `knob.push` and its law, and its knob becomes the assembly `knob` (no
+  look) over the leaf `knob/cap` (the chrome look), on the same model file;
+  the posed and clocked documents differ only in their `mtime` fields.
+  Manifests `posed` `663eff7f…` (was `5d6830f7…`), `running` `d85ff485…`
+  (was `8847cdfe…`), `clocked` `c89aa59f…` (was `66a43dde…`); the
+  receipt's model hash follows. The viewer's tests against it, and the
+  press test with its planted fault, are in the viewer's evidence, Part B.
+
+### 8.3 The car's constants tried as materials, in a copy
+
+`evidence/car_copy.py` (written for this task), record
+`evidence/car-copy.json`, log `tests/_build_materials_evidence/car-copy.log`.
+It copies into the ignored `tests/_build_materials_evidence/car/` the
+repository's root `pyproject.toml`, `pobeda-car-1955/simulation` and
+`gaz-m20-1955/simulation` with the two package roots' `__init__.py`,
+leaving out `__pycache__`, and applies the design's recipe in the copy,
+each edit checked to apply exactly where expected or the script stops:
+
+- `body/forms.py`: `PAINT` `SurfaceMaterial("paint", base_color="#5288a4",
+  roughness=0.3)`, `BRIGHT` `SurfaceMaterial("chrome",
+  base_color="#e1e5de", metallic=1, roughness=0.05)`, `GASKET`
+  `SurfaceMaterial("rubber", base_color="#252d30", roughness=0.9)`, `GLASS`
+  `Material("glass", base_color="#5c7b89", transmission_weight=1)`. The
+  design gave no look values: these are the applier's, the car's own
+  colours with the scratch model's paint and chrome finishes and a matt
+  rubber; the glass keeps the car's own hue.
+- `FixedGlass` (`body/skins.py`) and `MovingGlass` (`body/doors/panes.py`)
+  declare `material = GLASS`.
+- The panes given `color=GLASS` are given `color=None`: **five** lines, not
+  the design's four (`shell/screen.py` 12 and 13, the two halves of the
+  divided windscreen; `shell/crown.py` 64; `doors/panes.py` 53 and 70). The
+  design counts the screen's two halves as one entry (its "11-12").
+
+**Departure:** the design links the car's `coachwork` directory. The link
+was tried first and refused: `ValueError: Panel declares blend_source =
+'…/car/pobeda-car-1955/coachwork/pobeda-body.blend', … but
+/mnt/data/machinome-projects/engines-reconstruction/pobeda-car-1955/coachwork/pobeda-body.blend
+lies outside the project at …/car`. A node refuses a source outside its
+project, and a link resolves outside the copy. The one file the panels
+read, `coachwork/pobeda-body.blend` (73 MB), is therefore copied.
+
+The copy's `pobeda_car` was loaded in a fresh interpreter, working
+directory the copy, no bytecode, `SOLID_BUILD_DIR` and `TMPDIR` under
+`tests/_build_materials_evidence/car-build/`, and published without
+geometry with the build's own model-path function (`os.path.relpath(
+stl_file, get_build_dir())`): **version 16, clocked, SHA-256
+`861d638ffad0…`, 4897 nodes, 20.1 s.** Its 4043 model references, by node
+path, are **equal** to those of `_build/pobeda_car/viewer.json` (version
+14, SHA-256 `9c46a1ea…`, read only). The body is
+`tests/_build_materials_evidence/car-copy/viewer.json`.
+
+Its looks: eleven see-through parts, each `{base_color: '#5c7b89',
+metallic: 0, roughness: 0.5, transmission_weight: 1}`: the windscreen's
+two halves, the backlight, and each of the four doors' light and quarter
+glass. The chrome is 87 nodes' look object (`#e1e5de`, metallic 1,
+roughness 0.05), the paint 41 nodes' (`#5288a4`, roughness 0.3), the
+rubber 29 nodes' (`#252d30`, roughness 0.9); every other colour is still a
+string, as the copy left the car's other constants. The divider, the door
+frames and caps, held by the glass classes, are chrome over glass and
+opaque.
+
+Its warnings: 892, of which 24 `color_when` and 4 build123d's, as on the
+base, and **864 colour-string places, each once**: 862 class statements
+(787 under `pobeda-car-1955`, 77 under `gaz-m20-1955`, counting the two
+lines below) and the two assigning lines of Part A (`body/skins.py` 26,
+`electrical/wiring/hardware.py` 18). Nine class bodies fewer than the
+car's 871: those whose colour is now a surface.
+
+`git status --short` of `engines-reconstruction` was recorded by the
+script before and after its run and was the same: six modified files
+under `pobeda-car-1955/simulation/app/` and eight untracked entries,
+someone else's edits, as found. The viewer's picture (c) of this body is
+in the viewer's evidence, Part B.
+
+### 7.1 The manual
+
+Pages, under `skills/write-the-manual/SKILL.md`: the new how-to
+`docs/howto/materials.rst` ("Give a part its material", in the How-to
+toctree after markings); `reference/api.rst` (the section "Materials" with
+the three `autoclass` entries, its "State-selected color" a subsection
+teaching `when` over two `Color`s, the production paragraph naming
+`machinome.material` and what production's records show, the "Choosing"
+example with `Color`); `tutorial/01-part.rst`'s colour sentence and the
+counter modules `c01_part.py`, `c02_input.py`, `c03_dimensions.py`,
+`c04_relations.py` and `readme.py` (`Color(...)` and its import; the
+marking's `color='#ffffff'` left a string); `README.rst`'s one colour line,
+in place; `howto/backends.rst`'s "Colour"; `project/upgrading.rst` (a new
+first part, "Upgrading from Machinome 0.9 to the current source": a
+colour string, `color_when` and the old import path, before and after
+each); `concepts/publishing.rst` and `reference/viewer/compatibility.rst`
+(format 16; the compatibility table also gains the row for 15, which
+cycle 2 left out); `docs/conf.py` (`source_viewer_api = '34'`,
+`source_document_versions = '1 to 16'`); `project/status.rst`;
+`project/changelog.rst` and `HISTORY.rst` (one bullet each under
+`Unreleased`). The committed tutorial exports under `docs/_exports/` were
+not regenerated: a `Color` of a lower-case string publishes the string's
+bytes.
+
+Where each limit is said, once: glass is a class's, nothing seen through
+it is tinted and there is no refraction or reflection of the scene, the
+faint highlight, the press that lands on the pane, and OpenSCAD's colour
+and alpha in the how-to; a marking's string on the upgrading page;
+production's records in the API reference.
+
+**Red first.** `tests/test_docs_structure.py::MaterialsDocumentationTest`
+(new: the how-to in the toctree with its spellings; the three
+`autoclass` entries and the "Materials" heading; no reader page, counter
+module or README teaching a node's colour as a string or `when` over two
+strings, the upgrading page and the changelog's released part excepted;
+the upgrading page's three mappings; format 16 in the two tables with the
+substitution, `machinome.material` on the status page) on the unchanged
+pages: **25 failed, 2 passed** (subtests counted), each for its reason
+(`'howto/materials' not found`, `0 != 1` for each `autoclass`,
+`howto/backends.rst teaches a colour string: "color = '#"` and its like
+in the counter modules, the README and the API reference's two `when`
+lines, `'machinome.production.material' not found` on the upgrading page,
+`Regex didn't match: '\n   \* - 16\n'`). After the pages:
+`tests/test_docs_structure.py tests/test_docs_exports.py
+tests/test_release_records.py tests/test_viewer_documentation_links.py`
+**107 passed, 7016 subtests passed**; `tests/test_tutorial_counter.py`
+**3 passed** (every chapter builds and its companion tests pass with
+`Color`). The viewer's
+`tests/test_documentation.py::test_release_facts_stay_separate_from_current_source_capability`,
+red at `'33' == '34'` before `conf.py` moved, **passed**;
+`tests/test_documentation.py tests/test_bundle.py tests/test_cli.py`
+(the viewer's version pins) 32 passed.
+
+**The strict build**, `python -m sphinx -b html -n -W --keep-going -E
+docs docs/_build/html`, log `tests/_build_materials_evidence/docs-build.log`:
+build succeeded, no warning. The bench's venv has no `sphinx_rtd_theme`
+(`ThemeError: no theme named 'sphinx_rtd_theme'`, tried first), so, as in
+cycle 2, it ran on the workspace's `.venv/bin/python` (Sphinx 9.1.0 and
+the theme), `docs/conf.py` putting the bench's packages first, so autodoc
+read the bench's `machinome.material`. The how-to and the three classes'
+entries were read in the built HTML.
+
+### 7.2 The studio
+
+`shop-skills/machinome-api/SKILL.md`: a paragraph "Materials and
+surfaces" before the state colour, which now teaches `when` over two
+`Color`s and names `when` over two strings as deprecated; the class
+attributes line (`color = Color('#RRGGBB')`, a string deprecated); the
+`when` kinds in "Choosing by state"; the STEP node's colour "no `color`
+and no surface". `tests/test_state_color_contract.py` gains
+`test_a_part_s_material_and_surface` and
+`test_a_colour_string_and_the_old_path_are_named_only_as_deprecated`. Red
+on the unchanged skill: **9 failed, 5 passed** (`'from
+machinome.material import' not found` and the seven other phrases, and
+the class-attributes line with no "deprecated" near it); green after:
+**5 passed, 11 subtests passed**. One bullet in the studio's
+`CHANGELOG.md`.
+
+### 8.1 The gate
+
+**The framework's whole suite**, `pytest -q -rfs -p no:randomly
+--ignore=tests/_build_materials_evidence` from `packages/machinome`, log
+`tests/_build_materials_evidence/suite-after.log`: **4 failed, 5527
+passed, 35 skipped, 14527 subtests passed in 1168 s.** The first run,
+without `--ignore`, stopped at collection (`ModuleNotFoundError: No
+module named 'simulation.test_car'`): pytest collected the car's
+`test_car.py` from the copy of 8.3 under the ignored evidence directory.
+No other `tests/_build*` directory holds a test file, so the option
+excludes only that copy.
+
+Against the base (cycle 2's closing gate: 2 failed, 5395 passed, 35
+skipped):
+
+- The base's two, with the base's lines:
+  `tests/test_layers.py::PageTest::test_x1_the_exported_page_shows_one_layer_through_its_own_app`
+  (`playwright TimeoutError`) and
+  `tests/test_profile_documentation.py::ProfileDocumentationTest::test_released_status_changelog_and_history`
+  (`'current source' unexpectedly found` in `docs/project/status.rst`).
+- **Two new, caused by the change's source, not adjusted** (this part
+  changes no source):
+  - `tests/test_core_names_no_scad.py::TheCoreNamesNoScadTest::test_no_module_outside_the_allowed_zones_holds_the_word`:
+    `machinome/material.py` 598-599 (`_scad_colour` and its docstring) and
+    `machinome/node/base.py` 1095-1096 (`_scad_colour`): the core may not
+    name SCAD outside its allowed zones.
+  - `tests/test_no_class_name_recognition.py::NoClassNameComparisonTest::test_no_core_module_compares_a_class_name_to_a_string`:
+    `machinome/node/declarative.py` 1242 `noun == 'Material'` and
+    `machinome/production/material.py` 28 `name != 'Material'` (the old
+    path's `__getattr__`): ADR-166 forbids comparing a class name to a
+    string in the core.
+  Neither file was among the 88 Part A ran, nor among those the review
+  ran.
+- The 35 skips are the base's, with the base's reasons: 26
+  `test_bent_sheet.py` (build123d 0.10.0 on OCP 7.8.1.1 lacks the
+  sheet-metal operations), 4 FreeCAD (`MACHINOME_FREECAD_ROOT` not set), 2
+  `test_step_assembly.py` (vendor STEP not present), 1
+  `test_connectivity.py` (networkx not installed), 1
+  `test_jscad_integration.py` (jscad CLI not installed), 1
+  `test_web_viewer_capture.py` (`MACHINOME_WEB_SNAPSHOT_E2E` not set).
+- 132 more tests pass than on the base: the change's new tests and the
+  documentation test of 7.1.
+- No run died of "Too many open files".
+
+**The studio's suite**, `pytest -q -rfs -p no:randomly` from
+`packages/machinome-studio`, log
+`tests/_build_materials_evidence/studio-suite.log`: **21 failed, 470
+passed, 29 skipped, 431 subtests passed in 248 s.** The 21 are cycle 2's,
+for its reason, the studio's frontend not built on this bench so the
+floor's server cannot start: 18 `tests/test_floor_api.py` (`condition did
+not become true: <urlopen error [Errno 111] Connection refused>`), 2
+`tests/test_model_watcher.py::ArtifactRouteTest` (`RuntimeError:
+Directory '…/machinome/studio/static/assets' does not exist`), 1
+`tests/test_orchestrator.py::OrchestratorShutdownAcceptanceTest::test_one_sigint_closes_with_a_live_sse_client`
+(`orchestrator did not open`). The frontend was not built (`npm` there is
+not allowed). The 29 skips are cycle 2's: 23 `test_shop_lifecycle_e2e.py`
+(`MACHINOME_STUDIO_E2E=1` not set), 5 `test_third_party_notices.py` (the
+surface is not built), 1 `test_project_preparation.py`. Two more pass
+than at cycle 2's close: the contract test's two new tests.
+
+**The viewer**: its gate was its applier's; rerun here only what these
+edits touch, `TMPDIR` at its default: `tests/test_material_drawing.py`
+(11 passed, 3 skipped), `src/look.test.ts` (43 passed),
+`tests/test_documentation.py tests/test_bundle.py tests/test_cli.py` (32
+passed).
+
+### 8.2 The catalogue after the change
+
+`evidence/catalogue_bodies.py after`, record `evidence/catalogue-after.json`,
+log `tests/_build_materials_evidence/catalogue-after.log`, outputs and
+`TMPDIR` under `tests/_build_materials_evidence/after/`; 15 minutes per
+model, the longest 17.99 s of wall time.
+
+| repository | model | version | body SHA-256, base | after | seconds, base / after | colour-string places (warnings) |
+| --- | --- | --- | --- | --- | --- | --- |
+| engines-reconstruction | pobeda | 4 | `60795934bacd…` | equal | 7.86 / 6.81 | 77 (77) |
+| engines-reconstruction | pobeda_car | 14 | `d328c254e487…` | `05c545d1713c…` | 16.88 / 16.89 | 873 (873) |
+| engines-reconstruction | r51 | 4 | `85d83191b769…` | equal | 6.71 / 5.55 | 78 (78) |
+| engines-reconstruction | dd671 | 4 | `58a1e35752e9…` | equal | 5.85 / 5.69 | 86 (86) |
+| engines-reconstruction | rx7 | 4 | `7ca0c9168019…` | equal | 6.03 / 4.86 | 54 (54) |
+| engines-reconstruction | otto | 4 | `edc53782b816…` | equal | 4.14 / 4.12 | 45 (45) |
+| engines-reconstruction | antoinette | 14 | `66f37a4c0498…` | equal | 5.77 / 5.63 | 63 (63) |
+| engines-reconstruction | bis | 14 | `456efbab770c…` | equal | 8.27 / 10.45 | 151 (151) |
+| printing-presses-reconstruction | gutenberg-1450 | 14 | `32d0c637ad42…` | equal | 5.62 / 4.86 | 41 (41) |
+| printing-presses-reconstruction | moxon-1683 | 14 | `44589a9a90d9…` | equal | 4.95 / 4.90 | 3 (3) |
+| printing-presses-reconstruction | adams-1830 | 14 | `b66e61f23b34…` | equal | 4.29 / 4.11 | 3 (3) |
+| printing-presses-reconstruction | chandler-price-1923 | 14 | `38253e32fe4e…` | equal | 4.63 / 4.14 | 1 (1) |
+| printing-presses-reconstruction | chandler-price-1950 | 14 | `52804427fefd…` | equal | 12.34 / 6.03 | 4 (4) |
+| printing-presses-reconstruction | vandercook-1950 | 14 | `ed9cd3e0b3f6…` | equal | 6.39 / 6.40 | 6 (6) |
+| enigma-i | (its one model) | — | does not load | does not load | — | 249 (249) |
+
+- Every place warns exactly once (the most at one place is 1). Every
+  other warning of each model is the base's, in number.
+- `enigma-i` fails as on the base: `AttributeError: module 'build123d'
+  has no attribute 'SheetMetalParameters'`; the 249 places are those its
+  modules reach before the failure.
+- **The car's body differs from the base record**, which was taken before
+  its repository moved (Part A, 5.3). As the briefing asks, nothing is
+  concluded from the two runs: `evidence/serializer_identity.py
+  engines-reconstruction pobeda_car`, one interpreter, one moment, the
+  change's serialization against the one it replaced: **text and graph
+  equal, 4897 nodes, 4201 with a colour, version 14 now and then.** Its
+  body now, `05c545d1713c…`, is the one the review published from the
+  clean base worktree and from the bench at one moment (Part A's review).
+- The seconds are single runs on a shared machine and are not a timing
+  comparison; the car's is the review's.
+- `git status --short` of each repository before and after, recorded by
+  the script: unchanged for all three, and `find -newer` the start marker
+  found no file modified under any of them.
+
+**`scripts/load-projects`** (the workspace's, run, not edited), once over
+the whole catalogue: `load-projects --bench <bench>/packages/machinome
+--python <bench>/.venv/bin/python --json
+tests/_build_materials_evidence/load-after.json`, `TMPDIR` under
+`tests/_build_materials_evidence/load-after-tmp/`, the script's deadline
+of 120 s a model; log `load-after.log`; 21:53 to 22:29. **75
+repositories, 191 rows: 161 ok, 0 expected, 23 unexpected, 2 timeout, 5
+no-model; 5 skipped** by the script's own rules. Every row that is not
+`ok` was loaded again against the clean base worktree
+`WTs/materials-base` (`e9edff39`): `load-projects --bench
+<materials-base>/packages/machinome --python <bench>/.venv/bin/python
+--only '<the 14 repositories>' --json
+tests/_build_materials_evidence/load-base-rows.json` (log
+`load-base-rows.log`; 18 repositories matched, 111 rows; 22:29 to 22:53).
+
+| repository | model | after | on the base | failing line |
+| --- | --- | --- | --- | --- |
+| 3D-Printers/fender-bender | — | unexpected | same | `ModuleNotFoundError: No module named 'fb_library'` |
+| 3DPrintedClocks | mantel_clock_46_moon_mini | timeout | same | no result after 120 s |
+| 3DPrintedClocks | wall_clock_42 | timeout | ok in 114.15 s | see below |
+| 3DPrintedClocks | wall_clock_41 | unexpected | same | `ParameterError: Movement.wound_weight_seat: … Workplane object must have at least one solid on the stack to union!` |
+| Calculators/calculators-reconstruction | eight models of its root manifest | unexpected | same | `TypeError: expected str, bytes or os.PathLike object, not NoneType` |
+| KZG-Marble-machine | — | unexpected | same | `ModuleNotFoundError: No module named 'pymeshfix'` |
+| Robotic-Arms/Dum-E | — | unexpected | same | `NativeAssemblyError: Native FreeCAD runtime required` |
+| composter | — | unexpected | same | `ImportError: cannot import name 'BendPosition' from 'build123d'` |
+| enigma-i, enigma-i-worktrees/metal-enclosure | — | unexpected | same | `AttributeError: module 'build123d' has no attribute 'SheetMetalParameters'` |
+| photography-and-cinema-reconstruction | lumiere-1896, graflex-1960 | unexpected | same | the `TypeError` above |
+| printing-presses-reconstruction | its six root-manifest models | unexpected | same | the `TypeError` above (cycle 2's: the companion tests of a root manifest) |
+| five repositories | — | no-model | same | no tracked `pyproject.toml` with `[tool.machinome]` |
+
+Every failure is the base's, with the base's line, but one row:
+**`3DPrintedClocks` `wall_clock_42`** timed out at 120 s on the bench and
+loaded on the base in 114.15 s, just under the deadline. Loaded again,
+root only, in fresh interpreters alternating bench and base, nothing
+written to the project (`SOLID_BUILD_DIR` and `TMPDIR` under
+`tests/_build_materials_evidence/clock42/`): bench 109.86 s and 118.68 s,
+base 128.48 s and 120.36 s of wall time; 245.15, 248.58 s against 244.52,
+245.91 s of user time. The model's own load sits at the script's
+deadline either way on this shared machine; the row is the deadline's,
+not the change's.
+
+**Nothing in a project changed by these runs.** `git status --short` of
+every one of the 79 repositories found under `projects/` (the walk's
+skip rules) was recorded before the bench's load
+(`load-status-before.log`) and after it (`load-status-after.log`):
+identical but for `engines-reconstruction`, where
+`pobeda-car-1955/docs/architecture.md` and `docs/validation.md` appeared
+modified, both written at 22:16:46, while the load was in the clock and
+calculator repositories (it reached `engines-reconstruction` about 22:24);
+that repository is being edited by someone else, and has since gained two
+commits of its own (`34e3ffe` 21:25, `1fb509f` 22:29). Fourteen
+repositories were already dirty before the run, as found. Nothing is
+concluded from the car's status at two moments.
+
+### Not done, and departures, in this part
+
+- Task 8.5 is the reviewer's and is not checked.
+- The two new suite failures (8.1) are reported, not fixed: fixing them
+  changes source, which this part does not.
+- The evidence scripts locate the package by `parents[4]`, true at
+  `openspec/changes/<change>/evidence/` and one level short once archived,
+  as cycle 2's archived scripts are; rerun from the archive, they need the
+  path corrected.
+- The how-to's limits and the colour-string deprecation are said where a
+  reader meets them, once each (7.1); the viewer's own `CHANGELOG.md`
+  restates the viewer's limits for its reader.

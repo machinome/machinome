@@ -23,9 +23,12 @@ def positive(value, name):
 #: The lines that read `Material` here, each warned once: `(file, line)`.
 _warned = set()
 
+#: The names this module no longer defines and still answers.
+_MOVED = frozenset(("Material",))
+
 
 def __getattr__(name):
-    if name != "Material":
+    if name not in _MOVED:
         raise AttributeError(
             f"module {__name__!r} has no attribute {name!r}"
         )

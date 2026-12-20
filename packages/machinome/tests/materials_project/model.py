@@ -13,17 +13,21 @@ assembly painted over one undeclared part and one with its own glass, an
 undeclared part, a part with a legacy colour string, and a lamp whose lens
 is glass, see-through when off and lit when on.
 
-`Cabin` is posed; `RunningCabin` and `ClockedCabin` are its mechanistic and
-event-driven twins.
+`Cabin` is posed; `RunningCabin` and `ClockedCabin` are its running and
+clocked twins. `RunningCabin` declares one control: its knob rides a
+push rod, and a press on it switches the lamp on. The front pane covers
+the knob seen from before the cabin, so a press there lands on the pane
+(the viewer's companion, design Decision 4).
 """
 from solid2 import cube
 
 from machinome.material import Color, Material, SurfaceMaterial
 from machinome.math import when
+from machinome.motion.joints import Prismatic
 from machinome.motion.ports import SignalPort, Time
 from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
-from machinome.simulation import Driver, State
+from machinome.simulation import Button, Driver, Instruction, State
 
 #: Bare steel: a metal, its colour its own.
 STEEL = Material('steel', density_kg_m3=7850, base_color='#8a8d8f',
@@ -171,13 +175,30 @@ class Cabin(AssemblyNode):
         self.lamp.translate([0, 0, 62])
 
 
+class PushKnob(AssemblyNode):
+    """The chromed knob on a push rod, so that a press has a joint to
+    reach: a control's part rides a coordinate the run owns."""
+    push = Prismatic(axis=(0, 1, 0))
+    cap = Knob()
+
+
 class RunningCabin(Cabin):
-    """The same cabin, mechanistic."""
+    """The same cabin, running, its knob a press that switches the
+    lamp on."""
     time = Time.running()
+    knob = PushKnob()
+    Cabin.switch.drives(knob.push, ratio=2.0)
+
+    instructions = {
+        'Switch on': Instruction({'switch': 1.0}, duration=0.5),
+    }
+    controls = {
+        'press knob': Button(knob.cap, 'Switch on'),
+    }
 
 
 class ClockedCabin(Cabin):
-    """The same cabin, event-driven: each switching on is counted."""
+    """The same cabin, clocked: each switching on is counted."""
     count = State(default=0, dtype=int)
     (Cabin.switch & count).commits(
         count,

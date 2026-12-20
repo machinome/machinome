@@ -64,7 +64,7 @@
     "name": "ClockedCabin",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1797784322.9536781,
+    "mtime": 1797800719.8219185,
     "operations": [],
     "children": [
       {
@@ -76,7 +76,7 @@
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -99,7 +99,7 @@
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -122,7 +122,7 @@
           "roughness": 0.05,
           "transmission_weight": 0.0
         },
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -145,7 +145,7 @@
           "roughness": 0.5,
           "transmission_weight": 1.0
         },
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -168,7 +168,7 @@
           "roughness": 0.5,
           "transmission_weight": 1.0
         },
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -191,7 +191,7 @@
           "roughness": 0.5,
           "transmission_weight": 0.3
         },
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -214,7 +214,7 @@
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -230,7 +230,7 @@
             "name": "panel",
             "type": "LeafNode",
             "color": null,
-            "mtime": 1797784322.9536781,
+            "mtime": 1797800719.8219185,
             "operations": [],
             "model": "models/materials_project/model-TrimPanel-3401556b7e8f.stl",
             "piece": "03c5c87cbec8"
@@ -244,7 +244,7 @@
               "roughness": 0.5,
               "transmission_weight": 1.0
             },
-            "mtime": 1797784322.9536781,
+            "mtime": 1797800719.8219185,
             "operations": [
               [
                 "t",
@@ -264,7 +264,7 @@
         "name": "bare",
         "type": "LeafNode",
         "color": null,
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -282,7 +282,7 @@
         "name": "legacy",
         "type": "LeafNode",
         "color": "#5b6770",
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -300,7 +300,7 @@
         "name": "lamp",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -325,7 +325,7 @@
                 "transmission_weight": 1.0
               }
             },
-            "mtime": 1797784322.9536781,
+            "mtime": 1797800719.8219185,
             "operations": [],
             "model": "models/materials_project/model-Lens-4317a99a9cea.stl",
             "piece": "22171f535b5d"
@@ -517,7 +517,7 @@
     }
   ],
   "source": {
-    "revision": "e9edff39934b05a02f01929ad52777d6119ca4cf",
+    "revision": "f3e783b4e59af8d92d3915b5a066b67d3ca947c9",
     "dirty": true
   }
 }

@@ -17,21 +17,86 @@
       "scale": null
     }
   },
-  "instructions": {},
+  "instructions": {
+    "Switch on": {
+      "targets": {
+        "switch": 1.0
+      },
+      "duration": 0.5
+    }
+  },
+  "controls": {
+    "press knob": {
+      "kind": "button",
+      "part": [
+        "knob",
+        "cap"
+      ],
+      "instruction": "Switch on",
+      "joint": [
+        "knob"
+      ],
+      "coordinate": "knob.push",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "operation_span": [
+        0,
+        1
+      ]
+    }
+  },
   "program": {
-    "identity": "c83d7d911627594ab52f1511339b05f2702aa1953c34586bdd93b0f4bb02085d",
+    "identity": "68e037aa49517215f35b20c219c6550a1c56dd7c0b7a10661724476756faf5e0",
     "clock": "time",
     "coordinates": {
       "switch": {
         "kind": "input",
         "initial": 0.0,
         "domain": null
+      },
+      "knob.push": {
+        "kind": "coordinate",
+        "initial": 0.0,
+        "unit": "mm",
+        "domain": "translational"
       }
     },
     "intermediates": [],
-    "edges": [],
+    "edges": [
+      {
+        "kind": "law",
+        "needs": [
+          "switch"
+        ],
+        "gives": [
+          "knob.push"
+        ],
+        "description": "switch drives knob.push",
+        "stated_by": "RunningCabin",
+        "expressions": [
+          "(2.0 * switch)"
+        ],
+        "affine": [
+          true
+        ],
+        "plans": [
+          null
+        ]
+      }
+    ],
     "spans": {},
     "sources": {
+      "knob.push": [
+        "switch"
+      ],
       "switch": [
         "switch"
       ]
@@ -48,7 +113,7 @@
     "name": "RunningCabin",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1797784322.9536781,
+    "mtime": 1797800719.8219185,
     "operations": [],
     "children": [
       {
@@ -60,7 +125,7 @@
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -83,7 +148,7 @@
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -99,15 +164,18 @@
       },
       {
         "name": "knob",
-        "type": "LeafNode",
-        "color": {
-          "base_color": "#e1e5de",
-          "metallic": 1.0,
-          "roughness": 0.05,
-          "transmission_weight": 0.0
-        },
-        "mtime": 1797784322.9536781,
+        "type": "AssemblyNode",
+        "color": null,
+        "mtime": 1797800719.8219185,
         "operations": [
+          [
+            "t",
+            [
+              "0",
+              "knob.push",
+              "0"
+            ]
+          ],
           [
             "t",
             [
@@ -117,8 +185,22 @@
             ]
           ]
         ],
-        "model": "models/materials_project/model-Knob-ca07c594b020.stl",
-        "piece": "8a13b4287e62"
+        "children": [
+          {
+            "name": "cap",
+            "type": "LeafNode",
+            "color": {
+              "base_color": "#e1e5de",
+              "metallic": 1.0,
+              "roughness": 0.05,
+              "transmission_weight": 0.0
+            },
+            "mtime": 1797800719.8219185,
+            "operations": [],
+            "model": "models/materials_project/model-Knob-ca07c594b020.stl",
+            "piece": "8a13b4287e62"
+          }
+        ]
       },
       {
         "name": "front",
@@ -129,7 +211,7 @@
           "roughness": 0.5,
           "transmission_weight": 1.0
         },
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -152,7 +234,7 @@
           "roughness": 0.5,
           "transmission_weight": 1.0
         },
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -175,7 +257,7 @@
           "roughness": 0.5,
           "transmission_weight": 0.3
         },
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -198,7 +280,7 @@
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -214,7 +296,7 @@
             "name": "panel",
             "type": "LeafNode",
             "color": null,
-            "mtime": 1797784322.9536781,
+            "mtime": 1797800719.8219185,
             "operations": [],
             "model": "models/materials_project/model-TrimPanel-3401556b7e8f.stl",
             "piece": "03c5c87cbec8"
@@ -228,7 +310,7 @@
               "roughness": 0.5,
               "transmission_weight": 1.0
             },
-            "mtime": 1797784322.9536781,
+            "mtime": 1797800719.8219185,
             "operations": [
               [
                 "t",
@@ -248,7 +330,7 @@
         "name": "bare",
         "type": "LeafNode",
         "color": null,
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -266,7 +348,7 @@
         "name": "legacy",
         "type": "LeafNode",
         "color": "#5b6770",
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -284,7 +366,7 @@
         "name": "lamp",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1797784322.9536781,
+        "mtime": 1797800719.8219185,
         "operations": [
           [
             "t",
@@ -309,7 +391,7 @@
                 "transmission_weight": 1.0
               }
             },
-            "mtime": 1797784322.9536781,
+            "mtime": 1797800719.8219185,
             "operations": [],
             "model": "models/materials_project/model-Lens-4317a99a9cea.stl",
             "piece": "22171f535b5d"
@@ -501,7 +583,7 @@
     }
   ],
   "source": {
-    "revision": "e9edff39934b05a02f01929ad52777d6119ca4cf",
+    "revision": "f3e783b4e59af8d92d3915b5a066b67d3ca947c9",
     "dirty": true
   }
 }

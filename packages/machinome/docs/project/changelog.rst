@@ -8,6 +8,26 @@ Changelog
 Unreleased
 ----------
 
+* **A part's material and surface**: ``Material``, ``SurfaceMaterial`` and
+  ``Color``, imported from ``machinome.material``. A part class declares
+  one ``Material``, its mass, and one ``SurfaceMaterial``, a coating on it,
+  under names its project chooses, or its surface as ``color``; each is
+  described by the parameters of Blender's Principled BSDF,
+  ``base_color``, ``metallic``, ``roughness`` and ``transmission_weight``,
+  and a ``Material`` keeps its ``name`` and ``density_kg_m3``. A part shows
+  its surface over its material, what passes through being the product of
+  what each lets through, and ``when`` chooses between two surfaces by
+  state. A look other than a plain colour is published in a document of
+  version 16, which viewer API 34 reads, drawing glass as plain
+  see-through; OpenSCAD draws its colour and an alpha
+  (:doc:`/howto/materials`). A colour is ``Color('#RRGGBB')``: a colour
+  written as a string, ``when`` over two strings and the import path
+  ``machinome.production.material`` keep working, publish the same
+  documents and warn with a ``FutureWarning``, and a colour string that is
+  not six hexadecimal digits is now refused with ``ValueError`` where it is
+  written (:doc:`upgrading`). Production reads a material's name and
+  density, as before.
+
 * **A choice by a condition**: ``when(condition, something, otherwise)``,
   imported from ``machinome.math``, three positional parameters, gives
   ``something`` where the condition is not zero and ``otherwise`` where it

@@ -1230,16 +1230,16 @@ def _colour_string(cls, name, namespace, holder, value):
         material._warn_class_body(holder, namespace, where, value)
 
 
-def _two(name, cls, found, noun):
+def _two(name, cls, found, kind, noun):
     """The refusal of two declarations of one kind, `found` holding
-    `(class, attribute, value)` in method resolution order."""
+    `(class, attribute, value)` in method resolution order; `kind` and
+    `noun` are the words the refusal says, the plural and the class."""
     places = ' and '.join(f'{klass.__name__}.{attribute}'
                           for klass, attribute, _ in found[:2])
     inherited = [attribute for klass, attribute, _ in found if klass is not cls]
     advice = (f"to replace an inherited one, assign the new one to "
               f"'{inherited[0]}', the name it is inherited under"
               if inherited else 'keep one of them')
-    kind = 'materials' if noun == 'Material' else 'surfaces'
     return TypeError(f'{name} has two {kind}, {places}: a node has one '
                      f'{noun}; {advice}')
 
@@ -1301,9 +1301,9 @@ def _collect_materials(cls, name, namespace):
             if not any(value is other for _, _, other in found):
                 found.append((klass, attribute, value))
     if len(materials) > 1:
-        raise _two(name, cls, materials, 'Material')
+        raise _two(name, cls, materials, 'materials', 'Material')
     if len(surfaces) > 1:
-        raise _two(name, cls, surfaces, 'SurfaceMaterial')
+        raise _two(name, cls, surfaces, 'surfaces', 'SurfaceMaterial')
     surface = surfaces[0] if surfaces else None
     if (surface is not None and colour is not None
             and colour is not surface[2] and not _framework_class(holder)):

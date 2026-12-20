@@ -7,12 +7,28 @@ API Reference
 
 .. needs:: none
 
+Materials
+=========
+
+.. autoclass:: machinome.material.Material
+
+.. autoclass:: machinome.material.SurfaceMaterial
+
+.. autoclass:: machinome.material.Color
+
+A node class declares one ``Material`` and one ``SurfaceMaterial`` in its
+class body, under names its project chooses, and a ``SurfaceMaterial``
+written as ``color`` is its surface. Import the names from
+``machinome.material``; ``machinome`` reexports nothing. A colour written as
+a string under ``color`` means ``Color`` of that string and is deprecated
+(:doc:`/project/upgrading`). See :doc:`/howto/materials`.
+
 State-selected color
-====================
+--------------------
 
 A node's color is chosen from model state with :func:`machinome.math.when`
-over two six-digit ``#RRGGBB`` strings: a plain-number condition gives the
-chosen string, and a symbolic one a choice the document carries, using the
+over two ``Color``\ s or other surfaces: a plain-number condition gives the
+chosen one, and a symbolic one a choice the document carries, using the
 same scope and shared bindings as placement.
 
 .. py:function:: machinome.color.color_when(condition, *, on, off)
@@ -27,18 +43,21 @@ same scope and shared bindings as placement.
 The selection changes the same body: geometry, part identity and physical
 calculations stay the same. Reset, restore and replay recompute its color from
 the standing state. It selects visual color, without emitted light or optical
-brightness. A conditional live document requires format 14 and a reader
-supporting it, viewer API |source_viewer_api|; :doc:`/project/status` records
-which source capabilities follow the released package.
+brightness. A conditional live document requires format 14, or 16 when
+either side is a look other than a plain colour, and a reader supporting
+it, viewer API |source_viewer_api|; :doc:`/project/status` records which
+source capabilities follow the released package.
 
 This fragment omits the glass declaration and the machine's observation:
 
 .. code-block:: python
 
+   from machinome.material import Color
    from machinome.math import when
 
    def simulate(self):
-       self.glass.color = when(self.energized > 0.5, '#ffd978', '#e5dfce')
+       self.glass.color = when(self.energized > 0.5, Color('#ffd978'),
+                               Color('#e5dfce'))
 
 A relation output must be settled before it is read. When it settles after
 ``simulate()``, an authored ``color`` property can call ``when`` on an
@@ -151,9 +170,14 @@ root. ``Printed(material=None)``, ``Cut(stock)`` and
 infill, finishing and wire bending are maker instructions. They do not become
 an invented polymer, mass multiplier or purchased finished spring.
 
-``Material(name, *, density_kg_m3=None)`` is defined in
-``machinome.production.material`` and
-``Sheet(material, *, thickness_mm)`` in ``machinome.production.stock``.
+A process's material is the model's :class:`~machinome.material.Material`,
+from ``machinome.material`` (see `Materials`_), and
+``Sheet(material, *, thickness_mm)`` is defined in
+``machinome.production.stock``. Production reads a material's ``name`` and
+``density_kg_m3`` and nothing of its look; two materials that differ only in
+look are two lines, and production's records describe a material by its
+class, ``machinome.material:Material``, and all its fields, the four look
+fields included. A part's own declared material is not production's.
 Density and thickness, when supplied, must be finite and positive.
 Cut requires a declared sheet part with matching thickness and nominal-DXF
 capability. ``stock`` reports finished-part count and an unknown purchased
@@ -1119,10 +1143,11 @@ either end of its travel, and a lamp whose glass is lit by its switch:
        Bound(lambda x, lift: when(lift >= 1, TRAVEL, x), reads=(lift,)))))
 
    def simulate(self):
-       self.glass.color = when(self.switch > 0.5, '#ffe684', '#b4b1a4')
+       self.glass.color = when(self.switch > 0.5, Color('#ffe684'),
+                               Color('#b4b1a4'))
 
-The fragment omits the classes, their ``lift`` and ``switch`` drivers and
-the glass declaration.
+The fragment omits the classes, their ``lift`` and ``switch`` drivers, the
+glass declaration and ``Color``'s import from ``machinome.material``.
 
 A side that can be computed and gives not-a-number or an infinity does no
 harm when it is not chosen, where ``x + (TRAVEL - x) * (lift >= 1)``

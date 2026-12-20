@@ -5,6 +5,21 @@ it carries release together and share one version.
 
 ## Unreleased
 
+- The viewer draws each part in its material. It reads a document of
+  version 16, in which a node's `color` may be a look, `{base_color,
+  metallic, roughness, transmission_weight}`, alone or as a side of
+  `{when, on, off}`, and draws the part in that colour, metalness and
+  roughness. A part that lets light through is drawn as plain see-through,
+  at an opacity of `1 − 0.9 × transmission_weight`, after the opaque parts
+  and without hiding another see-through part behind it; nothing seen
+  through it is tinted, a highlight on clear glass is faint, and a press on
+  a control seen through a pane lands on the pane, as on any part in
+  front. A look chosen by state is switched on the same body, see-through
+  or opaque, and a part that declares none takes its nearest ancestor's
+  whole look. A string colour is drawn exactly as before. A look in a
+  document declaring less than 16, or a malformed look, is refused by name
+  before anything is drawn. Viewer API 34; document versions 1 through 16
+  (`draw-a-part-in-its-material`, ADR-092).
 - The viewer reads a document of version 15, whose expressions may hold the
   conditional `(C ? A : B)` that the framework's `when` publishes, its
   condition a comparison. Wherever the viewer evaluates one, in a pose, a

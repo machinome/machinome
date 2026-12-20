@@ -2,6 +2,7 @@
 part placed by a frame on a frame."""
 import cadquery as cq
 
+from machinome.material import Color
 from machinome.motion.joints import Revolute
 from machinome.node.assembly import AssemblyNode
 from machinome.node.cadquery import CadQueryNode
@@ -19,7 +20,7 @@ class Base(CadQueryNode):
     """A plate with a bore for the arbor, and a post to read the drums
     against."""
 
-    color = '#5b6770'
+    color = Color('#5b6770')
 
     bore = Length(8.2, min=1)
     post_offset = Length(28.0, min=1)
@@ -43,7 +44,7 @@ class Base(CadQueryNode):
 class Crank(CadQueryNode):
     """The arbor, its arm and the knob, in one piece."""
 
-    color = '#c8553d'
+    color = Color('#c8553d')
 
     diameter = Length(8.0, min=1)
     arm_length = Length(40.0, min=10)
@@ -67,7 +68,7 @@ class Crank(CadQueryNode):
 class Drum(CadQueryNode):
     """A number drum: a ring that runs on the arbor."""
 
-    color = '#2b2d42'
+    color = Color('#2b2d42')
 
     bore = Length(8.2, min=1)
 

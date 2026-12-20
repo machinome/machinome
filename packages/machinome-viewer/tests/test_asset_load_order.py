@@ -276,8 +276,8 @@ class AssetLoadOrderTest(unittest.TestCase):
                                 page = context.new_page()
                                 page.goto(url, wait_until='load')
                                 mounted = page.evaluate('''async () => {
-                                  if (MachinomeViewer.apiVersion !== 33)
-                                    throw Error('Expected Viewer API 33');
+                                  if (MachinomeViewer.apiVersion !== 34)
+                                    throw Error('Expected Viewer API 34');
                                   window.viewer = await MachinomeViewer.mount(
                                     '#host', '/manifest.json', {
                                       renderMode: 'on-demand', animation: 'external',
@@ -291,7 +291,7 @@ class AssetLoadOrderTest(unittest.TestCase):
                                   window.viewer.setTime(0.25);
                                   return window.viewer.apiVersion;
                                 }''')
-                                self.assertEqual(mounted, 33)
+                                self.assertEqual(mounted, 34)
                                 with lock:
                                     order = tuple(completions)
                                 expected = ('red', 'blue') if delayed == 'blue' else ('blue', 'red')

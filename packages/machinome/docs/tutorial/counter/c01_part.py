@@ -1,6 +1,7 @@
 """Chapter 1: a part."""
 import cadquery as cq
 
+from machinome.material import Color
 from machinome.node.cadquery import CadQueryNode
 
 
@@ -8,7 +9,7 @@ class Base(CadQueryNode):
     """A plate with a bore for the arbor, and a post to read the drums
     against."""
 
-    color = '#5b6770'
+    color = Color('#5b6770')
 
     def render(self):
         plate = (cq.Workplane('XY')

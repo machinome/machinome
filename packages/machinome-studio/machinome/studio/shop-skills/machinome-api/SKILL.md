@@ -234,8 +234,8 @@ Leaves make one part each; internal nodes combine parts.
   corrected one; a result holding no solid fails naming what it holds,
   and nothing is sewn silently: call
   `machinome.node.adapters.step.solids_from_faces(shape, tolerance)`
-  from `adjust` knowingly. A subclass declaring no `color` takes the
-  product's colour from the file (sRGB `#RRGGBB`). One document is read
+  from `adjust` knowingly. A subclass declaring no `color` and no surface
+  takes the product's colour from the file (sRGB `#RRGGBB`). One document is read
   per file per process, however many nodes select from it. It is exact:
   `shape()`, `.brep`, exact fusion and the spatial contracts work as for
   `CadQueryNode`. `StepAssembly(path)` in the same module reads the
@@ -1622,13 +1622,55 @@ actual pointer operation, not its package version or export alone.
   and on a bent tube the bend file's `bend_file, = node.kept_artifacts()`
   (no attribute).
 
-A color chosen by state is `when(condition, on, off)` over two six-digit hex
-strings (`from machinome.math import when`, below). A numeric condition
-selects the string at once; a supported symbolic scalar retains the
-condition without Python truth evaluation. Invalid palettes refuse by
-argument name. Assign in `simulate()` where a resolved observation is
+**Materials and surfaces.** `from machinome.material import Material,
+SurfaceMaterial, Color`. `Material(name, *, density_kg_m3=None,
+base_color='#e7e7e7', metallic=0.0, roughness=0.5,
+transmission_weight=0.0)` is a part's mass; `SurfaceMaterial(name, *,
+base_color='#e7e7e7', metallic=0.0, roughness=0.5,
+transmission_weight=0.0)` a coating on it, a different kind with no
+density; `Color('#RRGGBB')` a surface with only a colour, at metallic 0.1,
+roughness 0.6, opaque. The four look parameters are Blender's Principled
+BSDF's, by name, meaning, range (0 to 1) and default; `base_color` is sRGB
+hex and, where light passes, the tint of that light (clear glass is near
+white: `Material('glass', base_color='#eef3f2', transmission_weight=1)`).
+Every parameter is checked where the object is made (`ValueError`). A part
+class declares one `Material` and one `SurfaceMaterial` in its class body
+under names you choose (`material = GLASS`, `surface = PAINT`), or its
+surface as `color = Color('#5288a4')`; they are found by type through bases
+and plain mixins, a subclass replaces one by assigning to the same name and
+removes it with `None`, and one constant may serve many classes. Two of a
+kind, a `Material` under `color`, and a `color` (string, property or
+choice) beside a surface declared under another name are refused with
+`TypeError` when the class is defined; a material held on an instance
+(`self.material = GLASS`) is refused when the model is published, so glass
+is a class's, not an instance's. A material changes no geometry and no
+artifact; production does not read it, and takes the same `Material` class
+in `Printed(material)` and `Sheet(material, thickness_mm=...)`. The old
+path `machinome.production.material` gives the same class and is
+deprecated: it warns with a `FutureWarning` at the importing line. The
+look: the surface over the material, what passes through the product of
+what each lets through, the material's colour showing through by what the
+surface lets through and the material does not, the finish the surface's;
+paint or a `Color` over any material looks like the paint (a `Color` on
+glass makes it opaque), and a part that declares neither takes its nearest
+ancestor's whole look or is colourless. A look that is not a plain colour
+is published as `{base_color, metallic, roughness, transmission_weight}`
+in document 16, which viewer API 34 reads; a part that lets light through
+is drawn as plain see-through at an opacity of `1 − 0.9 ×
+transmission_weight`: nothing behind it is tinted, a highlight on clear
+glass is faint, and a press on a control seen through a pane lands on the
+pane. OpenSCAD draws the colour and an alpha only.
+
+A color chosen by state is `when(condition, something, otherwise)` over two
+`Color`s or other surfaces (`from machinome.math import when`, below). A
+numeric condition selects the surface at once; a supported symbolic scalar
+retains the condition without Python truth evaluation. `when` over two
+`Material`s with a symbolic condition is refused: a part's mass does not
+change with state. Assign in `simulate()` where a resolved observation is
 available, for example `self.glass.color = when(self.energized > .5,
-'#ffd978', '#e5dfce')`. The same body keeps its geometry, physical
+Color('#ffd978'), Color('#e5dfce'))`. `when` over two six-digit hex strings
+still works, publishes the same bytes and is deprecated, warning once at
+its line. The same body keeps its geometry, physical
 identity and calculations; reset, restore and replay recompute its color from
 standing state, with no retained appearance history. This is visual color,
 not emitted light. Conditional live publication requires document 14 and a
@@ -1648,8 +1690,11 @@ choice is `{when, on, off}` in the same expression/binding scope as pose.
 Version 14 execution still comes from `clocked`/`program` payloads, or neither
 for posed content; both together are invalid. Old readers refuse 14.
 
-Class attributes: `color = '#RRGGBB'` or the supported two-color selection
-below (other values raise); `fn = N`
+Class attributes: `color = Color('#RRGGBB')`, another surface, or the
+supported two-color selection below (other values raise); a colour string,
+`color = '#RRGGBB'`, means `Color` of it and is deprecated, warning once at
+each place it is written, and a malformed one raises `ValueError` there;
+`fn = N`
 sets OpenSCAD's `$fn` and affects only `Solid2Node` and `OpenScadNode`;
 `optimize` defaults true and false keeps unflattened SCAD for the
 OpenSCAD viewer. On an exact leaf (`CadQueryNode`, `Build123dNode`,
@@ -2144,9 +2189,10 @@ condition is not zero and `otherwise` where it is; a NaN or infinite
 condition is not zero. Write a stop that holds only while a lever is lifted
 as `Bound(lambda x, lift: when(lift >= 1, TRAVEL, x), reads=(lift,))`, not
 as `x + (TRAVEL - x) * (lift >= 1)`. The two values are two numbers or
-symbolic values, two declared quantities of one dimension, or two `#RRGGBB`
-colours; any other pair is refused with `TypeError` (`DimensionError` for
-two dimensions), whatever the condition. A plain-number condition returns
+symbolic values, two declared quantities of one dimension, two surfaces
+such as `Color('#RRGGBB')`, two `Material`s under a plain-number condition,
+or, deprecated, two `#RRGGBB` strings; any other pair is refused with
+`TypeError` (`DimensionError` for two dimensions), whatever the condition. A plain-number condition returns
 the chosen value itself; a symbolic one is published as `(C ? A : B)`, `C`
 a comparison, in document 15, which viewer API 33 reads. In the steps of a
 running or clocked simulation, in the browser viewer and in OpenSCAD only

@@ -1092,8 +1092,8 @@ class AbstractBaseNode(metaclass=NodeMeta):
         look = _node_look(self)
         if look is None:
             return described(presented)
-        from machinome.material import _scad_colour
-        rgb, alpha = _scad_colour(look)
+        from machinome.material import _described_colour
+        rgb, alpha = _described_colour(look)
         return Color(rgb, alpha, described(presented))
 
     @property

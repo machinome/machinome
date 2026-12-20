@@ -64,8 +64,10 @@ more bring in parts from files or describe parts that flex.
 :doc:`/howto/backends` puts the same part in each. The tutorial stays with
 CadQuery so that nothing here needs OpenSCAD.
 
-``color`` is a class attribute the viewer and the exports honour. A hex
-string; anything else is refused.
+``color`` is a class attribute the viewer and the exports honour: a
+``Color`` from ``machinome.material``, made from a six-digit hex colour and
+refused in any other form. :doc:`/howto/materials` gives a part a material
+and a surface instead.
 
 Two coordinates worth noting now, because the crank will use them: the
 bore is at the origin, and the plate's top face is at ``z = 0``. A part's

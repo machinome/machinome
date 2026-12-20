@@ -97,25 +97,33 @@ emits the lowest its content needs:
    * - 15
      - The conditional ``(C ? A : B)`` in any expression, its condition a
        comparison.
+   * - 16
+     - A node's look published as ``{base_color, metallic, roughness,
+       transmission_weight}``, alone or as a side of ``{when, on, off}``.
 
-A document whose expressions hold the conditional ``machinome.math.when``
+A node's ``color`` carries its look (:doc:`/howto/materials`): ``null`` when
+it has none, the ``#rrggbb`` string when the look is a plain colour, however
+it was declared, the look object of four keys for any other look, and
+``{when, on, off}`` for a look chosen by state, either side a string or a
+look object. A document that publishes a look object declares 16, and
+otherwise one whose expressions hold the conditional ``machinome.math.when``
 publishes declares 15, and otherwise one containing a symbolic color choice
-declares 14, ahead of all other version rules. Either remains posed when
+declares 14, ahead of all other version rules. Each remains posed when
 neither execution payload is present, clocked when it carries ``clocked``,
 and running when it carries ``program``; the two payloads together are
 invalid. The condition shares placement's expression scope and bindings.
 Numeric snapshots containing only resolved hex colors keep their earlier
 schema, and a ``when`` whose condition is a plain number publishes only the
-value it chose. Reading 14 and 15 requires viewer API |source_viewer_api|,
+value it chose. Reading 14, 15 and 16 requires viewer API |source_viewer_api|,
 whose source reader supports |source_document_versions|
 (:doc:`/project/status`).
 
-Without a symbolic color choice or a conditional, a posed model is 2 to 4. A root declaring ``Time.running()`` now publishes 11,
+Without a symbolic color choice, a conditional or a look object, a posed model is 2 to 4. A root declaring ``Time.running()`` now publishes 11,
 12 when its program carries a ``Follow`` relation, or 13 when a running
 ``Bound`` uses finite profile contact; older running exports
 used 5, 6, 7, 9 or 10 according to their laws.
 A tree declaring a ``State``
-publishes 8 unless it carries that color choice or a conditional. Markings and controls are additive within their
+publishes 8 unless it carries that color choice, a conditional or a look object. Markings and controls are additive within their
 version. The bumps from 5 upward are **not** additive: a consumer that
 cannot read the declared version refuses the document by name rather
 than rendering part of a machine it does not understand.

@@ -10,15 +10,20 @@
 //
 // Every mesh a part, a flexible part or a marking draws with is made
 // here, and points at the one material of its APPEARANCE -- the kind of
-// material and its colour value -- and of the LOOK the overlays standing
-// on it call for. Two things depart from the declared look: the hover
-// lift of a declared control's part, and a host's highlight. Both are
-// OVERLAYS on this owner, which computes a look's values from the
-// appearance's plain material and the overlays standing -- never from
-// the values a mesh shows now -- and points the mesh at the material of
-// that look, made from the plain one on first use. Model-selected colours
-// point a mesh at the appearance of its new colour, keeping its place in
-// the order of drawing; replacing a mesh's material gives it a new place.
+// material and the part's look: its colour, metalness, roughness and
+// transmission (OpenSpec `draw-a-part-in-its-material`, design Decision
+// 3) -- and of the LOOK the overlays standing on it call for. Two things
+// depart from the declared look: the hover lift of a declared control's
+// part, and a host's highlight. Both are OVERLAYS on this owner, which
+// computes a look's values from the appearance's plain material and the
+// overlays standing -- never from the values a mesh shows now -- and
+// points the mesh at the material of that look, made from the plain one
+// on first use. A see-through plain material carries its own
+// transparency, opacity and depth, so every overlay acts on it at its
+// own opacity and a ghost keeps the lesser of the two. Looks chosen by
+// state point a mesh at the appearance of its new look, keeping its
+// place in the order of drawing; replacing a mesh's material gives it a
+// new place.
 //
 // No material is written after it is handed to a mesh: a hover, a
 // highlight, a put-back and a chosen colour point meshes at other
@@ -33,6 +38,8 @@
 import * as THREE from 'three';
 import { PictureRevision } from './picture';
 import type { AssemblyPath } from './tree';
+import { PLAIN_METALNESS, PLAIN_ROUGHNESS } from './color';
+import type { Look, MaterialLook } from './color';
 
 /** What happens to the parts a highlight does not name. */
 export type OthersMode = 'keep' | 'dim' | 'ghost';
@@ -110,12 +117,32 @@ export interface HighlightState {
 }
 
 /** A kind of material: how the plain material of an appearance is made
- * from its colour value. The viewer declares three (`RIGID` and
- * `MARKING` in `tree.ts`, `FLEXIBLE` in `flexible.ts`); the holder
- * assumes nothing about any of them. */
+ * from its look. The viewer declares three (`RIGID` and `MARKING` in
+ * `tree.ts`, `FLEXIBLE` in `flexible.ts`); the holder assumes nothing
+ * about any of them. */
 export interface MaterialKind {
   readonly name: string;
-  make(color: THREE.Color | null): THREE.Material;
+  make(look: MaterialLook | null): THREE.Material;
+}
+
+/** What a mesh is made or moved in: a look, or a colour alone, which is
+ * the plain look of that colour (OpenSpec `draw-a-part-in-its-material`,
+ * design Decision 1). */
+export type Appearing = Look | string | THREE.Color;
+
+/** The look of `value` as a kind takes it. A colour is read by three.js,
+ * from `from` when given: a colour it cannot read then keeps `from`'s, as
+ * the shipped owner's rebase kept its recorded colour. */
+function materialLook(value: Appearing, from?: THREE.Color): MaterialLook {
+  const read = (color: string | THREE.Color) =>
+    from === undefined ? new THREE.Color(color) : from.clone().set(color);
+  if (typeof value === 'string' || value instanceof THREE.Color) {
+    return { color: read(value), metalness: PLAIN_METALNESS, roughness: PLAIN_ROUGHNESS, transmission: 0 };
+  }
+  return {
+    color: read(value.color), metalness: value.metalness,
+    roughness: value.roughness, transmission: value.transmission,
+  };
 }
 
 /** The comparator's view of three.js's render item. */
@@ -143,6 +170,15 @@ function number(value: number): string {
 function colourKey(color: THREE.Color | null): string {
   return color === null ? 'none'
     : `${number(color.r)},${number(color.g)},${number(color.b)}`;
+}
+
+/** An appearance's look: its colour, metalness, roughness and
+ * transmission, each written as a colour's components are, so that parts
+ * of one look share a material and two looks share none. */
+function lookKey(look: MaterialLook | null): string {
+  return look === null ? 'none'
+    : `${colourKey(look.color)}|${number(look.metalness)}|${number(look.roughness)}`
+      + `|${number(look.transmission)}`;
 }
 
 /** The values a look writes, as `present` wrote them (ADR-076). */
@@ -177,7 +213,7 @@ interface Appearance {
 
 interface Held {
   kind: MaterialKind;
-  color: THREE.Color | null;
+  look: MaterialLook | null;
   appearance: Appearance;
   material: THREE.Material;
 }
@@ -260,41 +296,43 @@ export class MaterialPresentation {
 
   constructor(readonly picture: PictureRevision = new PictureRevision()) {}
 
-  /** Make a mesh of `kind` in `color`: its place, its appearance and its
+  /** Make a mesh of `kind` in `look`: its place, its appearance and its
    * material, the plain one, since no overlay stands on a new mesh. */
   mesh(geometry: THREE.BufferGeometry, kind: MaterialKind,
-       color: string | THREE.Color | null): THREE.Mesh {
-    const value = color === null ? null : new THREE.Color(color);
+       look: Appearing | null): THREE.Mesh {
+    const value = look === null ? null : materialLook(look);
     const appearance = this.acquire(kind, value);
     const mesh = new THREE.Mesh(geometry, appearance.plain);
     this.place(mesh);
     holders.set(mesh, this);
-    this.held.set(mesh, { kind, color: value, appearance, material: appearance.plain });
+    this.held.set(mesh, { kind, look: value, appearance, material: appearance.plain });
     this.count(appearance.plain, 1);
     return mesh;
   }
 
   /** Replace a mesh's material, as the shipped code did at its three
-   * replacing sites: the mesh takes the appearance of `color` and a new
+   * replacing sites: the mesh takes the appearance of `look` and a new
    * place, and its look is presented there. */
-  recolor(mesh: THREE.Mesh, color: string | THREE.Color | null): void {
+  recolor(mesh: THREE.Mesh, look: Appearing | null): void {
     const held = this.held.get(mesh);
     if (held === undefined) return;
-    this.move(mesh, held, color === null ? null : new THREE.Color(color));
+    this.move(mesh, held, look === null ? null : materialLook(look));
     this.place(mesh);
   }
 
-  /** Change the declared model color, then compose the standing overlays
-   * from that base: the mesh's present colour value, then `set`, as the
-   * shipped owner rebased its recorded colour. Keeps the place. */
-  setBaseColor(mesh: THREE.Mesh, color: string): void {
+  /** Change the declared look, then compose the standing overlays from
+   * that base: its colour read over the mesh's present colour value, as
+   * the shipped owner rebased its recorded colour. Keeps the place, and
+   * three.js moves the mesh between its opaque and transparent lists by
+   * itself when one look lets light through and the other does not. */
+  setBaseColor(mesh: THREE.Mesh, look: Appearing): void {
     const held = this.held.get(mesh);
     if (held === undefined) return;
-    if (held.color === null) {
+    if (held.look === null) {
       this.present(new Set([mesh]));
       return;
     }
-    this.move(mesh, held, held.color.clone().set(color));
+    this.move(mesh, held, materialLook(look, held.look.color));
   }
 
   /** Forget a mesh: its counts fall, a material no mesh needs is
@@ -398,13 +436,13 @@ export class MaterialPresentation {
 
   /** The appearance of `kind` in `value`, made on first use; one more
    * mesh is counted as its user. */
-  private acquire(kind: MaterialKind, value: THREE.Color | null): Appearance {
+  private acquire(kind: MaterialKind, value: MaterialLook | null): Appearance {
     let byColour = this.appearances.get(kind);
     if (byColour === undefined) {
       byColour = new Map();
       this.appearances.set(kind, byColour);
     }
-    const key = colourKey(value);
+    const key = lookKey(value);
     let appearance = byColour.get(key);
     if (appearance === undefined) {
       const plain = kind.make(value);
@@ -444,10 +482,10 @@ export class MaterialPresentation {
 
   /** Move a held mesh to the appearance of `value` and present its look
    * there, in one step. */
-  private move(mesh: THREE.Mesh, held: Held, value: THREE.Color | null): void {
+  private move(mesh: THREE.Mesh, held: Held, value: MaterialLook | null): void {
     const previous = held.appearance;
     held.appearance = this.acquire(held.kind, value);
-    held.color = value;
+    held.look = value;
     this.point(mesh, held, this.materialFor(held.appearance, this.lookOf(mesh), new Map()));
     this.leave(previous);
   }

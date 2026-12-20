@@ -70,6 +70,7 @@ its source; the :doc:`examples` page says what to look for there.
    howto/flexible-parts
    howto/fusion
    howto/markings
+   howto/materials
    howto/repeat-and-vary
    howto/timeline
    howto/several-models

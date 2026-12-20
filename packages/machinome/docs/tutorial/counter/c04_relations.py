@@ -2,6 +2,7 @@
 import cadquery as cq
 
 from machinome import units
+from machinome.material import Color
 from machinome.math import clamp01, floor
 from machinome.node.assembly import AssemblyNode
 from machinome.node.cadquery import CadQueryNode
@@ -21,7 +22,7 @@ TENS_SEAT = 24.0
 class Drum(CadQueryNode):
     """A number drum: a ring that runs on the arbor, carrying ten digits."""
 
-    color = '#2b2d42'
+    color = Color('#2b2d42')
 
     bore = Length(8.2, min=1)
 

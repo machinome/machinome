@@ -275,18 +275,23 @@ refused when the node is constructed.
 Colour
 ------
 
-Any node may set ``color``, a six-digit hex RGB string the viewer and the
-exports honour. ``machinome.math.when`` selects between two fixed colors
-from a numeric or symbolic observation on that same body, and the
-deprecated ``machinome.color.color_when`` does the same; its :ref:`API reference
-<api-reference>` states the value and compatibility contract. A color selection changes presentation, without changing geometry
-or adding emitted light.
+Any node may set ``color`` to a ``Color('#RRGGBB')`` from
+``machinome.material``, a six-digit hex colour the viewer and the exports
+honour, or give its part a material and a surface
+(:doc:`/howto/materials`). ``machinome.math.when`` selects between two
+fixed colors from a numeric or symbolic observation on that same body, and
+the deprecated ``machinome.color.color_when`` does the same; its :ref:`API
+reference <api-reference>` states the value and compatibility contract. A
+color selection changes presentation, without changing geometry or adding
+emitted light.
 
 .. code-block:: python
 
+    from machinome.material import Color
+
     class Pointer(CadQueryNode):
 
-        color = '#cc4444'
+        color = Color('#cc4444')
 
 A ``StepNode`` that declares no colour takes the product's colour from
 the document.

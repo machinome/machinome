@@ -54,13 +54,27 @@ export interface ManifestMarking {
   mtime?: number;
 }
 
-export interface ManifestColorChoice {
-  when: string;
-  on: string;
-  off: string;
+/** A look a document of version 16 publishes under `color` (OpenSpec
+ * `draw-a-part-in-its-material`): the producer's own combination of a
+ * part's material and surface, in Blender's names. Exactly these four
+ * keys, a six-digit hex colour and numbers from 0 to 1. */
+export interface ManifestLook {
+  base_color: string;
+  metallic: number;
+  roughness: number;
+  transmission_weight: number;
 }
 
-export type ManifestColor = string | null | ManifestColorChoice;
+/** One side of a choice: a `#rrggbb` string, or from version 16 a look. */
+export type ManifestLookSide = string | ManifestLook;
+
+export interface ManifestColorChoice {
+  when: string;
+  on: ManifestLookSide;
+  off: ManifestLookSide;
+}
+
+export type ManifestColor = string | null | ManifestLook | ManifestColorChoice;
 
 export interface ManifestNode {
   name: string;

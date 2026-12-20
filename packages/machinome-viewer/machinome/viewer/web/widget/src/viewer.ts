@@ -93,7 +93,7 @@ import type { CanvasBounds, Point, ScreenRect } from './screen';
 import { drawOrderSort, highlightRequest, MaterialPresentation } from './presentation';
 import { makeSurroundings } from './surroundings';
 import { cameraReading, sameReading } from './picture';
-import { assertColor } from './color';
+import { assertLook, isChoice } from './color';
 import type {
   HighlightOptions, HighlightRequest, OthersMode,
 } from './presentation';
@@ -3998,7 +3998,9 @@ function assertNoConditional(document: Manifest, sourceUrl: string): void {
   };
   const visit = (node: ManifestNode | undefined): void => {
     if (node === null || typeof node !== 'object') return;
-    if (node.color !== null && typeof node.color === 'object') check(node.color.when);
+    // A choice's condition; a look object has none (OpenSpec
+    // `draw-a-part-in-its-material`, design Decision 5).
+    if (isChoice(node.color)) check(node.color.when);
     // An operation's expressions: a rotation's angle, or a list of them.
     for (const operation of Array.isArray(node.operations) ? node.operations : []) {
       everyText(operation[1]);
@@ -4150,8 +4152,11 @@ function assertRenderableScoped(document: Manifest,
     // the program and the controls table already stand on. A node with
     // no key reaches exactly the validation it reached before.
     assertMarkings(node, sourceUrl);
-    assertColor(node.color, document.version, `${sourceUrl} node ${node.name}`);
-    if (node.color !== null && typeof node.color === 'object') note(node.color.when);
+    // A look object below version 16, or a malformed one, is refused here,
+    // before anything is rendered; only a choice carries a condition
+    // (OpenSpec `draw-a-part-in-its-material`, design Decision 5).
+    assertLook(node.color, document.version, `${sourceUrl} node ${node.name}`);
+    if (isChoice(node.color)) note(node.color.when);
     for (const operation of node.operations) {
       const expressions = operation[0] === 'r'
         ? [operation[1]] : operation[1];

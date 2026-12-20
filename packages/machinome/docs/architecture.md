@@ -238,6 +238,37 @@ which unions the keys along the path from the root as it inherits `color`;
 a part fused into a rigid node and a child omitted from its parent's render
 are not published and contribute nothing.
 
+A part's **material and surface** are objects found by their type
+(`make-a-part-of-a-material`, ADR-209): `Material`, `SurfaceMaterial` and
+`Color(hex)`, a `SurfaceMaterial`, are frozen value objects of
+`machinome/material.py`, their four look fields Blender's Principled BSDF
+inputs (`base_color`, `metallic`, `roughness`, `transmission_weight`), each
+checked where it is made; `machinome.production.material` keeps the old
+address through a module `__getattr__` that warns once per reading line.
+`NodeMeta.__new__` walks `cls.__mro__` as `_collect_app` does, each
+attribute counted at its first holder, and keeps the one `Material` and the
+one `SurfaceMaterial` it finds, under any name, as `_declared_material` and
+`_declared_surface` (`None` on the node base); `color` holding a
+`SurfaceMaterial` is the surface. It imports `machinome.material` lazily, so
+a model that uses none pays nothing. Two of a kind, a `Material` under
+`color` and a colour beside a surface declared under another name are
+refused there, the STEP node's own file colour excepted; the node base's
+`__setattr__` checks an instance's `color`, and publication refuses a
+material held on an instance. They are not `Declaration`s: no material
+reaches `identity_values` or an artifact key. One private function of the
+module, `_look`, computes a node's own look — the surface over the
+material, what passes through the product of the two transmissions, the
+colours mixed in linear light by what each shows, the finish the
+surface's — and both readers of a node's colour call it: the serializer and
+`_colorize`, which writes OpenSCAD's colour and an alpha of
+`1 − 0.9 × transmission`. A look is inherited whole down the published tree
+by the consumer, as a colour is. A colour string under `color` means
+`Color(string)` and warns once per place written (class statement,
+assigning line, `when` call, getter), remembered in module sets so no
+filter repeats it; a malformed one is refused where written. `when` chooses
+between two surfaces through the private table `machinome.material`
+registers into, and refuses a symbolic choice of two `Material`s.
+
 The public surface is split by concern above the node package, so an
 import line says what each name is for: build parameters come from
 `machinome/parameters.py`, node classes from `machinome/node/`, ports
@@ -3232,6 +3263,18 @@ kind `when` chooses between through a private table that `machinome.color`
 registers into, which is how `color_when`, deprecated, returns what `when`
 returns and its documents keep their bytes at 14. The paired viewer (API 33)
 reads 15 and refuses a conditional in a document that declares less.
+
+**The look is a content gate above that one** (ADR-209). A node's `color`
+keeps its key and publishes its look: `null`, the `#rrggbb` string when the
+look equals a plain colour (metallic 0.1, roughness 0.6, transmission 0),
+the object `{base_color, metallic, roughness, transmission_weight}`
+otherwise, and `{when, on, off}` with either side a string or such an
+object. A document holding a look object anywhere declares 16 ahead of the
+conditional and the color gates; the three walks that read `color` tell a
+choice (`when`) from a look (`base_color`), so a look never reaches the
+binding pass as a slot. Documents that publish no look object keep their
+version and bytes. The paired viewer (API 34) reads 16 and draws a
+see-through look at an opacity of `1 − 0.9 × transmission`.
 
 **Version 8 is the CLOCKED rung** (ADR-128), read off the declaration by
 the same rule and DOMINATING every other: a tree in which anything

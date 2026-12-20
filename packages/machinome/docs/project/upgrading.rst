@@ -1,9 +1,74 @@
+.. _upgrading-current-source:
+
+Upgrading from Machinome 0.9 to the current source
+==================================================
+
+.. needs:: none
+
+The current source gives a part a material and a surface
+(:doc:`/howto/materials`), and deprecates three spellings. Each keeps
+working, publishes the same document as before and warns with a
+``FutureWarning`` saying what to write; each will be removed.
+
+#. **Write a colour as** ``Color``. A string under a node's ``color`` means
+   ``Color`` of that string, draws and publishes as before, and warns once
+   at each place it is written: a class body, at its class statement; a
+   line that assigns one to a node; a line that calls ``when`` over two
+   strings; and a property that returns one. It never warns once per part
+   built. A string that is not six hexadecimal digits after ``#`` is now
+   refused with ``ValueError`` where it is written, where the browser viewer
+   drew it grey.
+
+   .. code-block:: python
+
+      # before
+      class Base(CadQueryNode):
+          color = '#5b6770'
+
+      # after
+      from machinome.material import Color
+
+      class Base(CadQueryNode):
+          color = Color('#5b6770')
+
+   A marking's ``color='#FFFFFF'`` is its own, stays a string and does not
+   warn.
+#. **Choose a colour with** ``when`` **over two colours.**
+   ``machinome.color.color_when``, which no release carried, warns at the
+   line that calls it and returns what ``when`` returns:
+
+   .. code-block:: python
+
+      # before
+      from machinome.color import color_when
+      return color_when(self.live.value > 0.5, on='#ffe684', off='#b4b1a4')
+
+      # after
+      from machinome.material import Color
+      from machinome.math import when
+      return when(self.live.value > 0.5, Color('#ffe684'), Color('#b4b1a4'))
+
+   The two publish the same bytes.
+#. **Import** ``Material`` **from** ``machinome.material``. ``from
+   machinome.production.material import Material`` gives the same class and
+   warns once at the line that reads it:
+
+   .. code-block:: python
+
+      # before
+      from machinome.production.material import Material
+
+      # after
+      from machinome.material import Material
+
+   A production profile computes the same bill of materials, stock and
+   mass; the :ref:`API reference <api-reference>` says what its records
+   show of a material.
+
 .. _upgrading-0-8-to-0-9:
 
 Upgrading from Machinome 0.8 to 0.9
 ===================================
-
-.. needs:: none
 
 Machinome 0.9 brings the packages that grew beside the framework into its
 repository and its release, and moves the ones that had addresses of their

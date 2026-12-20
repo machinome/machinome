@@ -595,10 +595,10 @@ def _channels(hex_code):
     return tuple(int(hex_code[i:i + 2], 16) / 255 for i in (1, 3, 5))
 
 
-def _scad_colour(look):
-    """The OpenSCAD colour of a look, `(rgb, alpha)`: its base colour and
-    what passes through as alpha. Metalness and roughness have no
-    counterpart there."""
+def _described_colour(look):
+    """The colour of a look in a description, `(rgb, alpha)`: its base
+    colour and what passes through as alpha. Metalness and roughness have
+    no counterpart there."""
     if not isinstance(look, _LookChoice):
         return (_channels(look.written or look.base_color),
                 _alpha(look.transmission_weight))

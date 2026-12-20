@@ -2,6 +2,7 @@
 import cadquery as cq
 
 from machinome import units
+from machinome.material import Color
 from machinome.node.assembly import AssemblyNode
 from machinome.node.cadquery import CadQueryNode
 from machinome.motion.joints import Revolute
@@ -19,7 +20,7 @@ DRUM_RADIUS = 20.0       # fixed by the digit artwork of chapter 4
 
 class Base(CadQueryNode):
 
-    color = '#5b6770'
+    color = Color('#5b6770')
 
     bore = Length(8.2, min=1)
     post_offset = Length(28.0, min=1)
@@ -40,7 +41,7 @@ class Base(CadQueryNode):
 
 class Crank(CadQueryNode):
 
-    color = '#c8553d'
+    color = Color('#c8553d')
 
     diameter = Length(8.0, min=1)
     arm_length = Length(40.0, min=10)

@@ -6,6 +6,12 @@ that release's section.
 
 ## Unreleased
 
+- The API skill the agents read teaches a part's material and surface:
+  `Material`, `SurfaceMaterial` and `Color` from `machinome.material`,
+  declared on a part class, the look a part shows, a look chosen by state
+  with `when` over two `Color`s, format 16 and viewer API 34. It names a
+  colour written as a string, `when` over two strings and the
+  `machinome.production.material` import path only as deprecated.
 - The API skill the agents read teaches `when(condition, something,
   otherwise)` from `machinome.math`, the framework's choice between two
   values or two colours by state, with its limits: Python computes both

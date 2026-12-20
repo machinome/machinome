@@ -1253,13 +1253,21 @@ The two values SHALL be of one kind, checked whatever the condition chooses:
 - two six-digit `#RRGGBB` strings, whose result a node's `color` accepts: the
   chosen string for a plain-number condition, and the two-colour choice of the
   `state-color` capability for a symbolic one; a string that is not six-digit
-  hex SHALL raise `ValueError` naming the argument.
+  hex SHALL raise `ValueError` naming the argument; a colour string being
+  deprecated, the call SHALL warn once at its line (`materials` capability);
+- two materials of one kind, under the `materials` capability: two
+  `SurfaceMaterial`s, `Color` included, the chosen one for a plain-number
+  condition and a choice a node's `color` accepts for a symbolic one; or two
+  `Material`s, the chosen one for a plain-number condition, a symbolic one
+  being refused with `TypeError`.
 
-Values of two different kinds, a `bool`, a sequence, `None` and any other
-value SHALL be refused with `TypeError` naming them. A symbolic condition with
-a declared quantity or formula SHALL be refused as any other call mixing the
-two is. A symbolic condition over a colour that is itself chosen by a symbolic
-condition SHALL be refused with `TypeError`.
+Values of two different kinds — a `Material` with a `SurfaceMaterial`, a
+colour string with a `SurfaceMaterial` among them — a `bool`, a sequence,
+`None` and any other value SHALL be refused with `TypeError` naming them, and
+the refusal SHALL name the kinds `when` chooses between. A symbolic condition
+with a declared quantity or formula SHALL be refused as any other call mixing
+the two is. A symbolic condition over a colour or a surface that is itself
+chosen by a symbolic condition SHALL be refused with `TypeError`.
 
 Wherever the symbolic value is evaluated — by the framework in Python, by the
 running and event-driven engines, by the browser viewer and by OpenSCAD — the
@@ -1320,8 +1328,10 @@ changes what it returns or raises.
 #### Scenario: Kinds must match
 
 - **WHEN** `when(c, length, 0.0)` is written in a class body with `length` a
-  `Length`, or `when(c, 1.0, '#ff0000')`, or `when(c, True, False)`
-- **THEN** the first raises `DimensionError` and the other two `TypeError`,
+  `Length`, or `when(c, 1.0, '#ff0000')`, or `when(c, True, False)`, or
+  `when(c, GLASS, Color('#ffffff'))` with `GLASS` a `Material`, or
+  `when(c, '#ffffff', Color('#000000'))`
+- **THEN** the first raises `DimensionError` and the others `TypeError`,
   whatever `c` is
 
 #### Scenario: A declaration is not a condition
@@ -1336,7 +1346,15 @@ changes what it returns or raises.
 - **WHEN** a node's `color` is `when(self.live.value > 0.5, '#ff4b22',
   '#682e2a')` under a numeric and under a symbolic observation
 - **THEN** the numeric result is one of the two strings and the symbolic one is
-  the same two-colour choice `color_when` gives for the same arguments
+  the same two-colour choice `color_when` gives for the same arguments, and the
+  call warns once at its line
+
+#### Scenario: A surface choice by state
+
+- **WHEN** `when(c, Color('#ff4b22'), CLEAR)` is called with `CLEAR` a
+  `SurfaceMaterial`, under a plain and under a symbolic `c`
+- **THEN** the plain result is one of the two objects itself and the symbolic
+  one is a choice a node's `color` accepts
 
 ### Requirement: The parity corpus pins the conditional
 

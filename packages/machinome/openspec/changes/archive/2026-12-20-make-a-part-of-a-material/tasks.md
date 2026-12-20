@@ -41,18 +41,18 @@
 
 ## 7. Records
 
-- [ ] 7.1 Write the manual pages of design Decision 10 under `skills/write-the-manual/SKILL.md`: the how-to, the API reference, the tutorial and its counter modules with the README line in place, backends, upgrading, publishing, compatibility, `docs/conf.py`, status and changelog, and one bullet in `HISTORY.rst` under `Unreleased`. Run the docs structure, exports and release-record tests, then the strict manual build.
-- [ ] 7.2 Update the studio's contract skill and `tests/test_state_color_contract.py`, red first with the new phrases and then green, and add one bullet in the studio's `CHANGELOG.md`. Run the studio's suite.
+- [x] 7.1 Write the manual pages of design Decision 10 under `skills/write-the-manual/SKILL.md`: the how-to, the API reference, the tutorial and its counter modules with the README line in place, backends, upgrading, publishing, compatibility, `docs/conf.py`, status and changelog, and one bullet in `HISTORY.rst` under `Unreleased`. Run the docs structure, exports and release-record tests, then the strict manual build.
+- [x] 7.2 Update the studio's contract skill and `tests/test_state_color_contract.py`, red first with the new phrases and then green, and add one bullet in the studio's `CHANGELOG.md`. Run the studio's suite.
 
 ## 8. Gate and evidence
 
-- [ ] 8.1 Run the framework's whole suite and the studio's, and compare them with 2.3. Report every failure and skip with its reason. A run that dies with "Too many open files" is rerun, and the rerun is said.
-- [ ] 8.2 Run 2.2's script after the change into `tests/_build_materials_evidence/after/`. Tabulate per model the SHA-256 before and after, the version, the seconds, and the colour-string warnings, each place with its count. Run `scripts/load-projects` as in 2.3, into `load-after.json`, and tabulate every row whose outcome moved. Confirm with `git -C` that no project changed.
-- [ ] 8.3 Make the copy of the car described in design, "Evidence", and publish its body. Check its model references against `_build/pobeda_car/viewer.json`. Record its looks, version and warnings for the viewer's companion to photograph.
-- [ ] 8.4 (Applier) Write `evidence.md`: the red outputs of group 3, the identity tables, the warning table, the load comparison, the car's seconds, the copy's record, the OpenSCAD results or skip, the gate's results, and every departure from the design with its reason.
-- [ ] 8.5 (Reviewer, not the applier) Judge the identity and warning tables, the load comparison and the pictures the viewer's companion took; record the outcome in `proposal.md`.
+- [x] 8.1 Run the framework's whole suite and the studio's, and compare them with 2.3. Report every failure and skip with its reason. A run that dies with "Too many open files" is rerun, and the rerun is said.
+- [x] 8.2 Run 2.2's script after the change into `tests/_build_materials_evidence/after/`. Tabulate per model the SHA-256 before and after, the version, the seconds, and the colour-string warnings, each place with its count. Run `scripts/load-projects` as in 2.3, into `load-after.json`, and tabulate every row whose outcome moved. Confirm with `git -C` that no project changed.
+- [x] 8.3 Make the copy of the car described in design, "Evidence", and publish its body. Check its model references against `_build/pobeda_car/viewer.json`. Record its looks, version and warnings for the viewer's companion to photograph.
+- [x] 8.4 (Applier) Write `evidence.md`: the red outputs of group 3, the identity tables, the warning table, the load comparison, the car's seconds, the copy's record, the OpenSCAD results or skip, the gate's results, and every departure from the design with its reason.
+- [x] 8.5 (Reviewer, not the applier) Judge the identity and warning tables, the load comparison and the pictures the viewer's companion took; record the outcome in `proposal.md`.
 
 ## 9. Record and archive
 
-- [ ] 9.1 (Reviewer decides, applier writes) Write ADR-209 as design Decision 10 describes, with its line in `docs/adrs/README.md`, and the material and look paragraph in `docs/architecture.md`.
-- [ ] 9.2 Sync the deltas into `openspec/specs/`. Archive the change with the OpenSpec command once the viewer's companion is ready to archive, validate it, and leave the work uncommitted for the orchestrating agent's closing commit. Integration into `main`, pushing and publication remain the pilot's.
+- [x] 9.1 (Reviewer decides, applier writes) Write ADR-209 as design Decision 10 describes, with its line in `docs/adrs/README.md`, and the material and look paragraph in `docs/architecture.md`.
+- [x] 9.2 Sync the deltas into `openspec/specs/`. Archive the change with the OpenSpec command once the viewer's companion is ready to archive, validate it, and leave the work uncommitted for the orchestrating agent's closing commit. Integration into `main`, pushing and publication remain the pilot's.

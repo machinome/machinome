@@ -33,6 +33,7 @@ import { BindingTable, EMPTY_BINDINGS } from './bindings';
 import { expressionGeneration, NodeId, prepare, withExpressions } from './expressions';
 import { ManifestFlexible } from './types';
 import { MaterialKind, MaterialPresentation, releaseMaterial } from './presentation';
+import { Look, lookParameters, MaterialLook } from './color';
 
 /** Every `tech` this package can evaluate. A document naming another one
  * is refused rather than rendered wrong -- the posture the loader
@@ -110,7 +111,7 @@ export class FlexibleShape {
   private roots: { generation: number; ids: NodeId[] } | undefined;
 
   constructor(name: string, flexible: ManifestFlexible,
-              color: string | null, bindings: BindingTable = EMPTY_BINDINGS,
+              look: Look | null, bindings: BindingTable = EMPTY_BINDINGS,
               private readonly presentation = new MaterialPresentation()) {
     if (!evaluatesTech(flexible.tech)) {
       throw new Error(
@@ -145,7 +146,7 @@ export class FlexibleShape {
     // smooth normals would round the rim off and disagree with the
     // rigid part beside it. Shading from the derivatives also spares an
     // O(V) normal pass on every frame a driver moves.
-    this.mesh = presentation.mesh(this.geometry, FLEXIBLE, color);
+    this.mesh = presentation.mesh(this.geometry, FLEXIBLE, look);
   }
 
   /** Every input this node's parameter expressions read, `$t` included --
@@ -196,8 +197,10 @@ export class FlexibleShape {
     this.roots = undefined;
   }
 
-  setColor(color: string | null): void {
-    this.presentation.recolor(this.mesh, color);
+  /** Show `look`, replacing the mesh's material: called when one side is
+   * no look, as a colour was. */
+  setLook(look: Look | null): void {
+    this.presentation.recolor(this.mesh, look);
   }
 
   /** Evaluate the parameters in `scope` and refill the buffers if a value
@@ -424,17 +427,14 @@ function parameterList(flexible: ManifestFlexible): [string, string][] {
 // Kept beside the shape rather than imported from `tree.ts`, which
 // imports this module: the same two materials as the rigid kind's, flat
 // shaded as those are, a kind of their own (OpenSpec
-// `share-one-material-per-appearance`, design Decision 1).
-function materialForFlexible(color: string | THREE.Color | null): THREE.Material {
-  if (color === null) {
+// `share-one-material-per-appearance`, design Decision 1), in the part's
+// look, see-through by the same rule (OpenSpec
+// `draw-a-part-in-its-material`, design Decisions 1 and 2).
+function materialForFlexible(look: MaterialLook | null): THREE.Material {
+  if (look === null) {
     return new THREE.MeshNormalMaterial({ flatShading: true });
   }
-  return new THREE.MeshStandardMaterial({
-    color: new THREE.Color(color),
-    metalness: 0.1,
-    roughness: 0.6,
-    flatShading: true,
-  });
+  return new THREE.MeshStandardMaterial({ ...lookParameters(look), flatShading: true });
 }
 
 /** A flexible part's kind of material (OpenSpec

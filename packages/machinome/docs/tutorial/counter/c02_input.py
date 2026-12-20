@@ -2,6 +2,7 @@
 import cadquery as cq
 
 from machinome import units
+from machinome.material import Color
 from machinome.node.assembly import AssemblyNode
 from machinome.node.cadquery import CadQueryNode
 from machinome.motion.joints import Revolute
@@ -13,7 +14,7 @@ from .c01_part import Base
 class Crank(CadQueryNode):
     """The arbor, its arm and the knob, in one piece."""
 
-    color = '#c8553d'
+    color = Color('#c8553d')
 
     turn = Revolute(axis=(0, 0, 1))
 

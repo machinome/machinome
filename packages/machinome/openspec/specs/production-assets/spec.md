@@ -5,9 +5,7 @@
 Bind independent, nested production choices and attributed instructions to an
 existing model, with lazy traceable BOM, stock, mass and findings plus portable
 draft export. Unassigned components and unknown evidence remain explicit.
-
 ## Requirements
-
 ### Requirement: Independent typed bound productions
 
 The bundled system SHALL expose Production from `machinome.production.profile`, Item from `.item`, typed processes from `.process` and values from their defining modules, with no root reexports or mandatory heavy dependency. Production SHALL bind a compatible supplied model without mutation or registration. Attribute names SHALL be arbitrary. Declaration errors SHALL fail at definition and wrong model types at binding. A file the supplied model names that does not exist SHALL be refused at binding with ProductionExportError naming the node and the path, never as a changed input. Production SHALL expose lazy bom, stock, steps, mass, findings and export directly, without evaluate or a second public plan.
@@ -123,3 +121,36 @@ Bound assets SHALL share one coherent root/child input generation, reuse immutab
 #### Scenario: Curta root remains partial
 - **WHEN** the Curta3x slice is exported with simulation-only mounting, unresolved retaining-spring physical boundary and made-wire recipe gaps
 - **THEN** those limitations and unassigned occurrences survive in the draft bundle and no fabrication-ready whole-machine claim appears
+
+### Requirement: Production takes the model's Material and computes nothing new from it
+
+`Printed(material)` and `Sheet(material, *, thickness_mm)` SHALL accept and
+require the one `Material` class of `machinome.material`, whichever import path
+a project read it from. Production SHALL read a material's `name` and
+`density_kg_m3` as before and SHALL compute nothing from its look: grouping,
+stock, mass and findings SHALL give, for every material constructible before
+`machinome.material` existed, what they gave before. Two materials SHALL be one
+material for grouping only when they are equal, so two that differ only in look
+remain separate lines, as two materials do. Production SHALL NOT read a node's
+declared material. Its records SHALL describe a material by its class's module,
+`machinome.material`, and all its fields.
+
+#### Scenario: A production written before the move
+
+- **WHEN** the production test project, importing `Material` from either path,
+  computes its bill of materials, stock and mass
+- **THEN** every line, quantity, mass and finding is the one it computed before
+  the move
+
+#### Scenario: A part's declared material is not production's
+
+- **WHEN** a part declares `material = STEEL` and its production item is
+  `Printed()`
+- **THEN** the item's material is unknown, as `Printed()` declares
+
+#### Scenario: Two looks of one name
+
+- **WHEN** two items share geometry and are `Printed(Material('a'))` and
+  `Printed(Material('a', base_color='#ff0000'))`
+- **THEN** they remain separate lines
+
