@@ -1,0 +1,47 @@
+<!doctype html><html><body style="margin:0;background:#fff">
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const W = 1800, H = 900, CW = W / 2, CH = H / 2;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(W, H); renderer.setScissorTest(true); document.body.appendChild(renderer.domElement);
+const K = 1.2 / Math.PI;
+const sky = new THREE.Color(0xffffff).multiplyScalar(K), ground = new THREE.Color(0x556677).multiplyScalar(K);
+function surroundings(grade, tilt) {
+  const geo = new THREE.SphereGeometry(1, 64, 48); geo.rotateX(Math.PI / 2);   // poles on Z
+  const pos = geo.attributes.position, cols = [], c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const up = tilt ? (z * Math.cos(tilt) + y * Math.sin(tilt)) : z;
+    c.copy(up >= 0 ? sky : ground).multiplyScalar(1 + grade * y);
+    cols.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const s = new THREE.Scene(); s.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const g = new THREE.PMREMGenerator(renderer); const t = g.fromScene(s, 0, 0.1, 10).texture; g.dispose(); return t;
+}
+function build(kind) {
+  const scene = new THREE.Scene();
+  const sunDir = kind === 'sun-moved' ? [2, -1, 2.5] : [1, -1, 2];
+  const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(...sunDir); scene.add(sun);
+  if (kind === 'today') scene.add(new THREE.HemisphereLight(0xffffff, 0x556677, 1.2));
+  if (kind === 'plain' || kind === 'sun-moved') scene.environment = surroundings(0, 0);
+  if (kind === 'graded') scene.environment = surroundings(0.8, 0);
+  const mat = (color, m = 0.1, r = 0.6) => new THREE.MeshStandardMaterial({ color, metalness: m, roughness: r });
+  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); scene.add(o); return o; };
+  add(new THREE.BoxGeometry(150, 150, 150), mat(0x5288a4), -240, 0, 0);
+  add(new THREE.BoxGeometry(150, 150, 150), mat(0xd8d8d8), -40, 0, 0);
+  add(new THREE.SphereGeometry(80, 48, 32), mat(0x5288a4), 160, 0, 0);
+  add(new THREE.SphereGeometry(80, 48, 32), mat(0xe1e5de, 1, 0.05), 350, 0, 0);
+  const cyl = add(new THREE.CylinderGeometry(50, 50, 160, 48), mat(0x252d30), 60, -230, 0); cyl.rotation.x = Math.PI / 2;
+  add(new THREE.BoxGeometry(700, 500, 10), mat(0xa33b2e), 50, -60, -85);
+  return scene;
+}
+const camera = new THREE.PerspectiveCamera(30, CW / CH, 1, 8000);
+camera.up.set(0, 0, 1); const d = new THREE.Vector3(1, -1, 0.8).normalize().multiplyScalar(1500);
+camera.position.set(50 + d.x, -60 + d.y, d.z); camera.lookAt(50, -60, 0);
+const kinds = ['today', 'plain', 'graded', 'sun-moved'];
+kinds.forEach((kind, i) => { const x = (i % 2) * CW, y = (1 - Math.floor(i / 2)) * CH;
+  renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH); renderer.render(build(kind), camera); });
+window.RESULT = { order: 'top-left today, top-right plain Z-up, bottom-left graded front-to-back, bottom-right plain with the sun moved' };
+</script></body></html>

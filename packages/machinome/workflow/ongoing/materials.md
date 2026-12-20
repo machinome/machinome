@@ -205,6 +205,23 @@ under software rendering, with the viewer's lights. The pages are in
   replacing the fill light and the sun kept, non-metals look close to
   today, slightly softer, and metals read as metal. This is the "one
   lighting for all" the pilot chose.
+- **Corrected by the first cycle (19 and 20 December 2026).** "Close to
+  today" rested on a probe whose surroundings lay on their side (Y up),
+  which is where today's fill light itself points: three.js aims it at +Y
+  and the viewer never turns it, so a Z-up model was lit from the side.
+  Upright surroundings at the probe's colours would have been about 2.6
+  times the fill, and plain upright ones draw a box's two side faces
+  alike from the default view, which shares the sun's azimuth. The cycle
+  therefore set the surroundings at the fill light's own brightness
+  (1.2/π of its colours) and graded them from front to back
+  (`materials-probes/orient.html` draws the four ways). Measured on the
+  built viewer: a part keeps the light its own colour returned, and on
+  top of it reflects its surroundings by 0.012 to 0.014 of linear light
+  whatever its colour, about a fifth more on a mid grey and several times
+  its own on a near-black part. Two consequences follow for the third
+  cycle and are the pilot's to see in pictures: the sky a metal reflects
+  is about 0.38 of white, darker than in the probe pictures he was shown;
+  and dark parts are drawn visibly lighter.
 - **Glass.** A pane before a seat, a chrome knob and a second pane: plain
   see-through at 10 % reads as a clean windscreen and costs 18 ms a frame;
   three.js's true transmission costs 140 ms a frame, darkens everything
@@ -214,8 +231,10 @@ under software rendering, with the viewer's lights. The pages are in
   scattering and the coat's own index and tint; everything beyond the base
   row needs its physical material in place of the standard one.
 
-Not measured: a real model before and after the one lighting; partly
-metallic values; the cost of any of this on a graphics card.
+Not measured: partly metallic values; the cost of any of this on a
+graphics card. A real model before and after the one lighting was
+photographed in the first cycle (the Pobeda car and the Otto engine; the
+pictures are scratch files of the bench, not kept in git).
 
 ## Scope of the first change
 
@@ -303,7 +322,7 @@ Ordered by the pilot on 19 December 2026, after he was shown the cut below:
 "Ok, orchestrate the campaign with Opus subagents". The cut is the note's;
 he did not amend it.
 
-Bench `machinome/WTs/materials`, branch `materials`, base main `067dfe96`.
+Bench `machinome/WTs/materials`, branch `materials`, base main `14c414e1`.
 The cycles are stacked on that one branch, in order, because the third
 needs the first two. One agent at a time; an Opus agent proposes and
 another applies; agents never commit; the orchestrating agent reviews each
@@ -323,6 +342,17 @@ that seems to need another stops and returns to the pilot.
 
 ### Progress
 
-Nothing done when this was written. While the campaign runs, each cycle's
-record is its archived change on the bench; this section is brought up to
-date on main when the pilot orders the merge.
+While the campaign runs, each cycle's record is its archived change on the
+bench. Nothing below is on main until the pilot orders the merge.
+
+- **1, one lighting: closed on the bench, 20 December 2026**, commits
+  `13d53534` (proposal) and `48df50d7` (implementation), viewer change
+  `light-every-part-from-its-surroundings`, viewer ADR-091. The design
+  expected the reflection within 5 %; it measured about a fifth on a mid
+  grey, and the orchestrating agent accepted it under the delegated
+  review, reading the pilot's "Things will render differently and better"
+  as covering it. The pilot has not ruled on the reflection, the grading
+  or the sky's brightness; all three are constants he is shown in
+  pictures.
+- **2, `when`:** being proposed.
+- **3, materials** and **4, the car:** not started.
