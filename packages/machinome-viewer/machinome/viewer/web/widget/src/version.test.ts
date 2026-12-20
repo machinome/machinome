@@ -172,8 +172,15 @@ describe('API_VERSION', () => {
   // `layers` are read and the handle shows one of them (`layers()`,
   // `layer(key)`, `show(layer | null)`). Additive: the document list does
   // not move.
-  it('declares a model\'s layers as API 32', () => {
-    expect(API_VERSION).toBe(32);
+  it('declares a model\'s layers as API 32 or later', () => {
+    expect(API_VERSION).toBeGreaterThanOrEqual(32);
+  });
+
+  // API 33 (OpenSpec `export-one-layer`, design Decision 6): a document's
+  // top-level `layer` is read and the handle answers it (`exported()`).
+  // Additive: the document list does not move.
+  it('declares the exported layer as API 33', () => {
+    expect(API_VERSION).toBe(33);
   });
 });
 

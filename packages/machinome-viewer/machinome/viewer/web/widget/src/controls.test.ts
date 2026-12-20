@@ -372,3 +372,35 @@ describe('controlLayer', () => {
       .toEqual([[], ['head'], ['head', 'spindle']]);
   });
 });
+
+// OpenSpec `export-one-layer` (viewer), design Decision 5 and K1: the
+// panels of a one-layer document list every declared input whatever the
+// focus, by its whole id, and offer no descent. The flag is passed through
+// `overrides` so this file loads on a build that does not know it.
+describe('K1: an unscoped control layer', () => {
+  const ALL_DRIVERS = ['x_axis.motor', 'x_axis.lift', 'y_axis.motor',
+                       'head.spindle.speed'];
+  const ALL_INSTRUCTIONS = ['x_axis.Home', 'y_axis.Home'];
+
+  it.each([[null], [['x_axis']], [['head', 'spindle']]] as
+    Array<[string[] | null]>)('lists every id by its whole id at focus %j',
+    (focus) => {
+      const unscoped = layer(focus, { unscoped: true });
+      expect(unscoped.drivers.map((one) => one.id)).toEqual(ALL_DRIVERS);
+      expect(unscoped.drivers.map((one) => one.label)).toEqual(ALL_DRIVERS);
+      expect(unscoped.instructions.map((one) => one.name))
+        .toEqual(ALL_INSTRUCTIONS);
+      expect(unscoped.instructions.map((one) => one.label))
+        .toEqual(ALL_INSTRUCTIONS);
+      expect(unscoped.children).toEqual([]);
+      expect(unscoped.present).toBe(true);
+      expect(unscoped.breadcrumb).toEqual(breadcrumb(focus));
+    });
+
+  it('leaves the scoped output as it was without the flag', () => {
+    expect(layer(['x_axis']).drivers.map((one) => one.label))
+      .toEqual(['motor', 'lift']);
+    expect(layer(null).children).toEqual(['head', 'x_axis', 'y_axis']);
+    expect(layer(null, { unscoped: false }).drivers).toEqual([]);
+  });
+});

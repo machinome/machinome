@@ -374,6 +374,21 @@ contains and how to use it.
     that embeds; ``--viewer openscad`` is refused, naming ``web``, and
     writes nothing.
 
+``--layer KEY``
+    Export only the parts on the layer the model declares under ``KEY``
+    (:doc:`/howto/show-a-layer`). The tree is cut to those parts: a group
+    left with no part is removed, a group whose only child is a group is
+    joined to it, the two names joined by a spaced middle dot and the
+    operations composed, and the root is named by the layer's label. Every driver,
+    state, instruction and event of the whole machine stays, so the exhibit
+    moves as the machine does; the controls of a running machine follow the
+    cut tree, and only the kept parts' models are written. The manifest
+    carries a top-level ``layer`` naming ``KEY``. The key is checked once
+    the model is built: a key the model does not declare, a model that
+    declares no layer and a layer that holds no part are refused, writing
+    nothing. It may be given with ``--no-widget``. Without it the export is
+    whole.
+
 ``--no-widget``
     Export only ``manifest.json`` and ``models/``, without the viewer
     page and JS bundle. Useful when the viewer is supplied elsewhere —

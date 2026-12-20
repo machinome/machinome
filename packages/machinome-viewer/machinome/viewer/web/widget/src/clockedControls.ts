@@ -152,6 +152,10 @@ export interface ClockedControlsInput {
   values: Record<string, number>;
   focus: ControlPath | null;
   rootLabel?: string;
+  /** Present every input, state, clock and instruction whatever the focus,
+   * each labelled by its whole id, and offer no descent (OpenSpec
+   * `export-one-layer`, design Decision 5). */
+  unscoped?: boolean;
   /** Per-input nudge amounts a maker has edited, in DESIGN units. */
   nudge?: Readonly<Record<string, number>>;
   /** The last outcome of each control, by input id or by instruction
@@ -391,15 +395,20 @@ export function clockedControlLayer(
   const instructionNames = Object.keys(machine.instructions);
   const nudge = input.nudge ?? {};
   const outcomes = input.outcomes ?? {};
+  const unscoped = input.unscoped === true;
+  const within = (ids: string[]): string[] =>
+    unscoped ? ids : scopedIds(ids, input.focus);
+  const named = <T extends { label: string }>(control: T, id: string): T =>
+    unscoped ? { ...control, label: id } : control;
   const readouts: ClockedReadout[] = [
-    ...scopedIds(stateIds, input.focus).map((id) => readoutOf(
+    ...within(stateIds).map((id) => named(readoutOf(
       id, machine.states[id],
-      input.values[id] ?? machine.states[id].default, 'state')),
+      input.values[id] ?? machine.states[id].default, 'state'), id)),
     // A CLOCK is a readout, never a POSITIONAL handle: it is not a key
     // of `drivers`, and the transport above -- and nothing else --
     // advances it.
-    ...scopedIds(clockIds, input.focus).map((id) => readoutOf(
-      id, CLOCK_DECLARATION, input.values[id] ?? 0, 'clock')),
+    ...within(clockIds).map((id) => named(readoutOf(
+      id, CLOCK_DECLARATION, input.values[id] ?? 0, 'clock'), id)),
   ];
   const speed = input.speed ?? 1;
   const seconds = machine.clock === null
@@ -419,22 +428,22 @@ export function clockedControlLayer(
       step: input.clockStep ?? DEFAULT_CLOCK_STEP,
       refusal: input.clockRefusal ?? null,
     },
-    inputs: scopedIds(driverIds, input.focus).map((id) => clockedInputControl(
+    inputs: within(driverIds).map((id) => named(clockedInputControl(
       id, machine.drivers[id],
       input.values[id] ?? machine.drivers[id].default,
       nudge[id] ?? DEFAULT_NUDGE,
       outcomes[id] ?? null,
-    )),
+    ), id)),
     readouts,
     // An instruction's outcome is keyed by its NAME, in the same table a
     // driver's is keyed by its id: one press, one report, where it was
     // made.
-    instructions: scopedIds(instructionNames, input.focus).map((name) => ({
+    instructions: within(instructionNames).map((name) => ({
       name,
-      label: segments(name).slice(-1)[0],
+      label: unscoped ? name : segments(name).slice(-1)[0],
       outcome: outcomes[name] ?? null,
     })),
-    children: navigableChildren(
+    children: unscoped ? [] : navigableChildren(
       [...driverIds, ...stateIds, ...clockIds, ...instructionNames],
       input.focus),
   };

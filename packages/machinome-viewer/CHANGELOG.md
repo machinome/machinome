@@ -5,6 +5,13 @@ it carries release together and share one version.
 
 ## Unreleased
 
+- The viewer reads a document's top-level `layer`, the key of the one layer
+  whose parts the document holds, and refuses a document whose `layer` its
+  `layers` list does not hold. The handle's `exported()` and
+  `useLayers().exported` answer that layer as the list's own object, or `null`
+  for a whole export. The panels of a one-layer document list every input of
+  the machine by its qualified id and offer no descent. Viewer API 33 (the
+  document versions stay 1 through 14) (`export-one-layer`).
 - The viewer reads a document's `layers` and puts every part on its effective
   layers, its own entry's and every entry above it, as a part inherits its
   colour. The handle's `layers()`, `layer(key)` (an unknown key refused by

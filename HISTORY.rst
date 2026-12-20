@@ -5,6 +5,16 @@ History
 Unreleased
 ----------
 
+* **Export one layer of a model**: ``machinome export --layer KEY`` exports the
+  parts of one declared layer. The tree is cut (groups left with no part are
+  removed, a group whose only child is a group is joined to it with the names
+  joined by `` · `` and the operations composed, the root named by the layer's
+  label); every driver, state, instruction and event stays; the controls of a
+  running document follow the cut tree; only the kept parts' models and pieces
+  are written. The document carries a top-level ``layer``, absent from a whole
+  export, which is unchanged. An undeclared key, a model with no layer and a
+  layer with no part are refused, writing nothing (``export-one-layer``).
+
 * **A part from a Blender file**: ``BlenderNode`` (``machinome.node.blender``,
   installed by ``machinome[blender]``, the new distribution
   ``machinome-node-blender``) is one mesh object of a committed ``.blend``,

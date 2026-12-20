@@ -19,7 +19,8 @@ architecture "to avoid redundancy".
 Measured that day on the car's export in the museum's working tree:
 
 - 4,201 leaves in the tree (4,043 with a mesh), 696 groups, 424 MB, 95
-  drivers, 12 states, 130 layers, one app.
+  drivers, 12 states, 142 layers, one app. (This note first said 130
+  layers, a miscount corrected on the change's bench.)
 - 492 of the 696 groups carry operations of their own, many of them
   following a driver (the sprung body's heave, trim and bank on each of the
   nine branches; the axle's roll).

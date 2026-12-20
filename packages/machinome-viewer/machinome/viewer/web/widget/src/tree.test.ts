@@ -1476,3 +1476,91 @@ describe('WidgetTree poses through the flat pass', () => {
     tree.dispose();
   }));
 });
+
+// OpenSpec `export-one-layer` (viewer), design Decision 7, T1: the
+// composition the one-layer export relies on. A group joined to its only
+// child group carries the inner's operations then the outer's, and the
+// root absorbs an only-child group the same way; every part keeps the
+// world matrix the whole document gives it, at every driver value. It
+// pins the viewer's composition (`tree.ts` 1104-1105, 905-906) and is
+// green on the base.
+describe('T1: a joined group poses its parts as the whole document does', () => {
+  const CHASSIS = [['r', 'steer', [0, 0, 1]], ['t', ['(pedal * 0.5)', '2', '5']]] as const;
+  const LEFT = [['t', ['10', '(steer * 0.1)', '0']]] as const;
+  const BRAKE = [['r', '(pedal * 3)', [1, 0, 0]], ['t', ['0', '0', '(pedal * 0.25)']]] as const;
+  const DRUM = [['t', ['1', '2', '3']]] as const;
+  const SHOE = [['r', '20', [0, 1, 0]]] as const;
+
+  const group = (name: string, operations: readonly unknown[],
+                 children: ManifestNode[]): ManifestNode => ({
+    name, type: 'assembly', color: null, operations: operations as ManifestNode['operations'],
+    children, mtime: 1,
+  });
+  const part = (name: string, operations: readonly unknown[]): ManifestNode =>
+    leaf({ name, operations: operations as ManifestNode['operations'] });
+
+  // The whole document: the root without operations, `chassis` with the
+  // two, `left` and `brake` separate groups.
+  const whole = (): ManifestNode => group('root', [], [
+    group('chassis', CHASSIS, [
+      group('left', LEFT, [
+        group('brake', BRAKE, [part('drum', DRUM), part('shoe', SHOE)]),
+      ]),
+    ]),
+  ]);
+
+  // The same parts, cut by hand: the root takes `chassis`'s operations,
+  // `left` and `brake` become one entry, the inner's operations first.
+  const cut = (joined: readonly unknown[] = [...BRAKE, ...LEFT]): ManifestNode =>
+    group('Braking', CHASSIS, [
+      group('left · brake', joined, [part('drum', DRUM), part('shoe', SHOE)]),
+    ]);
+
+  const worldOf = (tree: WidgetTree, path: string[]): number[] => {
+    let node = tree;
+    let world = node.group.matrix.clone();
+    for (const name of path) {
+      node = node.children.find((child) => child.name === name)!;
+      world = world.clone().multiply(node.group.matrix);
+    }
+    return [...world.elements];
+  };
+
+  const POSES = [
+    { steer: 0, pedal: 0 }, { steer: 35, pedal: 10 }, { steer: -70, pedal: 4.5 },
+  ];
+  const CORRESPONDENCE: Array<[string[], string[]]> = [
+    [['chassis', 'left', 'brake', 'drum'], ['left · brake', 'drum']],
+    [['chassis', 'left', 'brake', 'shoe'], ['left · brake', 'shoe']],
+  ];
+
+  const compare = async (cutDocument: ManifestNode) => {
+    const wholeTree = new WidgetTree(whole(), '/build/');
+    const cutTree = new WidgetTree(cutDocument, '/build/');
+    await Promise.all([wholeTree.loaded, cutTree.loaded]);
+    const differences: number[] = [];
+    for (const drivers of POSES) {
+      wholeTree.update({ time: 0, drivers });
+      cutTree.update({ time: 0, drivers });
+      for (const [wholePath, cutPath] of CORRESPONDENCE) {
+        const a = worldOf(wholeTree, wholePath);
+        const b = worldOf(cutTree, cutPath);
+        a.forEach((value, index) => differences.push(Math.abs(value - b[index])));
+      }
+    }
+    wholeTree.dispose();
+    cutTree.dispose();
+    return differences;
+  };
+
+  it('keeps every part\'s world matrix at three driver values', async () => {
+    const differences = await compare(cut());
+    expect(differences).toHaveLength(POSES.length * CORRESPONDENCE.length * 16);
+    expect(Math.max(...differences)).toBeLessThan(1e-12);
+  });
+
+  it('is not the same under the other order: the comparison can fail', async () => {
+    const differences = await compare(cut([...LEFT, ...BRAKE]));
+    expect(Math.max(...differences)).toBeGreaterThan(1e-3);
+  });
+});

@@ -235,3 +235,37 @@ describe('formatOutcome', () => {
     expect(formatOutcome(report('active'))).toBe('running…');
   });
 });
+
+// OpenSpec `export-one-layer` (viewer), design Decision 5 and K2: with
+// `unscoped`, the running chrome lists every input and instruction by its
+// whole id and offers no descent. The flag goes through `overrides`, so
+// this file loads on a build that does not know it.
+describe('K2: an unscoped running control layer', () => {
+  const INPUTS = ['units_entry', 'x_axis.motor', 'x_axis_two.motor',
+                  'head.spindle.feed'];
+  const INSTRUCTIONS = ['Add one', 'x_axis.Home'];
+
+  it.each([[null], [['x_axis']], [['head', 'spindle']]] as
+    Array<[string[] | null]>)('lists every id by its whole id at focus %j',
+    (focus) => {
+      const unscoped = layer({ focus, unscoped: true } as
+        Partial<RunControlsInput>);
+      expect(unscoped.inputs.map((one) => one.id)).toEqual(INPUTS);
+      expect(unscoped.inputs.map((one) => one.label)).toEqual(INPUTS);
+      expect(unscoped.instructions.map((one) => one.name))
+        .toEqual(INSTRUCTIONS);
+      expect(unscoped.instructions.map((one) => one.label))
+        .toEqual(INSTRUCTIONS);
+      expect(unscoped.children).toEqual([]);
+      expect(unscoped.present).toBe(true);
+      expect(unscoped.breadcrumb).toEqual(breadcrumb(focus));
+    });
+
+  it('leaves the scoped output as it was without the flag', () => {
+    expect(layer({ focus: ['x_axis'] }).inputs.map((one) => one.label))
+      .toEqual(['motor']);
+    expect(layer().children).toEqual(['head', 'x_axis', 'x_axis_two']);
+    expect(layer({ focus: ['x_axis'], unscoped: false } as
+      Partial<RunControlsInput>).inputs).toHaveLength(1);
+  });
+});

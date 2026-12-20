@@ -116,15 +116,17 @@ An app imports its own files, ``react``, ``react-dom`` and the helper
 
 .. js:function:: useLayers()
 
-   Return ``{layers, shown, show}`` on any model, posed, running or clocked:
-   ``layers`` is what :js:meth:`ViewerHandle.layers` answers, ``[]`` for a
-   model that declares none; ``shown`` is the layer shown, as the very object
-   ``layers`` holds, or ``null`` while the whole machine is shown, so an app
-   compares a layer with it by identity and hands it back to ``show`` as it is;
-   ``show`` is :js:meth:`ViewerHandle.show`, refusals included.
+   Return ``{layers, shown, exported, show}`` on any model, posed, running or
+   clocked: ``layers`` is what :js:meth:`ViewerHandle.layers` answers, ``[]``
+   for a model that declares none; ``shown`` is the layer shown, as the very
+   object ``layers`` holds, or ``null`` while the whole machine is shown, so an
+   app compares a layer with it by identity and hands it back to ``show`` as it
+   is; ``exported`` is what :js:meth:`ViewerHandle.exported` answers, as the
+   very object ``layers`` holds, or ``null`` for a whole document; ``show`` is
+   :js:meth:`ViewerHandle.show`, refusals included.
 
-   The component re-renders when the list or the shown layer changes, whoever
-   changed it: the app, the inspector, a script on the host page, a
+   The component re-renders when the list, the shown layer or the exported
+   layer changes, whoever changed it: the app, the inspector, a script on the host page, a
    republished document. Between two such changes it gets the same object
    again, so focusing or hiding parts in the navigator does not re-render it.
    It refuses no model. The viewer presents no control for layers, so the app

@@ -87,6 +87,11 @@ export interface ControlsInput {
   focus: ControlPath | null;
   /** What the root segment of the breadcrumb is called. */
   rootLabel?: string;
+  /** Present every declared id whatever the focus, each labelled by its
+   * whole qualified id, and offer no descent (OpenSpec `export-one-layer`,
+   * design Decision 5): the ids of a one-layer document keep the whole
+   * model's qualification, so a segment need not name a node of its tree. */
+  unscoped?: boolean;
 }
 
 const DEFAULT_ROOT_LABEL = 'root';
@@ -239,18 +244,25 @@ export function controlLayer(input: ControlsInput): ControlLayer {
   const driverIds = Object.keys(input.drivers);
   const instructionNames = Object.keys(input.instructions);
   const known = [...driverIds, ...instructionNames];
+  const unscoped = input.unscoped === true;
   return {
     // Instructions move drivers, so a document with no drivers has no
     // chrome to show and looks exactly as it did before this change.
     present: driverIds.length > 0,
     breadcrumb: breadcrumb(input.focus, input.rootLabel),
-    drivers: scopedIds(driverIds, input.focus).map((id) => driverControl(
-      id, input.drivers[id],
-      input.values[id] ?? input.drivers[id].default,
-    )),
-    instructions: scopedIds(instructionNames, input.focus).map((name) => ({
-      name, label: segments(name).slice(-1)[0],
-    })),
-    children: navigableChildren(known, input.focus),
+    drivers: (unscoped ? driverIds : scopedIds(driverIds, input.focus))
+      .map((id) => {
+        const control = driverControl(
+          id, input.drivers[id],
+          input.values[id] ?? input.drivers[id].default,
+        );
+        return unscoped ? { ...control, label: id } : control;
+      }),
+    instructions: (unscoped
+      ? instructionNames : scopedIds(instructionNames, input.focus))
+      .map((name) => ({
+        name, label: unscoped ? name : segments(name).slice(-1)[0],
+      })),
+    children: unscoped ? [] : navigableChildren(known, input.focus),
   };
 }

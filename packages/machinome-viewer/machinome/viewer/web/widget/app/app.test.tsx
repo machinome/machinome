@@ -55,6 +55,9 @@ interface FakeHost {
   /** Replace the declared layers, as a republish does: a shown layer the
    * list no longer declares is reset to the whole machine. No notice. */
   setLayers(layers: readonly FakeLayer[]): void;
+  /** Name the layer the document holds (its top-level `layer`), or null
+   * for a whole one. No notice. */
+  setExported(key: string | null): void;
   /** Turn the model into another kind, as a republish does. No notice. */
   setKind(kind: Kind): void;
   notify(): void;
@@ -106,6 +109,7 @@ function fakeHost(options: { kind?: Kind } = {}): FakeHost {
     Object.freeze({ key: 'mechanical', label: 'Rotor stepping' }),
   ]);
   let shownKey: string | null = null;
+  let exportedKey: string | null = null;
   const showRefusal = new Error(
     "show() takes a layer from layers() or layer(key), or null; it was "
     + "given the string 'electrical'");
@@ -163,6 +167,7 @@ function fakeHost(options: { kind?: Kind } = {}): FakeHost {
     machine: () => (kind === 'clocked' ? machine : null),
     run: () => (kind === 'running' ? {} : null),
     layers: () => layers,
+    exported: () => layers.find((one) => one.key === exportedKey) ?? null,
     navigation: () => {
       const layer = layers.find((one) => one.key === shownKey);
       return { root: null, hidden: [],
@@ -199,6 +204,7 @@ function fakeHost(options: { kind?: Kind } = {}): FakeHost {
       layers = next;
       if (!next.some((one) => one.key === shownKey)) shownKey = null;
     },
+    setExported(key) { exportedKey = key; },
     setKind(next) { kind = next; },
     notify() { for (const listener of [...listeners]) listener(); },
     notifyAssembly,
@@ -601,6 +607,67 @@ describe('L: useLayers answers the layers and the shown one, on any model', () =
     app.dispose();
     disposers.splice(0);
     expect(fake.assemblyListeners()).toBe(0);
+  });
+
+  // OpenSpec `export-one-layer` (viewer), design Decision 7, L8.
+  it('L8: exported is the list\'s own object on a one-layer document and null on a whole one', async () => {
+    const whole = fakeHost({ kind: 'posed' });
+    const wholeApp = layersApp(whole);
+    await settle();
+    expect(wholeApp.last().exported).toBeNull();
+    wholeApp.dispose();
+    disposers.splice(0);
+
+    const fake = fakeHost({ kind: 'posed' });
+    fake.setExported('mechanical');
+    const app = layersApp(fake);
+    await settle();
+    const first = app.last();
+    expect(first.exported).toBe(fake.host.viewer.layers()[1]);
+    expect(first.exported).toBe(fake.host.viewer.exported());
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(fake.host.refuse).not.toHaveBeenCalled();
+
+    // A focus or a hidden path notifies, and moves nothing here.
+    const renders = app.seen.length;
+    fake.notifyAssembly();
+    await settle();
+    expect(app.last()).toBe(first);
+    expect(app.seen.length).toBe(renders);
+
+    // The shown layer moves; the exported one stays the same object.
+    fake.host.viewer.show(fake.host.viewer.layers()[0]);
+    await settle();
+    expect(app.last()).not.toBe(first);
+    expect(app.last().exported).toBe(first.exported);
+
+    // A republish changing only the exported layer gives a new reading.
+    const before = app.last();
+    fake.setExported('electrical');
+    fake.notifyAssembly();
+    await settle();
+    expect(app.last()).not.toBe(before);
+    expect(app.last().exported).toBe(fake.host.viewer.layers()[0]);
+    expect(app.text('shown')).toBe(ELECTRICAL);
+
+    // A republish to a whole document answers null.
+    fake.setExported(null);
+    fake.notifyAssembly();
+    await settle();
+    expect(app.last().exported).toBeNull();
+
+    // A republish relabelling the exported layer answers the new object.
+    fake.setExported('mechanical');
+    fake.notifyAssembly();
+    await settle();
+    const relabelled = Object.freeze([
+      Object.freeze({ key: 'electrical', label: ELECTRICAL }),
+      Object.freeze({ key: 'mechanical', label: 'Rotors' }),
+    ]);
+    fake.setLayers(relabelled);
+    fake.notifyAssembly();
+    await settle();
+    expect(app.last().exported).toBe(relabelled[1]);
   });
 });
 

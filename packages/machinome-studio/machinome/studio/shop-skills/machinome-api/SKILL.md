@@ -1579,6 +1579,12 @@ absent where nothing is declared, no document version moves, and a model
 with no layer publishes the bytes it published before. A model's app shows
 one layer through the viewer's handle, `show(layer)` and `show(null)`,
 which needs viewer API 32; the viewer adds no layer control of its own.
+`machinome export --layer KEY` exports the parts of one declared layer
+only, with every driver, state and instruction of the whole machine kept,
+the tree cut of what is left empty and the controls following it, and a
+top-level `layer` in the document (viewer API 33); a model's app reads it
+as `useLayers().exported`, the layer's own object, or `null` in a whole
+export.
 
 The viewer scopes the driving panel to the focused assembly, with a breadcrumb into
 subassemblies; declare a whole-machine move on the root. Versions 1–4 use
@@ -2710,7 +2716,7 @@ machinome snapshot [ref] [--set ...] -o out.png [--time 0..1] [--autocenter]
       [--projection ortho|perspective] [--colorscheme Cornfield|...]
       [--render | --preview] [--view axes,crosshairs,edges,scales,wireframe]
 machinome export  [ref] [--set ...] [-o export] [--fps 30] [--frames 360]
-      [--viewer web] [--no-widget]
+      [--viewer web] [--layer KEY] [--no-widget]
 machinome develop [ref] [--set ...] [--viewer web] [--web | --openscad | --web-dev | --no-web]
       [--callback URL] [--debug-builder]
 machinome viewer
@@ -2779,6 +2785,9 @@ own; regenerate only by removing them.
 `machinome-viewer` package; without that package, export with
 `--no-widget` or the command fails naming the `viewer` extra. Exports
 carry drivers, instructions and animation and never freeze a pose.
+`--layer KEY` exports one layer's parts: a key the model does not declare, a
+model with no layer and a layer holding no part are refused (exit 1,
+nothing written), and the manifest gains a top-level `layer`.
 When the project root is inside a Git work tree with a commit checked
 out, `manifest.json` also carries a top-level `source: {revision,
 dirty}`: the full commit hash and whether `git status --porcelain`
