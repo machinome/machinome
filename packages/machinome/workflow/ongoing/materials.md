@@ -342,12 +342,27 @@ that seems to need another stops and returns to the pilot.
 
 ### Progress
 
-While the campaign runs, each cycle's record is its archived change on the
-bench. Nothing below is on main until the pilot orders the merge.
+The three framework cycles are on main since 20 December 2026, merge commit
+`8cb74f01`, on the pilot's order of that day: "commit and merge everything
+to main, and fix whatever happens incrementally later". Not pushed. Each
+cycle's record is its archived change.
+
+The export of one layer was merged into main while the campaign ran and
+took viewer API 33, ADR-208 and viewer ADR-091, so at the merge the
+campaign's numbers moved up by one: the conditional is viewer API 34 and
+ADR-209, materials viewer API 35 and ADR-210, the lighting viewer ADR-092,
+a see-through part viewer ADR-093. Document versions 15 and 16 did not
+move. The archived changes keep the numbers they were written with; the
+entries below use the merged ones.
+
+The whole framework suite ran on the bench before the merge of main into it
+(2 failed, both red before the campaign; 5529 passed); on the merged tree
+only the tests beside the conflicts and the renumbering ran before main
+moved, and the whole suite after.
 
 - **1, one lighting: closed on the bench, 20 December 2026**, commits
   `13d53534` (proposal) and `48df50d7` (implementation), viewer change
-  `light-every-part-from-its-surroundings`, viewer ADR-091. The design
+  `light-every-part-from-its-surroundings`, viewer ADR-092. The design
   expected the reflection within 5 %; it measured about a fifth on a mid
   grey, and the orchestrating agent accepted it under the delegated
   review, reading the pilot's "Things will render differently and better"
@@ -357,9 +372,9 @@ bench. Nothing below is on main until the pilot orders the merge.
 - **2, `when`: closed on the bench, 20 December 2026**, commits `62ed21dc`
   (proposal) and `0b017ce7` (implementation), framework change
   `choose-by-a-condition` with the viewer's `read-a-conditional`,
-  ADR-208. `when(condition, something, otherwise)` from `machinome.math`,
+  ADR-209. `when(condition, something, otherwise)` from `machinome.math`,
   as the pilot ruled; published as OpenSCAD's `(C ? A : B)` in a document
-  of version 15, read by viewer API 33; `color_when` deprecated and
+  of version 15, read by viewer API 34; `color_when` deprecated and
   returning what `when` returns, its nine catalogue models publishing the
   same bodies. Decided by agents under the delegated review, and told to
   the pilot as limits he has not ruled on: with plain numbers Python
@@ -371,10 +386,27 @@ bench. Nothing below is on main until the pilot orders the merge.
   of laws is ordered by what both values read. A new kind for `when`, a
   material among them, is added through a private table of
   `machinome.math` that the kind's own module registers into.
-- **3, materials: proposed on the bench, 20 December 2026**, planning
-  commit `e9edff39`, framework change `make-a-part-of-a-material` with the
-  viewer's `draw-a-part-in-its-material`; being implemented. Its design
-  found that the car chooses its glass per instance (`Panel.__init__`
-  writes `self.color`), where a material is declared in a class body: the
-  car's own cycle declares the glass on its pane classes.
-- **4, the car:** not started; it follows the merge.
+- **3, materials: closed on the bench, 20 December 2026**, commits
+  `e9edff39` (proposal), `f3e783b4` (the framework's part) and `e30fc8d4`
+  (the viewer's part and the records), framework change
+  `make-a-part-of-a-material` with the viewer's
+  `draw-a-part-in-its-material`, ADR-210 and viewer ADR-093.
+  `Material`, `SurfaceMaterial` and `Color` from `machinome.material`, as
+  the pilot ruled; a look other than a plain colour published in a
+  document of version 16, read by viewer API 35; glass drawn as plain
+  see-through. A copy of the car with its glass as a `Material` shows its
+  interior through the windscreen and the side windows; the car's existing
+  build is drawn pixel for pixel as before. Decided by agents under the
+  delegated review, and told to the pilot as things he has not ruled on:
+  - the colour of a surface over a see-through material, changed by the
+    orchestrating agent at the implementation's review (a film on clear
+    glass keeps the film's colour);
+  - a material is a class's, not an instance's, so the car's own cycle
+    declares its glass on its pane classes;
+  - the car warns at 873 places until its colour constants become
+    `Color`s;
+  - a highlight on clear glass is faint, a press on a control seen through
+    a pane lands on the pane, and nothing seen through glass is tinted;
+  - production's records of a `Material` show its four look fields;
+  - chrome reads as dark polished metal under the first cycle's lighting.
+- **4, the car:** not started; the merge it waited for is made.
