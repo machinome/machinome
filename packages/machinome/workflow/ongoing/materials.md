@@ -371,5 +371,10 @@ bench. Nothing below is on main until the pilot orders the merge.
   of laws is ordered by what both values read. A new kind for `when`, a
   material among them, is added through a private table of
   `machinome.math` that the kind's own module registers into.
-- **3, materials:** being proposed.
-- **3, materials** and **4, the car:** not started.
+- **3, materials: proposed on the bench, 20 December 2026**, planning
+  commit `e9edff39`, framework change `make-a-part-of-a-material` with the
+  viewer's `draw-a-part-in-its-material`; being implemented. Its design
+  found that the car chooses its glass per instance (`Panel.__init__`
+  writes `self.color`), where a material is declared in a class body: the
+  car's own cycle declares the glass on its pane classes.
+- **4, the car:** not started; it follows the merge.
