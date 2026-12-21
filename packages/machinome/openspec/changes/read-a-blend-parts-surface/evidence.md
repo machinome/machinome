@@ -697,3 +697,23 @@ five itself): a frozen dataclass reads the same values from its class.
 name. Two materials of one name from two linked libraries are not told
 apart; a library the file links is outside what this node tracks.
 
+**The viewer's fixtures made light, after the intermediate commit.** Part A
+exported `packages/machinome-viewer/tests/fixtures/coat/` with each panel a
+scaled sphere of 48 segments: 42 meshes of 115 kB, 4.9 MB in all, which the
+intermediate commit `d623de96` carries. The reviewer lowered the scratch
+model's panel to 16 segments (`tests/coat_project/model.py`) and exported
+again: 42 meshes of 12.7 kB, 772 kB in all, committed next. Nothing else of
+the model changed, and its tests are green. The documents' hashes moved
+with their meshes; the receipt holds the new ones, which replace the table
+of task 6.2 above:
+
+| Root | Version | SHA-256 |
+| --- | --- | --- |
+| posed | 17 | `592773c61bbd…` |
+| running | 17 | `816d1a7034a4…` |
+| clocked | 17 | `0f06e6ef09d7…` |
+
+The 4.9 MB of the first export stay in the bench's history unless the pilot
+has that commit rewritten or the branch squashed when it is integrated;
+the campaign never amends a commit on its own.
+

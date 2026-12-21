@@ -73,7 +73,7 @@ class Panel(Solid2Node):
     """A rounded panel, so a coat's highlight shows from any side."""
 
     def render(self):
-        return scale([1.2, 0.5, 1.0])(sphere(r=10, _fn=48))
+        return scale([1.2, 0.5, 1.0])(sphere(r=10, _fn=16))
 
 
 class Lacquered(Panel):

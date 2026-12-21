@@ -61,7 +61,7 @@
     "name": "RunningShowroom",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1797852203.694521,
+    "mtime": 1797857378.1827698,
     "operations": [],
     "children": [
       {
@@ -75,7 +75,7 @@
           "coat_weight": 0.5,
           "coat_roughness": 0.03
         },
-        "mtime": 1797852203.694521,
+        "mtime": 1797857378.1827698,
         "operations": [
           [
             "t",
@@ -87,7 +87,7 @@
           ]
         ],
         "model": "models/coat_project/model-Lacquered-3482a9622ade.stl",
-        "piece": "8d0c68bdc475"
+        "piece": "1c0109e164c3"
       },
       {
         "name": "matt",
@@ -98,7 +98,7 @@
           "roughness": 0.27,
           "transmission_weight": 0.0
         },
-        "mtime": 1797852203.694521,
+        "mtime": 1797857378.1827698,
         "operations": [
           [
             "t",
@@ -110,7 +110,7 @@
           ]
         ],
         "model": "models/coat_project/model-Matt-84a4b19e19aa.stl",
-        "piece": "8d0c68bdc475"
+        "piece": "1c0109e164c3"
       },
       {
         "name": "enamel",
@@ -123,7 +123,7 @@
           "coat_weight": 0.5,
           "coat_roughness": 0.03
         },
-        "mtime": 1797852203.694521,
+        "mtime": 1797857378.1827698,
         "operations": [
           [
             "t",
@@ -135,7 +135,7 @@
           ]
         ],
         "model": "models/coat_project/model-Enamel-7c5f3406ba65.stl",
-        "piece": "8d0c68bdc475"
+        "piece": "1c0109e164c3"
       },
       {
         "name": "bare_enamel",
@@ -146,7 +146,7 @@
           "roughness": 0.25,
           "transmission_weight": 0.0
         },
-        "mtime": 1797852203.694521,
+        "mtime": 1797857378.1827698,
         "operations": [
           [
             "t",
@@ -158,7 +158,7 @@
           ]
         ],
         "model": "models/coat_project/model-BareEnamel-035ab705f7b5.stl",
-        "piece": "8d0c68bdc475"
+        "piece": "1c0109e164c3"
       },
       {
         "name": "ivory",
@@ -171,7 +171,7 @@
           "coat_weight": 0.18,
           "coat_roughness": 0.03
         },
-        "mtime": 1797852203.694521,
+        "mtime": 1797857378.1827698,
         "operations": [
           [
             "t",
@@ -183,7 +183,7 @@
           ]
         ],
         "model": "models/coat_project/model-Ivory-f3adb67e9237.stl",
-        "piece": "8d0c68bdc475"
+        "piece": "1c0109e164c3"
       },
       {
         "name": "bare_ivory",
@@ -194,7 +194,7 @@
           "roughness": 0.32,
           "transmission_weight": 0.0
         },
-        "mtime": 1797852203.694521,
+        "mtime": 1797857378.1827698,
         "operations": [
           [
             "t",
@@ -206,7 +206,7 @@
           ]
         ],
         "model": "models/coat_project/model-BareIvory-5bf6bc28012d.stl",
-        "piece": "8d0c68bdc475"
+        "piece": "1c0109e164c3"
       },
       {
         "name": "velvet",
@@ -220,7 +220,7 @@
           "sheen_roughness": 0.5,
           "sheen_tint": "#ffffff"
         },
-        "mtime": 1797852203.694521,
+        "mtime": 1797857378.1827698,
         "operations": [
           [
             "t",
@@ -232,7 +232,7 @@
           ]
         ],
         "model": "models/coat_project/model-Velvet-e8171e90b582.stl",
-        "piece": "8d0c68bdc475"
+        "piece": "1c0109e164c3"
       },
       {
         "name": "felt",
@@ -243,7 +243,7 @@
           "roughness": 0.88,
           "transmission_weight": 0.0
         },
-        "mtime": 1797852203.694521,
+        "mtime": 1797857378.1827698,
         "operations": [
           [
             "t",
@@ -255,7 +255,7 @@
           ]
         ],
         "model": "models/coat_project/model-Felt-61a44eaf1609.stl",
-        "piece": "8d0c68bdc475"
+        "piece": "1c0109e164c3"
       },
       {
         "name": "satin",
@@ -271,7 +271,7 @@
           "sheen_roughness": 0.3,
           "sheen_tint": "#ffd8b0"
         },
-        "mtime": 1797852203.694521,
+        "mtime": 1797857378.1827698,
         "operations": [
           [
             "t",
@@ -283,7 +283,7 @@
           ]
         ],
         "model": "models/coat_project/model-Satin-0bb6e61ef2b0.stl",
-        "piece": "8d0c68bdc475"
+        "piece": "1c0109e164c3"
       },
       {
         "name": "glass",
@@ -296,7 +296,7 @@
           "coat_weight": 0.5,
           "coat_roughness": 0.03
         },
-        "mtime": 1797852203.694521,
+        "mtime": 1797857378.1827698,
         "operations": [
           [
             "t",
@@ -308,13 +308,13 @@
           ]
         ],
         "model": "models/coat_project/model-CoatedGlass-78c62e50ea58.stl",
-        "piece": "8d0c68bdc475"
+        "piece": "1c0109e164c3"
       },
       {
         "name": "plain",
         "type": "LeafNode",
         "color": "#869093",
-        "mtime": 1797852203.694521,
+        "mtime": 1797857378.1827698,
         "operations": [
           [
             "t",
@@ -326,7 +326,7 @@
           ]
         ],
         "model": "models/coat_project/model-Plain-8b854ade2cd0.stl",
-        "piece": "8d0c68bdc475"
+        "piece": "1c0109e164c3"
       },
       {
         "name": "bonnet",
@@ -339,7 +339,7 @@
           "coat_weight": 0.5,
           "coat_roughness": 0.03
         },
-        "mtime": 1797852203.694521,
+        "mtime": 1797857378.1827698,
         "operations": [
           [
             "t",
@@ -355,10 +355,10 @@
             "name": "panel",
             "type": "LeafNode",
             "color": null,
-            "mtime": 1797852203.694521,
+            "mtime": 1797857378.1827698,
             "operations": [],
             "model": "models/coat_project/model-Undeclared-707556b4790a.stl",
-            "piece": "8d0c68bdc475"
+            "piece": "1c0109e164c3"
           }
         ]
       },
@@ -366,7 +366,7 @@
         "name": "lamp",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1797852203.694521,
+        "mtime": 1797857378.1827698,
         "operations": [
           [
             "t",
@@ -398,7 +398,7 @@
                 "transmission_weight": 0.0
               }
             },
-            "mtime": 1797852203.694521,
+            "mtime": 1797857378.1827698,
             "operations": [
               [
                 "t",
@@ -410,7 +410,7 @@
               ]
             ],
             "model": "models/coat_project/model-Shade-c01576cf2381.stl",
-            "piece": "8d0c68bdc475"
+            "piece": "1c0109e164c3"
           },
           {
             "name": "cushion",
@@ -433,7 +433,7 @@
                 "transmission_weight": 0.0
               }
             },
-            "mtime": 1797852203.694521,
+            "mtime": 1797857378.1827698,
             "operations": [
               [
                 "t",
@@ -445,7 +445,7 @@
               ]
             ],
             "model": "models/coat_project/model-Cushion-bb5bb45bc3ec.stl",
-            "piece": "8d0c68bdc475"
+            "piece": "1c0109e164c3"
           }
         ]
       }
@@ -453,7 +453,7 @@
   },
   "pieces": [
     {
-      "id": "8d0c68bdc475",
+      "id": "1c0109e164c3",
       "name": "Lacquered",
       "sources": [
         "coat_project/model.py"
@@ -476,16 +476,16 @@
       ],
       "count": 14,
       "size": [
-        23.9486141204834,
-        9.978589057922363,
-        19.957178115844727
+        23.538846969604492,
+        9.807852745056152,
+        19.615705490112305
       ],
-      "volume": 2495.3886009801718,
+      "volume": 2356.401270579514,
       "watertight": true
     }
   ],
   "source": {
-    "revision": "88f7958dfce8cd4f91002b82ab07e9870494dad6",
+    "revision": "d623de9632a5b2dea71133bab73838f4b69f27e7",
     "dirty": true
   }
 }
