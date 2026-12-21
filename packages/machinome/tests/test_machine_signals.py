@@ -383,6 +383,75 @@ class NamedSignalTest(BaseNodeTest):
         self.assertIn('home', message)
 
 
+class SeveralDriversTest(BaseNodeTest):
+    """An instruction naming several drivers sends one signal on each,
+    together, over its duration (design section 14)."""
+
+    def test_two_drivers_are_two_signals_sent_together(self):
+        from .clocked_project.unsupported import TwoInputs
+
+        sim = Sim(TwoInputs())
+        sim.signal('Sweep')
+        half = sim.run(0.5)
+        self.assertEqual((sim.state['crank'], sim.state['ring']),
+                         (180.0, 45.0))
+        self.assertEqual({signal.input: (signal.status, signal.admitted)
+                          for signal in half.signals},
+                         {'crank': ('active', 180.0),
+                          'ring': ('active', 45.0)})
+        whole = sim.run(0.5)
+        self.assertEqual({signal.input: (signal.status, signal.admitted)
+                          for signal in whole.signals},
+                         {'crank': ('completed', 360.0),
+                          'ring': ('completed', 90.0)})
+        self.assertEqual(sim.state['value'], 1)
+
+    def test_they_are_the_two_signals_it_names(self):
+        from .clocked_project.unsupported import TwoInputs
+
+        named = Sim(TwoInputs())
+        named.signal('Sweep')
+        by_name = named.run(1)
+        plain = Sim(TwoInputs())
+        plain.signal('crank', by=360.0, duration=1.0)
+        plain.signal('ring', by=90.0, duration=1.0)
+        by_input = plain.run(1)
+        self.assertEqual(by_name.commits, by_input.commits)
+        self.assertEqual(sorted(by_name.signals, key=lambda s: s.input),
+                         sorted(by_input.signals, key=lambda s: s.input))
+        self.assertEqual(named.state, plain.state)
+
+    def test_an_arm_homes_two_joints_at_once(self):
+        from machinome.node.assembly import AssemblyNode
+        from machinome.simulation import Instruction
+
+        from .clocked_project.arm import Arm
+
+        class Homing(Arm):
+            instructions = {
+                'Home': Instruction({'yaw': 0.0, 'pitch': 0.0},
+                                    duration=2.0)}
+
+        self.assertTrue(issubclass(Homing, AssemblyNode))
+        sim = Sim(Homing(), state={'yaw': 40.0, 'pitch': -20.0})
+        sim.signal('Home')
+        sim.run(1.0)
+        self.assertEqual((sim.state['yaw'], sim.state['pitch']),
+                         (20.0, -10.0))
+        sim.run(1.0)
+        self.assertEqual((sim.node.base.turn.value,
+                          sim.node.shoulder.turn.value), (0.0, 0.0))
+
+    def test_a_state_target_is_still_refused(self):
+        from machinome.simulation.clocked import ClockedError
+
+        from .clocked_project.unsupported import Instructed
+
+        with self.assertRaises(ClockedError) as caught:
+            Sim(Instructed())
+        self.assertIn('which is a State', str(caught.exception))
+
+
 class JointLocationTest(BaseNodeTest):
     """Events located while several names move: each relation landed in
     the one moving name its level reads, otherwise in the clock, and

@@ -421,7 +421,7 @@ class EventsOnTheClockTest(BaseNodeTest):
                  and not line.strip().startswith('#')]
         self.assertEqual(
             lines,
-            ["from .program import (JumpPlan, TooManyCrossings, "
+            ["from .solving import (JumpPlan, TooManyCrossings, "
              "_CROSSING_TOLERANCE,",
              "'limits': {'crossing_tolerance': _CROSSING_TOLERANCE,"])
 

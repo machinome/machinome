@@ -283,17 +283,17 @@ How to read these tasks:
 
 ## 3. Every machine on the one engine, the removals, the names
 
-- [ ] 3.1 Extract what the engine uses of `simulation/program.py` (design
+- [x] 3.1 Extract what the engine uses of `simulation/program.py` (design
   section 18's list, confirmed against the import graph) into a module the
   engine owns; no behaviour changes; the whole suite passes.
-- [ ] 3.2 Red, `tests/test_controls.py`: a `Button`, a `Turn` and a `Slide`
+- [x] 3.2 Red, `tests/test_controls.py`: a `Button`, a `Turn` and a `Slide`
   declared on a root with a `State` and no time base construct and publish
   (today refused by `_refuse_control_without_a_run`), with `per_unit`
   equal to what `tools/generate_control_fixtures.py` records for the same
   part under `Time.running()`; a control whose part its input cannot reach
   refused; a `Button` sends its named signal; a `Turn` names its input.
   Implement controls compiled from chains (design section 15).
-- [ ] 3.3 Red, new `tests/test_machine_without_state.py`: `Sim(Arm())`
+- [x] 3.3 Red, new `tests/test_machine_without_state.py`: `Sim(Arm())`
   constructs with no step on a root with no `State`; `sim.signal`,
   `sim.run`, `sim.every`, `sim.at` work; `sim.identity` exists; the
   counters show one pose per scheduled instant and per run end and nothing
@@ -308,7 +308,7 @@ How to read these tasks:
   both cases and, separately, ranges on parts after a part a formula of
   `self.time` turns (the bound of design "Open Questions", item 1); record
   the counts in `evidence.md` and bring the second to the pilot.
-- [ ] 3.5 Red: an instruction naming two drivers sends two signals together
+- [x] 3.5 Red: an instruction naming two drivers sends two signals together
   over its duration; the refusal of `compile_clocked` lines 443-465 goes,
   the refusal of a state target stays.
 - [ ] 3.6 Delete the stepped loop: `DriverState` ramps and `RampProgram` in

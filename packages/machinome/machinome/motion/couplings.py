@@ -3100,14 +3100,16 @@ def refuse_bounds(enumeration):
         if (low is None or low <= value) and (high is None or value <= high):
             continue
         site, coordinate = _binding_site(node, joint)
+        side = 'below its low' if low is not None and value < low \
+            else 'above its high'
         raise JointRangeError(
             f"{_where(site)}: {coordinate} -- the coordinate "
             f"{_where(site)}.{joint.name} -- declares the range "
             f"{'unbounded' if low is None else low} to "
             f"{'unbounded' if high is None else high} "
-            f"{joint.unit or 'units'}, and {value!r} is outside it. The "
-            f"bound reads other coordinates and is judged when the "
-            f"enumeration closes, over the values they hold there: "
+            f"{joint.unit or 'units'}, and {value!r} is outside it, "
+            f"{side} bound. The bound reads other coordinates and is "
+            f"judged when the enumeration closes, over the values they hold there: "
             f"{named or 'no read held a value'}. A range refuses the "
             f"binding rather than clamping it, because a pose outside "
             f"the joint's travel is a mistake in what drives it.")

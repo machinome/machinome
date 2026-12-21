@@ -820,7 +820,10 @@ class Builder(FileSystemEventHandler):
         snapshot = document_body(self.node, root, drivers, events,
                                  program,
                                  initial if program is not None else bank,
-                                 controls=compiled_controls(program, initial),
+                                 controls=compiled_controls(
+                                     program,
+                                     initial if program is not None else bank,
+                                     clocked),
                                  clocked=clocked, app=app)
         snapshot['root'] = root
         snapshot['pieces'] = inventory.pieces()

@@ -936,10 +936,12 @@ class ClockAndAnimationVariableTest(BaseNodeTest):
                      if child.name == 'face']
             self.assertEqual(str(faces[0].turn.value), '(36.0 * w0.digit)')
 
-    def test_the_control_refusal_is_unchanged_in_both_places(self):
-        """(5.6) A control issues a movement request and only a running
-        simulation takes one, so a clocked root carrying one is refused
-        in the publication walk and again at `Sim` construction."""
+    def test_a_control_on_a_clocked_root_is_admitted_in_both_places(self):
+        """A control sends signals, which a machine with a `State` takes,
+        so a clocked root carrying one passes the publication walk and
+        `Sim` construction, which compiles it from its coordinate's
+        chain (design section 15 of ``unify-the-simulation-model``; the
+        refusal this test held in both places is gone)."""
         from machinome.core.serializer import symbolic_document
         from machinome.node.assembly import AssemblyNode
         from machinome.simulation import Driver, State, Turn
@@ -964,13 +966,15 @@ class ClockAndAnimationVariableTest(BaseNodeTest):
 
         node = Controlled()
         bind_declared_defaults(node)
-        with self.assertRaises(TypeError) as walked:
-            with symbolic_document(node) as _tables:
-                pass
-        self.assertIn('handle', str(walked.exception))
-        with self.assertRaises(TypeError) as constructed:
-            Sim(Controlled())
-        self.assertIn('handle', str(constructed.exception))
+        with symbolic_document(node) as (declarations, _instructions):
+            self.assertIn('crank', declarations)
+        sim = Sim(Controlled())
+        [control] = sim._clocked.controls
+        self.assertEqual((control.name, control.kind, control.input,
+                          control.coordinate),
+                         ('handle', 'turn', 'crank', 'crank_dial.turn'))
+        self.assertEqual(
+            sim._clocked.published_controls()['handle']['per_unit'], 1.0)
 
     def test_a_version_eight_document_never_carries_controls(self):
         from .clocked_project.counter import Counter
@@ -1140,21 +1144,23 @@ class InstructionsUnderAClockedRootTest(BaseNodeTest):
             self.assertEqual(json.dumps(speaking[key], sort_keys=True),
                              json.dumps(silent[key], sort_keys=True), key)
 
-    def test_an_instruction_naming_two_drivers_reaches_no_document(self):
-        """(6.2 of `play-the-instruction`) An instruction under a
-        clocked root is ONE request, a request names exactly one moving
-        input, and the machine's COMPILE refuses the others where it
-        refuses a State -- so no producer can write a document carrying
-        one."""
+    def test_an_instruction_naming_two_drivers_is_published(self):
+        """An instruction naming several drivers is several signals sent
+        together (design section 14 of ``unify-the-simulation-model``),
+        so its document carries it as it is declared; one naming no
+        driver still reaches no document. This test held the refusal of
+        the first as well."""
         from machinome.simulation.clocked import ClockedError
 
         from .clocked_project import unsupported
 
-        for klass in (unsupported.TwoInputs, unsupported.NoInput):
-            with self.subTest(model=klass.__name__):
-                with self.assertRaises(ClockedError) as caught:
-                    published(klass)
-                self.assertIn('exactly one', str(caught.exception))
+        self.assertEqual(
+            published(unsupported.TwoInputs)['instructions'],
+            {'Sweep': {'by': {'crank': 360.0, 'ring': 90.0},
+                       'duration': 1.0}})
+        with self.assertRaises(ClockedError) as caught:
+            published(unsupported.NoInput)
+        self.assertIn('names no driver', str(caught.exception))
 
 
 class CalculatorFixtureTest(BaseNodeTest):

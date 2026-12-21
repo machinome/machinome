@@ -203,14 +203,17 @@ def graph_node_visits(sim, ticks):
     `GraphValue.evaluate`'s own postorder walk, and `_PathValue.bind`'s,
     which walks the same way the first time a piece is bound -- plus
     every node a bound `_PathValue.at` visits, reported through
-    `program_module._visited` because a fast walk never calls
-    `postorder` at all.
+    `solving_module._visited` because a fast walk never calls
+    `postorder` at all. `postorder` is replaced in every module that
+    walks with it: the expression graph's, the compiled program's and
+    the path value's own.
     """
     import machinome.expression_graph as expression_graph_module
     import machinome.simulation.program as program_module
+    import machinome.simulation.solving as solving_module
 
     original_postorder = expression_graph_module.postorder
-    original_visited = program_module._visited
+    original_visited = solving_module._visited
     counted = [0]
 
     def counting_postorder(roots):
@@ -223,11 +226,13 @@ def graph_node_visits(sim, ticks):
 
     expression_graph_module.postorder = counting_postorder
     program_module.postorder = counting_postorder
-    program_module._visited = counting_visited
+    solving_module.postorder = counting_postorder
+    solving_module._visited = counting_visited
     try:
         sim.run(sim.dt * ticks)
     finally:
         expression_graph_module.postorder = original_postorder
         program_module.postorder = original_postorder
-        program_module._visited = original_visited
+        solving_module.postorder = original_postorder
+        solving_module._visited = original_visited
     return counted[0]

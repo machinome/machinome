@@ -63,9 +63,13 @@ class ConstructionTest(BaseNodeTest):
         self.assertIn('dt', message)
         self.assertIn('sim.signal', message)
 
-    def test_a_stateless_root_still_requires_a_dt(self):
-        with self.assertRaises(TypeError):
-            Sim(Stateless())
+    def test_a_stateless_root_constructs_with_no_dt(self):
+        """Every tree constructed with no dt is taken by the one engine
+        (design section 17 of ``unify-the-simulation-model``): this
+        test held the refusal of a stateless root given none."""
+        sim = Sim(Stateless())
+        self.assertEqual(sim.time, 0.0)
+        self.assertIn('time', sim.state)
 
     def test_state_binds_declared_drivers_and_states(self):
         sim = Sim(Counter(), state={'crank': 90.0, 'units': 3})

@@ -1553,3 +1553,386 @@ ratified word can hold now that every coordinate they reach is after the
 motor. The design's "Open Questions", item 1, stands: this records one
 model's treatment by the refusal's own message, not the count of task
 3.4. Task 2.9 is not ticked.
+
+## Phase 3: every machine on the one engine (tasks 3.1 to 3.5)
+
+Bench at `3d5a462d`, clean; the simulation suite (with
+`tests/test_machine_*.py` and `tests/test_mate_existing_joint.py`) at
+**912 passed, 1030 subtests** before anything was changed.
+
+## 3.1 What the engine uses of `program.py`, in a module it owns
+
+New `machinome/simulation/solving.py`: every top-level definition of
+`program.py` the engine reaches, moved byte for byte (comments
+included) by a script that walks the import graph
+(`.../scratchpad/p3/extract.py`): the seeds are every name `clocked.py`
+imported from `.program` (at the top and inside functions),
+`qualified_coordinates` (which `manager/snapshot.py` imports), `_law_call`,
+and the controls compile of design section 18; the closure is taken over
+every name a moved definition reads. 83 statements, 2,326 lines;
+`program.py` goes from 5,560 to 3,262 lines and imports all 83 back, so
+every `program.X` a caller or a test reaches is the same object.
+`clocked.py` and `manager/snapshot.py` import from `solving`; what still
+imports `program` is the running engine and its producers (`run.py`,
+`trajectory.py`, the running branch of `sim.py`, `enumeration.py`'s
+block pre-pass, `serializer.compiled_program`) and tests.
+
+Against design section 18's list, as the import graph has it:
+
+- Reached by the engine and not in the list: `_PathValue`, `_LevelPaths`,
+  `_StandingBindSnapshot`, `_path_node_value` and their helpers
+  (`JumpPlan.cuts`, which `Bounded.clip` calls, partitions through
+  them), `_law_call`, `UnsupportedLaw` and `_refuse_a_jump_in_a_side`
+  (the bound compile refuses with them), `_leveled`, `_no_level`,
+  `_kink_level`, `_is_jump`, `_joined`, `_Rewritten`, `_chosen`,
+  `_visited`, the constants of the jump vocabulary and `_THE_RUN`.
+- In the list and not reached: `_graph_of`, `_only_jumps` (moved neither)
+  and `_validate_play_graph` (the engine's `_compiled_plays` makes its
+  own checks); they stay in `program.py`. `_declared_coordinates` and the
+  controls compile were not reached before 3.2 and were moved for it.
+- Left in `program.py` though `JumpPlan` names them: `Crossing` and
+  `_Retained` (with `_Walk` and its `_chattering`), the running engine's
+  record and walk. `JumpPlan.retained` and the crossing record of
+  `JumpPlan._partition` import them from `program` where they are used,
+  which only the running engine does. `JumpPlan.increment` and
+  `retained`, and the `_profile_call` reads inside `_PathValue`, moved
+  with their classes: they are the running engine's, and go with it in
+  task 3.9.
+
+No behaviour changed. Tests that replaced a moved name inside `program`
+had to replace it where the code now lives, or they would pass without
+testing anything: `tests/test_identical_path_bind.py`,
+`tests/test_bound_standing_bind_cache.py` (patch
+`solving._path_node_value`), `tests/test_path_value_order.py` (patch
+`solving.postorder`), `tests/base.py`'s `graph_node_visits` (patches
+`postorder` in `solving` as well, and `solving._visited`), and
+`tests/test_clocked_time.py::...test_no_tolerance_is_introduced_on_the_clock`,
+which pins the import line naming `_CROSSING_TOLERANCE` (now
+`from .solving import ...`). Shown on `test_running_paths.py`'s fixture,
+`graph_node_visits` over its 40 ticks: **126,956** on the tree before the
+move (`git archive HEAD` into the scratchpad, run there), **126,956** after
+it with the probe retargeted, and **15** with the old probe on the moved
+tree (the vacuous pass the retargeting prevents). `tests/test_running_*.py`:
+514 passed, 684 subtests, unchanged; the simulation suite 912 / 1030.
+
+## 3.2 Controls compiled from chains
+
+Fixtures `tests/clocked_project/controls.py`: `Columns`, `Selector`,
+`Crank`, `Tilted`, `Register` (the five machines
+`tools/generate_control_fixtures.py` exports) and `Unreached`, each the
+running fixture of that name with `time = Time.running()` taken out and a
+`State` counting one input's whole units put in. Red, new
+`test_controls.MachineControlTest`, 5 tests:
+
+    pytest tests/test_controls.py -q -k MachineControl
+    E   TypeError: Columns declares the control 'tens dial', and Columns declares no running time base. A control is how a person issues a movement request, and only a running simulation takes one: ...
+    13 failed, 2 passed   (failures counted with subtests)
+
+Implemented: `Sim` passes the controls to the engine and no longer refuses
+them on a tree with a `State`; `Clocked` compiles them at construction
+with `solving._compiled_controls`, given `_Reached` (each coordinate's
+declared unit and domain, and the declared inputs among the free names of
+its chain, `_Chains.of`) where a running program gives its own;
+`Clocked.published_controls` writes the table a running program writes,
+`per_unit` measured by `_per_unit` on the chain at the rest bank and the
+rest bank displaced by `_control_displacement`'s seed both ways, refused
+as the program refuses (zero both ways; two readings outside
+`_CONTROL_AGREEMENT`). `serializer.compiled_controls(program, initial,
+clocked)` takes the machine; `core/export.py` and `core/builder.py` pass
+it; the publication walk's refusal stands only for a tree with no `State`
+and no running root. Nothing new in the document: the `controls` table of
+version 5, under a version 8 document.
+
+Green: every entry of every control of the five machines exported
+(`export_node(..., widget=False)`, as the generator does) equals the
+running twin's, `per_unit` included, bit for bit (`Columns` -36.0 and
+36.0; the others as the generator records them); `Unreached` refused at
+construction naming `turn units`, `tens_entry`, `units.turn` and
+`units_entry`; the `Button` 'units dial' names 'Add one' and
+`sim.signal('Add one')` turns the dial -36 and commits `added` 1; the
+`Turn` 'turn units' names `units_entry`, and a signal of 0.5 on it turns
+the dial `per_unit * 0.5`.
+
+Rewritten to the new rule, named:
+`test_clocked_document.ClockAndAnimationVariableTest.test_the_control_refusal_is_unchanged_in_both_places`,
+now `test_a_control_on_a_clocked_root_is_admitted_in_both_places` (its
+subject was the refusal this task lifts).
+
+Not done here, being phase 4's: a control on a tree with NO `State` is
+compiled by the engine under `Sim(model)` (task 3.3), but the document of
+such a tree is still versions 2 to 4, whose publication walk still
+refuses a control (design section 18, phase 4); the spec's scenario "A
+control works on a machine with no state" is half met until then.
+
+## 3.3 A machine with no `State`, on the engine
+
+Fixture `tests/clocked_project/arm.py`, `Arm`: three drivers posing a
+base (ranged -90..90), a shoulder (`ratio=0.5`, ranged -45..45) and a jaw
+(unranged), two instructions, no `State`. Red, new
+`tests/test_machine_without_state.py`, 11 tests:
+
+    pytest tests/test_machine_without_state.py -q
+    E   TypeError: Sim(Arm) gives no dt. A stepped simulation is constructed over one assembly and a fixed dt in seconds; only a CLOCKED root -- one whose tree declares a State -- takes none.
+    11 failed
+
+Implemented in `Sim.__init__`. How a tree reaches an engine until tasks
+3.6 and 3.9 delete the other two:
+
+- a tree that declares a `State`: the engine, and a `dt` refused, as
+  before;
+- any other tree constructed with NO `dt` -- `Sim(model)` -- the engine;
+- any other tree given a `dt`: the stepped loop, or the running engine
+  where its root declares `Time.running()`, exactly as before;
+- a root declaring `Time.running()` with no `State` and no `dt`: refused,
+  naming `Time.running()` and saying the running engine needs a `dt`.
+
+Green: `Sim(Arm())` stands at 0 s with `sim.state` the three drivers and
+`time`; `sim.identity` a digest, the same under `state=`; a signal of 30
+degrees over a second turns the base 30; `sim.signal('Open')` opens the
+jaw 5; `every(0.5)` sees 10, 20, 30, 40 degrees at 0.5 to 2.0 s; `at(1.2)`
+runs at 1.2 and `at(0.4).signal(...)` starts there; snapshot and restore.
+Counters (`CostTest`, 4 tests): a run of 5 s with nothing on its way, 1
+pose and 1 request; with `every(0.5)` over 2 s, 4 and 4; with
+`at(0.3).run(fn)` over 1 s, 2 and 2; with `every(0.25)` and a signal on the
+jaw, which no range reads, 4 and 4; every other counter (events, commits,
+relations examined, `next_event` calls, level and bound evaluations,
+solves, quadratic solves, kink cuts, bound clips) 0 in all four.
+
+Rewritten to the new rule, named:
+`test_clocked_sim.ConstructionTest.test_a_stateless_root_still_requires_a_dt`,
+now `test_a_stateless_root_constructs_with_no_dt`.
+
+Left as they are, on purpose: a `Play` in a tree with no `State` is still
+refused by `couplings._play_under_the_engine`, on both paths (the stepped
+loop cannot pose a follower); a model reading `self.time` under
+`Sim(model)` with no elapsed base is posed with the clock unbound, so it
+reads the symbolic animation time as a build does (task 3.7 refuses it).
+
+## 3.4 Ranges the engine cannot follow (ruling 13)
+
+Fixtures in `tests/clocked_project/arm.py`: `HandArm` (a wrist ranged
+0..90 that `simulate()` sets to twice the reach) and `CurvedArm` (an elbow
+ranged -45..45 placed by `60 * sin(reach)`, beside a base ranged -90..90
+driven straight). Red, `test_machine_without_state.RangeTest`, 6 tests,
+shown with the two cases switched off (a runner replacing
+`_curved_in` by `None` and constructing `_Chains` with `judging=False`,
+`.../scratchpad/p3/red34.py`; no file edited):
+
+    E   ClockedError: wrist: joint 'turn' -- the coordinate 'wrist.turn' -- declares a low bound, and the coordinate 'wrist.turn' is bound BY HAND, in HandArm.simulate(): ...
+    E   ClockedError: elbow: joint 'turn' -- the coordinate 'elbow.turn' -- declares a low bound, and its constraint level CURVES as 'reach' moves: 'reach' enters it through *, sin. ...
+    6 failed
+
+Implemented in `clocked.py`: `compile_bounds` builds its chains with
+`judging=True`, so a coordinate bound by hand ends a chain as
+`_Unfollowed` rather than as a refusal; `_constrained` asks `_curved_in`
+of the bounded coordinate's chain and of each chain its `Bound` reads,
+which classifies a position as a level is classified, and raises
+`_Unfollowed` where one curves in an input. A joint either side of which is
+unfollowed is compiled for neither side and left unmarked, so the pose a
+run makes where it ends, and at each instant scheduled inside it, judges
+it through the enumeration, and a position beyond it raises
+`JointRangeError`, which `Sim._run_clocked` answers by putting the machine
+back as it stood. `Clocked.judged` lists each such coordinate with why.
+The range refusal of `motion/joints.py`, and the deferred one of
+`couplings.refuse_bounds`, now name the side (`... is outside it, above
+its high bound.`). Kept exactly: the refusal of a bound reading a motor's
+part (`test_machine_rate.RefusalTest`, `RangedMotor`, unchanged and
+green), and the refusal of a bound whose OWN expression curves
+(`bounds_unsupported.Curved`, `sin` of a read coordinate in the `Bound`):
+ruling 13 names positions, not the bound's own arithmetic.
+
+Green: `HandArm` and `CurvedArm` construct, the base still a stop
+(`[('base.turn', 'low'), ('base.turn', 'high')]`); the wrist at 80 after a
+reach of 40; a reach of 60 refused, naming `wrist`, `joint 'turn'`,
+`120.0`, `0 to 90` and `above its high bound`, the state and the snapshot
+as before and the signal still on its way (0.5 s later the wrist stands at
+60); the elbow at `60 * sin(30)`, and at a reach of 90 refused naming
+`60.0`; a reach from 0 to 180 over 2 s runs (the elbow passes 60 at 1 s,
+between the run's ends) and with `every(0.5)` is refused at 1.0, the
+cadence having been called once, at 0.5; `yaw` to 120 with `reach`
+signalled together: `yaw` blocked at 90, `reach` completed, one stop
+`('base.turn', 'high')`, the clock at 1.0.
+
+Judged as before at a pose that is not a run (construction, `state=`,
+`restore`), and at the instants of `sim.at` as well as `sim.every`, since
+the machine is posed at both. A run whose path passes beyond such a range
+between two of those instants is not refused (ruling 13's own terms).
+
+Rewritten to the new rule, named:
+`test_clocked_bounds.RefusalTest.test_a_bounded_coordinate_bound_by_hand_is_refused`
+and `test_a_bound_reading_an_unreached_coordinate_is_refused`, now
+`..._bound_by_hand_is_judged` and `..._reading_a_coordinate_bound_by_hand_is_judged`
+(the second shows `UnreachedRead`'s `9 - lift` judged where the run ends:
+feed to 8 refused, to 6 admitted).
+
+## 3.5 An instruction naming several drivers
+
+Red, `test_machine_signals.SeveralDriversTest`, 4 tests (the
+`unsupported.TwoInputs` fixture's `Sweep`, by 360 on `crank` and 90 on
+`ring` over a second; an `Arm` homing `yaw` and `pitch` together; the
+State target):
+
+    pytest tests/test_machine_signals.py -q -k SeveralDrivers
+    E   ClockedError: the instruction 'Sweep' names 2 drivers: crank, ring. Under a CLOCKED root an instruction is ONE REQUEST, ...
+    E   ClockedError: the instruction 'Home' names 2 drivers: pitch, yaw. ...
+    3 failed, 1 passed
+
+Implemented: the arity refusal of `compile_clocked` is gone; `_named`
+already sent one signal per driver an instruction states. Green: after
+0.5 s `crank` 180 and `ring` 45, both `active`; after 1 s both
+`completed` (360, 90) and the stroke committed; the same commits, signals
+and state as two signals sent by hand; the arm's base and shoulder home
+together from 40 and -20 (20 and -10 half way); `Instructed`'s State
+target still refused, "which is a State".
+
+Kept, and reworded: an instruction naming NO driver is still refused
+where the several-driver one was, now saying it "names no driver" and
+would send nothing (the task lifts the refusal of several; none is not a
+case the plan rules on). Rewritten to the new rule, named:
+`test_clocked_refusals.InstructionArityRefusalTest.test_an_instruction_naming_two_drivers_is_refused`
+(now `..._is_admitted`) and its `..._naming_no_driver_is_refused` (asserts
+"names no driver" for "exactly one"), and
+`test_clocked_document...test_an_instruction_naming_two_drivers_reaches_no_document`
+(now `..._is_published`: the document carries `Sweep` as declared,
+`NoInput` still reaches none).
+
+## 3.4, the counts
+
+Scripts and raw outputs in `.../scratchpad/p3/`. The catalogue was read
+with `rg` only, from `/home/asa/devel/machinome/projects/`, following
+links, `projects/engines-reconstruction` never entered (the car is read
+from the scratch copy of 2.9), its outputs processed in the scratchpad:
+
+    EX=(--glob '!engines-reconstruction' --glob '!**/WTs/**' --glob '!enigma-i-worktrees' \
+        --glob '!**/node_modules/**' --glob '!**/_build/**' --glob '!**/orangepi-build/**')
+    rg -L "${EX[@]}" -n 'self\.time\b' -g '*.py' .          # selftime.txt: 114 lines, 75 files
+    rg -L "${EX[@]}" -n -B3 'range\s*=' -g '*.py' .         # ranges_ctx.txt (1,423 range= lines)
+    rg -L "${EX[@]}" -n -A60 'def simulate\(' -g '*.py' .   # simulate_ctx.txt (295 files)
+    rg -L "${EX[@]}" -n -U 'drives\(\s*[\w.]+,\s*law=[^\n]*' -g '*.py' .   # lawdrives.txt
+
+**The framework's fixtures**, recognised by the engine's own compile
+(`fixture_count.py`: every assembly class of `tests/*_project/` built at
+rest and passed to `compile_bounds` with `judged`; roots declaring
+`Time.running()` left out, 41 of them, their ranges being the running
+engine's until task 3.9): 88 classes with a ranged joint, 105 ranged
+coordinates, 93 compiled as stops, **8 judged**: **6 positioned by the
+model's own code** (`arm.HandArm` wrist, `bounds_unsupported.HandBound`
+plate and `UnreachedRead` slide, `joint_project.arm` `Arm` and `SiteArm`
+elbow and `Gantry` carriage) and **2 through a curved law**
+(`arm.CurvedArm` elbow, `running_project.machine.CurvedBody` dial); 4
+refused as before (`OpaqueChain`, `Curved`, `RangedMotor`, `Captured`).
+
+**The catalogue, positioned by the model's own code.** Recognised as an
+assignment `self.<path>.<name> = ...` inside a `simulate()` body whose
+`<name>` a ranged joint of the same project declares (`byhand.py`): 35
+candidates, each then read. **13 confirmed, on 10 joints in 4
+repositories**: Code-Atlanticus `ca1078r` (6 sites: the sluice gate's
+lift from the gate opening in `riverbank.py`, and set to a constant in
+`test_axle.py`, `feed_release.py`, `feed_linkage.py`, `carriage.py`
+twice), enigma-i (3: the rotor flap, the hood and the battery lid, each
+from a driver), the Curta (2: the positioning ball's slide set to 0, the
+slide ranged in its event-driven, mechanistic and trial models), the
+Prusa (2: the X and Y carriages, set mid travel where an axis is built on
+its own). The other 22 name a joint whose namesake elsewhere in the
+project is ranged and which is not. Not reached by this search: a ranged
+coordinate whose CHAIN passes through a port the model sets in
+`simulate()`; met while reading, and judged the same way by the engine:
+Leonardo's `rack_and_pinion` (carriage slide after `crank_angle`) and
+`pulley_block` (block lift and effort travel after `rise`), Code-Atlanticus
+`LoopedSawmill` (the inputs it sets from the clock), the Deepseek
+sawmill (everything after `wheel.turn`).
+
+**The catalogue, through a law curved in its input.** Recognised as
+`<x>.<name>.drives(..., law=...)` naming a ranged joint of the project,
+with the law's text (the lambda, or 40 lines from `def <law>`) carrying
+`sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sqrt`, `hypot`, `exp`, `log`
+or `**` (`curved.py`): 161 law-driven candidates, **78 with a curved
+primitive in that text** (Poleni-1709 42, the Curta 19, enigma-i 10, the
+vibecoded locks 4, thomas-1850 2, Code-Atlanticus 1). This count is NOT
+confirmed joint by joint and over-counts: `enigma-i`'s `case_swing`,
+counted, is kinked (`max`), its neighbour `stay_swing` being the curved
+one. Confirmed by reading: the vibecoded warded lock,
+`key.turn.drives(bolt.slide, law=bolt_law)`, `6*unit*(cos(angle) -
+cos(30))`, the bolt ranged `(-12*unit*cos(30), 0)`.
+
+**Ranges on parts after a part a formula of `self.time` turns** (design
+"Open Questions", item 1; for the pilot). From the 75 files reading
+`self.time` (comments dropped), grouped by project with the project's
+joint ranges, 12 projects have both; each was read. Counted where the
+formula is a plain multiple of the time, the shape that becomes a motor
+(`on.drives(part, rate=...)`): **7 ranged joints in 4 models**, every one
+reached from the motor's part through a law curved in its angle, so every
+one meets the refusal of a bound reading a motor's part:
+
+- Leonardo `rack_and_pinion`: `cos(self.phase + 360 * self.time)` sets
+  `crank_angle`, the pinion turns with it and drives the carriage's
+  `slide`, ranged `(0, 24 * module)`;
+- Leonardo `pulley_block`: the same formula sets `rise`, which drives
+  `block.lift` (0..40) and, by `ratio=-3`, `effort.travel` (-120..0);
+- Leonardo `cam_hammer`: `self.cycle = self.phase + 360 * self.run *
+  self.time`, `cycle.drives(lever.swing, law=follower_law)`, the swing
+  ranged 0..20.001;
+- the Deepseek hydraulic sawmill: `self.wheel.turn = WHEEL_SPEED *
+  self.time * self.sluice`, the wheel driving `sash.stroke`
+  (slider-crank), `feed.pawl.lever.swing` and `feed.pawl.lever.tip.lift`,
+  ranged.
+
+Beside them, and not counted, being formulas the migration turns into
+signals rather than motors (design section 17's shapes): the loom's five
+clipped one-pass ramps (9 ranged joint lines in its folder, not traced),
+Code-Atlanticus's clamped pass (the same 11 range lines of `ca1078r`), the
+three vibecoded locks' `demo_progress(self.time)` (10 range lines), and
+`openarm`'s wrist `-self.wrist_roll + self.wave * sin(self.time * 360)`,
+whose joint is itself ranged (ruling 15: the wave is the arm's motors moved
+by signals). The 49 clocks of `3DPrintedClocks` declare no joint range (their
+`range=` lines are drivers'). The Pascaline module's `RatchetBench`, the
+pascaline restorations and the windmills, gearbox, strandbeest and V8s have no
+ranged joint after their formulas. The Enigma's three reads are its algebra
+study, not a motion. The one real case met by a model is the car's
+(2.9, "continued"): its starter is a motor the page makes, not a formula of
+`self.time`, and the brake's freeze of the crank is a range after it.
+
+## After 3.5
+
+Simulation suite (with `tests/test_machine_*.py` and
+`tests/test_mate_existing_joint.py`): **938 passed, 1038 subtests**
+(912 / 1030 before: 5 in `test_controls.MachineControlTest`, 17 in
+`test_machine_without_state.py`, 4 in `test_machine_signals.SeveralDriversTest`;
+subtests: 10 added by the controls, 2 gone with the rewritten document
+test of 3.5). `tests/test_running_*.py`: **514 passed, 684 subtests**,
+unchanged. `tests/test_machine_cost.py`: 7 passed, `TODAY`, `RECORDS` and
+the motor's zeros as recorded. `tests/test_core_names_no_split_words.py`
+passes.
+
+The whole framework suite, once, at the end of 3.1 to 3.5, in the
+background (16 min 58 s; `.../scratchpad/whole-phase3a.txt`): **4 failed,
+5711 passed, 71 skipped, 15092 subtests passed**, the four known: the two
+of a viewer bundle the bench has not got
+(`test_model_app.ExportTest.test_e2_...`,
+`test_snapshot.SnapshotIntegrationTest.test_load_and_prepare_for_the_web_viewer_writes_no_root_scad`),
+the manual's status page and `test_tutorial_counter` (task 6.1). The
+three `test_material_declaration.StepTest` tests passed.
+
+Task 3.4 is left unticked: the engine's part and its tests are done, the
+counts are recorded above, but the catalogue's count of ranges through a
+curved law is a text-search count not confirmed joint by joint, and the
+count of ranges after a formula of `self.time` is the pilot's to rule on
+(design "Open Questions", item 1).
+
+## Review of tasks 3.1 to 3.5 (21 December 2026)
+
+By the session that ordered the work, before the commit.
+
+- Rerun: the simulation suite **938 passed, 1038 subtests passed**;
+  `tests/test_running_*.py` with the naming test and the three tests
+  whose probes moved to `solving`: **535 passed, 755 subtests passed**.
+  The 68 objects `solving.py` defines are the same objects `program.py`
+  exposes. Only `packages/machinome/` changed.
+- Task 3.4 is built and stays unticked on its count alone: the ranges
+  moved through a curved law in the catalogue are 78 candidates of a text
+  search, not confirmed joint by joint. The seven ranged joints after a
+  part a formula of `self.time` turns are confirmed by reading and go to
+  the pilot with the car's case.
+- Known and left for phase 4: a control on a tree with no `State` is
+  compiled by the engine and still refused by the publication walk, whose
+  document for such a tree is the old form.

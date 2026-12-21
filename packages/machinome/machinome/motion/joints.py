@@ -739,14 +739,16 @@ class Joint(Coordinate):
         if (low is None or low <= value) and (high is None or value <= high):
             return
         site, named = _binding_site(node, self)
+        side = 'below its low' if low is not None and value < low \
+            else 'above its high'
         raise JointRangeError(
             f"{_where(site)}: {named} declares the range "
             f"{'unbounded' if low is None else low} to "
             f"{'unbounded' if high is None else high} "
             f"{self.unit or 'units'}, and {value!r} is "
-            f"outside it. A range refuses the binding rather than "
-            f"clamping it, because a pose outside the joint's travel is "
-            f"a mistake in what drives it.")
+            f"outside it, {side} bound. A range refuses the binding "
+            f"rather than clamping it, because a pose outside the joint's "
+            f"travel is a mistake in what drives it.")
 
     def _bound_at(self, node, bound, value, side):
         """One bound as a number AT the value being bound: `None` for

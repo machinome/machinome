@@ -285,7 +285,9 @@ def _write_export(node, output_dir, fps, frames, viewer, source, app,
                         version_five_or_above=(program is not None
                                                or clocked is not None))
 
-                controls = compiled_controls(program, initial)
+                controls = compiled_controls(
+                    program, initial if program is not None else bank,
+                    clocked)
                 if layer is not None:
                     root, controls = _cut_one_layer(
                         node, root, controls, layer, inventory, models,

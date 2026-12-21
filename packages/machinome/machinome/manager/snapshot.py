@@ -356,7 +356,7 @@ class Snapshot:
         known = ', '.join(sorted(declared)) or 'none'
         base = declared_time(type(node))
         if base is not None and base.mode == 'running':
-            from machinome.simulation.program import qualified_coordinates
+            from machinome.simulation.solving import qualified_coordinates
 
             if name in qualified_coordinates(node):
                 raise SnapshotOptionError(

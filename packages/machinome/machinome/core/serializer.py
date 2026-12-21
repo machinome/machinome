@@ -286,14 +286,16 @@ def symbolic_document(node):
         for name, instruction in getattr(target, 'instructions', {}).items():
             instructions['.'.join(path + (name,))] = (path, instruction)
         if delivery is None:
-            # Not a running root. A control issues a movement request
-            # and only a running simulation takes one, so a tree that
-            # declares one and is published untimed is refused by name.
+            # Not a running root. A control issues a movement request,
+            # which a running simulation or a machine with a `State`
+            # takes, so a tree that declares one and is neither is
+            # refused by name.
             # `_declares_controls` is the class's OWN table, set by
             # `NodeMeta`, so this walk recognizes a control without
             # importing the simulation layer -- and a subclass that
             # empties the table reads False.
-            if getattr(type(target), '_declares_controls', False):
+            if (getattr(type(target), '_declares_controls', False)
+                    and not _tree_declares_states(node)):
                 _refuse_control_without_a_run(node, target)
             if elapsed:
                 # The ONE line the clocked branch adds, and the line the
@@ -1134,9 +1136,11 @@ def _tree_path(node):
     return '/'.join(reversed(names))
 
 
-def compiled_controls(program, initial):
+def compiled_controls(program, initial, clocked=None):
     """The document's ``controls`` table, or ``{}`` where there is no
-    program to measure the gestures against.
+    program and no machine with a ``State`` to measure the gestures
+    against. ``clocked`` is the compiled machine of a tree that declares
+    a ``State``, whose controls are measured on their chains.
 
     Called by the producers that publish the model's OWN declarations --
     the build's ``viewer.json`` and the export's ``manifest.json``. The
@@ -1145,6 +1149,8 @@ def compiled_controls(program, initial):
     rather than expressions, and a button naming an instruction that
     document does not list would be an inconsistent document.
     """
+    if clocked is not None:
+        return clocked.published_controls(initial)
     if program is None:
         return {}
     return program.published_controls(initial)

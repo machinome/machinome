@@ -96,13 +96,22 @@ class RefusalTest(BaseNodeTest):
             Sim(model())
         return str(caught.exception)
 
-    def test_a_bounded_coordinate_bound_by_hand_is_refused(self):
-        message = self.refusal(HandBound)
-        self.assertIn("joint 'lift'", message)
-        self.assertIn("the coordinate 'plate.lift'", message)
-        self.assertIn('low bound', message)
-        self.assertIn('bound BY HAND', message)
-        self.assertIn('HandBound.simulate()', message)
+    def judged(self, model):
+        """What the machine says of the ranges it cannot follow, which it
+        judges at the pose where a run ends (ruling 13 of
+        ``unify-the-simulation-model``): these were refused at
+        construction before it."""
+        sim = Sim(model())
+        return sim, dict(sim._clocked.judged)
+
+    def test_a_bounded_coordinate_bound_by_hand_is_judged(self):
+        sim, judged = self.judged(HandBound)
+        self.assertEqual(sorted(judged), ['plate.lift'])
+        self.assertNotIn('plate.lift',
+                         [bound.coordinate for bound in sim._clocked.bounds])
+        self.assertIn("the coordinate 'plate.lift'", judged['plate.lift'])
+        self.assertIn('bound BY HAND', judged['plate.lift'])
+        self.assertIn('HandBound.simulate()', judged['plate.lift'])
 
     def test_a_chain_through_a_law_that_is_not_an_expression_is_refused(self):
         message = self.refusal(OpaqueChain)
@@ -110,11 +119,23 @@ class RefusalTest(BaseNodeTest):
         self.assertIn('cannot be applied to symbols', message)
         self.assertIn('machinome.math', message)
 
-    def test_a_bound_reading_an_unreached_coordinate_is_refused(self):
-        message = self.refusal(UnreachedRead)
-        self.assertIn("its read 'plate.lift'", message)
-        self.assertIn('bound BY HAND', message)
-        self.assertIn('UnreachedRead.simulate()', message)
+    def test_a_bound_reading_a_coordinate_bound_by_hand_is_judged(self):
+        from machinome.motion.joints import JointRangeError
+
+        sim, judged = self.judged(UnreachedRead)
+        self.assertEqual(sorted(judged), ['slide.travel'])
+        self.assertIn("its read 'plate.lift'", judged['slide.travel'])
+        self.assertIn('bound BY HAND', judged['slide.travel'])
+        self.assertIn('UnreachedRead.simulate()', judged['slide.travel'])
+        # `9 - lift` with the lift at 2: judged where the run ends.
+        sim.signal('feed', to=8.0)
+        with self.assertRaises(JointRangeError) as caught:
+            sim.run(1.0)
+        self.assertIn('above its high bound', str(caught.exception))
+        self.assertEqual(sim.state['feed'], 0.0)
+        sim.signal('feed', to=6.0)
+        sim.run(1.0)
+        self.assertEqual(sim.node.slide.travel.value, 6.0)
 
     def test_a_bound_reading_a_plain_port_is_refused(self):
         message = self.refusal(PortRead)

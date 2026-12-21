@@ -1140,3 +1140,100 @@ class PlacementSpanTest(BaseNodeTest):
                             Crank.controls['rotate crank'], sim.program,
                             'crank.turn')
         self.assertIn('contiguous', str(raised.exception))
+
+
+class MachineControlTest(BaseNodeTest):
+    """Controls on a machine with a `State` and no time base, compiled
+    from the chains of the coordinates they move (design section 15).
+
+    Each machine of `tests/clocked_project/controls.py` is a running
+    fixture `tools/generate_control_fixtures.py` exports, with the time
+    base taken out and a `State` put in: its published `controls` table
+    is held to the running one entry for entry, `per_unit` included.
+    """
+
+    PAIRS = ('Columns', 'Selector', 'Crank', 'Tilted', 'Register')
+
+    def exported(self, node):
+        """The `controls` table of `node`'s exported document, exported
+        as the generator of the viewer's fixtures exports it."""
+        import json
+        import os
+        import tempfile
+
+        from machinome.core.export import export_node
+        from machinome.simulation.enumeration import bind_declared_defaults
+
+        bind_declared_defaults(node)
+        with tempfile.TemporaryDirectory() as directory:
+            export_node(node, directory, widget=False)
+            with open(os.path.join(directory, 'manifest.json')) as handle:
+                return json.load(handle)['controls']
+
+    def table(self, node):
+        from machinome.core.serializer import (compiled_clocked,
+                                                compiled_controls)
+
+        clocked, bank = compiled_clocked(node)
+        return compiled_controls(None, bank, clocked)
+
+    def test_a_machine_with_a_state_and_controls_constructs(self):
+        from .clocked_project import controls as stated
+
+        for name in self.PAIRS:
+            with self.subTest(machine=name):
+                sim = Sim(getattr(stated, name)())
+                self.assertEqual(sim.time, 0.0)
+
+    def test_each_publishes_what_its_running_twin_publishes(self):
+        from .clocked_project import controls as stated
+        from .running_project import machine as running
+
+        for name in self.PAIRS:
+            with self.subTest(machine=name):
+                twin = self.exported(getattr(running, name)())
+                published = self.exported(getattr(stated, name)())
+                self.assertEqual(sorted(published), sorted(twin))
+                for control, entry in twin.items():
+                    self.assertEqual(published[control], entry)
+
+    def test_an_input_that_cannot_reach_the_part_is_refused(self):
+        from machinome.simulation.solving import ControlError
+
+        from .clocked_project.controls import Unreached
+
+        with self.assertRaises(ControlError) as raised:
+            Sim(Unreached())
+        message = str(raised.exception)
+        self.assertIn('turn units', message)
+        self.assertIn('tens_entry', message)
+        self.assertIn('units.turn', message)
+        self.assertIn('units_entry', message)
+
+    def test_a_button_sends_its_named_signal(self):
+        from .clocked_project.controls import Columns as Stated
+
+        node = Stated()
+        sim = Sim(node)
+        entry = self.table(node)['units dial']
+        self.assertEqual(entry['kind'], 'button')
+        self.assertEqual(entry['instruction'], 'Add one')
+        sim.signal(entry['instruction'])
+        sim.run(1.0)
+        self.assertEqual(sim.state['units_entry'], 1.0)
+        self.assertEqual(sim.state['added'], 1)
+        self.assertEqual(sim.node.units.turn.value, -36.0)
+
+    def test_a_turn_names_its_input(self):
+        from .clocked_project.controls import Columns as Stated
+
+        node = Stated()
+        sim = Sim(node)
+        entry = self.table(node)['turn units']
+        self.assertEqual(entry['kind'], 'turn')
+        self.assertEqual(entry['input'], 'units_entry')
+        self.assertEqual(entry['per_unit'], -36.0)
+        sim.signal(entry['input'], by=0.5, duration=0.25)
+        sim.run(0.25)
+        self.assertEqual(sim.node.units.turn.value,
+                         entry['per_unit'] * 0.5)

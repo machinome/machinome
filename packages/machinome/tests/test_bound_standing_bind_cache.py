@@ -9,7 +9,7 @@ from machinome.motion.joints import Bound, Revolute
 from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Sim
-from machinome.simulation.program import _PathValue
+from machinome.simulation.solving import _PathValue
 from machinome.units.label import Label
 
 from .running_project.parts import Arbor
@@ -46,7 +46,7 @@ class BoundStandingBindCacheTest(TestCase):
         saved = first.standing_snapshot({'rest': 3, 'moving': 1})
 
         second = _PathValue(root, {'moving'})
-        with patch('machinome.simulation.program._path_node_value',
+        with patch('machinome.simulation.solving._path_node_value',
                    side_effect=AssertionError('standing graph rebound')):
             hit, result = second.bind_from({'rest': 3, 'moving': 4}, saved)
         self.assertTrue(hit)

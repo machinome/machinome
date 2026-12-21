@@ -11,8 +11,8 @@ crank is off rest only while its interlocks hold everything else still,
 so nothing about its state changes except at the end of a stroke
 (`workflow/archive/clocked-machine-2026-09-17/clocked-machine.md`).
 
-This module is a CONSUMER of the running executor's locator and adds no
-second one. `JumpPlan._solved` solves an affine level by one division;
+This module is a CONSUMER of the locator in `solving`, which the running
+executor uses too, and adds no second one. `JumpPlan._solved` solves an affine level by one division;
 `_KinkCuts` cuts a kinked one at its own breakpoints and solves each
 sub-interval; `_shape_of` classifies; `far_side_of` walks the landing in
 float ordinal space; `_branch_of` reads a branch. Nothing here bisects,
@@ -52,13 +52,13 @@ from machinome.motion.ports import CLOCK_NAME, RunBinder, clocked_marking
 from machinome.node.qualified import (driver_id, drive_tree, instance_path)
 from machinome.units.label import _published
 
-from .program import (JumpPlan, TooManyCrossings, _CROSSING_TOLERANCE,
+from .solving import (JumpPlan, TooManyCrossings, _CROSSING_TOLERANCE,
                       _KinkCuts, _MAX_CROSSINGS, _Jump, _along,
                       _argument_graph, _branch_of, _deduplicated,
                       _on_surface, _placeholder_prefix, _plan_of,
                       _published_plan, _shape_of, checked_expression,
                       far_side_of)
-from .program import UnsupportedLaw, _refuse_a_jump_in_a_side
+from .solving import UnsupportedLaw, _refuse_a_jump_in_a_side
 
 
 class ClockedError(CouplingError):
@@ -565,7 +565,7 @@ def _checked_shape(relation, returned):
 
 
 def _unlanded(relation, jump):
-    from .program import _unlanded as unlanded
+    from .solving import _unlanded as unlanded
 
     return unlanded(relation.described, relation.coordinate, jump)
 
@@ -647,26 +647,16 @@ def compile_clocked(root, drivers, states, instructions, clock=False,
     for name, (_node, path, instruction) in sorted(instructions.items()):
         named = (instruction.by if instruction.relative
                  else instruction.targets)
-        if len(named) != 1:
-            # An instruction under a clocked root is ONE REQUEST, and a
-            # request names exactly one moving input. Two would be a
-            # SEQUENCE -- a program, and the G-code layer's job, as
-            # `Instruction`'s own docstring says -- and none would be a
-            # button that moves nothing. Refused HERE, where the facts
-            # first exist, so no document can carry an instruction a
-            # consumer cannot play (OpenSpec change
-            # ``play-the-instruction``, design section 2).
-            qualified = sorted('.'.join(path + (target,)) for target in named)
+        if not named:
+            # An instruction sends one signal on each driver it names,
+            # together, over its duration; one naming none would send
+            # nothing, a button that moves nothing. Refused HERE, where
+            # the facts first exist, so no document can carry it.
             raise ClockedError(
-                f"the instruction '{name}' names "
-                f'{len(named)} drivers'
-                f'{": " + ", ".join(qualified) if qualified else ""}. '
-                f'Under a CLOCKED root an instruction is ONE REQUEST, and '
-                f'a request names exactly one moving input, so an '
-                f'instruction here names exactly one driver. Two drivers '
-                f'would be a sequence, which is a program and not an '
-                f'instruction; none would move nothing. State one '
-                f'instruction per driver.')
+                f"the instruction '{name}' names no driver. An "
+                f'instruction sends one signal on each driver it names, '
+                f'together, over its duration, so one naming none would '
+                f'send nothing. Name the drivers it moves.')
         for target in named:
             identifier = '.'.join(path + (target,))
             if identifier in states:
@@ -1124,7 +1114,7 @@ def _quadratic_crossings(jump, standing, steps, described, coordinate):
     with the left end exclusive and the right end inclusive, the piece
     split at the parabola's vertex so each stretch is monotone and
     holds each surface at most once."""
-    from .program import _surfaces
+    from .solving import _surfaces
 
     c0, c1, c2 = _coefficients(jump.argument, standing, steps)
     edges = _monotone(c2, c1, 0.0, 1.0)
@@ -1348,14 +1338,18 @@ class _Chains:
     never stop is a mistake in the model (design section 3).
     """
 
-    def __init__(self, root, bank, coordinates, plays=()):
+    def __init__(self, root, bank, coordinates, plays=(), judging=False):
         from machinome.motion.joints import declared_joints
         from machinome.motion.ports import get_coordinate
 
-        from .program import _units
+        from .solving import _units
 
         self.root = root
         self.bank = bank
+        #: Whether a coordinate the model positions by its own code ends
+        #: a chain as `_Unfollowed` -- a range on it is judged at a pose
+        #: -- rather than as a refusal.
+        self.judging = judging
         #: Every play of the tree by its record: a follower is composed
         #: through the play's formula over its source's chain and the
         #: memory the play keeps in the bank.
@@ -1417,7 +1411,7 @@ class _Chains:
 
     def _of_end(self, end, refuse, what, seen):
         if end.slot is None:
-            from .program import _qualified
+            from .solving import _qualified
 
             identifier, qualified = _qualified(self.root, end)
             if not qualified or identifier not in self.bank:
@@ -1456,12 +1450,15 @@ class _Chains:
             # rest render recorded -- not the node the slot belongs to,
             # which is typically the child being posed.
             author = getattr(slot, '_bound_by', None) or slot.node
-            refuse(f'{what} is bound BY HAND, in '
-                   f'{type(author).__name__}.simulate(): its value is '
-                   f'whatever that code computes, from whatever it reads, '
-                   f'so nothing can follow it along a request path. State '
-                   f'the relation that moves '
-                   f"'{_slot_name(self.root, slot)}', or drop the range.")
+            detail = (f'{what} is bound BY HAND, in '
+                      f'{type(author).__name__}.simulate(): its value is '
+                      f'whatever that code computes, from whatever it '
+                      f'reads, so nothing can follow it along a request '
+                      f'path. State the relation that moves '
+                      f"'{_slot_name(self.root, slot)}', or drop the range.")
+            if self.judging:
+                raise _Unfollowed(detail)
+            refuse(detail)
         if entry is None:
             refuse(f'{what} is bound by {binder!r}, for which the rest '
                    f'render recorded no chain, so the bank cannot reach '
@@ -1992,7 +1989,7 @@ class _Level:
 ##############################################
 # Compiling the bounds of a clocked tree
 
-def compile_bounds(root, drivers, states, plays=()):
+def compile_bounds(root, drivers, states, plays=(), judged=None):
     """Every declared bound of `root`'s tree, compiled into a constraint
     level over the bank -- and the coordinates the clocked simulation
     therefore judges itself.
@@ -2001,11 +1998,17 @@ def compile_bounds(root, drivers, states, plays=()):
     reaches is composed through each play's formula, over the memory it
     keeps in the bank.
 
+    A range the engine cannot follow along a path -- on a coordinate the
+    model positions by its own code, or one a law curved in an input
+    positions, itself or through a coordinate its bound reads -- is not
+    compiled: it is judged at the pose, and `judged`, where given, is
+    appended `(coordinate, why)` for each.
+
     Returns `(constraints, marks)`, `marks` being the `(id(node), joint
     name)` identities design section 10 holds for the duration of one
     request's pose.
     """
-    from .program import _compiled_spans, qualified_coordinates
+    from .solving import _compiled_spans, qualified_coordinates
 
     inputs = dict(drivers)
     inputs.update(states)
@@ -2017,18 +2020,27 @@ def compile_bounds(root, drivers, states, plays=()):
         # nothing: the request is cycle 1's request, field for field.
         return (), frozenset()
     chains = _Chains(root, set(inputs) | {play.held_id for play in plays},
-                     coordinates, plays)
+                     coordinates, plays, judging=True)
     found = []
     marks = set()
     for identifier, low, high, unit in spans:
         node, joint = chains.joints[identifier]
-        marks.add((id(node), joint.name))
-        for side, bound in (('low', low), ('high', high)):
-            if bound is None:
-                continue
-            found.append(_constrained(
+        try:
+            sides = [_constrained(
                 chains, drivers, identifier, node, joint, unit, side, bound,
-                reads.get((identifier, side), ())))
+                reads.get((identifier, side), ()))
+                for side, bound in (('low', low), ('high', high))
+                if bound is not None]
+        except _Unfollowed as unfollowed:
+            # A range the engine cannot follow along a path is no stop:
+            # its joint is left unmarked, so the pose a run makes where
+            # it ends, and at each instant scheduled inside it, judges
+            # it, and a position beyond it refuses the run.
+            if judged is not None:
+                judged.append((identifier, unfollowed.detail))
+            continue
+        marks.add((id(node), joint.name))
+        found.extend(sides)
     return tuple(found), frozenset(marks)
 
 
@@ -2045,6 +2057,7 @@ def _constrained(chains, drivers, identifier, node, joint, unit, side, bound,
             f"'{identifier}' -- declares a {side} bound, and {detail}")
 
     chain = chains.of(identifier, refuse, f"the coordinate '{identifier}'")
+    positions = [(f"the coordinate '{identifier}'", chain)]
     if isinstance(bound, float):
         compiled = _num(bound)
     else:
@@ -2052,7 +2065,17 @@ def _constrained(chains, drivers, identifier, node, joint, unit, side, bound,
         for read_id in read_ids:
             mapping[read_id] = chains.of(
                 read_id, refuse, f"its read '{read_id}'")
+            positions.append((f"its read '{read_id}'", mapping[read_id]))
         compiled = _substituted(as_node(bound), mapping)
+    for what, graph in positions:
+        # A position a law curved in an input gives is not followed
+        # along a path: the range is judged at the pose instead. A
+        # bound whose own expression curves is refused below.
+        curved = _curved_in(graph, drivers, refuse)
+        if curved is not None:
+            raise _Unfollowed(
+                f'{what} is positioned through a law that CURVES as '
+                f"'{curved[0]}' moves: {_curving(curved[1], curved[0])}.")
     if side == 'high':
         level = _binop('-', chain, compiled)
     else:
@@ -2151,6 +2174,37 @@ def _curves(level, input_id):
             f'linearly.')
 
 
+class _Unfollowed(Exception):
+    """A range the engine cannot follow along a path, raised where its
+    chain or its position says so and caught where the bounds are
+    compiled, which leaves the range to be judged at a pose."""
+
+    def __init__(self, detail):
+        super().__init__(detail)
+        self.detail = detail
+
+
+def _curved_in(graph, drivers, refuse):
+    """`(input, graph)` for the first declared input `graph` curves in,
+    and the part of it that curves, or `None` where it is straight or
+    kinked in every input: the classification a bound's level is given,
+    made of one position."""
+    root, jumps = checked_expression(graph, refuse, 'a bound')
+    moving = free_names(root)
+    plan = _plan_of(root, jumps)
+    skeleton = as_node(plan.skeleton)
+    for input_id in sorted(drivers):
+        if input_id not in moving:
+            continue
+        if _shape_of(_standing_except(skeleton, input_id)) is None:
+            return input_id, root
+        for jump in plan.jumps:
+            argument = as_node(jump.argument)
+            if _shape_of(_standing_except(argument, input_id)) is None:
+                return input_id, argument
+    return None
+
+
 def _too_many_in_a_run(relation, asked):
     return TooManyEvents(
         f'{asked} would commit more than {_MAX_CROSSINGS} events of the '
@@ -2200,7 +2254,7 @@ def _commit_out_of_range(level, held, asked):
 
 
 def _unstopped(bounded, input_id):
-    from .program import LandingInvariantError
+    from .solving import LandingInvariantError
 
     return LandingInvariantError(
         f'{bounded.described}: the level was crossed on this request and '
@@ -2487,7 +2541,7 @@ class Clocked:
     request path."""
 
     def __init__(self, sim, node, drivers, states, instructions,
-                 state=None, record=None):
+                 state=None, record=None, controls=None):
         _enter()
         self.sim = sim
         self.node = node
@@ -2520,8 +2574,13 @@ class Clocked:
         # constraint level over the bank, and the coordinates this
         # simulation therefore judges itself during a request (OpenSpec
         # change ``a-bound-stops-the-request``, design sections 2 and 10).
+        #: Every range the engine cannot follow along a path, by
+        #: coordinate, with why: judged at the pose a run makes where it
+        #: ends and at each instant scheduled inside it.
+        judged = []
         self.bounds, self.marks = compile_bounds(node, drivers, states,
-                                                 self._plays)
+                                                 self._plays, judged)
+        self.judged = tuple(judged)
         self.bank = {identifier: declaration.default
                      for identifier, declaration in drivers.items()}
         self.bank.update({identifier: declaration.default
@@ -2621,6 +2680,13 @@ class Clocked:
             relation.jumps for relation in self._located))
         self.initial = ClockedSnapshot(self.model, self.bank, self.identity)
         self.pose()
+        #: Every declared control, compiled off the posed tree: the part
+        #: a hand takes hold of, the joint and coordinate its gesture is,
+        #: and the instruction or the input it sends.
+        self.controls, self._reached = (
+            _compiled_machine_controls(node, drivers, states, self._plays,
+                                       controls, instructions)
+            if controls else ((), None))
 
     ##############################################
     # The bank and the pose
@@ -2805,6 +2871,34 @@ class Clocked:
             'limits': {'crossing_tolerance': _CROSSING_TOLERANCE,
                        'max_crossings': _MAX_CROSSINGS},
         }
+
+    def published_controls(self, initial=None):
+        """The document's `controls` table, entry for entry what a
+        running program publishes for the same parts: keyed and ordered
+        by qualified control name, each entry's fields in a fixed order,
+        `per_unit` measured on the coordinate's chain at the rest bank,
+        and `operation_span` last where the control carries one.
+
+        `initial` is the rest bank, the simulation's own by default."""
+        rest = dict(self.initial.values if initial is None else initial)
+        table = {}
+        for control in self.controls:
+            entry = {'kind': control.kind, 'part': list(control.part)}
+            if control.kind == 'button':
+                entry['instruction'] = control.instruction
+            else:
+                entry['input'] = control.input
+                entry['per_unit'] = _per_unit(self._reached, self.drivers,
+                                              rest, control)
+            entry['joint'] = list(control.joint)
+            entry['coordinate'] = control.coordinate
+            entry['axis'] = [float(component) for component in control.axis]
+            entry['origin'] = [float(component)
+                               for component in control.origin]
+            if control.span is not None:
+                entry['operation_span'] = [control.span[0], control.span[1]]
+            table[control.name] = entry
+        return table
 
     def _placeholders(self):
         """One `{compiler name: published name}` map per compiled
@@ -4011,7 +4105,7 @@ def _compiled_motors(root, drivers, states, taken):
     refusal the tree can state."""
     from machinome.node.assembly import _rest_children
 
-    from .program import _qualified
+    from .solving import _qualified
 
     records = []
 
@@ -4337,7 +4431,7 @@ def _compiled_plays(root, drivers, taken):
     from machinome.node.assembly import _rest_children
     from machinome.node.qualified import DriverIdError
 
-    from .program import _qualified
+    from .solving import _qualified
 
     records = []
     others = []
@@ -4484,6 +4578,115 @@ def release_followers(root):
 
 
 ##############################################
+# Controls, compiled from the chains of the coordinates they move
+
+class _Reached:
+    """What compiling a control asks of the machine about the
+    coordinates it may move: each one's declared unit and domain
+    (`declared`), and the inputs whose chain reaches it (`sources`,
+    keyed through `keys`). A coordinate's chain is composed the first
+    time a control asks for it, and kept."""
+
+    def __init__(self, chains, coordinates, drivers):
+        from .solving import _declared_coordinates
+
+        self.chains = chains
+        self.drivers = frozenset(drivers)
+        self.declared = _declared_coordinates(coordinates)
+        self.keys = {identifier: identifier for identifier in coordinates}
+        self.sources = self
+        self._graphs = {}
+
+    def chain(self, coordinate):
+        """`coordinate`'s chain over the bank, refused by name where the
+        bank cannot reach it."""
+        found = self._graphs.get(coordinate)
+        if found is None:
+            from .solving import ControlError
+
+            def refuse(detail):
+                raise ControlError(
+                    f"a control moves the coordinate '{coordinate}', and "
+                    f'{detail}')
+
+            found = self.chains.of(coordinate, refuse,
+                                   f"the coordinate '{coordinate}'")
+            self._graphs[coordinate] = found
+        return found
+
+    def get(self, coordinate, default=frozenset()):
+        """The declared inputs among the free names of `coordinate`'s
+        chain: the inputs that can move it."""
+        return frozenset(free_names(self.chain(coordinate))) & self.drivers
+
+
+def _compiled_machine_controls(root, drivers, states, plays, controls,
+                               instructions):
+    """Every declared control of `root`'s tree, compiled in qualified
+    name order, with what reaches each coordinate read off its chain,
+    and the chains it reads."""
+    from .solving import _compiled_controls, qualified_coordinates
+
+    coordinates = qualified_coordinates(root)
+    bank = set(drivers) | set(states) | {play.held_id for play in plays}
+    reached = _Reached(_Chains(root, bank, coordinates, plays), coordinates,
+                       drivers)
+    return _compiled_controls(root, reached, coordinates, controls,
+                              instructions), reached
+
+
+def _per_unit(reached, drivers, rest, control):
+    """The coordinate units `control`'s part moves per design unit its
+    input travels: the coordinate's chain evaluated at the rest bank and
+    at the rest bank with the input displaced by the seed a running
+    program measures with, in both directions. The forward reading is
+    published; both zero, or two that disagree beyond the window a
+    curved law keeps within, are refused, as a running program refuses
+    them."""
+    from .solving import (_CONTROL_AGREEMENT, ControlError,
+                          _control_displacement)
+
+    chain = GraphValue(reached.chain(control.coordinate))
+    native, design = _control_displacement(drivers[control.input])
+    standing = chain.evaluate(rest)
+
+    def moved(displacement):
+        values = dict(rest)
+        values[control.input] = rest[control.input] + displacement
+        return chain.evaluate(values) - standing
+
+    forward = moved(native) / design
+    backward = moved(-native) / -design
+    if forward == 0.0 and backward == 0.0:
+        raise ControlError(
+            f"the control '{control.name}' moves "
+            f"{'.'.join(control.part)} with the input "
+            f"'{control.input}', and at the rest bank that part does "
+            f"not move with that input at all: displacing "
+            f"'{control.input}' moves the coordinate "
+            f"'{control.coordinate}' by nothing in either direction. "
+            f"Reaching a coordinate through its chain is necessary and not "
+            f"sufficient -- an input coupled only through a law that is "
+            f"disengaged at rest reaches it and moves it not at all -- so "
+            f"there is no scale for the gesture.")
+    window = _CONTROL_AGREEMENT * max(abs(forward), abs(backward))
+    if abs(forward - backward) > window:
+        raise ControlError(
+            f"the control '{control.name}' moves the coordinate "
+            f"'{control.coordinate}' with the input '{control.input}', "
+            f"and the two directions do not agree at the rest bank: "
+            f"forward reads {forward!r} and backward {backward!r} "
+            f"coordinate units per design unit. A law whose response "
+            f"at rest is not one number gives the gesture no single "
+            f"scale, and a drag scaled by one of them would be wrong "
+            f"in the other direction. A law that merely CURVES agrees "
+            f"well inside the window of "
+            f"{_CONTROL_AGREEMENT!r} relative; this is a kink, a jump "
+            f"or a one-way law at the value the part rests at.")
+    return forward
+
+
+##############################################
 # What a part's position reads
 
 def _position_reads(root):
@@ -4594,7 +4797,7 @@ def clocked_of(root):
     A root the simulation cannot be constructed over has no machine to
     publish, and this raises exactly what `Sim` raises.
     """
-    from .program import _restore, _snapshots
+    from .solving import _restore, _snapshots
     from .sim import Sim
 
     snapshots = _snapshots(root)

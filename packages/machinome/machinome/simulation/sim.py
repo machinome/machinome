@@ -158,31 +158,37 @@ class Sim:
 
     def __init__(self, node, dt=_NO_DT, meshes=False, state=None,
                  record=None):
-        # A CLOCKED root -- one whose tree declares a `State` -- takes no
-        # `dt`: there is no cadence, and a state moves on requests. The
-        # question is answered STRUCTURALLY, before anything is bound,
-        # exactly as `tree_declares_drivers` answers its own without
-        # rendering, so a `dt` over a clocked root is refused before the
-        # tree receives any simulation state binding.
-        clocked = tree_declares_states(node)
+        # Which engine takes the tree is answered STRUCTURALLY, before
+        # anything is bound. A tree that declares a `State` takes no
+        # `dt`: its inputs change by signals and every event on a run is
+        # solved exactly. Every other tree constructed with no `dt` is
+        # taken by the same engine; given a `dt`, it is stepped, or run
+        # by the running engine where its root declares
+        # `Time.running()`, which integrates tick by tick and so needs
+        # one.
+        base = declared_time(type(node))
+        running = base is not None and base.mode == 'running'
+        stated = tree_declares_states(node)
+        if stated and dt is not _NO_DT:
+            raise TypeError(
+                f'Sim({type(node).__name__}, dt={dt!r}) gives a dt '
+                f'over a CLOCKED root: its tree declares a State, so '
+                f'it has no cadence -- its inputs change by signals, '
+                f'and every event on a run is solved exactly rather '
+                f'than met at a tick. Construct it as Sim(model), '
+                f'send sim.signal(input, by=...) and let time pass '
+                f'with sim.run(seconds).')
+        if dt is _NO_DT and running and not stated:
+            raise TypeError(
+                f'Sim({type(node).__name__}) gives no dt, and '
+                f'{type(node).__name__} declares time = Time.running(): '
+                f'the running engine integrates its relations tick by '
+                f'tick, over a fixed dt in seconds. Give one, '
+                f'Sim(model, dt).')
+        clocked = dt is _NO_DT
         if clocked:
-            if dt is not _NO_DT:
-                raise TypeError(
-                    f'Sim({type(node).__name__}, dt={dt!r}) gives a dt '
-                    f'over a CLOCKED root: its tree declares a State, so '
-                    f'it has no cadence -- its inputs change by signals, '
-                    f'and every event on a run is solved exactly rather '
-                    f'than met at a tick. Construct it as Sim(model), '
-                    f'send sim.signal(input, by=...) and let time pass '
-                    f'with sim.run(seconds).')
             dt = None
         else:
-            if dt is _NO_DT:
-                raise TypeError(
-                    f'Sim({type(node).__name__}) gives no dt. A stepped '
-                    f'simulation is constructed over one assembly and a '
-                    f'fixed dt in seconds; only a CLOCKED root -- one '
-                    f'whose tree declares a State -- takes none.')
             dt = finite_seconds(dt, 'dt')
             if dt <= 0:
                 raise ValueError(f'dt must be greater than zero, not {dt!r}')
@@ -198,8 +204,7 @@ class Sim:
             from .clocked import release_followers
 
             release_followers(node)
-        base = declared_time(type(node))
-        if base is not None and base.mode == 'running':
+        if running:
             # ONE simulation owns a tree at a time, and the NEWEST takes
             # it. A previous run's claim is released BEFORE the FIRST
             # enumeration of this construction, so every walk below finds
@@ -241,25 +246,25 @@ class Sim:
         self._trajectory = []
         self._at = {}
         self._every = []
-        if self.controls and not (base is not None
-                                  and base.mode == 'running'):
+        if self.controls and not clocked and not running:
             _refuse_control_without_a_run(node, self.controls)
         if clocked:
-            # The clocked executor is imported HERE, and nowhere else: a
-            # model that declares no State never loads it, exactly as a
-            # model that declares no running time never loads the run.
+            # The engine is imported HERE, and nowhere else: a stepped
+            # simulation never loads it, exactly as a model that declares
+            # no running time never loads the run.
             from .clocked import Clocked
 
             self._clocked = Clocked(
                 self, node,
                 {identifier: driver.declaration
                  for identifier, driver in self.drivers.items()},
-                self.states, self.instructions, state=state, record=record)
+                self.states, self.instructions, state=state, record=record,
+                controls=self.controls)
             if meshes:
                 node.build_stls()
             return
         self._bind_initial(state)
-        if base is not None and base.mode == 'running':
+        if running:
             # The running engine and the compile step are imported HERE,
             # and nowhere else: a model that declares no running time
             # never loads either (capability `cli-startup-cost`). The
@@ -304,8 +309,8 @@ class Sim:
 
     @property
     def clocked(self):
-        """Whether this simulation's tree declares a `State`, and a
-        request therefore solves its own events."""
+        """Whether this simulation was constructed with no `dt`, and a
+        run therefore solves its own events."""
         return self._clocked is not None
 
     @property
@@ -345,8 +350,8 @@ class Sim:
             return
         raise TypeError(
             f'{what} belongs to a simulation with a CLOCK, and '
-            f'{type(self.node).__name__} is CLOCKED: its tree declares a '
-            f'State, it declares no time base, and it has no cadence. Its '
+            f'{type(self.node).__name__} is CLOCKED: it was constructed '
+            f'with no dt, so it has no cadence. Its '
             f'inputs change by signals -- sim.signal(input, by=...), and '
             f'sim.signal(name) for an instruction -- and sim.run(seconds) '
             f'lets machine time pass, every event on the way solved '
@@ -360,8 +365,9 @@ class Sim:
         message = (
             f'{what} belongs to a CLOCKED simulation, and '
             f'{type(self.node).__name__} is not clocked: nothing in its '
-            f'tree declares a State, so it compiles no clocked machine and '
-            f'its document carries no clocked.identity.')
+            f'tree declares a State and it was constructed with a dt, so it '
+            f'compiles no clocked machine. Sim(model), with no dt, '
+            f'constructs one.')
         if self._run is not None:
             message += (
                 ' Under Time.running() the compiled program carries its '
