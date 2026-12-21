@@ -89,9 +89,11 @@ every machine. `usePose` and `usePlay` are gone.
 - **The panel and the parts send signals.** The drawn transitions go: the
   bank at each frame is the transition. Every input keeps a nudge and a
   jog, and every machine the speed ladder; play, pause, step and the
-  readout of elapsed time go (item 4 of "Not stated by the plan"). How a
-  slider follows the hand is shown to the pilot on a real page, by his
-  idea, before the panel's drag is built (known point 4).
+  readout of elapsed time go (item 4 of "Not stated by the plan"). A
+  dragged slider sends, at each move of the hand, one signal to where the
+  thumb is, over the time the hand took, in the machine's seconds: the
+  pilot's idea, shown to him on a real page and approved on
+  21 December 2026 (known point 4).
 - **One document form.** The loader reads version 17 alone, with its
   `machine` block on every machine, and refuses every older version by
   name, saying to export again; `$t` is refused with them. The clock is the
@@ -192,7 +194,14 @@ the promise of a signal no run will list when it is replaced.
   of the hand sends a signal to where the thumb is, over the time the hand
   took, converted to machine seconds by the timescale. This change shows it
   to him on a real page before the panel's drag is built, and builds the
-  drag only on his answer.
+  drag only on his answer. **Answered on 21 December 2026.** Shown on the
+  floor's port on a scratch copy of the OpenMANIPULATOR-X, built to that
+  reading: each move of the hand one signal to where the thumb is, over
+  the time the hand took, in the machine's seconds (wall seconds times
+  the speed); the thumb the hand's while it is held, and showing where the
+  input stands once released; a thumb that jumped (a click on the track, a
+  key) one signal over the input's own pace, as a typed value. His
+  answer: "slider is great". The drag is built so (task 4.11).
 - **Films of machines positioned from the old timeline** (known point 3)
   belong to the movie's companion; the on-demand mount this change gives
   (`machine().run(seconds)` on a stopped machine, a bank restored per

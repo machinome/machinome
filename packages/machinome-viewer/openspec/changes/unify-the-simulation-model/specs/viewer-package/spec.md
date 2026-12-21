@@ -1058,9 +1058,14 @@ Every gesture on the panel SHALL send signals, through the path
 host are indistinguishable to the machine, to listeners and to readbacks:
 a pressed button SHALL send its instruction's named signal; a value
 committed in a handle's editor SHALL send one signal on that input TO that
-value; and a drag of a handle's slider SHALL send signals on that input.
-How a slider's signals follow the hand is not stated by this requirement.
-Each gesture SHALL report its outcome under the requirement "A request
+value; and a drag of a handle's slider SHALL send, at each move of the
+hand, one signal on that input TO where the thumb is, lasting the time the
+hand took for that move in the machine's seconds (its wall seconds times
+`speed()`). While a hand holds the thumb the thumb SHALL stay where the
+hand put it; released, it SHALL show where the input stands. A thumb moved
+with no time of a hand to measure — a click on the track, a key — SHALL
+send one signal to where it is over the pace a value typed in the editor
+takes. Each gesture SHALL report its outcome under the requirement "A request
 reports its outcome where it was made", and a button SHALL indicate for as
 long as its signals are on their way.
 
@@ -1121,6 +1126,29 @@ stop time: the machine runs from the moment it is loaded.
 - **THEN** the machine receives signals on that input, nothing writes the
   input or poses the model except the runs that carry those signals, and the
   model stands where the machine stands at every frame
+
+#### Scenario: The input follows the hand at the hand's own speed
+
+- **WHEN** a maker drags a ranged input's thumb steadily for one second
+  with the speed at ×1, and lets go
+- **THEN** each move of the thumb sent one signal to where the thumb was,
+  lasting the time since the move before it, the input stood close behind
+  the thumb throughout and stands where the thumb was let go once the last
+  signal has ended
+
+#### Scenario: A held thumb is the hand's
+
+- **WHEN** a maker holds a thumb still while the input is still on its way
+  to it
+- **THEN** the thumb stays where the hand holds it, the readout shows
+  where the input stands, and on release the thumb shows where the input
+  stands
+
+#### Scenario: A click on the track glides
+
+- **WHEN** a maker clicks a slider's track away from its thumb
+- **THEN** one signal carries the input there over the pace a typed value
+  takes, and the model moves through every frame of it
 
 #### Scenario: A field a maker is editing is left alone
 
@@ -3901,8 +3929,8 @@ clock, instead of clipping one request.
 
 **Reason**: The panel of every machine sends signals; the drawn transitions
 and the followed drag go, the tempo a declared instruction states becomes
-the pace of a nudge and a jog in the machine's seconds, and how a slider
-follows the hand is not settled.
+the pace of a nudge and a jog in the machine's seconds, and a dragged
+slider sends a signal at each move of the hand.
 
 **Migration**: "A maker operates the machine on screen".
 

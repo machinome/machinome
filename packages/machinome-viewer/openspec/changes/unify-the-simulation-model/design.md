@@ -85,7 +85,7 @@ takes their findings, never their spellings.
   run with one signal on its way does the work today's request does on the
   same travel; a motor nothing reads does no solving. Pinned by counters.
 - The pilot's slider idea shown to him on a real page before the panel's
-  drag is built.
+  drag is built (shown and approved on 21 December 2026).
 
 **Non-Goals:**
 
@@ -347,6 +347,24 @@ his answer and only then. The drag of ADR-081 (one posed request a frame)
 belonged to the event-driven runtime's requests; what replaces it waits for
 his answer.
 
+Shown on 21 December 2026, on a scratch copy of the OpenMANIPULATOR-X (the
+Curta and the Enigma not being on the one model yet), and approved:
+"slider is great". The drag as approved:
+
+- each move of the hand on the thumb sends one signal on that input TO
+  where the thumb is, its duration the wall seconds the hand took since
+  its last move times the speed, so in the machine's seconds, and never
+  under a sixtieth of a wall second;
+- from the moment the hand takes the thumb to the moment it lets go, the
+  thumb is the hand's and the frames do not write it; let go, it shows
+  where the input stands, pinned at an end where the input is past it;
+- a thumb moved with no time of a hand to measure (the first move after
+  the hand takes hold, a click on the track, a key) sends one signal over
+  the input's own pace, as a value typed in the editor does;
+- a signal of a drag replaces the one before it on that input, as every
+  signal does; the outcome reported when the drag ends is the drag's
+  whole travel.
+
 ### 7. The loader reads one form
 
 The loader reads version 17 alone, the `machine` block on every machine
@@ -440,7 +458,7 @@ a frame runs time), ADR-077 (an on-demand machine run by seconds), ADR-080
 answer), ADR-085 (no drawing), ADR-088 (every machine). New records,
 written after implementation confirms them: the one runtime with signals
 and runs; the page's handle on every machine; time runs every frame; the
-slider, once the pilot has answered.
+slider as the pilot approved it.
 
 ### 14. The other changes open in this package
 
@@ -473,9 +491,9 @@ covers on every machine.
   does not re-render for it] → Stated as it is; an app that needs to show a
   motor's angle as it turns is brought to the pilot as a finding, with no
   hook added for it here.
-- [The slider's drag is not built until the pilot answers] → A document
-  with a ranged input keeps its typed value, its nudges and its jogs, which
-  send signals; only the drag waits.
+- [The slider's drag was not built until the pilot answered] → He
+  answered on 21 December 2026; until task 4.11 is built a ranged input
+  keeps its typed value, its nudges and its jogs, which send signals.
 - [A range the producer judges is not judged on a page] → A range on a part
   a motor turns, or one the engine cannot follow, halts no signal on either
   side; the producer refuses a run that ends beyond it and the page does
@@ -511,8 +529,8 @@ options refused, `speed` kept, a machine stopped at load standing at rest
 (page item 3); the nudge, the jog and the speed ladder, with no play, step
 or elapsed readout (page item 4). What stays open:
 
-1. **The slider**, by the pilot's idea, shown on a real page before the
-   drag is built (tasks 4.10 and 4.11).
+1. **The slider**: settled. Shown on a real page and approved on
+   21 December 2026 (task 4.10); built by task 4.11 as decision 6 states.
 2. **A range the producer judges** (ruling 18, ruling 13) has nothing in
    the document a page could judge it by; whether the document publishes
    one is the framework's "Open Questions", item 6, and a published form
