@@ -961,3 +961,714 @@ Read and run again before the commit, by the session that assigned it.
   `takeTimeOf` in `src/render.mjs` throws a plain error for a frame whose
   shot is not in the film, where it could refuse by name; the player
   still attaches the loop transport when the outline's take has no kind.
+
+## The YAML form removed (2.6 to 2.9)
+
+Built on the same bench, branch `unified-model`, from `6d5e467a` with the
+films' tree clean. Nothing was committed, pushed, published or installed; no
+git command that changes anything was run in the bench's repository. Python
+on the bench's venv, Node with the bench's own `node_modules`, one test
+process at a time.
+
+### Where the suites stood before anything was changed
+
+Python (`python -m pytest tests -q -p no:cacheprovider -rs`, from
+`packages/machinome-movie`):
+
+    333 passed, 1 skipped, 8 warnings in 28.04s
+
+the one skip the manual's example (5.2). Node (`npm test`, no bundle
+selected):
+
+    Test Files  31 passed (31)
+         Tests  290 passed | 22 skipped (312)
+
+the 22 skipped: 16 of the viewer layer, 4 YAML tests (2.8), 2 of the player
+(3.3); 21 files on the list, 19 for 2.8 and 2 for 3.4. The review's numbers.
+
+### 2.6, the command refuses a YAML episode
+
+`tests/test_command.py::test_a_yaml_episode_is_refused_by_name_before_node_is_sought`
+(new): `check`, `speech`, `preview`, `render`, `build` and `live` given
+`film.yaml`, and `check` given `film.yml`, with no Node on the PATH, the
+Node side's dependencies not installed and no file of that name, each exit 1
+with the one line `Error: film.yaml is a YAML episode, a form machinome movie
+no longer reads: a film is written as a Python movie, given as its project
+directory and the movie's name, or as the document machinome movie evaluate
+writes`, and no Node is run. Red on the unchanged command:
+
+    E   - Error: film.yaml is a YAML episode, a form machinome movie no longer reads: ...
+    E   + Error: the Node dependencies of machinome movie are not installed; run: machinome movie setup
+    1 failed, 17 passed in 6.24s
+
+(with the dependencies marked installed, it is Node's absence that is said
+first). The eleven tests that gave `film.yaml` to the fake Node to prove the
+arguments the command passes give `film.json`, their assertions unchanged;
+`test_a_directory_needs_a_movie_and_a_file_takes_none` writes `film.json`.
+
+The refusal was built at once (it is 2.9's, but the Python side has no
+episode path a test of 2.8 needs): `refuse_a_yaml_episode` in
+`machinome/movie/cli.py`, called first in `Movie.node` for every verb that
+takes a source, before the dependencies and Node are sought; it reads the
+name alone (a directory whose name ends `.yaml` is not refused). `SOURCE`
+names a movie document or a project directory, and the refusal of a movie
+name after a file says "a movie document stands alone". Green:
+`tests/test_command.py tests/test_cli.py`, 23 passed.
+
+### 2.7, the Node side's refusal and the kind `paper`
+
+Written:
+
+- `test/pipeline/movie-pipeline.test.mjs`, "every command refuses a YAML
+  episode by name, reading nothing of it, and live serves nothing" (new, in
+  place of the YAML episode's pipeline, which 2.8 deletes): an
+  `episode.yaml` in a throwaway project whose `production` names no file;
+  `check`, `speech`, `preview`, `render` and `build` through
+  `bin/videomaker.mjs` each exit 1 printing exactly the Python command's
+  line (without its `Error: ` prefix, which the Python command adds to all
+  its refusals), and `live` exits 1 with the same line and no `Live:`.
+- `test/repository.test.mjs`, "the manual and the records say how a film
+  is served live": the usage lines are `videomaker check|speech|preview|
+  render|build MOVIE.json ...` and `videomaker live MOVIE.json ...`, and
+  the script names no `EPISODE` and no `.yaml|`.
+- `test/movie-document.test.mjs`, "a project set may take the kind paper,
+  which the tool does not ship; paper without a module is refused naming
+  the shipped sets": the tour with a set `paper`, `paper-split` or
+  `source-only` carrying `module: stage.tsx` passes `checkMovie`; with
+  `paper` and no module it is refused naming `stage.sets.paper`, `frame`
+  and `split`.
+- Python: `tests/test_declarations.py::test_a_project_set_may_take_a_kind_the_tool_does_not_ship`
+  (`class Paper(Set)`, a `kind = "paper-split"` and `class SourceOnly(Set)`,
+  each with its module) and
+  `tests/test_fixtures.py::test_a_project_set_may_take_the_kind_paper_and_paper_needs_its_module`
+  (the tour's document through `check_document`, as the Node test).
+
+Red, Node (`npm test -- test/movie-document.test.mjs test/repository.test.mjs
+test/pipeline/movie-pipeline.test.mjs -t ...`), `Tests 3 failed`:
+
+    Error: stage.sets.paper: paper is a set the tool ships; a project set takes another kind
+    AssertionError: the usage line
+    AssertionError: check
+    + "ENOENT: no such file or directory, realpath '/tmp/videomaker-project-Rjl75g/no-such-production.yaml'\n"
+
+(the episode's production file read). Red, Python, `2 failed`:
+
+    MovieError: Set Paper: its kind paper is a set the tool ships; name the project's set differently or write kind = "..."
+    MovieError: stage.sets.paper: paper is a set the tool ships; a project set takes another kind
+
+The `paper` without a module was already refused naming the three words in
+both runtimes: that half is green before and after.
+
+### 2.8, the episode tests written again on movie documents, then deleted
+
+The order inside each file: the tests on movie documents written and seen
+green with the loader still in place (`src/episode.mjs` untouched until
+2.9), the episode's tests deleted in the same file, the file taken off the
+waiting list. A test file rewritten in place keeps its name. The pure tests
+build their resolved movies with one helper, `test/inline-movie.mjs`
+(`inlineMovie`: shots given by their lengths, the take one step of 20 s
+moving `crank`, so a view's `bank.time` is its take time, as
+`timeline.test.mjs` builds its own), kept outside `test/support/` so it is
+not an input of every slow test's memo key.
+
+**`test/workflow.test.mjs`**: 3 tests, green (`Tests 3 passed`).
+
+- Written again on an inline movie of two chapters: "the take time follows
+  the shot's model, the camera mixes along its move and a cut shows the
+  next view's layers" (7 assertions of "video clock maps to model seconds,
+  camera interpolates and cuts restore visibility": `bank.time` 10 at 1 s
+  where the episode's normalized time was 10/296, the camera `[5,0,10]`
+  between a and b, `[['Frame']]` hidden, the cut at 2 s to `second` with
+  nothing hidden, 12 at 3 s, 4 s outside the film); "model keys
+  synchronize stroke boundaries with spoken cues" (2: 10 at 1.5 s, 11 at
+  1.75 s); "captions follow supplied speech timestamps" kept as it was (it
+  never loaded an episode: `captionsFromAlignment`).
+- Deleted, nothing replaces them: "YAML refuses duplicates, tags, aliases
+  and non-string keys" (`parseSource`); "stale model duration, gaps and
+  unknown layers fail before rendering" (the loop's length is gone; a
+  movie's shots are lengths and cannot leave a gap; a view hiding an
+  unknown layer is refused for a movie by `invalid/view-layer-unknown`);
+  "0.2 episodes are unchanged", "constant up and field of view are
+  unchanged", "0.2 and 0.3 frames are unchanged" and "a converted 0.2 frame
+  is pinned whole" (the formats' and the conversion's pins).
+
+**`test/text-animation.test.mjs`**: 2 tests, green (`Tests 2 passed`), on
+the minimal fixture document with its chapter rewritten (30 fps, a project
+set of four slots, three titles) and resolved by `resolveMovie` against a
+take of its narration, 1/20 s a character.
+
+- Written again: "spoken, even and title reveals give the same frames every
+  time, and a plain title stays as authored" (the 10 frame assertions of
+  "0.4 measured, even and title frames are deterministic, while plain
+  frames stay authored": 2 words revealed as spoken and 2 evenly at 0.8 s,
+  3 words, the title's opacity 1, 0 and 0.5, its state whole, the frame
+  twice identical, a plain title whole in its slot); "a title's entrance,
+  exit and even reveal are refused by name when they cannot be drawn" (the
+  five of "0.4 closed fields, position rules, durations and title overlap"
+  that a movie shares: a `draw` entrance on a title, an entrance or exit of
+  no duration, an even reveal longer than its cue, an unknown easing).
+- Not written again: `requiredViewerApi` (the episode's API; a movie's is
+  `movieViewerApi`, proved in `movie-document.test.mjs`); "Word timing is
+  not resolved: shot first" (a movie's spoken reveal is resolved against
+  its take by `resolveMovie`, and a chapter without one is refused by "a
+  chapter that needs a take and has none is refused ..."); an enter and a
+  leave overlapping each other (a movie holds each to its cue, not their
+  sum); a subtitle, enter or leave refused by a title's position (the paper
+  sets' positions); two titles overlapping in one position (a movie refuses
+  overlapping shows of one element only, the third thing task 5.2a
+  records).
+- Deleted, nothing replaces them: "new text fields require 0.4, while older
+  unknown fields remain ignored", the closed fields of "0.4 closed fields
+  ...", "0.4 closes entrance, exit, code, typing and emphasis fields without
+  closing old code", and "the literal 0.3 frame with three overlay positions
+  and typed Python remains pinned" (text-animation "Older episodes are
+  handled explicitly", removed; a movie's closed fields are its schema's,
+  proved by `invalid/action-field-unknown` and `element-field-unknown`).
+
+**`test/keyframes.test.mjs`**: 3 tests, green (`Tests 3 passed`), on the
+restaged Revolutions shots as an inline movie of one chapter (a take of
+1460 s; the genome shot's camera keys a view's `move` to `linkage` until
+9.615 s, eased out).
+
+- Written again: "a camera move follows its ease, position, target, field
+  of view and up alike" (all of "a camera move follows the ease of the key
+  it ends at ...": camera, target and field of view at seven instants, out
+  against smooth in the first second, the exact hold after the move, a
+  linear move's constant speed, the up eased in to `rolled`, the field of
+  view eased in to `tight`); "model time follows the ease of the key it
+  runs to, meets every key and never runs back" (the take time of every
+  frame against `keyedValue` of the shot's keys, every key met, in leaving
+  the hold from rest and out arriving at rest, and for every easing of
+  `EASINGS` the take time never running back and never leaving its keys'
+  interval). The episode compared normalized times exactly; the bank's
+  clock is compared within 1e-9, since the pose rule reaches it through
+  the take's step. Red-free: the move's weight first written as
+  `local/9.615` differed from the frame's `(start+local-start)/9.615` in
+  the last bit of one up vector; the test now computes it as the frame
+  does, as the episode's did.
+- "ease is refused ... when unknown ..., naming the shot": its unknown
+  easings written again on an unresolved movie through `checkMovie`
+  ("an unknown easing of a model key or a move is refused naming the shot
+  and the field": `model.keys[1].ease` `ease-out`, `cues[0].actions[0]`
+  `bounce`). An ease on a first key is refused only by the episode's
+  loader; a movie has no such rule and none is added.
+- Deleted, nothing replaces them: "a 0.4 episode without ease gives the
+  frames of the same episode in 0.3", "ease is refused outside format 0.4"
+  (its format half), "in format 0.4 a shot, its simulation, its keyframes
+  and its camera keys refuse unknown fields" and "0.4 means everything 0.3
+  means, and needs no newer viewer for easing" (keyframe-easing "Format
+  0.4, and older episodes unchanged", removed).
+
+**`test/camera.test.mjs`**: 3 tests, green (`Tests 3 passed`), on inline
+movies whose view moves from `wide` over the first 2 s of shot `narrow`.
+
+- Written again: "field of view eases between cameras and holds after the
+  move" (all 6 assertions of "field of view eases between presets and
+  holds after the last key", the same numbers: 28.5 at 1 s, 37 − 17 ×
+  0.15625 at 0.5 s, 20 after, held into the chapter's next shot); "up is
+  mixed by direction and is always a unit vector" (all of "up interpolates
+  by direction ...", the held up `[1,0,1]` carried as written by a second
+  chapter's view at `rolled`); "a move to a camera whose up lies along the
+  view direction is refused, naming the shot" (the `along` case of
+  "impossible or unsupported camera moves are refused"): `checkFilm`
+  refuses it `in shot narrow (places.stage) at 1.90 s`, the instant the
+  episode named.
+- Deleted, nothing replaces them: the 0.2 refusal of a change of lens
+  within a shot, the up reversed between two keys (an episode's check
+  only; design, Risks) and "any change of up or field of view requires
+  Viewer API 28" (`requiredViewerApi`; a movie's reasons are
+  `movieViewerApi`'s, in `movie-document.test.mjs`).
+
+**`test/transitions.test.mjs`**: 7 tests, green (`Tests 7 passed`), on an
+unresolved movie document built in the test (`movieDocument`, added to
+`test/inline-movie.mjs`) of five chapters of one shot each, the episode's
+five shots with the same lengths, models, cameras and joins, resolved by
+`resolveMovie` (no spoken anchor, so no take) and framed with its excerpt.
+The pawls shot's overlays are two titles in a project set's slots, its
+highlight, arrow and label view actions; its label, at a point in the
+episode, is on the part `Frame` (a movie's label takes a part only, the
+first thing task 5.2a records).
+
+- Written again, every assertion kept: "a movie joining shots by every
+  kind resolves, and the incoming timeline is untouched" (every frame
+  against the same movie without joins, `checkFilm` accepting it);
+  "progress follows the named easing ..."; "the outgoing shot continues
+  past its end ..." (the take time on the view's bank in place of the
+  normalized time, within 1e-9; the camera held where the move ended in
+  place of the episode's `cameraAt` of its keys); "fades: through the
+  colour ..."; "an outgoing model that would run past the export is
+  refused; a held one at its end is not" (the movie's words: "... end its
+  model earlier", where the episode said "simulation"); "the end slope of
+  each curve ..." (it never loaded an episode).
+- "invalid transitions are refused before rendering, naming the shot",
+  written again in the movie's terms: "invalid joins are refused before
+  rendering, naming the shot; a join longer than the shot before it is
+  not" (13 refusals through `resolveMovie`: an unknown easing of a
+  transition and of a fade-out, a transition's and a fade-out's colour,
+  the default colour `style.background` named by the fadeIn and by the
+  fade, a duration under two frames and of zero (the schema's `greater
+  than 0`), a transition, fade-in and fade-out longer than their own shot,
+  a transition on the first shot; and a 4.5 s dissolve out of the 4 s code
+  shot accepted). Not written again: the format gates, the closed fields
+  of a transition, fadeIn and fadeOut, `kind` and `direction` and `color`
+  on the wrong kind (a movie's are its schema's: `invalid/transition-unknown`),
+  `fadeIn` not on the first shot and `fadeOut` not on the last (a movie's:
+  `invalid/fadein-not-first`, `fadeout-not-last`), and the episode's sum of
+  a shot's join and fade-out (a movie accepts them overlapping:
+  `movie-document.test.mjs`, "an incoming join overlapping a fade-out is
+  accepted").
+- Deleted, nothing replaces it: "transitions raise no viewer requirement"
+  (`requiredViewerApi`; shot-transitions "Older episodes are unchanged",
+  removed).
+
+**`test/highlight.test.mjs`**: 1 test, green, on an inline movie whose view
+highlights from 0 to 2 s and 2 to 3 s of a 4 s shot, a second shot after.
+
+- Written again: "the active highlight is emitted with explicit others and
+  colour, and ends at its cue or cut" (its 4 assertions, the same values).
+- Deleted: "invalid highlights are refused before rendering, naming the
+  shot" (the episode's; a movie's highlight of an unknown part is refused
+  by `invalid/unknown-part`, overlapping highlights of one view by
+  `movie-document.test.mjs`, "two highlights of one view overlapping in
+  time are refused naming both"; a highlight of a hidden part is not
+  refused for a movie, the first wart of task 5.2a); "highlights require
+  Viewer API 28" (part-highlighting "Older episodes and older viewers are
+  handled explicitly", removed).
+
+**`test/annotations.test.mjs`**: 3 tests, green (`Tests 4 passed` with
+highlight's), on an inline movie whose view shows an arrow on a path and a
+label on a layer.
+
+- Written again: "an arrow on a path and a label on a layer are emitted
+  only while active" (its 7 assertions on the marks, the place and offset
+  now the view box's fractions as written, where the episode's were the
+  safe area's converted into the paper set's box). Its label aimed at a
+  world point is not: a movie's label takes a part only (task 5.2a, known).
+  "marks need the Viewer API a take requires, confirmed from the bundle
+  banner by check" (`viewerApiFromBanner` and `confirmViewerApi` kept on
+  the take's API, `movieViewerApi` giving `{api: 29, reasons: ['clocked
+  take', 'marks (shot pawls)']}`; 27 read from a banner, none from a
+  bundle without one, 28 refused, a missing banner or bundle refused, 29
+  and 30 confirmed); "the viewer refusal calls a movie a movie"
+  (`viewerApiRefusal` whole, and `confirmViewerApi`'s refusals name no
+  episode). They pass `'movie'` explicitly until 2.9 removes the subject.
+- Deleted: "invalid annotations are refused before rendering" (a movie's:
+  `invalid/arrow-part-and-point`, `unknown-part`, `label-draws-in`; a mark
+  on a hidden part is not refused for a movie, task 5.2a); the episode's
+  half of "the viewer refusal calls an episode an episode and a movie a
+  movie" and "a 21 episode never needs the bundle" (part-annotations
+  "Older episodes and older viewers are handled explicitly", removed).
+
+**`test/graphic-overlays.test.mjs`**: 8 tests, green (`Tests 8 passed`).
+The marks are a movie's view actions in one chapter (`movieDocument`,
+resolved by `resolveMovie`): a ring on a path, a ring on a two-path layer
+with padding 0.02, an arrow drawn on, a label fading in and out.
+
+- Written again, their assertions kept: "rings are emitted with explicit
+  padding, and end at their until" (of "a 0.4 episode with rings ...
+  validates ...": the resolution accepting it, the two rings whole, the
+  first gone at 1 s; the padding the view box's fraction as written, 0.01
+  by default); "opacity and drawn fraction follow the entrance and exit
+  through their easing" (all 20 of its assertions and the loop over
+  `EASINGS`, the arrow's place and the label's offset as written); "into a
+  transition, a mark that leaves is gone, and one that does not continues
+  at full strength" (all, the plain shot joined by a 1 s dissolve).
+- "invalid rings, entrances and exits are refused ...": what a movie
+  shares written again through `resolveMovie`, "rings, entrances and exits
+  a movie cannot draw are refused before rendering, naming the shot and the
+  mark" (11 refusals: a ring at a point, a ring with text, padding on an
+  arrow, entrance kind `scale`, exit kind `draw`, a label drawn on, unknown
+  easings of an entrance and an exit, an entrance under two frames, an
+  entrance and an exit longer than their cue; and an entrance and exit
+  filling the cue accepted). **Finding:** a ring given a point, and an
+  arrow given `padding`, are refused by the schema naming the shot and the
+  action but saying `Missing field: camera` (the first branch of the
+  action's schema it tried), not the field at fault; the two refusals are
+  held to name the action only. Not written again: the padding's range
+  0 to 0.25, a mark on a hidden part, and an entrance and exit refused for
+  their sum (none is a movie's rule: task 5.2a's first two warts; a movie
+  holds each to its cue).
+- Kept as they were: "simultaneous fades preserve an opaque intervening
+  label ..." (`fadeSubsets` on a hand-built frame, its set named `frame`
+  where it said `paper`) and the three proofs on synthetic images
+  (`proveMark`).
+- Deleted, nothing replaces them: "a 0.4 cue without enter, leave or
+  padding is emitted exactly as the same cue in 0.3", "rings, padding,
+  entrances and exits need format 0.4", "rings and entrances need no newer
+  viewer than annotations do" and "the annotated 0.3 frames, and the same
+  fixture in 0.4, are unchanged" (graphic-overlays "Older episodes and
+  plain 0.4 marks are unchanged", removed).
+
+**`test/source-only-shots.test.mjs`** and
+**`test/browser/source-only-browser.test.mjs`**: deleted whole, off the
+list, nothing replaces them (`source-only-shots`, removed whole). They
+proved the episode's `layout: source-only` (its format gate, its refusals
+of a view's annotations, highlight and pictures, the shot cache keying a
+changed layout) and the shipped `source-only` set in the browser (literal
+typing, the overflow refusal, the panel's check, the source/model joins'
+same-instant pixel rules, the split's changed lens proved by projection),
+all on episodes. A movie's source panel alone in a slot is proved by the
+narrated-source-scenes tests (`pipeline/source-scenes.test.mjs`, below).
+
+**`test/words.test.mjs`**: 13 tests, green (`Tests 13 passed`). Its nine
+tests of the word functions themselves (`splitWords`, `spokenOnsets`,
+`resolveEmphasis`, `evenCount`, `activeEmphasis`, `fadeOpacity`) never
+loaded an episode and are kept as they were. The four that built their
+films with `episodeFilm` are written again on resolved movie documents
+(`movieDocument` resolved by `resolveMovie` against a take of the
+chapter's narration, or `inlineMovie`):
+
+- "an astral source character before a token does not make an already
+  typed word appear untyped": all 5 assertions (the take's checksum
+  recorded by `resolveWordTiming` for the shot, the onset at 1 s and the
+  clear at 2 s, the emphasis lit at UTF-16 offsets 6 to 16), with
+  `checkFilm` accepting the token as typed;
+- "a lower render fps refuses words with no delivered frame": all three
+  (30 fps accepted, 10 fps refused, two words arriving together accepted);
+  the refusal names `shot short, cues[0].actions[0]` where the episode
+  named `overlay #0 in shot short`;
+- "silent build reads measured timing from cache and refuses a missing
+  take without generation": the one read, the recorded checksum, the
+  refusal of a missing take, a narrated build reading nothing and recording
+  nothing; the onsets are the resolution's (`resolveMovie`), which the
+  command's timing leaves as they are, so the episode's "no onsets before
+  speech" has no movie counterpart;
+- "resolved emphasis refuses a word not typed at onset, and lights each
+  word from its onset to the phrase's end plus the hold": the untyped word
+  refused by `checkFilm` naming the shot, `words[0].token` and the word; the
+  onset at 1 s and the clear at 1 + 2.8 s. **Finding:** the episode
+  refused two emphasis cues of one panel overlapping in time ("Emphasis
+  cues overlap in shot source"); a movie accepts them (probed: two
+  overlapping emphasize cues pass `resolveMovie` and `checkFilm`). No
+  movie rule is added; the assertion is not written again.
+
+**`test/review-samples.test.mjs`**: 12 tests, green (`Tests 12 passed`),
+every one written again on inline resolved movies (one chapter per shot,
+the shots A, B and C of 1.45, 2 and 1.05 s, B in by a 1.3 s dissolve and C
+by a 0.5 s fade, as the episode's), a measured word's onsets and an
+emphasis's instants written on its action as resolution writes them, a
+take's checksum recorded for the shot that reads one (visual-review-packs
+"Render records resolved review events"):
+
+- "frame requests and shot keys are deterministic and untouched by
+  planning": the three movies in place of `base02`, `cues03` and the
+  typed 0.4 episode (plain; an arrow and a highlight; a typed source
+  panel), each planned and fingerprinted twice;
+- "fractional global requests pair a join, measured word, source token and
+  clearing exactly": every assertion, the source emphasis's
+  `authoredIndex` now 2 (its cue's index in the shot) where the episode's
+  was its emphasis list's 0, and the elements `B.words` and `B.code`. The
+  episode's "a document's cue, which has no YAML authored index, is
+  labelled by its index in its shot" asserted exactly those two indices on
+  the converted film with the episode's indices stripped; on a movie they
+  are this test's own, so it is folded in here;
+- "identical even reveals on two titles retain two cue identities, not
+  text-based identity" (two titles `first` and `second` of the same words,
+  `B.first` and `B.second` at cue indices 0 and 1, as the task says);
+- "different shots keep cue index zero distinct ...", "two measured words
+  resolved onto one global frame ...", "fade samples its selected side
+  ...", "film and shot ends use filmed indices ...", "back-to-back
+  dissolves ...", "fadeIn and fadeOut each retain ...", "emphasis clearing
+  on continued outgoing shot ...", "a frame-zero reveal ..." and "coarse
+  render grid keeps fade-delayed first incoming picture ...": every
+  assertion, the same indices.
+
+**`test/movie-document.test.mjs`**: "a YAML episode is one chapter per
+shot, its offsets bit for bit, its duration a whole number of frames"
+deleted, nothing replaces it (movie-document "A YAML episode loads into the
+same resolved shape", removed), with its imports (`validateEpisode`,
+`episodeFilm`, `outputShotUnits`) and its entry on the list. A movie's
+offsets bit for bit are this file's "a shot reads its chapter's take at
+the chapter's offset" and "an anchor on a cut made of literal durations
+lands exactly on it". The file runs `21 passed`, and fails only 2.7's red
+of the kind `paper`, which 2.9 turns green.
+
+**`test/pipeline/pictures.test.mjs`**: 14 tests, green (`Tests 14
+passed`). A movie's media are loaded as its load loads them
+(`loadPictures` of `{source: 'movie', stills, clips, paths}`, the project
+directory its repository), its picture shown by a `picture` element in
+slot `plate` of a project set, enlargement and views checked by
+`checkEnlargements` and `checkPictureViews` against a slot box given as the
+stage's measurement reports it, clips decoded by `extractClips` over
+`clipUses` of the film.
+
+- Kept as they were (no episode): "clips choose the frame on screen ...",
+  "clip probe normalizes first PTS ...", and "sample-and-hold cadence ..."
+  but for its two lines on `clipCadenceForCue` (the episode's cue reader;
+  the same numbers are its `clipCadence(..., .4)` line above them).
+- Written again, their assertions kept: "picture geometry fits, covers,
+  holds and keeps zoom fixed point" (the paper set's `STAGE_AREAS` are
+  gone; the same two boxes written as the test's own, the four
+  `pictureRect` results unchanged); "loading a movie's media probes real
+  files, hashes and committed status; its slot's box refuses unallowed
+  enlargement" (the probe's size, committed status, SVG format and clip
+  timestamps; the still refused at an allowance of 1 and accepted at 20 in
+  a full-frame box, `peak 13.50×`; the clip decoded once, its index of 5
+  frames or more); "media loader accepts three raster formats and an
+  internal SVG paint reference" and "media loader refuses escape, wrong
+  bytes, animated and scripted stills, and incomplete provenance" (the
+  same media, every refusal, on the movie's load); "enlargement is
+  explicit, a smaller slot enlarges less, and a larger output is checked
+  again" (of "museum enlargement is explicit ...": 1.38× refused at 1 and
+  accepted at 1.4, 0.87× in the smaller box, refused in the box measured
+  at a 3840-pixel output, 1.66× with a 1.2 zoom refused); "a moving view
+  is checked between valid keys ..." and "a zoom that exposes a plate at
+  its ending key is refused" (`checkPictureViews` in the full-frame box);
+  "real 30 fps PTS ticks ..." (the movie's load); "a clip must cover the
+  cue and the outgoing join's continuation, even if it leaves"
+  (`checkFilm` with the clip's probed end: an exact 2 s clip accepted, a
+  fade or dissolve after it, leaving or not, and an in-point of 1 s
+  refused); "fractional picture boundaries and outgoing continuation
+  preserve a still or advance a clip" (all 7, on frames); "extraction uses
+  only source frames whose presentation instants precede the exclusive cue
+  end" (frames 3, 4 and 5).
+- Deleted, nothing replaces them: "picture cue structure is closed and
+  format-gated without changing old frames" (a YAML shot's picture cues,
+  their format and areas; a movie's picture fields and view keys are its
+  schema's and `checkMovie`'s, `invalid/picture-still-unknown`) and "older
+  production media maps are ignored ..." (stills-and-clips "Format 0.4
+  only; older episodes unchanged", removed).
+
+**`test/movie-project.mjs`** (new helper, outside `test/support/` for the
+memo's sake): `movieProject`, the movie's counterpart of
+`test/support/yaml-project.mjs`. It writes a movie document into a
+throwaway Git project beside an export of a machine of one driver `crank`
+(identity `machine`, clock `time`, the take `movieDocument` writes), pins
+the export to the project's commit, and loads it with `loadMovie` as the
+command line does; `commit()`, `setManifest()`, `write()`, `film()` and
+`pending()` (`pendingMovie`) as the YAML helper's.
+
+**`test/pipeline/speech.test.mjs`** (it ran: speech needs no take): 8
+tests, green (`Tests 8 passed`), every one on a one-chapter movie document
+in a throwaway project, its take cached at the key `pendingMovie` gives
+before the document is loaded:
+
+- every assertion kept of "cached speech overflow is refused ..." (the
+  movie's words, "Narration exceeds chapter timing; revise the movie", where
+  the episode's said "shot timing; revise YAML"), "cache-only rendering
+  refuses missing speech ...", "corrupt cached speech is refused ...", "word
+  timing reads only the exact cached take ...", and the three tests of the
+  key's lookup;
+- "speech leaves its cached take and written captions when measured text
+  differs from the take" written again as "a take whose measured text
+  differs from the narration is refused at the load, and the take is
+  kept": a movie's spoken reveal is measured when the document is
+  resolved, so the refusal comes at the load, in the same words (`Missing
+  spoken phrase in recorded speech: chapter hook, shot hook,
+  cues[0].actions[0], reveal (Hello.)`), and the take's bytes are kept. Its
+  assertion that `captions.srt` was written before the refusal has no
+  movie counterpart: the load refuses before speech writes captions.
+
+**`test/pipeline/source-scenes.test.mjs`**: 5 tests, green (`Tests 5
+passed`).
+
+- "typing follows local time, holds between cues, restores and escapes
+  markup" written again on a movie document in a throwaway project (a
+  source panel of lines 10 to 11 typed by two `type` actions at 1 s and
+  5 s, over 2 s each): all 9 frame assertions kept. Its "same rules as the
+  YAML validation states them" (`validateCode`, the episode's) written as
+  the load's: a panel left incomplete is refused naming the shot,
+  `places.left`, `code` and `complete`. **Finding:** the episode refused a
+  typing cue starting before the one before it ended (`/typing/`); a
+  movie's typing actions chain, each starting where the one before stopped,
+  and the load accepts a type action at 2 s while the one at 1 s runs to
+  3 s. Not written again; no rule added.
+- "source excerpts match pinned Git bytes ..." kept, its film given the
+  movie's paths (`base` in place of the episode's `production`).
+- The other three never loaded an episode, kept as they were.
+
+**`test/browser/browser-seam.test.mjs`**: 3 tests, green. Its fixture, the
+one-shot YAML episode, written again as a one-shot movie document in a
+throwaway project, drawn by a Viewer API 29 double whose machine is the
+take's (`writeViewer`, added to `test/movie-project.mjs`); every assertion
+of the three tests kept.
+
+**`test/pipeline/provenance.test.mjs`**: 2 tests, green (`Tests 2 passed`,
+17.8 s). Its fixture, a two-second YAML shot with every release field set,
+written again as a movie document of one chapter carrying the same
+`release` block (`movieProject.write` resolves its description template
+against the project as it does the excerpts and media), committed with the
+project, the export pinned to the commit before it and the viewer double
+(the take's machine) in the ignored export directory. Every assertion of
+both tests kept: the project tree's and the export's lines of `check`,
+`render` and `preview`, the manifest's and the report's provenance, the
+release issues, the four frames captured then reused, the common key, and
+the refusal of an export with no source.
+
+**`test/pipeline/review-pack.test.mjs`**: 18 tests, green (`Tests 18
+passed`). Its 14 tests of the standalone review pack read a manifest and
+an encoded film and never loaded an episode: kept as they were. Its
+`renderFixture`, the two-shot YAML episode joined by a dissolve and drawn
+by a hand-written API 28 viewer that posed by `setTime`, written again as a
+two-chapter movie document in a throwaway project, the second shot in by a
+1 s dissolve, drawn by the viewer double of its take (API 29); the four
+tests on it ("render writes a review-samples-v1 plan on a cold capture and
+on a full shot-cache hit", "a warm full shot-cache hit still records the
+resolved review plan", "automatic pack failure warns after a good film and
+standalone retry succeeds", "render CLI exits zero with a published film
+even when its automatic pack fails") keep every assertion: four frames, a
+join label, four reused, the warning and the standalone retry, the command
+line exiting 0 on the movie document.
+
+**`test/pipeline/incremental-rendering.test.mjs`**: 20 tests, green
+(`Tests 20 passed`, 201 s; the one with no line in the run's list, "a
+pre-resolved measured cue cannot hide its now-missing cached speech take",
+run alone: `1 passed | 19 skipped`). Its fixture, a four-shot YAML episode
+in the paper sets drawn by a hand-written API 28 viewer posing by
+`setTime`, written again as a four-chapter movie document (`a`, `b`, `c`,
+`d`, 2 s each, the model 0 to 8 s, `b` showing the title `BEFORE` in its
+headline, `c` in by a 1 s wipe) in a throwaway project holding the tour
+fixture's stage module and stylesheet, its shots in the set `playbill`,
+drawn by the viewer double of its take (`writeViewer`;
+`movieProject.write` now also resolves the stage's module paths against
+the project). Each edit of the episode is the same edit of the movie: the
+title's text, a lens on `b`'s view, two source panels typed and a second
+title revealed evenly (in the plate and the aside), each kind of join on
+`c`, a still and clips shown in a chapter's plate, the release's URL, the
+boundary between `a` and `b` moved to 1.3 s and 1.45 s, the style's
+accent, the sets' `series` prop (the episode's `series`), the viewer's
+bytes, the export's manifest, the width, the fps and `d` made 4 s long,
+`b`'s narration and its title revealed as spoken. Every assertion kept;
+three read the movie's terms: the fractional request's `b.view`
+`bank.time` 1.5 where the episode's normalized `time` was 1.5/8; the
+excerpt names `sample-a` and `sample-b` (a movie's names are slugs); and
+"a pre-resolved measured cue ..." loads the movie with its take installed
+(a movie's spoken reveal is resolved at the load), then deletes the take
+before rendering, where the episode loaded without one and forged the
+onsets: the render refuses in the same words (`Word timing needs cached
+speech for shot b; run the speech command first`).
+
+**`stage/stage.test.tsx`**: 19 tests, green (`Tests 19 passed`; 20
+before). Deleted: "the paper sets draw their masthead from props only, and
+every indexed slot" (react-stage "The tool ships two sets and four
+elements": the paper sets go), with the paper sets of the test's config.
+The tests that drew a title, a picture and the purity frame B in `paper`
+draw them in the test's own set `board` (slots `stage`, `title`, `plate`,
+defined beside `bill` and `bare`), every assertion kept.
+
+**`test/pipeline/movie-pipeline.test.mjs`** and
+**`test/pipeline/live.test.mjs`**: deleted, nothing replaces them but 2.7's
+refusal: "a YAML episode keeps its take keys, captions, measured words and
+frames" and "the YAML fixture episode is checked, previewed, rendered twice
+and reviewed" (with their helpers `YAML_SHOTS`, `yamlFixture`,
+`installYamlTakes` and the base's literal pins `BASE`), and "a session on
+the YAML episode reloads when its production settings change, and refuses
+an excerpt source that left its pin" (live-preview "A change to a film's
+inputs reloads it…": its `production.yaml`). In their place stands "every
+command refuses a YAML episode by name, reading nothing of it, and live
+serves nothing" (2.7). The second group of 2.8 on the waiting list is gone.
+The two files' headers name the movies alone, and the other loads of a
+`.json` document in them call `loadMovie`.
+
+**The tests that imported `loadEpisode` only to load a `.json` document**
+(`test/browser/layout`, `player`, `reframe`, `stage`, `take`,
+`test/viewer/real-viewer`, `test/viewer/take`, and the two pipeline files
+above) import `loadMovie` from `src/movie.mjs`; nothing else in them
+changed.
+
+**Helpers**: `test/frame-fixtures.mjs` deleted (nothing imports it: its
+episodes `base02`, `order02`, `lens03`, `cues03`, `cuesManifest` and its
+conversion readers `yamlFrame`, `viewAt`, `placeInBox`, `offsetInBox`,
+`paddingInBox` went with the tests rewritten above; `element` is
+`test/inline-movie.mjs`'s); `yamlEpisode` of `test/project-fixture.mjs`
+deleted (nothing imports it after the two pipeline files), the file's
+header naming the tests that share it. `test/support/yaml-project.mjs`
+stays while `test/browser/render.test.mjs` imports it.
+
+### Where this part stopped, and why
+
+This part stops at a file boundary of 2.8, as its assignment allows when
+the builder's context runs short: **every file of 2.8's list is done but
+`test/browser/render.test.mjs`** (17 tests of the YAML episode drawn in the
+paper sets, through `test/support/yaml-project.mjs`), which stays on the
+waiting list for 2.8. Because the order of 2.8 binds (every episode
+assertion written again before anything of the loader is deleted), **2.9
+is not started** but for the Python half of 2.6's refusal, built with 2.6
+(above): `src/episode.mjs`, the formats, the paper sets, the commands'
+episode branches and the `yaml` dependency are as they were. No test pins
+`package-lock.json` to `package.json` (`tests/test_command.py` copies it,
+the memo keys on its bytes), so 2.9 need put nothing on the list for the
+lock.
+
+The reds of 2.6 and 2.7 that only 2.9's build turns green are on the list,
+in a new group for 2.9, each by its full name: in Node, "a project set may
+take the kind paper ..." (`movie-document`), "the manual and the records
+say how a film is served live (live-server)" (`repository`, the usage
+line) and "every command refuses a YAML episode by name ..."
+(`pipeline/movie-pipeline`); in Python,
+`test_declarations.py::test_a_project_set_may_take_a_kind_the_tool_does_not_ship`
+and `test_fixtures.py::test_a_project_set_may_take_the_kind_paper_and_paper_needs_its_module`.
+
+### Where the suites stand at the end of this part
+
+Python (`python -m pytest tests -q -p no:cacheprovider -rs`):
+
+    334 passed, 3 skipped, 8 warnings in 30.83s
+
+against `333 passed, 1 skipped`: the new 2.6 test passes; the skips are
+5.2's manual example and 2.9's two reds of 2.7.
+
+Node (`npm test`, no bundle selected), 411 s:
+
+    Test Files  47 passed (47)
+         Tests  405 passed | 21 skipped (426)
+
+against 31 files, `290 passed | 22 skipped`. Skipped: 16 of the viewer
+layer (no bundle), 2 of the player (3.3), 3 reds of 2.6 and 2.7 (2.9).
+On the list as files: `test/browser/render.test.mjs` (2.8),
+`transport/take.test.ts` and `test/browser/transport.test.mjs` (3.4). 16
+files came off the list (`annotations`, `camera`, `graphic-overlays`,
+`highlight`, `keyframes`, `review-samples`, `text-animation`,
+`transitions`, `words`, `workflow`, `pipeline/incremental-rendering`,
+`pictures`, `provenance`, `review-pack`, `source-scenes`,
+`browser/browser-seam`) and two were deleted (`source-only-shots`,
+`browser/source-only-browser`).
+
+### For the next builder (the rest of 2.8, then 2.9)
+
+- `test/browser/render.test.mjs`: write it again with `movieProject` and
+  `writeViewer` (`test/movie-project.mjs`), as `incremental-rendering`
+  was: the tour fixture's stage module copied into the project gives the
+  sets `playbill` and `playbill-split`. Its pixel positions are the paper
+  sets' boxes (`PAPER_STAGE`) and will be the measured slot's; its
+  "below API 28 the page calls setView exactly as before" and the API 27
+  half of "eased camera moves and model time reach the viewer ... on API
+  28 and API 27" are the episode's viewers (a movie on a take needs API
+  29); its label "rides a world point" is the known thing a movie cannot
+  say (a label takes a part). Then delete `test/support/yaml-project.mjs`
+  and take the file off the list.
+- 2.9 then: the Node refusal in `bin/videomaker.mjs` and `checkSource`
+  in the words of `yamlRefusal` (`pipeline/movie-pipeline.test.mjs`), the
+  usage lines, `EPISODE_SETS` in both runtimes and the three kinds of
+  `SHIPPED_SETS` (`stage.py`); `confirmViewerApi`, `viewerApiRefusal` and
+  `viewerApiFromBanner` move out of `episode.mjs` (`annotations.test.mjs`
+  imports them from there today, passing `'movie'`); `contained` and
+  `assemblyPaths` move to the modules that use them. Take the 2.9 group
+  off the list as it turns green.
+- Findings of this part for the warts (task 5.2a's list grows): a movie
+  accepts two emphasis cues of one panel overlapping in time, and a typing
+  action starting before the one before it ends, both refused for an
+  episode; a ring given a point, and an arrow given `padding`, are refused
+  by the schema saying `Missing field: camera` rather than naming the
+  field.
+
+## Review of the YAML form's removal, as far as it went (21 December 2026)
+
+Read and run again before the commit, by the session that assigned it.
+The builder stopped at a file boundary of task 2.8, as told.
+
+- **The Python suite, run again**: 334 passed, 3 skipped, none failed
+  (30 s). **The Node suite, run again**: 47 files, 405 tests passed, 21
+  skipped. Both are the builder's numbers.
+- **Done**: 2.6 (a YAML film refused by name from the Python command,
+  before Node is sought); 2.7's reds, written and waiting on the list for
+  2.9's build; 23 of the 24 files of 2.8's list written again on movie
+  documents or deleted.
+- **Left**: `test/browser/render.test.mjs` (17 pixel tests of episodes in
+  the paper sets), then all of 2.9: the Node refusal, the loader and what
+  only it used deleted, the `yaml` dependency out of `package.json`.
+- **Found, and recorded for the package's warts (task 5.2a)**: a movie
+  accepts overlapping emphasis cues on one panel and a typing action that
+  starts before the one before it ends, both of which an episode refused;
+  a ring given a point and an arrow given a padding are refused naming the
+  action but saying a camera is missing.

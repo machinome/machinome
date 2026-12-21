@@ -9,8 +9,9 @@ import {dirname,join,resolve,delimiter} from 'node:path';
 import {fileHash} from '../../src/util.mjs';
 import {decodePng} from '../../src/pixels.mjs';
 import {render} from '../support/stage.mjs';
-import {yamlProject} from '../support/yaml-project.mjs';
-import {loadEpisode} from '../../src/episode.mjs';
+import {movieProject,writeViewer} from '../movie-project.mjs';
+import {movieDocument} from '../inline-movie.mjs';
+import {loadMovie} from '../../src/movie.mjs';
 
 const cli=resolve('bin/videomaker.mjs');
 const packModule=await import('../../src/review-pack.mjs').catch(error=>{
@@ -393,32 +394,23 @@ test('interruption and mid-attempt input drift never publish a complete new inde
   assert.equal((await completeIndexes(dir)).length,1);
 });
 
-// A two-shot YAML episode joined by a dissolve, loaded as the command line
-// loads it; `episodePath` is its file for the command line.
+// A two-chapter movie document whose second shot comes in by a dissolve,
+// loaded as the command line loads it, drawn by the viewer double of its
+// take; `episodePath` is its file for the command line.
 async function renderFixture(t){
-  const project=await yamlProject(t,{manifest:{root:{name:'test'},animation:{loop:2}},files:{'description.md':'Review fixture.'}});
+  const project=await movieProject(t,{files:{'description.md':'Review fixture.'}});
   const {dir}=project,build=join(dir,'_build');await mkdir(build);
-  const viewer=join(dir,'viewer.js');
-  await writeFile(viewer,`window.MachinomeViewer={async mount(selector,url,options){
-    const canvas=document.createElement('canvas');canvas.style.width='100%';canvas.style.height='100%';
-    document.querySelector(selector).append(canvas);let view={...options.view,up:options.up,fov:options.fov};
-    return {apiVersion:28,setVisible(){},navigation(){return {}},
-      setTime(t){canvas.style.background='rgb('+Math.round(t*180)+',90,160)'},
-      setView(v){view={...view,...v}},
-      view(){return {camera:{toArray:()=>view.camera},target:{toArray:()=>view.target},
-        up:{toArray:()=>view.up},fov:view.fov}}};
-  }};`);
-  const episodePath=await project.write({format:'machinome-video-draft/0.4',title:'Review',series:'Review',
-    output:{width:320,height:180,fps:2,durationSeconds:2},model:{expectedDurationSeconds:2},
+  const view={view:{kind:'view',camera:'a'}};
+  const doc=movieDocument({seconds:2,title:'Review',output:{width:320,height:180,fps:2},
     style:{background:'#f5f1e8',foreground:'#222222',accent:'#bf531f',fontFamily:'DejaVu Sans'},
-    cameras:{a:{position:[0,-10,0],target:[0,0,0],up:[0,0,1],fov:37}},layers:{},
-    release:{descriptionTemplate:'description.md'},shots:[
-      {id:'a',start:0,end:1,narration:'Look.',direction:'Look.',simulation:{from:0,to:1},
-        camera:[{at:0,preset:'a'}],hiddenLayers:[],overlays:[],evidence:[]},
-      {id:'b',start:1,end:2,narration:'Look.',direction:'Look.',simulation:{from:1,to:2},
-        camera:[{at:0,preset:'a'}],hiddenLayers:[],overlays:[],evidence:[],
-        transition:{kind:'dissolve',duration:1}}]});
-  return {dir,build,viewer,episode:await loadEpisode(episodePath),episodePath};
+    cameras:{a:{position:[0,-10,0],target:[0,0,0],up:[0,0,1],fov:37}},
+    release:{descriptionTemplate:'description.md'},chapters:[
+      {id:'a',narration:'Look.',elements:view,shots:[{id:'a',until:1,set:'frame',places:{stage:'view'},model:{from:0,to:1}}]},
+      {id:'b',narration:'Look.',elements:view,shots:[{id:'b',until:1,set:'frame',places:{stage:'view'},model:{from:1,to:2},
+        transition:{kind:'dissolve',duration:1}}]}]});
+  const viewer=await writeViewer(project,doc);
+  const episodePath=await project.write(doc);
+  return {dir,build,viewer,episode:await loadMovie(episodePath),episodePath};
 }
 const cliRenderFixture=renderFixture;
 

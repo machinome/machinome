@@ -1,6 +1,6 @@
 // Layer 8 (serial; Chromium, FFmpeg, the viewer double, the speech double, no
 // provider): check, speech, preview, render and review end to end on the 0.2
-// fixture movie `tour` and on the YAML fixture episode, from the command line
+// fixture movie `tour`, from the command line
 // and through the functions it calls.
 import {slowTest as test} from '../support/memo.mjs';
 import assert from 'node:assert/strict';
@@ -8,15 +8,14 @@ import {writeFile,readFile,readdir,appendFile,realpath,rm} from 'node:fs/promise
 import {join,basename,dirname} from 'node:path';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {loadEpisode} from '../../src/episode.mjs';
 import {speech,speechCacheEntry,spokenChapters} from '../../src/speech.mjs';
 import {frameAt,filmShots,shotActions} from '../../src/timeline.mjs';
 import {prepareWordTimingForCommand} from '../../src/command-timing.mjs';
 import {preview,render} from '../support/stage.mjs';
-import {pendingMovie,generateMovieTakes} from '../../src/movie.mjs';
+import {pendingMovie,generateMovieTakes,loadMovie} from '../../src/movie.mjs';
 import {reviewManifest} from '../../src/review-pack.mjs';
 import {fileHash} from '../../src/util.mjs';
-import {fixtureProject,yamlEpisode,evenAlignment,installTake,readJson} from '../project-fixture.mjs';
+import {fixtureProject,evenAlignment,installTake,readJson} from '../project-fixture.mjs';
 import {fixtureMovie} from '../support/fixture-movie.mjs';
 import {viewerDouble} from '../viewer-double.mjs';
 
@@ -66,74 +65,26 @@ function probe(file){
 }
 const ffprobeRate=fps=>`${fps}/1`;
 
-// The YAML fixture episode's shots and what each says (after the replacement).
-const YAML_SHOTS=[['hook','The wheel turns the shaft.'],['coupling','The waterwheel drives the crankshaft.'],['closing','Watch mah-SHEEN-ohm again.']];
-async function yamlFixture(t){
-  const {dir,revision}=await fixtureProject(t);
-  const file=await yamlEpisode(dir,revision);
-  const viewer=join(dir,'viewer.js');
-  await writeFile(viewer,'// machinome-viewer double, viewer API 28\n'+viewerDouble({}));
-  return {dir,file,viewer};
-}
-async function installYamlTakes(film,step=.05,extra=.05){
-  const spoken=spokenChapters(film),names=[];
-  for(const [i,[,text]] of YAML_SHOTS.entries()){
-    assert.equal(spoken[i],text);
-    const entry=speechCacheEntry(film,spoken,i);names.push(basename(entry.file));
-    await installTake(entry,{alignment:evenAlignment(text,step),duration:+(Array.from(text).length*step+extra).toFixed(6)});
-  }
-  return names;
-}
-
-// Computed on the base commit 6e86728 (source as declarative-python), before
-// the chapters or the stage existed, by loading the same YAML episode with the
-// same takes: file names, speech records, captions, the takes' checksums and
-// the words' measured instants. Literal; never regenerate from the code under test.
-const BASE={"names":["hook-11814c00c2ad9784.wav","coupling-7126e3bf3e18a59a.wav","closing-f6d9fbde9278b628.wav"],"records":[{"id":"hook","offset":0.3,"duration":1.4,"sha256":"f7c37e07ac365bedbc371c8bab4b074539e9e284afcb2ca004bb6f02f13fdf6d"},{"id":"coupling","offset":2.7,"duration":1.95,"sha256":"d434dc64629dd462d731ae5d10b168cd4c0fd445448c18f1ef11b47da2ea4506"},{"id":"closing","offset":5.2,"duration":1.4,"sha256":"f7c37e07ac365bedbc371c8bab4b074539e9e284afcb2ca004bb6f02f13fdf6d"}],"captions":[{"text":"The wheel turns the shaft.","start":0.3,"end":1.6},{"text":"The waterwheel drives the crankshaft.","start":2.7,"end":4.550000000000001},{"text":"Watch Machinome again.","start":5.2,"end":6.5}],
-  "takes":{"hook":"f7c37e07ac365bedbc371c8bab4b074539e9e284afcb2ca004bb6f02f13fdf6d","coupling":"d434dc64629dd462d731ae5d10b168cd4c0fd445448c18f1ef11b47da2ea4506"},
-  "onsets":[0.3,0.5,0.8],"emphasis":{"from":0.4,"to":2.2500000000000004,"words":[["waterwheel",0.4],["drives",0.95],["crankshaft",1.5]]},
-  "frameCount":70};
-
-test('a YAML episode keeps its take keys, captions, measured words and frames',async t=>{
+// The words every command refuses a YAML episode with, the Python command's.
+const yamlRefusal=file=>`${file} is a YAML episode, a form machinome movie no longer reads: a film is written as a Python movie, `+
+  'given as its project directory and the movie\'s name, or as the document machinome movie evaluate writes';
+test('every command refuses a YAML episode by name, reading nothing of it, and live serves nothing',async t=>{
   const calls=noNetwork(t);
-  const {dir,revision}=await fixtureProject(t);
-  const e=await loadEpisode(await yamlEpisode(dir,revision));
-  assert.deepEqual(e.chapters.map(c=>[c.id,c.narration,c.start,c.end,c.shots.map(s=>s.id)]),
-    [['hook','The wheel turns the shaft.',0,2.5,['hook']],['coupling','The waterwheel drives the crankshaft.',2.5,5,['coupling']],
-      ['closing','Watch Machinome again.',5,7,['closing']]]);
-  const spoken=spokenChapters(e);
-  assert.deepEqual(spoken,YAML_SHOTS.map(([,text])=>text));
-  const names=[];
-  for(const i of e.chapters.keys()){
-    const entry=speechCacheEntry(e,spoken,i);names.push(basename(entry.file));
-    await installTake(entry,{alignment:evenAlignment(spoken[i]),duration:+(Array.from(spoken[i]).length*.05+.1).toFixed(6)});
+  const {dir}=await fixtureProject(t);
+  // Its production names no file: a command that read the episode would
+  // fail on that, not refuse the form.
+  const file=join(dir,'episode.yaml');
+  await writeFile(file,'format: machinome-video-draft/0.4\nproduction: no-such-production.yaml\n');
+  for(const command of ['check','speech','preview','render','build']){
+    const run=cli(command,file);
+    assert.equal(run.code,1,`${command}: ${run.out}`);
+    assert.equal(run.out,yamlRefusal(file)+'\n',command);
   }
-  assert.deepEqual(names,BASE.names);
-  await prepareWordTimingForCommand(e,{command:'check'});
-  const audio=await speech(e,{generate:false});
-  assert.deepEqual(audio.records.map(r=>({id:r.id,offset:r.offset,duration:r.duration,sha256:r.sha256})),BASE.records);
-  assert.deepEqual(audio.captions,BASE.captions);
-  assert.deepEqual(Object.fromEntries(Object.entries(e.wordTiming).map(([k,v])=>[k,v.sha256])),BASE.takes);
-  const actions=id=>shotActions(filmShots(e).find(s=>s.shot.id===id).shot);
-  assert.deepEqual(actions('hook').find(x=>x.action.reveal).action.reveal.onsets,BASE.onsets);
-  const emphasis=actions('coupling').find(x=>x.action.action==='emphasize');
-  assert.equal(emphasis.cue.at,BASE.emphasis.from);assert.equal(emphasis.action.until,BASE.emphasis.to);
-  assert.deepEqual(emphasis.action.words.map(w=>[w.token,w.at]),BASE.emphasis.words);
-  // The frames (the frame is new in this change; its content is the base's).
-  const frames=[];for(let i=0;i<e.output.durationSeconds*e.output.fps;i++)frames.push(frameAt(e,i/e.output.fps));
-  assert.equal(frames.length,BASE.frameCount);
-  const f0=frames[0],f13=frames[13],f27=frames[27],f41=frames[41],f66=frames[66];
-  assert.deepEqual([f0.shotId,f0.set,f0.elements['hook.view'].view.camera,f0.elements['hook.overlay-0'].revealed,f0.transition.field,f0.transition.plate],
-    ['hook','paper',[0,-10,4],0,'fadeIn',1]);
-  assert.deepEqual([f13.elements['hook.view'].time,f13.elements['hook.view'].view.camera,f13.elements['hook.overlay-0'].revealed,f13.transition],
-    [0.16153846153846155,[1.657,-6.686,2.343],3,null]);
-  assert.deepEqual([f27.shotId,f27.set,f27.elements['coupling.code'].text,f27.elements['coupling.code'].cursor,f27.elements['coupling.code'].emphasis,
-    f27.transition.kind,f27.transition.progress,f27.transition.outgoing.elements['hook.view'].time,f27.transition.outgoing.elements['hook.overlay-0'].revealed],
-  ['coupling','paper-split','waterwheel.drives(c',true,[],'dissolve',0.5000000000000007,0.3230769230769231,3]);
-  assert.deepEqual([f41.elements['coupling.code'].text,f41.elements['coupling.code'].cursor,f41.elements['coupling.code'].emphasis.map(x=>x.token)],
-    ['waterwheel.drives(crankshaft)',false,['waterwheel','drives','crankshaft']]);
-  assert.deepEqual([f66.shotId,f66.elements['closing.view'].view.camera,f66.elements['closing.view'].highlight,f66.transition.field,f66.transition.plate],
-    ['closing',[0.40000000000000036,-9.2,3.5999999999999996],{paths:[['Feed','Pawl']],others:'ghost',color:'#237c86'},'fadeOut',0.156249999999999]);
+  const live=spawnSync(process.execPath,['--import',NO_FETCH,join(here,'..','..','bin','videomaker.mjs'),'live',file],
+    {encoding:'utf8',timeout:60000,env:{...process.env,ELEVENLABS_API_KEY:''}});
+  assert.equal(live.status,1,live.stdout+live.stderr);
+  assert.equal(live.stderr,yamlRefusal(file)+'\n');
+  assert.doesNotMatch(live.stdout,/Live:/);
   assert.deepEqual(calls,[]);
 });
 
@@ -261,39 +212,6 @@ test('the clocked take count is checked, previewed and rendered twice from the c
   assert.equal(again.code,0,again.out);
   assert.equal((await readJson(join(build,'rehearsal-manifest.json'))).cache.capturedFrames,0,'a second render captures nothing');
   assert.ok(!Object.hasOwn(doc.model,'timeMode')&&!Object.hasOwn(doc.take,'kind'),'the document names no time mode and no kind');
-  assert.deepEqual(calls,[]);
-});
-
-test('the YAML fixture episode is checked, previewed, rendered twice and reviewed',async t=>{
-  const calls=noNetwork(t);
-  const {file,viewer}=await yamlFixture(t);
-  const film=await loadEpisode(file);
-  await installYamlTakes(film);
-  const checked=cli('check',file,'--viewer',viewer);
-  assert.equal(checked.code,0,checked.out);
-  assert.match(checked.out,/^YAML fixture: 3 chapters, 3 shots, 7s; model 20s$/m);
-  // A YAML episode's chapters are its shots.
-  assert.match(checked.out,/^ {2}hook: take 1\.35 s, chapter 2\.50 s, tail 0\.85 s\n {2}coupling: take 1\.90 s, chapter 2\.50 s, tail 0\.40 s\n {2}closing: take 1\.35 s, chapter 2\.00 s, tail 0\.45 s$/m);
-  const line=/^Stage: bundled (\S+stage\.js) \(sha256 ([0-9a-f]{12})\) and stage\.css \(sha256 [0-9a-f]{12}\) from the runtime alone; no module to type-check$/m.exec(checked.out);
-  assert.ok(line,checked.out);
-  const e=await loadEpisode(file);
-  await prepareWordTimingForCommand(e,{command:'preview'});
-  const report=await preview(e,{viewer,width:320});
-  assert.equal(report.pixelReplay,true);
-  for(const kind of ['revealChecks','emphasisChecks','highlightChecks','transitionChecks'])assert.ok(report[kind]?.length>0,kind);
-  assert.equal(report.stage.sha256,await fileHash(line[1]));
-  const audio=await speech(e,{generate:false});
-  const output=await render(e,{viewer,audio});
-  const manifestPath=join(e.paths.build,'rehearsal-manifest.json'),manifest=await readJson(manifestPath);
-  assert.equal(output,manifest.output);
-  assert.equal(manifest.stageSha256,await fileHash(line[1]),'the manifest records the stage bundle');
-  assert.deepEqual(probe(output),{frames:70,width:320,height:180,rate:ffprobeRate(10),kinds:['audio','video']});
-  assert.match(await readFile(join(e.paths.build,'rehearsal.srt'),'utf8'),/Watch Machinome again\./);
-  await render(e,{viewer,audio});
-  const second=await readJson(manifestPath);
-  assert.equal(second.cache.capturedFrames,0,'a second render captures nothing');assert.equal(second.cache.reusedFrames,70);
-  const pack=await reviewManifest(manifestPath);
-  assert.equal(pack.reused,true,'render built the review pack; review verifies and reuses it');
   assert.deepEqual(calls,[]);
 });
 
@@ -459,7 +377,7 @@ test('check reads the revision from the export\'s source: none is refused by nam
 test('a movie document is refused before its takes, then speaks from cached takes and resolves to its pin',async t=>{
   const calls=noNetwork(t);
   const {file,viewer,build}=await fixtureMovie(t,'tour',{takes:false});
-  await assert.rejects(loadEpisode(file),
+  await assert.rejects(loadMovie(file),
     /^Error: Chapter opening has spoken anchors and no cached narration take; run the speech command first \(check, preview and render never generate speech\)$/);
   const refused=cli('check',file,'--viewer',viewer);
   assert.equal(refused.code,1);assert.match(refused.out,/Chapter opening has spoken anchors and no cached narration take/);
@@ -474,7 +392,7 @@ test('a movie document is refused before its takes, then speaks from cached take
   const spoke=cli('speech',file);
   assert.equal(spoke.code,0,spoke.out);
   assert.ok(spoke.out.includes(durations.join('\n')),spoke.out);assert.doesNotMatch(spoke.out,/Generating/);
-  const e=await loadEpisode(file);
+  const e=await loadMovie(file);
   const resolved=await readJson(join(build,'movie-resolved.json'));
   // The pin, but for the root: the copy's document sits beside its movie (root "..").
   const {root,...pinned}=await readJson(join(fixtures,'resolved','tour.json'));
@@ -518,7 +436,7 @@ test('speech generates one take per chapter from the unresolved document, and on
   const again=await generateMovieTakes(file);
   assert.deepEqual(again,doc.chapters.map(c=>({id:c.id,generated:false})));
   assert.equal(requests.length,doc.chapters.length);
-  const e=await loadEpisode(file);
+  const e=await loadMovie(file);
   assert.deepEqual(e.chapters,(await readJson(join(fixtures,'resolved','tour.json'))).chapters);
 });
 
@@ -540,7 +458,7 @@ test('the speech step refuses what the load refuses without a take, and requests
     const movie=await fixtureMovie(t,name,{takes:false});
     const words=await make(movie),requests=double.serve(name,movie.document);
     // The speech command's two steps on a document: its takes, then its load.
-    const refusal=await generateMovieTakes(movie.file).then(()=>loadEpisode(movie.file)).then(()=>null,error=>error.message);
+    const refusal=await generateMovieTakes(movie.file).then(()=>loadMovie(movie.file)).then(()=>null,error=>error.message);
     assert.equal(refusal,words,`${fault}: the load's refusal`);
     outcomes.push({fault,requested:requests.length});
   };

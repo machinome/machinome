@@ -9,7 +9,7 @@ import {Stage,type ReportSource,type StageContextValue} from './components';
 import {Chrome,Slot,defineElement,defineSet,useMovie,useReport} from './index';
 import {checkRegistry,registerSet} from './registry';
 import {leaseViews,measureElement,reframeHost} from './runtime';
-import {SHIPPED_SLOTS,markSource,registerShipped} from './shipped';
+import {markSource,registerShipped} from './shipped';
 import type {ElementComponentProps,MovieInfo,ProjectElementState,SetComponentProps,StageConfig,StageFrame} from './types';
 
 // The test's own movie types, as a generated movie.d.ts would declare them.
@@ -30,6 +30,7 @@ function Bill({movie,props}:SetComponentProps){
   );
 }
 function Bare(){return <><Slot name="left"/><Slot name="right"/></>;}
+function Board(){return <><Slot name="stage"/><Slot name="title"/><Slot name="plate"/></>;}
 function Card({state}:ElementComponentProps<ProjectElementState<{items:string[]},{action:'light';params:{item:string}}>>){
   const lit=state.actions.find(a=>a.action==='light');
   useReport({lines:state.props.items.length,lit:lit?.params.item??null});
@@ -41,13 +42,13 @@ beforeAll(()=>{
   registerShipped();
   defineSet({kind:'bill',slots:['stage','aside'],component:Bill});
   defineSet({kind:'bare',slots:['left','right'],component:Bare});
+  defineSet({kind:'board',slots:['stage','title','plate'],component:Board});
   defineElement({kind:'card',component:Card});
 });
 
 const config:Pick<StageConfig,'stage'|'media'>={
   stage:{sets:{bill:{slots:['aside','stage'],props:{series:'SERIES FROM THE DOCUMENT'}},bare:{slots:['left','right']},
-    frame:{slots:['stage']},paper:{slots:[...SHIPPED_SLOTS.paper],props:{brand:'BRAND FROM PROPS',series:'SERIES FROM PROPS'}},
-    'paper-split':{slots:[...SHIPPED_SLOTS['paper-split']]}},elements:['card','view','source','title','picture']},
+    board:{slots:['stage','title','plate']},frame:{slots:['stage']}},elements:['card','view','source','title','picture']},
   media:{stills:{plate:{width:800,height:600}},clips:{spin:{width:640,height:360}}},
 };
 
@@ -102,19 +103,6 @@ describe('sets',()=>{
     expect(chrome().children.length).toBe(0);
     expect(stageRoot().querySelector('.vm-slot-stage [data-element="a.mill"]')).not.toBeNull();
   });
-  test('the paper sets draw their masthead from props only, and every indexed slot',()=>{
-    const draw=mount();
-    draw(frameOf('paper',{stage:'a.mill','top-2':'a.t'},{'a.mill':view,'a.t':{kind:'title',shown:true,text:'Hello',opacity:1}}));
-    expect(chrome().querySelector('.vm-paper-brand')?.textContent).toBe('BRAND FROM PROPS');
-    expect(chrome().querySelector('.vm-paper-series')?.textContent).toBe('SERIES FROM PROPS');
-    const slots=[...stageRoot().querySelectorAll<HTMLElement>('.vm-slot')].map(s=>s.dataset.slot);
-    expect([...slots].sort()).toEqual([...SHIPPED_SLOTS.paper].sort());
-    expect(stageRoot().querySelector('.vm-slot-top-2 .vm-title')?.textContent).toBe('Hello');
-    expect(stageRoot().querySelector('.vm-slot-top-2')?.classList.contains('vm-paper-top')).toBe(true);
-    draw(frameOf('paper-split',{left:'a.code',right:'a.mill'},{'a.code':source,'a.mill':view}));
-    expect(chrome().children.length).toBe(0);
-    expect(stageRoot().querySelector('.vm-set-paper-split .vm-slot-left [data-element="a.code"]')).not.toBeNull();
-  });
 });
 
 describe('elements',()=>{
@@ -145,23 +133,23 @@ describe('elements',()=>{
   test('a title draws its words, reveals as many as the state says, and fades by opacity',()=>{
     const draw=mount();
     const words=[{text:'Up.',word:true,start:0,end:3},{text:' ',word:false,start:3,end:4},{text:'Down.',word:true,start:4,end:9}];
-    draw(frameOf('paper',{center:'a.beat'},{'a.beat':{kind:'title',shown:true,text:'Up. Down.',words,revealed:1,opacity:.4}}));
+    draw(frameOf('board',{title:'a.beat'},{'a.beat':{kind:'title',shown:true,text:'Up. Down.',words,revealed:1,opacity:.4}}));
     const title=element('a.beat').querySelector('.vm-title') as HTMLElement;
     expect(title.textContent).toBe('Up. Down.');
     expect([...title.querySelectorAll<HTMLElement>('.vm-reveal-word')].map(w=>w.style.visibility)).toEqual(['','hidden']);
     expect(title.style.opacity).toBe('0.4');
     expect(measureElement(element('a.beat'),{kind:'title'})).toMatchObject({kind:'title',revealed:1});
-    draw(frameOf('paper',{title:'a.t'},{'a.t':{kind:'title',shown:true,text:'SEESAW',subtitle:'One beam, one stand',opacity:1}}));
+    draw(frameOf('board',{title:'a.t'},{'a.t':{kind:'title',shown:true,text:'SEESAW',subtitle:'One beam, one stand',opacity:1}}));
     expect(element('a.t').querySelector('.vm-title-subtitle')?.textContent).toBe('One beam, one stand');
     expect((element('a.t').querySelector('.vm-title') as HTMLElement).style.opacity).toBe('');
     expect(measureElement(element('a.t'),{kind:'title'})).toMatchObject({revealed:null});
-    draw(frameOf('paper',{title:'a.t'},{'a.t':{kind:'title',shown:false,text:'SEESAW',opacity:0}}));
+    draw(frameOf('board',{title:'a.t'},{'a.t':{kind:'title',shown:false,text:'SEESAW',opacity:0}}));
     expect(element('a.t').querySelector('.vm-title')).toBeNull();
     expect(measureElement(element('a.t'),{kind:'title'})).toEqual({kind:'title',text:null,revealed:null});
   });
   test('a picture draws a plate and its image, placed by CSS variables over its box',()=>{
     const draw=mount();
-    draw(frameOf('paper',{plate:'a.plate'},{'a.plate':{kind:'picture',shown:true,media:'still',name:'plate',fit:'cover',opacity:1,
+    draw(frameOf('board',{plate:'a.plate'},{'a.plate':{kind:'picture',shown:true,media:'still',name:'plate',fit:'cover',opacity:1,
       view:{center:[.5,.42],zoom:1.4}}}));
     const box=element('a.plate');
     expect(box.classList.contains('vm-element-picture')).toBe(true);
@@ -171,19 +159,19 @@ describe('elements',()=>{
     expect(img.dataset.fit).toBe('cover');
     expect(['--vm-picture-aspect','--vm-picture-zoom','--vm-picture-cx','--vm-picture-cy'].map(p=>img.style.getPropertyValue(p)))
       .toEqual([String(800/600),'1.4','0.5','0.42']);
-    draw(frameOf('paper',{full:'a.clip'},{'a.clip':{kind:'picture',shown:true,media:'clip',name:'spin',fit:'contain',opacity:.5,
+    draw(frameOf('board',{plate:'a.clip'},{'a.clip':{kind:'picture',shown:true,media:'clip',name:'spin',fit:'contain',opacity:.5,
       view:{center:[.5,.5],zoom:1},frame:12,clipSeconds:.4}}));
     const clip=element('a.clip');
     expect(clip.querySelector('img')?.getAttribute('src')).toBe('/pictures/clips/spin/000012.png');
     expect((clip.querySelector('.vm-picture') as HTMLElement).style.opacity).toBe('0.5');
     expect(measureElement(clip,{kind:'picture',media:'clip'} as never)).toMatchObject({kind:'picture',shown:true,frame:12});
-    draw(frameOf('paper',{full:'a.clip'},{'a.clip':{kind:'picture',shown:false,media:'clip',name:'spin',fit:'contain',opacity:0,
+    draw(frameOf('board',{plate:'a.clip'},{'a.clip':{kind:'picture',shown:false,media:'clip',name:'spin',fit:'contain',opacity:0,
       view:{center:[.5,.5],zoom:1},frame:12}}));
     expect(element('a.clip').children.length).toBe(0);
   });
   test('a picture whose size the config does not give is refused naming the element',()=>{
     const draw=mount();
-    const {caught}=draw(frameOf('paper',{plate:'a.p'},{'a.p':{kind:'picture',shown:true,media:'still',name:'missing',fit:'contain',opacity:1,
+    const {caught}=draw(frameOf('board',{plate:'a.p'},{'a.p':{kind:'picture',shown:true,media:'still',name:'missing',fit:'contain',opacity:1,
       view:{center:[.5,.5],zoom:1}}}));
     expect(String(caught[0])).toMatch(/a\.p.*s1.*still missing/);
   });
@@ -313,7 +301,7 @@ describe('purity',()=>{
     const draw=mount();
     const card={kind:'card',props:{items:['Balance','Tip']},actions:[]};
     const A=frameOf('bill',{stage:'a.code',aside:'a.card'},{'a.code':source,'a.card':card});
-    const B=frameOf('paper',{stage:'a.mill',title:'a.t',plate:'a.p'},{'a.mill':view,'a.t':{kind:'title',shown:true,text:'SEESAW',opacity:.5},
+    const B=frameOf('board',{stage:'a.mill',title:'a.t',plate:'a.p'},{'a.mill':view,'a.t':{kind:'title',shown:true,text:'SEESAW',opacity:.5},
       'a.p':{kind:'picture',shown:true,media:'still',name:'plate',fit:'contain',opacity:1,view:{center:[.5,.5],zoom:1}}});
     const snapshot=()=>stageRoot().innerHTML+'|'+chrome().innerHTML;
     draw(A);const a=snapshot();

@@ -216,7 +216,9 @@ test('the manual and the records say how a film is served live (live-server)',as
     '``The player is not built``','``No take document``'])
     assert.ok(film.includes(route),`the command: ${route}`);
   const script=await readFile(join(root,'bin','videomaker.mjs'),'utf8');
-  assert.ok(script.includes('videomaker live EPISODE.yaml|MOVIE.json [--viewer BUNDLE.js] [--width 960] [--port 0] [--poll MS] [--open]'),'the usage line');
+  assert.ok(script.includes('videomaker live MOVIE.json [--viewer BUNDLE.js] [--width 960] [--port 0] [--poll MS] [--open]'),'the usage line');
+  assert.ok(script.includes('videomaker check|speech|preview|render|build MOVIE.json [--viewer BUNDLE.js]'),'the usage line of the other commands');
+  assert.doesNotMatch(script,/EPISODE|\.yaml\|/,'the usage names a movie document alone');
   const overview=await read(OVERVIEW);
   for(const module of ['src/check.mjs','src/film-assets.mjs','src/live.mjs'])assert.ok(overview.includes(module),`overview: ${module}`);
   const adr='PIPELINE/ADR-021-a-live-session-serves-the-renders-stage-and-the-frame-function-to-a-browser.md';

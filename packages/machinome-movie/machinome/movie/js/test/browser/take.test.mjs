@@ -11,10 +11,10 @@ import {rm,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {browserSession} from '../support/stage.mjs';
 import {fixtureMovie,takeMachine} from '../support/fixture-movie.mjs';
-import {loadEpisode} from '../../src/episode.mjs';
 import {frameAt,filmShots} from '../../src/timeline.mjs';
 import {viewerDouble} from '../viewer-double.mjs';
 import {assertMarkFollowsTheBank} from '../support/mark-on-a-take.mjs';
+import {loadMovie} from '../../src/movie.mjs';
 
 let count=null;
 const cleanup=[];
@@ -23,7 +23,7 @@ async function theCount(){
   return count??=(async()=>{
     const movie=await fixtureMovie({onTestFinished(){}},'count');
     if(!process.env.KEEP_VIDEOMAKER_TEST)cleanup.push(movie.dir);
-    const film=await loadEpisode(movie.file);
+    const film=await loadMovie(movie.file);
     const double=async(name,options)=>{const file=join(movie.dir,name);
       await writeFile(file,`// machinome-viewer double, viewer API ${options?.api??29}\n${viewerDouble({parts:'*',tintHighlight:true,api:29,...options})}`);return file;};
     return {...movie,film,double};
@@ -73,7 +73,7 @@ test('window.film.transport reports the bank and the identity each frame on the 
   assert.deepEqual(seen.result[2].reported.bank,doc.take.banks.one,'nine begins at the mark one');
   // The tour films the seesaw's take: its views are posed through the
   // transport too, which reports the seesaw's identity and the frame's bank.
-  const tour=await fixtureMovie(t,'tour'),rocked=await loadEpisode(tour.file);
+  const tour=await fixtureMovie(t,'tour'),rocked=await loadMovie(tour.file);
   const first=filmShots(rocked).find(({chapter,shot})=>Object.values(shot.places).some(k=>chapter.elements[k].kind==='view'));
   const key=`${first.chapter.id}.${Object.values(first.shot.places).find(k=>first.chapter.elements[k].kind==='view')}`;
   const seesaw=await browserSession(rocked,tour.viewer,WIDTH,[],async({page,pose})=>{

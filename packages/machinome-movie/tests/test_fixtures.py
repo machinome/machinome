@@ -97,3 +97,20 @@ def test_every_invalid_fixture_is_named_after_its_file():
         fixture = json.loads(path.read_text(encoding='utf-8'))
         assert fixture['name'] == path.stem
         assert fixture['must_mention'], path.name
+
+
+def test_a_project_set_may_take_the_kind_paper_and_paper_needs_its_module():
+    path = FIXTURES / 'documents' / 'tour.json'
+    document = json.loads(path.read_text(encoding='utf-8'))
+    manifest = manifest_for(document, path.parent)
+    sources = sources_for(document, path.parent)
+    for kind in ('paper', 'paper-split', 'source-only'):
+        project = json.loads(json.dumps(document))
+        project['stage']['sets'][kind] = {'module': 'stage.tsx', 'slots': ['stage']}
+        check_document(project, manifest=manifest, sources=sources)
+    bare = json.loads(json.dumps(document))
+    bare['stage']['sets']['paper'] = {'slots': ['stage']}
+    with pytest.raises(MovieError) as refusal:
+        check_document(bare, manifest=manifest, sources=sources)
+    for word in ('stage.sets.paper', 'frame', 'split'):
+        assert word in str(refusal.value), f'{word!r} not named in: {refusal.value}'

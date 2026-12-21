@@ -1,44 +1,40 @@
+// Rings, entrances and exits of a view's marks (graphic-overlays). Node only:
+// the numbers the frame emits for a movie's ring, arrow and label actions and
+// the refusals of those a movie cannot draw; the page and preview are proved
+// in the browser layer.
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {validateEpisode,requiredViewerApi,PAPER_STAGE} from '../src/episode.mjs';
-import {yamlFrame,element,viewAt,placeInBox,offsetInBox,paddingInBox} from './frame-fixtures.mjs';
+import {resolveMovie} from '../src/movie.mjs';
+import {frameAt} from '../src/timeline.mjs';
 import {EASINGS,ease} from '../src/easing.mjs';
 import {fadeSubsets} from '../src/render.mjs';
+import {movieDocument,element} from './inline-movie.mjs';
 
-// Rings, entrances and exits (graphic-overlays). Node only: validation and the
-// numbers the timeline emits; the page and preview are proved in render.test.mjs.
-const V02='machinome-video-draft/0.2',V03='machinome-video-draft/0.3',V04='machinome-video-draft/0.4';
-const manifest={animation:{loop:296},root:{name:'Mill',children:[
-  {name:'Feed mechanism',children:[{name:'Driving pawl'},{name:'Holding pawl'},{name:'Ratchet to reduction shaft'}]},
-  {name:'Frame'}]}};
-const shot=(id,start,end,extra={})=>({id,start,end,narration:'Words.',direction:'Look.',
-  simulation:{from:8,to:8+end-start},camera:[{at:0,preset:'a'}],hiddenLayers:[],overlays:[],evidence:[],...extra});
 const DRIVING=['Feed mechanism','Driving pawl'],HOLDING=['Feed mechanism','Holding pawl'];
-// The annotated() shape of annotations.test.mjs, declared 0.4, with a ring on a
-// path (#0), a ring on a two-path layer (#1), an arrow drawn on (#2) and a label
-// fading in and out (#3).
-const overlays=()=>({format:V04,
-  output:{width:1280,height:720,fps:30,durationSeconds:4},
-  model:{expectedDurationSeconds:296,timeMode:'normalized-loop'},
-  style:{background:'#faf7ef',foreground:'#222222',accent:'#bf531f',fontFamily:'DejaVu Sans',safeInsetFraction:.08},
+// A view's marks in a 2 s shot: a ring on a path (cue 0), a ring on a
+// two-path layer (cue 1), an arrow drawn on (cue 2) and a label fading in and
+// out (cue 3); a plain shot follows in the same chapter.
+const overlays=()=>movieDocument({
+  style:{background:'#faf7ef',foreground:'#222222',accent:'#bf531f',fontFamily:'DejaVu Sans'},
   cameras:{a:{position:[0,0,10],target:[0,0,0],up:[0,1,0],fov:37}},
-  layers:{feed:[['Feed mechanism']],pawls:[DRIVING,HOLDING],'rope-1':[['Feed mechanism','Ratchet to reduction shaft']],frame:[['Frame']]},evidence:{},
-  shots:[shot('pawls',0,2,{annotations:[
-      {from:0,to:1,kind:'ring',part:DRIVING},
-      {from:1,to:2,kind:'ring',part:'pawls',padding:.02},
-      {from:.5,to:2,kind:'arrow',part:DRIVING,place:[.1,.3],text:'Driving pawl',enter:{kind:'draw',duration:.8,ease:'out'}},
-      {from:0,to:2,kind:'label',part:HOLDING,offset:[.12,-.03],text:'Holding pawl',enter:{kind:'fade',duration:.5},leave:{kind:'fade',duration:.4}}]}),
-    shot('plain',2,4)]});
-const valid=e=>validateEpisode(e,manifest);
-// Annotation #i of the shot is the view's mark cues[i].actions[0] (the shot has
-// one camera key, so no move comes before its annotations' cues), with its
-// safe-area place, offset and padding in the view's box.
-const box=PAPER_STAGE.paper,id=index=>`cues[${index}].actions[0]`;
-const cue=(e,t,index)=>viewAt(e,t).marks.find(a=>a.id===id(index));
+  layers:{feed:[['Feed mechanism']],pawls:[DRIVING,HOLDING],'rope-1':[['Feed mechanism','Ratchet to reduction shaft']],frame:[['Frame']]},
+  chapters:[{id:'mill',elements:{view:{kind:'view',camera:'a'}},shots:[
+    {id:'pawls',until:2,set:'frame',places:{stage:'view'},model:{from:8,to:10},cues:[
+      {at:0,until:1,actions:[{element:'view',action:'ring',part:DRIVING}]},
+      {at:1,until:2,actions:[{element:'view',action:'ring',part:'pawls',padding:.02}]},
+      {at:.5,until:2,actions:[{element:'view',action:'arrow',part:DRIVING,place:[.1,.3],text:'Driving pawl',enter:{kind:'draw',duration:.8,ease:'out'}}]},
+      {at:0,until:2,actions:[{element:'view',action:'label',part:HOLDING,offset:[.12,-.03],text:'Holding pawl',
+        enter:{kind:'fade',duration:.5},leave:{kind:'fade',duration:.4}}]}]},
+    {id:'plain',until:2,set:'frame',places:{stage:'view'},model:{from:10,to:12}}]}]});
+const marksOf=doc=>doc.chapters[0].shots[0].cues.map(c=>c.actions[0]);
+const id=index=>`cues[${index}].actions[0]`;
+const films=new WeakMap();
+const filmOf=doc=>{if(!films.has(doc))films.set(doc,resolveMovie(doc,{}));return films.get(doc);};
+const cue=(doc,t,index)=>element(frameAt(filmOf(doc),t),'view').marks.find(a=>a.id===id(index));
 
 test('simultaneous fades preserve an opaque intervening label and compose overlapping marks at their authored opacities',()=>{
   const mark=(id,opacity)=>({id,kind:'label',target:{point:[0,0,0]},text:id,offset:[0,0],opacity,drawn:1});
-  const frame={time:0,chapterId:'c',shotId:'s',set:'paper',slots:{stage:'c.view'},transition:null,
+  const frame={time:0,chapterId:'c',shotId:'s',set:'frame',slots:{stage:'c.view'},transition:null,
     elements:{'c.view':{kind:'view',time:0,view:{camera:[0,0,1],target:[0,0,0]},up:[0,1,0],fov:37,hidden:[],highlight:null,
       marks:[mark('m0',.25),mark('m1',1),mark('m2',.6)]}}};
   const variants=fadeSubsets(frame);
@@ -59,143 +55,77 @@ test('simultaneous fades preserve an opaque intervening label and compose overla
   assert.equal(fadeSubsets(plain),null);
 });
 
-test('a 0.4 episode with rings, a drawn arrow and a fading label validates, and rings are emitted with explicit padding',()=>{
-  const e=overlays();
-  assert.doesNotThrow(()=>valid(e));
-  assert.deepEqual(cue(e,.5,0),{id:id(0),kind:'ring',target:{paths:[DRIVING]},padding:paddingInBox(.01,.08,box),opacity:1,drawn:1});
-  assert.deepEqual(cue(e,1.5,1),{id:id(1),kind:'ring',target:{paths:[DRIVING,HOLDING]},padding:paddingInBox(.02,.08,box),opacity:1,drawn:1});
-  assert.equal(cue(e,1,0),undefined,'a ring ends at its to');
+test('rings are emitted with explicit padding, and end at their until',()=>{
+  const doc=overlays();
+  assert.doesNotThrow(()=>filmOf(doc));
+  assert.deepEqual(cue(doc,.5,0),{id:id(0),kind:'ring',target:{paths:[DRIVING]},padding:.01,opacity:1,drawn:1});
+  assert.deepEqual(cue(doc,1.5,1),{id:id(1),kind:'ring',target:{paths:[DRIVING,HOLDING]},padding:.02,opacity:1,drawn:1});
+  assert.equal(cue(doc,1,0),undefined,'a ring ends at its until');
 });
 
 test('opacity and drawn fraction follow the entrance and exit through their easing',()=>{
-  const e=overlays();valid(e);
-  const label=t=>cue(e,t,3),arrow=t=>cue(e,t,2);
+  const doc=overlays();
+  const label=t=>cue(doc,t,3),arrow=t=>cue(doc,t,2);
   assert.equal(label(0).opacity,0,'a fade starts from nothing');
   assert.equal(label(.25).opacity,ease('smooth',.5),'default smooth at the entrance midpoint');
   assert.equal(label(.5).opacity,1,'exactly the mark at the entrance end');
   assert.equal(label(1.6).opacity,1,'exactly the mark at the exit start');
-  // The exit midpoint as D4 computes it in binary, (l - (to - d)) / d at 1.8 s.
+  // The exit midpoint as the frame computes it in binary, (l - (to - d)) / d at 1.8 s.
   assert.equal(label(1.8).opacity,1-ease('smooth',(1.8-(2-.4))/.4));
   assert.ok(Math.abs(label(1.8).opacity-(1-ease('smooth',.5)))<1e-12);
   assert.ok(label(2-1/30).opacity>0&&label(2-1/30).opacity<.02,'nearly gone on the last frame of the cue');
   for(const t of [0,.25,.5,1,1.6,1.8])assert.equal(label(t).drawn,1,`a fade draws the whole mark at ${t}`);
   assert.equal(arrow(.5).drawn,0,'a draw-on starts with none of its stroke');
   assert.equal(arrow(.9).drawn,ease('out',.5));assert.equal(arrow(.9).drawn,.875);
-  for(const t of [1.3,1.5,1.9])assert.equal(arrow(t).drawn,1,`drawn exactly from from + 0.8 on, at ${t}`);
+  for(const t of [1.3,1.5,1.9])assert.equal(arrow(t).drawn,1,`drawn exactly from at + 0.8 on, at ${t}`);
   for(const t of [.5,.9,1.3,1.9])assert.equal(arrow(t).opacity,1,`a draw-on never fades, at ${t}`);
   for(const name of EASINGS){
-    const eased=overlays();eased.shots[0].annotations[3].enter.ease=name;valid(eased);
+    const eased=overlays();marksOf(eased)[3].enter.ease=name;
     assert.equal(cue(eased,.125,3).opacity,ease(name,.25),name);
   }
-  // The whole cue as emitted: the mark's own fields, then opacity and drawn.
-  assert.deepEqual(arrow(.9),{id:id(2),kind:'arrow',text:'Driving pawl',target:{paths:[DRIVING]},place:placeInBox([.1,.3],.08,box),opacity:1,drawn:.875});
-  assert.deepEqual(label(.5),{id:id(3),kind:'label',text:'Holding pawl',target:{paths:[HOLDING]},offset:offsetInBox([.12,-.03],.08,box),opacity:1,drawn:1});
+  // The whole mark as emitted: its own fields, then opacity and drawn.
+  assert.deepEqual(arrow(.9),{id:id(2),kind:'arrow',text:'Driving pawl',target:{paths:[DRIVING]},place:[.1,.3],opacity:1,drawn:.875});
+  assert.deepEqual(label(.5),{id:id(3),kind:'label',text:'Holding pawl',target:{paths:[HOLDING]},offset:[.12,-.03],opacity:1,drawn:1});
 });
 
-test('a 0.4 cue without enter, leave or padding is emitted exactly as the same cue in 0.3, whole and at full strength',()=>{
-  const plain=format=>{const e=overlays();e.format=format;const a=e.shots[0].annotations;
-    a.splice(0,2);delete a[0].enter;delete a[1].enter;delete a[1].leave;return e;};
-  const old=plain(V03),next=plain(V04);valid(old);valid(next);
-  for(const t of [0,.5,1,1.5,1.9]){
-    assert.deepEqual(yamlFrame(next,t),yamlFrame(old,t),`at ${t}`);
-    for(const a of viewAt(next,t).marks){assert.equal(a.opacity,1);assert.equal(a.drawn,1);}
-  }
-});
-
-test('into a transition, a cue that leaves is gone, and one that does not continues at full strength',()=>{
-  const e=overlays();e.shots[1].transition={kind:'dissolve',duration:1};valid(e);
-  const outgoing=(e,t)=>element(yamlFrame(e,t).transition.outgoing,'view').marks;
+test('into a transition, a mark that leaves is gone, and one that does not continues at full strength',()=>{
+  const joined=edit=>{const doc=overlays();edit?.(doc);doc.chapters[0].shots[1].transition={kind:'dissolve',duration:1};return doc;};
+  const outgoing=(doc,t)=>element(frameAt(filmOf(doc),t).transition.outgoing,'view').marks;
+  const doc=joined();
   for(const t of [2,2.5,2.9]){
-    const out=outgoing(e,t);
-    assert.deepEqual(out.map(a=>a.id),[id(1),id(2)],`only the cues without leave at ${t}`);
-    assert.deepEqual(out[0],{id:id(1),kind:'ring',target:{paths:[DRIVING,HOLDING]},padding:paddingInBox(.02,.08,box),opacity:1,drawn:1});
+    const out=outgoing(doc,t);
+    assert.deepEqual(out.map(a=>a.id),[id(1),id(2)],`only the marks without leave at ${t}`);
+    assert.deepEqual(out[0],{id:id(1),kind:'ring',target:{paths:[DRIVING,HOLDING]},padding:.02,opacity:1,drawn:1});
     assert.equal(out[1].opacity,1);assert.equal(out[1].drawn,1);
   }
-  const kept=overlays();delete kept.shots[0].annotations[3].leave;kept.shots[1].transition={kind:'dissolve',duration:1};valid(kept);
+  const kept=joined(d=>{delete marksOf(d)[3].leave;});
   const label=outgoing(kept,2.5).find(a=>a.id===id(3));
   assert.equal(label.opacity,1);assert.equal(label.drawn,1);
 });
 
-const refused=(edit,pattern,format)=>{
-  const e=overlays();if(format)e.format=format;edit(e.shots[0].annotations,e);
-  assert.throws(()=>valid(e),error=>pattern.test(error.message)&&/pawls/.test(error.message),String(pattern));
-};
-
-test('invalid rings, entrances and exits are refused before rendering, naming the shot and annotation',()=>{
-  refused(a=>{a[0].kind='callout';},/^Invalid annotation #0 in shot pawls: kind must be arrow, label or ring$/);
-  refused(a=>{delete a[0].part;a[0].point=[0,0,0];},/^Invalid annotation #0 in shot pawls: a ring is drawn around a part; give part, not point$/);
-  for(const [field,value] of [['text','Pawl'],['place',[.1,.1]],['offset',[0,0]]])
-    refused(a=>{a[0][field]=value;},/^Invalid annotation #0 in shot pawls: a ring carries no text or place; add a label or an arrow beside it$/);
-  for(const padding of [-.1,.3,'0.02',Infinity])
-    refused(a=>{a[1].padding=padding;},/^Invalid annotation #1 in shot pawls: padding must be a number in \[0, 0\.25\]$/);
-  refused(a=>{a[2].padding=.02;},/^Invalid annotation #2 in shot pawls: padding belongs to a ring$/);
-  refused(a=>{a[3].padding=.02;},/^Invalid annotation #3 in shot pawls: padding belongs to a ring$/);
-  refused(a=>{a[3].enter='fade';},/^Invalid annotation #3 in shot pawls: enter must be a mapping \{kind, duration, ease\}$/);
-  refused(a=>{a[3].leave=[];},/^Invalid annotation #3 in shot pawls: leave must be a mapping \{kind, duration, ease\}$/);
-  refused(a=>{a[3].enter={kind:'fade',durration:1};},/^Unknown entrance field: durration \(annotation #3 in shot pawls\)$/);
-  refused(a=>{a[3].leave={kind:'fade',duration:.4,eas:'in'};},/^Unknown exit field: eas \(annotation #3 in shot pawls\)$/);
-  refused(a=>{a[3].enter.kind='scale';},/^Invalid annotation #3 in shot pawls: the entrance kind must be fade or draw$/);
-  refused(a=>{a[3].leave.kind='draw';},/^Invalid annotation #3 in shot pawls: the exit kind must be fade$/);
-  refused(a=>{a[3].enter={kind:'draw'};},/^Invalid annotation #3 in shot pawls: a label has no stroke to draw; enter with fade$/);
-  refused(a=>{a[3].enter.ease='bounce';},/^Unknown easing: bounce; use linear, smooth, in, out or in-out \(entrance of annotation #3 in shot pawls\)$/);
-  refused(a=>{a[3].leave.ease='ease-out';},/^Unknown easing: ease-out; use linear, smooth, in, out or in-out \(exit of annotation #3 in shot pawls\)$/);
-  refused(a=>{a[3].enter.duration=1/60;},/^Invalid annotation #3 in shot pawls: the entrance duration must be at least two frames \(0\.067 s at 30 fps\)$/);
-  refused(a=>{delete a[3].leave.duration;},/^Invalid annotation #3 in shot pawls: the exit duration must be at least two frames/);
-  refused(a=>{a[0].enter={kind:'draw',duration:1.2};},/^Invalid annotation #0 in shot pawls: the 1\.2 s entrance is longer than the cue \(1 s\)$/);
-  refused(a=>{a[0].leave={kind:'fade',duration:1.5};},/^Invalid annotation #0 in shot pawls: the 1\.5 s exit is longer than the cue \(1 s\)$/);
-  refused(a=>{Object.assign(a[0],{to:1.2,enter:{kind:'draw',duration:.8},leave:{kind:'fade',duration:.6}});},
-    /^Entrance and exit overlap in annotation #0 in shot pawls: 0\.8 s in and 0\.6 s out exceed its 1\.2 s$/);
-  refused((a,e)=>{e.shots[0].hiddenLayers=['feed'];},/^Annotated part is hidden in shot pawls: Feed mechanism\/Driving pawl \(annotation #0\)$/);
-  refused((a,e)=>{e.shots[0].hiddenLayers=['frame'];a[1].part='frame';},/^Annotated part is hidden in shot pawls: Frame \(annotation #1\)$/);
+test('rings, entrances and exits a movie cannot draw are refused before rendering, naming the shot and the mark',()=>{
+  const refused=(edit,words)=>{
+    const doc=overlays();edit(marksOf(doc));
+    let message=null;
+    try{resolveMovie(doc,{});}catch(error){message=error.message;}
+    assert.ok(message!==null,`was not refused: ${words.join(', ')}`);
+    for(const word of ['shot pawls',...words])assert.ok(message.includes(word),`"${message}" does not name "${word}"`);
+  };
+  refused(a=>{delete a[0].part;a[0].point=[0,0,0];},['cues[0].actions[0]']);
+  refused(a=>{a[0].text='Pawl';},['cues[0].actions[0]','text']);
+  refused(a=>{a[2].padding=.02;},['cues[2].actions[0]']);
+  refused(a=>{a[3].enter.kind='scale';},['cues[3].actions[0]','enter.kind',"'scale'"]);
+  refused(a=>{a[3].leave.kind='draw';},['cues[3].actions[0]','leave.kind',"'draw'"]);
+  refused(a=>{a[3].enter={kind:'draw',duration:.5};},['cues[3].actions[0]','enter.kind',"'draw'",'a ring or an arrow']);
+  refused(a=>{a[3].enter.ease='bounce';},['cues[3].actions[0]','bounce']);
+  refused(a=>{a[3].leave.ease='ease-out';},['cues[3].actions[0]','ease-out']);
+  refused(a=>{a[3].enter.duration=1/60;},['cues[3].actions[0].enter.duration','at least two frames (0.067 s at 30 fps)']);
+  refused(a=>{a[0].enter={kind:'draw',duration:1.2};},['cues[0].actions[0].enter.duration','1.2 s is longer than the cue\'s 1.000 s']);
+  refused(a=>{a[0].leave={kind:'fade',duration:1.5};},['cues[0].actions[0].leave.duration','1.5 s is longer than the cue\'s 1.000 s']);
   // An entrance and an exit that together fill the cue are accepted.
-  const e=overlays();Object.assign(e.shots[0].annotations[0],{to:1.2,enter:{kind:'draw',duration:.8},leave:{kind:'fade',duration:.4}});
-  assert.doesNotThrow(()=>valid(e));
-});
-
-test('rings, padding, entrances and exits need format 0.4; 0.2 keeps its annotations message',()=>{
-  // The 0.3 base: the arrow and the label without the new fields.
-  const older=(format,edit)=>a=>{a.splice(0,2);delete a[0].enter;delete a[1].enter;delete a[1].leave;edit(a);};
-  const e=overlays();e.format=V03;older(V03,()=>{})(e.shots[0].annotations);
-  assert.doesNotThrow(()=>valid(e),'the same episode without the new fields is a valid 0.3');
-  const format=/^Rings, entrances and exits need format machinome-video-draft\/0\.4: shot pawls/;
-  refused(older(V03,a=>{a[0].kind='ring';delete a[0].place;delete a[0].text;}),format,V03);
-  refused(older(V03,a=>{a[0].kind='ring';}),format,V03);
-  refused(older(V03,a=>{a[1].padding=.02;}),format,V03);
-  refused(older(V03,a=>{a[0].enter={kind:'draw',duration:.8};}),format,V03);
-  refused(older(V03,a=>{a[1].leave={kind:'fade',duration:.4};}),format,V03);
-  refused(older(V03,a=>{a[0].kind='callout';}),/^Invalid annotation #0 in shot pawls: kind must be arrow or label$/,V03);
-  refused(()=>{},/^Annotations need format machinome-video-draft\/0\.3: shot pawls$/,V02);
-});
-
-test('rings and entrances need no newer viewer than annotations do',()=>{
-  assert.deepEqual(requiredViewerApi(overlays()),{api:28,reasons:['annotations (shot pawls)']});
-});
-
-// Pins, green by design before and after (tasks 1.2): the annotated fixture of
-// annotations.test.mjs, its view's model time pinned literally from the base
-// 6417f97, its marks as converted; 0.3 and 0.4 give the same frames.
-const annotated=()=>({format:V03,
-  output:{width:1280,height:720,fps:30,durationSeconds:4},
-  model:{expectedDurationSeconds:296,timeMode:'normalized-loop'},
-  style:{background:'#faf7ef',foreground:'#222222',accent:'#bf531f',fontFamily:'DejaVu Sans',safeInsetFraction:.08},
-  cameras:{a:{position:[0,0,10],target:[0,0,0],up:[0,1,0],fov:37}},
-  layers:{feed:[['Feed mechanism']],'rope-1':[['Feed mechanism','Ratchet to reduction shaft']],frame:[['Frame']]},evidence:{},
-  shots:[shot('pawls',0,2,{annotations:[
-      {from:.5,to:1.5,kind:'arrow',part:DRIVING,place:[.18,.22],text:'Pulls one tooth'},
-      {from:0,to:2,kind:'label',part:'rope-1',offset:[.04,-.05],text:'Rope 1'}]}),
-    shot('plain',2,4)]});
-test('the annotated 0.3 frames, and the same fixture in 0.4, are unchanged',()=>{
-  const arrow={"id":"cues[0].actions[0]","kind":"arrow","text":"Pulls one tooth","target":{"paths":[["Feed mechanism","Driving pawl"]]},"place":placeInBox([0.18,0.22],.08,box),"opacity":1,"drawn":1};
-  const label={"id":"cues[1].actions[0]","kind":"label","text":"Rope 1","target":{"paths":[["Feed mechanism","Ratchet to reduction shaft"]]},"offset":offsetInBox([0.04,-0.05],.08,box),"opacity":1,"drawn":1};
-  const view=(time,marks)=>({"kind":"view","time":time,"view":{"camera":[0,0,10],"target":[0,0,0]},"up":[0,1,0],"fov":37,"hidden":[],"highlight":null,"marks":marks});
-  const pinned={"0.25":view(0.02787162162162162,[label]),"1":view(0.030405405405405407,[arrow,label]),"1.5":view(0.03209459459459459,[label])};
-  const old=annotated(),next={...annotated(),format:V04};valid(old);valid(next);
-  for(const [t,v] of Object.entries(pinned)){
-    const f=yamlFrame(old,Number(t));
-    assert.equal(f.shotId,'pawls');assert.deepEqual(Object.keys(f.elements),['pawls.view']);
-    assert.deepEqual(element(f,'view'),v,`0.3 at ${t}`);
-    assert.deepEqual(yamlFrame(next,Number(t)),f,`0.4 at ${t}`);
-  }
+  const doc=overlays();Object.assign(doc.chapters[0].shots[0].cues[0],{until:1.2});
+  Object.assign(marksOf(doc)[0],{enter:{kind:'draw',duration:.8},leave:{kind:'fade',duration:.4}});
+  assert.doesNotThrow(()=>resolveMovie(doc,{}));
 });
 
 // The proofs of preview (design D8) are functions of decoded images, proved here

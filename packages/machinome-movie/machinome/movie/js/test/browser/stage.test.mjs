@@ -11,10 +11,10 @@ import {join} from 'node:path';
 import {browserSession,preview} from '../support/stage.mjs';
 import {bootStage} from '../support/stage-page.mjs';
 import {fixtureMovie,takeMachine} from '../support/fixture-movie.mjs';
-import {loadEpisode} from '../../src/episode.mjs';
 import {frameAt,filmShots,shotActions} from '../../src/timeline.mjs';
 import {decodePng,hexColor} from '../../src/pixels.mjs';
 import {viewerDouble} from '../viewer-double.mjs';
+import {loadMovie} from '../../src/movie.mjs';
 
 // The tour, copied, committed and loaded once for this file's tests (each
 // test that is not memoized asks for it).
@@ -25,7 +25,7 @@ async function theTour(){
   return tour??=(async()=>{
     const movie=await fixtureMovie({onTestFinished(){}},'tour');
     if(!process.env.KEEP_VIDEOMAKER_TEST)cleanup.push(movie.dir);
-    const film=await loadEpisode(movie.file);
+    const film=await loadMovie(movie.file);
     // The tour films the seesaw's take: a double draws it with the API a
     // take requires and a machine answering the take's own requests.
     const double=async(name,options)=>{const file=join(movie.dir,name);

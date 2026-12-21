@@ -126,7 +126,7 @@ How to read these tasks:
 The YAML form goes (ruling 3; design, decision 11). Tasks 2.6 to 2.9 need
 no framework phase and may be done before the others of this group.
 
-- [ ] 2.6 Red, `tests/test_command.py`: `machinome movie check`, `speech`,
+- [x] 2.6 Red, `tests/test_command.py`: `machinome movie check`, `speech`,
   `preview`, `render`, `build` and `live` given `film.yaml`, and `check`
   given `film.yml`, each exit 1 with one line naming the file and saying
   that a film is written as a Python movie, given as its project directory
@@ -136,7 +136,7 @@ no framework phase and may be done before the others of this group.
   arguments the command passes (lines 168 to 369) give `film.json`, their
   assertions kept. Fails: the command passes the file to Node, or says
   Node is missing.
-- [ ] 2.7 Red, Node, with `js/bin/videomaker.mjs` as the command line
+- [x] 2.7 Red, Node, with `js/bin/videomaker.mjs` as the command line
   runs it: `check`, `speech`, `preview`, `render` and `build` on an
   `episode.yaml` whose `production` names no file, and `live` on it, each
   exit 1 with the words of 2.6, and `live` prints no address; the usage

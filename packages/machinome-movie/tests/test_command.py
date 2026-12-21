@@ -1,7 +1,7 @@
 """Layer 1: `machinome movie` (change `join-movie` of the machinome
 repository), the command this package contributes through the entry-point
 group `machinome.commands`: its eleven verbs, the Node it finds, the
-dependencies `setup` installs and removes, the three forms of a source and the
+dependencies `setup` installs and removes, the two forms of a source and the
 viewer it films with.
 
 Node is a fake here: a script named by `MACHINOME_NODE` that answers
@@ -165,17 +165,36 @@ def test_no_node_on_the_path_is_refused(tmp_path):
     js = javascript(tmp_path / 'js')
     empty = tmp_path / 'empty'
     empty.mkdir()
-    done = run(tmp_path, js, 'speech', 'film.yaml', path=str(empty))
+    done = run(tmp_path, js, 'speech', 'film.json', path=str(empty))
     assert done.returncode == 1
     assert done.stderr == ('Error: machinome movie needs Node 22 or newer: none '
                            'is on the PATH; install Node 22, or name it with '
                            'MACHINOME_NODE\n')
 
 
+def test_a_yaml_episode_is_refused_by_name_before_node_is_sought(tmp_path):
+    js = javascript(tmp_path / 'js', installed=False)
+    empty = tmp_path / 'empty'
+    empty.mkdir()
+    cases = [(verb, 'film.yaml') for verb in
+             ('check', 'speech', 'preview', 'render', 'build', 'live')]
+    cases.append(('check', 'film.yml'))
+    for verb, name in cases:
+        done = run(tmp_path, js, verb, name, path=str(empty))
+        assert done.returncode == 1, (verb, name)
+        assert done.stderr == (
+            f'Error: {name} is a YAML episode, a form machinome movie no '
+            'longer reads: a film is written as a Python movie, given as its '
+            "project directory and the movie's name, or as the document "
+            'machinome movie evaluate writes\n'), (verb, name)
+    assert not (tmp_path / 'film.yaml').exists()
+    assert log(tmp_path) == []
+
+
 def test_a_node_that_cannot_run_is_named(tmp_path):
     js = javascript(tmp_path / 'js')
     absent = tmp_path / 'no-such-node'
-    done = run(tmp_path, js, 'speech', 'film.yaml', node=absent)
+    done = run(tmp_path, js, 'speech', 'film.json', node=absent)
     assert done.returncode == 1
     assert str(absent) in done.stderr and 'MACHINOME_NODE' in done.stderr
     assert done.stderr.count('\n') == 1
@@ -183,7 +202,7 @@ def test_a_node_that_cannot_run_is_named(tmp_path):
 
 def test_an_older_node_is_named_with_its_version(tmp_path, fake):
     js = javascript(tmp_path / 'js')
-    for verb in (('speech', 'film.yaml'), ('setup',)):
+    for verb in (('speech', 'film.json'), ('setup',)):
         done = run(tmp_path, js, *verb, node=fake / 'node',
                    env={'FAKE_NODE_VERSION': 'v20.11.0'})
         assert done.returncode == 1, verb
@@ -195,7 +214,7 @@ def test_an_older_node_is_named_with_its_version(tmp_path, fake):
 
 def test_missing_dependencies_name_setup(tmp_path, fake):
     js = javascript(tmp_path / 'js', installed=False)
-    done = run(tmp_path, js, 'check', 'film.yaml', node=fake / 'node',
+    done = run(tmp_path, js, 'check', 'film.json', node=fake / 'node',
                viewer=VIEWER)
     assert done.returncode == 1
     assert done.stderr == ('Error: the Node dependencies of machinome movie are '
@@ -213,7 +232,7 @@ def workspace(tmp_path, installed=False):
 
 def test_missing_dependencies_in_a_workspace_name_its_root(tmp_path, fake):
     root, js = workspace(tmp_path)
-    done = run(tmp_path, js, 'check', 'film.yaml', node=fake / 'node',
+    done = run(tmp_path, js, 'check', 'film.json', node=fake / 'node',
                viewer=VIEWER)
     assert done.returncode == 1
     assert done.stderr == ('Error: the Node dependencies of machinome movie are '
@@ -284,13 +303,13 @@ def test_a_film_verb_needs_the_viewer(tmp_path, fake):
     js = javascript(tmp_path / 'js')
     remedy = ('the web viewer needs machinome.viewer.web, which is not '
               'installed; install it with \'pip install "machinome[viewer]"\'')
-    done = run(tmp_path, js, 'check', 'film.yaml', node=fake / 'node',
+    done = run(tmp_path, js, 'check', 'film.json', node=fake / 'node',
                viewer={'absent': remedy})
     assert done.returncode == 1
     assert done.stderr == ('Error: machinome movie check needs the browser '
                            f'viewer: {remedy}\n')
     assert log(tmp_path) == []
-    spoken = run(tmp_path, js, 'speech', 'film.yaml', node=fake / 'node',
+    spoken = run(tmp_path, js, 'speech', 'film.json', node=fake / 'node',
                  viewer={'absent': remedy})
     assert spoken.returncode == 0, spoken.stderr
     (node,) = log(tmp_path)
@@ -303,7 +322,7 @@ def test_a_directory_needs_a_movie_and_a_file_takes_none(tmp_path, fake, copy):
     assert done.returncode == 1
     assert str(copy) in done.stderr and 'movie' in done.stderr
     assert done.stderr.count('\n') == 1
-    film = tmp_path / 'film.yaml'
+    film = tmp_path / 'film.json'
     film.write_text('format: 1\n')
     done = run(tmp_path, js, 'check', film, 'tour', node=fake / 'node',
                viewer=VIEWER)
@@ -333,15 +352,15 @@ def test_the_options_pass_as_given_and_the_viewer_is_the_report_s(
         tmp_path, fake):
     js = javascript(tmp_path / 'js')
     cases = (
-        (('render', 'film.yaml', '--width', '640', '--fps', '24',
+        (('render', 'film.json', '--width', '640', '--fps', '24',
           '--silent'),
-         ['render', 'film.yaml', '--width', '640', '--fps', '24', '--silent',
+         ['render', 'film.json', '--width', '640', '--fps', '24', '--silent',
           '--viewer', VIEWER['path']]),
         (('live', 'movie.json', '--width', '800', '--port', '8123', '--poll',
           '250', '--open'),
          ['live', 'movie.json', '--width', '800', '--port', '8123', '--poll',
           '250', '--open', '--viewer', VIEWER['path']]),
-        (('speech', 'film.yaml', '--silent'), ['speech', 'film.yaml',
+        (('speech', 'film.json', '--silent'), ['speech', 'film.json',
                                                '--silent']),
         (('review', 'out/manifest.json'), ['review', 'out/manifest.json']),
     )
@@ -355,18 +374,18 @@ def test_the_options_pass_as_given_and_the_viewer_is_the_report_s(
 
 def test_the_node_process_s_status_is_the_command_s(tmp_path, fake):
     js = javascript(tmp_path / 'js')
-    done = run(tmp_path, js, 'preview', 'film.yaml', node=fake / 'node',
+    done = run(tmp_path, js, 'preview', 'film.json', node=fake / 'node',
                viewer=VIEWER, env={'FAKE_NODE_STATUS': '3'})
     assert done.returncode == 3
 
 
 def test_node_is_found_on_the_path(tmp_path, fake):
     js = javascript(tmp_path / 'js')
-    done = run(tmp_path, js, 'speech', 'film.yaml',
+    done = run(tmp_path, js, 'speech', 'film.json',
                path=f'{fake}:/usr/bin:/bin')
     assert done.returncode == 0, done.stderr
     (node,) = log(tmp_path)
-    assert node['argv'][1:] == ['speech', 'film.yaml']
+    assert node['argv'][1:] == ['speech', 'film.json']
 
 
 def test_a_movie_whose_project_lacks_an_extra_is_refused_in_one_line(

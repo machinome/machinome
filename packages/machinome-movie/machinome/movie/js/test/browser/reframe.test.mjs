@@ -12,10 +12,10 @@ import {join} from 'node:path';
 import {performance} from 'node:perf_hooks';
 import {browserSession} from '../support/stage.mjs';
 import {fixtureMovie,takeMachine} from '../support/fixture-movie.mjs';
-import {loadEpisode} from '../../src/episode.mjs';
 import {filmShots,reframeAt} from '../../src/timeline.mjs';
 import {ease} from '../../src/easing.mjs';
 import {viewerDouble} from '../viewer-double.mjs';
+import {loadMovie} from '../../src/movie.mjs';
 
 let tour=null;
 const cleanup=[];
@@ -24,7 +24,7 @@ async function theTour(){
   return tour??=(async()=>{
     const movie=await fixtureMovie({onTestFinished(){}},'tour');
     if(!process.env.KEEP_VIDEOMAKER_TEST)cleanup.push(movie.dir);
-    const film=await loadEpisode(movie.file);
+    const film=await loadMovie(movie.file);
     // The tour films the seesaw's take: a double draws it with the API a
     // take requires and a machine answering the take's own requests.
     const double=async(name,options)=>{const file=join(movie.dir,name);

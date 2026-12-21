@@ -1,110 +1,121 @@
+// Layer 3 (pure): a movie's shots joined by every kind. The incoming timeline
+// is untouched by a join, progress follows its easing, the outgoing shot
+// continues past its end, fades go through their colour, and a join that
+// cannot be drawn is refused before rendering, naming the shot. An unresolved
+// movie document built here, resolved by resolveMovie (it speaks no anchor,
+// so it needs no take), then framed with its excerpt's text attached.
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {validateEpisode,requiredViewerApi,episodeFilm} from '../src/episode.mjs';
-import {frameAt as filmFrameAt,cameraAt} from '../src/timeline.mjs';
+import {resolveMovie} from '../src/movie.mjs';
+import {frameAt as filmFrameAt,checkFilm} from '../src/timeline.mjs';
 import {EASINGS,ease,endSlope} from '../src/easing.mjs';
-import {element} from './frame-fixtures.mjs';
+import {movieDocument,element} from './inline-movie.mjs';
 
-// Five shots joined by every kind (design D1): the first a code shot fading in,
-// a linear dissolve, a fade through the paper, a slide right, a wipe (default
-// left) and a fade out to black on the last shot.
-const manifest={animation:{loop:296},root:{name:'Mill',children:[
-  {name:'Feed mechanism',children:[{name:'Driving pawl'}]},{name:'Frame'}]}};
-const shot=(id,start,end,extra={})=>({id,start,end,narration:'Words.',direction:'Look.',
-  simulation:{from:8,to:8+end-start},camera:[{at:0,preset:'a'}],hiddenLayers:[],overlays:[],evidence:[],...extra});
-const joined=()=>({format:'machinome-video-draft/0.4',
-  output:{width:1280,height:720,fps:30,durationSeconds:20},
-  model:{expectedDurationSeconds:296,timeMode:'normalized-loop'},
-  style:{background:'#faf7ef',foreground:'#222222',accent:'#bf531f',fontFamily:'DejaVu Sans',safeInsetFraction:.08},
+// Five chapters of one shot each: a code shot fading in, a linear dissolve, a
+// fade through the background, a slide right, a wipe (default left) and a fade
+// out to black on the last shot.
+const view=(camera,hide)=>({kind:'view',camera,...(hide?{hide}:{})});
+const joined=()=>movieDocument({seconds:296,
+  style:{background:'#faf7ef',foreground:'#222222',accent:'#bf531f',fontFamily:'DejaVu Sans'},
   cameras:{a:{position:[0,-10,0],target:[0,0,0],up:[0,0,1],fov:37},b:{position:[4,-10,2],target:[0,0,0],up:[0,0,1],fov:37}},
-  layers:{frame:[['Frame']],pawl:[['Feed mechanism','Driving pawl']]},evidence:{},
-  sourceCode:{drive:{file:'machine.py',lines:[1,2],text:'wheel = Wheel()\nwheel.drives(saw)'}},
-  shots:[
-    shot('code',0,4,{simulation:{from:8,to:12},hiddenLayers:['frame'],fadeIn:{duration:1},
-      code:{snippet:'drive',typing:[{from:.5,to:3,throughLine:2}]}}),
-    shot('whole',4,9,{transition:{kind:'dissolve',duration:1,ease:'linear'},
-      simulation:{from:12,to:14,keyframes:[{at:0,seconds:12},{at:3,seconds:12},{at:5,seconds:14,ease:'in'}]},
-      camera:[{at:0,preset:'a'},{at:5,preset:'b'}]}),
-    shot('pawls',9,13,{transition:{kind:'fade',duration:1.2},simulation:{from:14,to:18},hiddenLayers:['frame'],
-      camera:[{at:0,preset:'a'},{at:3,preset:'b'}],
-      overlays:[{from:0,to:4,text:'Runs to the cut',position:'top'},{from:0,to:2,text:'Ends early',position:'lower-third'}],
-      highlight:[{from:1,to:4,parts:['pawl'],others:'ghost'}],
-      annotations:[{from:0,to:4,kind:'arrow',part:'pawl',place:[.2,.2],text:'Pawl'},{from:0,to:1,kind:'label',point:[0,0,0],text:'Early'}]}),
-    shot('held',13,16,{transition:{kind:'slide',duration:.8,direction:'right'},simulation:{from:18,to:18},camera:[{at:0,preset:'b'}]}),
-    shot('closing',16,20,{transition:{kind:'wipe',duration:.8},fadeOut:{duration:2,color:'#000000'},simulation:{from:18,to:22}}),
-  ]});
-const valid=e=>validateEpisode(e,manifest);
-const D=296,fps=30;
-const frames=e=>Array.from({length:e.output.durationSeconds*fps},(_,i)=>i/fps);
-const plain=()=>{const e=joined();for(const s of e.shots){delete s.transition;delete s.fadeIn;delete s.fadeOut;}return e;};
+  layers:{frame:[['Frame']],pawl:[['Feed mechanism','Driving pawl']]},
+  sourceCode:{drive:{file:'machine.py',lines:[1,2]}},
+  stage:{modules:['stage.tsx'],sets:{board:{module:'stage.tsx',slots:['stage','top','lower']}}},
+  chapters:[
+    {id:'code',elements:{view:view('a',['frame']),code:{kind:'source',source:'drive'}},shots:[
+      {id:'code',until:4,set:'split',places:{left:'code',right:'view'},model:{from:8,to:12},fadeIn:{duration:1},
+        cues:[{at:.5,actions:[{element:'code',action:'type',throughLine:2,over:2.5}]}]}]},
+    {id:'whole',elements:{view:view('a')},shots:[
+      {id:'whole',until:5,set:'frame',places:{stage:'view'},transition:{kind:'dissolve',duration:1,ease:'linear'},
+        model:{keys:[{at:0,seconds:12},{at:3,seconds:12},{at:5,seconds:14,ease:'in'}]},
+        cues:[{at:0,actions:[{element:'view',action:'move',camera:'b',until:5}]}]}]},
+    {id:'pawls',elements:{view:view('a',['frame']),cut:{kind:'title',text:'Runs to the cut'},early:{kind:'title',text:'Ends early'}},shots:[
+      {id:'pawls',until:4,set:'board',places:{stage:'view',top:'cut',lower:'early'},transition:{kind:'fade',duration:1.2},model:{from:14,to:18},
+        cues:[{at:0,actions:[{element:'view',action:'move',camera:'b',until:3}]},
+          {at:0,until:4,actions:[{element:'cut',action:'show'}]},{at:0,until:2,actions:[{element:'early',action:'show'}]},
+          {at:1,until:4,actions:[{element:'view',action:'highlight',parts:['pawl'],others:'ghost'}]},
+          {at:0,until:4,actions:[{element:'view',action:'arrow',part:'pawl',place:[.2,.2],text:'Pawl'}]},
+          {at:0,until:1,actions:[{element:'view',action:'label',part:['Frame'],text:'Early'}]}]}]},
+    {id:'held',elements:{view:view('b')},shots:[
+      {id:'held',until:3,set:'frame',places:{stage:'view'},transition:{kind:'slide',duration:.8,direction:'right'},model:{from:18,to:18}}]},
+    {id:'closing',elements:{view:view('a')},shots:[
+      {id:'closing',until:4,set:'frame',places:{stage:'view'},transition:{kind:'wipe',duration:.8},fadeOut:{duration:2,color:'#000000'},
+        model:{from:18,to:22}}]}]});
+const shotOf=(doc,id)=>doc.chapters.find(c=>c.id===id).shots[0];
+// The resolved film with what its load attaches for the frame.
+const filmOf=doc=>Object.assign(resolveMovie(doc,{}),{excerpts:{drive:{file:'machine.py',lines:[1,2],text:'wheel = Wheel()\nwheel.drives(saw)'}},
+  pictureMedia:{stills:{},clips:{}},wordTiming:{}});
+const plain=()=>{const doc=joined();for(const c of doc.chapters)for(const s of c.shots){delete s.transition;delete s.fadeIn;delete s.fadeOut;}return doc;};
+const fps=30;
+const frames=film=>Array.from({length:Math.round(film.output.durationSeconds*fps)},(_,i)=>i/fps);
 const without=({transition,...rest})=>rest;
-// A YAML episode's frame through its conversion (react-stage D3), converted once per episode object.
 const films=new WeakMap();
-const frameAt=(e,t)=>{if(!films.has(e))films.set(e,episodeFilm(e));return filmFrameAt(films.get(e),t);};
-const view=f=>element(f,'view'),panel=f=>element(f,'code');
+const frameAt=(doc,t)=>{if(!films.has(doc))films.set(doc,filmOf(doc));return filmFrameAt(films.get(doc),t);};
+const views=f=>element(f,'view'),panel=f=>element(f,'code');
 // Shot-local time is video time minus the shot's start, which is not exact in binary.
-const close=(actual,expected,what)=>assert.ok(Math.abs(actual-expected)<=1e-12,`${what??''} ${actual} is not ${expected}`);
+const close=(actual,expected,what,tolerance=1e-12)=>assert.ok(Math.abs(actual-expected)<=tolerance,`${what??''} ${actual} is not ${expected}`);
+const clock=(f,expected,what)=>close(views(f).bank.time,expected,what,1e-9);
 
-test('a 0.4 episode joining shots by every kind is valid, and the incoming timeline is untouched',()=>{
-  const e=joined(),cut=plain();
-  assert.doesNotThrow(()=>valid(e));valid(cut);
-  for(const t of frames(e))assert.deepEqual(without(frameAt(e,t)),without(frameAt(cut,t)),`at ${t}`);
-  for(const t of frames(cut))assert.equal(frameAt(cut,t).transition,null,'every 0.4 frame carries transition');
-  for(const t of [1,2,5,6.5,10.5,14,17,17.9])assert.equal(frameAt(e,t).transition,null,`no transition at ${t}`);
+test('a movie joining shots by every kind resolves, and the incoming timeline is untouched',()=>{
+  const doc=joined(),cut=plain();
+  assert.doesNotThrow(()=>checkFilm(filmOf(doc)));
+  for(const t of frames(filmOf(doc)))assert.deepEqual(without(frameAt(doc,t)),without(frameAt(cut,t)),`at ${t}`);
+  for(const t of frames(filmOf(cut)))assert.equal(frameAt(cut,t).transition,null,'every frame carries transition');
+  for(const t of [1,2,5,6.5,10.5,14,17,17.9])assert.equal(frameAt(doc,t).transition,null,`no transition at ${t}`);
 });
 
 test('progress follows the named easing, linear or by default smooth, and direction defaults to left',()=>{
-  const e=joined();valid(e);
-  const quarter=frameAt(e,4.25).transition;
+  const doc=joined();
+  const quarter=frameAt(doc,4.25).transition;
   assert.equal(quarter.kind,'dissolve');assert.equal(quarter.field,'transition');
   assert.equal(quarter.progress,.25);assert.equal(quarter.shotId,'whole');assert.equal(quarter.outgoingShotId,'code');
-  assert.equal(frameAt(e,4).transition.progress,0,'the first frame shows the outgoing picture alone');
-  const slide=frameAt(e,13.2).transition;
+  assert.equal(frameAt(doc,4).transition.progress,0,'the first frame shows the outgoing picture alone');
+  const slide=frameAt(doc,13.2).transition;
   assert.equal(slide.kind,'slide');assert.equal(slide.direction,'right');
   close(slide.progress,ease('smooth',.25));close(slide.progress,.15625);
-  const wipe=frameAt(e,16.2).transition;
+  const wipe=frameAt(doc,16.2).transition;
   assert.equal(wipe.kind,'wipe');assert.equal(wipe.direction,'left');close(wipe.progress,ease('smooth',.25));
-  assert.equal(frameAt(e,4.5).transition.direction,undefined,'a dissolve has no direction');
+  assert.equal(frameAt(doc,4.5).transition.direction,undefined,'a dissolve has no direction');
 });
 
 test('the outgoing shot continues past its end: model at its end rate, camera held, cues that ran to the end',()=>{
-  const e=joined();valid(e);
+  const doc=joined();
   // The code shot into the dissolve: rate (12 - 8) / 4 = 1 model second per video second.
   for(const u of [0,.25,.5,.9]){
-    const out=frameAt(e,4+u).transition.outgoing;
+    const out=frameAt(doc,4+u).transition.outgoing;
     assert.equal(out.shotId,'code');
-    close(view(out).time,(12+1*u)/D,`model at u = ${u}`);
-    assert.deepEqual(view(out).view,{camera:[0,-10,0],target:[0,0,0]});
+    clock(out,12+1*u,`model at u = ${u}`);
+    assert.deepEqual(views(out).view,{camera:[0,-10,0],target:[0,0,0]});
     assert.equal(panel(out).text,'wheel = Wheel()\nwheel.drives(saw)');assert.equal(panel(out).cursor,false);
-    assert.deepEqual(view(out).hidden,[['Frame']]);
+    assert.deepEqual(views(out).hidden,[['Frame']]);
     assert.equal(out.transition,null,'the outgoing frame is a plain frame');
   }
-  // The shot eased in to its end runs on at three times its last segment's average rate (ratification).
-  const fading=frameAt(e,9.3).transition;
+  // The shot eased in to its end runs on at three times its last segment's average rate.
+  const fading=frameAt(doc,9.3).transition;
   assert.equal(fading.outgoingShotId,'whole');
-  close(view(fading.outgoing).time,(14+3*1*.3)/D,'in: slope 3');
-  assert.deepEqual(view(fading.outgoing).view,{camera:[4,-10,2],target:[0,0,0]},'the camera holds its last key');
-  // The overlay, highlight and arrow that run to the end stay; the earlier ones do not.
-  const out=frameAt(e,13.4).transition.outgoing;
-  assert.equal(out.shotId,'pawls');close(view(out).time,(18+.4)/D);
-  assert.deepEqual(['overlay-0','overlay-1'].map(k=>[element(out,k).text,element(out,k).shown]),[['Runs to the cut',true],['Ends early',false]]);
-  assert.deepEqual(view(out).highlight,{paths:[['Feed mechanism','Driving pawl']],others:'ghost',color:'#bf531f'});
-  assert.deepEqual(view(out).marks.map(a=>a.text),['Pawl']);
-  assert.deepEqual(view(out).hidden,[['Frame']]);
-  assert.deepEqual(view(out).view,cameraAt(e,e.shots[2],4).view);
+  clock(fading.outgoing,14+3*1*.3,'in: slope 3');
+  assert.deepEqual(views(fading.outgoing).view,{camera:[4,-10,2],target:[0,0,0]},'the camera holds where its move ended');
+  // The title, highlight and arrow that run to the end stay; the earlier ones do not.
+  const out=frameAt(doc,13.4).transition.outgoing;
+  assert.equal(out.shotId,'pawls');clock(out,18+.4);
+  assert.deepEqual(['cut','early'].map(k=>[element(out,k).text,element(out,k).shown]),[['Runs to the cut',true],['Ends early',false]]);
+  assert.deepEqual(views(out).highlight,{paths:[['Feed mechanism','Driving pawl']],others:'ghost',color:'#bf531f'});
+  assert.deepEqual(views(out).marks.map(a=>a.text),['Pawl']);
+  assert.deepEqual(views(out).hidden,[['Frame']]);
+  assert.deepEqual(views(out).view,{camera:[4,-10,2],target:[0,0,0]});
   assert.equal(panel(out),undefined,'the shot places no source panel');
   // A held shot stays held.
-  for(const u of [0,.3,.7])assert.equal(view(frameAt(e,16+u).transition.outgoing).time,18/D);
+  for(const u of [0,.3,.7])clock(frameAt(doc,16+u).transition.outgoing,18);
   // An outgoing shot eased out to rest, or smoothly, holds.
   for(const name of ['out','smooth','in-out']){
-    const eased=joined();eased.shots[1].simulation.keyframes[2].ease=name;valid(eased);
-    assert.equal(view(frameAt(eased,9.3).transition.outgoing).time,14/D,name);
+    const eased=joined();shotOf(eased,'whole').model.keys[2].ease=name;
+    clock(frameAt(eased,9.3).transition.outgoing,14,name);
   }
 });
 
 test('fades: through the colour between shots, in from it at the head and out to it at the tail',()=>{
-  const e=joined();valid(e);
-  const at=t=>frameAt(e,t).transition;
+  const doc=joined();
+  const at=t=>frameAt(doc,t).transition;
   // Between shots: the plate rises over the outgoing picture to the plain colour at the midpoint.
   assert.equal(at(9).plate,0);assert.equal(at(9).picture,'outgoing');assert.equal(at(9).color,'#faf7ef','default: style.background');
   close(at(9.3).plate,ease('smooth',.5));assert.equal(at(9.3).picture,'outgoing');
@@ -115,12 +126,12 @@ test('fades: through the colour between shots, in from it at the head and out to
   prior=2;
   for(let i=18;i<36;i++){const x=at(9+i/fps);assert.equal(x.picture,'incoming');assert.ok(x.plate<prior);prior=x.plate;}
   close(at(9.9).plate,1-ease('smooth',.5));
-  assert.equal(frameAt(e,10.2).transition,null);
+  assert.equal(frameAt(doc,10.2).transition,null);
   // Head: exactly the colour on the first frame, gone at its end.
   assert.equal(at(0).plate,1);assert.equal(at(0).field,'fadeIn');assert.equal(at(0).kind,'fade');assert.equal(at(0).color,'#faf7ef');
   close(at(.5).plate,1-ease('smooth',.5));
   assert.ok(at(1-1/fps).plate<.01);
-  assert.equal(frameAt(e,1).transition,null);
+  assert.equal(frameAt(doc,1).transition,null);
   // Tail: nothing at its start, exactly the colour on the film's last frame.
   assert.equal(at(18).plate,0);assert.equal(at(18).field,'fadeOut');assert.equal(at(18).color,'#000000');
   assert.equal(at(20-1/fps).plate,1);
@@ -128,75 +139,47 @@ test('fades: through the colour between shots, in from it at the head and out to
   assert.equal(at(18).picture,'incoming');assert.equal(at(18).outgoing,null);
 });
 
-const refused=(edit,pattern,format)=>{
-  const e=joined();if(format)e.format=format;edit(e);
-  assert.throws(()=>valid(e),error=>pattern.test(error.message),String(pattern));
+const refused=(edit,words)=>{
+  const doc=joined();edit(doc);
+  let message=null;
+  try{resolveMovie(doc,{});}catch(error){message=error.message;}
+  assert.ok(message!==null,`was not refused: ${words.join(', ')}`);
+  for(const word of words)assert.ok(message.includes(word),`"${message}" does not name "${word}"`);
 };
-const [code,whole,pawls,held,closing]=[0,1,2,3,4];
 
-test('invalid transitions are refused before rendering, naming the shot',()=>{
-  // Older formats: without the 0.4 keyframe ease (and, for 0.2, the 0.3 cues) the episode is otherwise valid.
-  for(const format of ['machinome-video-draft/0.3','machinome-video-draft/0.2']){
-    const older=edit=>e=>{delete e.shots[whole].simulation.keyframes[2].ease;
-      if(format.endsWith('0.2'))for(const s of e.shots){delete s.highlight;delete s.annotations;}edit(e);};
-    refused(older(()=>{}),/^Transitions need format machinome-video-draft\/0\.4: shot code$/,format);
-    refused(older(e=>{delete e.shots[code].fadeIn;}),/^Transitions need format machinome-video-draft\/0\.4: shot whole$/,format);
-    refused(older(e=>{for(const s of e.shots){delete s.transition;delete s.fadeIn;}}),/^Transitions need format machinome-video-draft\/0\.4: shot closing$/,format);
-    const e=joined();e.format=format;older(e=>{for(const s of e.shots){delete s.transition;delete s.fadeIn;delete s.fadeOut;}})(e);
-    assert.doesNotThrow(()=>valid(e),`the same episode without transitions is a valid ${format}`);
-  }
-  refused(e=>{e.shots[whole].transition={kind:'dissolve',durration:1};},/^Unknown transition field: durration \(transition in shot whole\)$/);
-  refused(e=>{e.shots[code].fadeIn.ease='smooth';e.shots[code].fadeIn.kind='fade';},/^Unknown fadeIn field: kind \(fadeIn in shot code\)$/);
-  refused(e=>{e.shots[closing].fadeOut.direction='left';},/^Unknown fadeOut field: direction \(fadeOut in shot closing\)$/);
-  refused(e=>{e.shots[whole].transition='dissolve';},/^Invalid transition in shot whole: expected a mapping$/);
-  refused(e=>{e.shots[whole].transition.kind='cut';},/^Invalid transition in shot whole: kind must be fade, dissolve, wipe or slide; omit transition for a cut$/);
-  refused(e=>{e.shots[held].transition.direction='up';},/^Invalid transition in shot held: direction must be left or right$/);
-  refused(e=>{e.shots[whole].transition.ease='bounce';},/^Unknown easing: bounce; use linear, smooth, in, out or in-out \(transition in shot whole\)$/);
-  refused(e=>{e.shots[closing].fadeOut.ease='ease-out';},/^Unknown easing: ease-out; use linear, smooth, in, out or in-out \(fadeOut in shot closing\)$/);
-  refused(e=>{e.shots[whole].transition.direction='left';},/^Invalid transition in shot whole: direction belongs to a wipe or slide$/);
-  refused(e=>{e.shots[pawls].transition.direction='left';},/^Invalid transition in shot pawls: direction belongs to a wipe or slide$/);
-  refused(e=>{e.shots[closing].transition.color='#000000';},/^Invalid transition in shot closing: color belongs to a fade$/);
-  refused(e=>{e.shots[pawls].transition.color='black';},/^Invalid transition in shot pawls: color must be a quoted #rrggbb$/);
-  refused(e=>{e.shots[closing].fadeOut.color='#00000';},/^Invalid fadeOut in shot closing: color must be a quoted #rrggbb$/);
-  refused(e=>{e.style.background='cream';},/^Invalid fadeIn in shot code: the default colour style\.background must be a quoted #rrggbb$/);
-  refused(e=>{e.style.background='cream';delete e.shots[code].fadeIn;},/^Invalid transition in shot pawls: the default colour style\.background must be a quoted #rrggbb$/);
-  refused(e=>{e.shots[whole].transition.duration=1/30;},/^Invalid transition in shot whole: duration must be at least two frames \(0\.067 s at 30 fps\)$/);
-  refused(e=>{e.shots[whole].transition.duration=Infinity;},/^Invalid transition in shot whole: duration must be at least two frames/);
-  refused(e=>{delete e.shots[whole].transition.duration;},/^Invalid transition in shot whole: duration must be at least two frames/);
-  refused(e=>{e.shots[code].fadeIn.duration=0;},/^Invalid fadeIn in shot code: duration must be at least two frames/);
-  refused(e=>{e.shots[whole].transition.duration=4.5;},/^Invalid transition in shot whole: 4\.5 s is longer than shot code \(4 s\)$/);
-  refused(e=>{e.shots[held].transition.duration=3.5;},/^Invalid transition in shot held: 3\.5 s is longer than shot held \(3 s\)$/);
-  refused(e=>{e.shots[code].fadeIn.duration=4.5;},/^Invalid fadeIn in shot code: 4\.5 s is longer than shot code \(4 s\)$/);
-  refused(e=>{e.shots[closing].fadeOut.duration=5;},/^Invalid fadeOut in shot closing: 5 s is longer than shot closing \(4 s\)$/);
-  refused(e=>{e.shots[code].transition={kind:'dissolve',duration:1};},/^Invalid transition in shot code: the first shot comes in from nothing; use fadeIn$/);
-  refused(e=>{e.shots[whole].fadeIn={duration:1};},/^Invalid fadeIn in shot whole: only the first shot fades in; give this shot a transition of kind fade$/);
-  refused(e=>{e.shots[held].fadeOut={duration:1};},/^Invalid fadeOut in shot held: only the last shot fades out; give the next shot a transition of kind fade$/);
-  refused(e=>{e.shots[closing].fadeOut.duration=3.5;},/^Transitions overlap in shot closing: 0\.8 s in and 3\.5 s out exceed its 4 s$/);
-  refused(e=>{e.shots.splice(1);e.shots[0].end=20;e.shots[0].simulation={from:8,to:28};e.shots[0].fadeIn.duration=12;e.shots[0].fadeOut={duration:9};},
-    /^Transitions overlap in shot code: 12 s in and 9 s out exceed its 20 s$/);
+test('invalid joins are refused before rendering, naming the shot; a join longer than the shot before it is not',()=>{
+  refused(d=>{shotOf(d,'whole').transition.ease='bounce';},['shot whole','bounce']);
+  refused(d=>{shotOf(d,'closing').fadeOut.ease='ease-out';},['shot closing','ease-out']);
+  refused(d=>{shotOf(d,'pawls').transition.color='black';},['shot pawls','transition.color','#rrggbb']);
+  refused(d=>{shotOf(d,'closing').fadeOut.color='#00000';},['shot closing','fadeOut.color','#rrggbb']);
+  refused(d=>{d.style.background='cream';},['shot code','fadeIn.color','#rrggbb']);
+  refused(d=>{d.style.background='cream';delete shotOf(d,'code').fadeIn;},['shot pawls','transition.color','#rrggbb']);
+  refused(d=>{shotOf(d,'whole').transition.duration=1/30;},['shot whole','transition.duration','at least two frames (0.067 s at 30 fps)']);
+  refused(d=>{shotOf(d,'code').fadeIn.duration=1/30;},['shot code','fadeIn.duration','at least two frames']);
+  refused(d=>{shotOf(d,'code').fadeIn.duration=0;},['shot code','fadeIn.duration','greater than 0']);
+  // A join longer than its own shot is refused; longer than the shot before it, accepted.
+  refused(d=>{shotOf(d,'held').transition.duration=3.5;},['shot held','transition','3.5 s is longer than shot held (3 s)']);
+  refused(d=>{shotOf(d,'code').fadeIn.duration=4.5;},['shot code','fadeIn','4.5 s is longer than shot code (4 s)']);
+  refused(d=>{shotOf(d,'closing').fadeOut.duration=5;},['shot closing','fadeOut','5 s is longer than shot closing (4 s)']);
+  refused(d=>{shotOf(d,'code').transition={kind:'dissolve',duration:1};},['shot code','transition','the first shot comes in from nothing; use fadeIn']);
+  const longer=joined();shotOf(longer,'whole').transition.duration=4.5;
+  assert.doesNotThrow(()=>resolveMovie(longer,{}),'a 4.5 s dissolve out of the 4 s code shot');
 });
 
 test('an outgoing model that would run past the export is refused; a held one at its end is not',()=>{
-  refused(e=>{e.shots[code].simulation={from:291.5,to:295.5};},
-    /^Shot code cannot continue 1 s into the dissolve to shot whole: its model would reach 296\.50 s, past the export's 296 s; end its simulation earlier or shorten the transition$/);
+  refused(d=>{shotOf(d,'code').model={from:291.5,to:295.5};},
+    ['Shot code cannot continue 1 s into the dissolve to shot whole: its model would reach 296.50 s, past the export\'s 296 s']);
   // A fade shows the outgoing shot for half its duration; the in-eased end runs at three times the average.
-  refused(e=>{e.shots[whole].simulation={from:292,to:296,keyframes:[{at:0,seconds:292},{at:3,seconds:292},{at:5,seconds:296,ease:'in'}]};},
-    /^Shot whole cannot continue 0\.6 s into the fade to shot pawls: its model would reach 299\.60 s, past the export's 296 s; end its simulation earlier or shorten the transition$/);
+  refused(d=>{shotOf(d,'whole').model={keys:[{at:0,seconds:292},{at:3,seconds:292},{at:5,seconds:296,ease:'in'}]};},
+    ['Shot whole cannot continue 0.6 s into the fade to shot pawls: its model would reach 299.60 s, past the export\'s 296 s']);
   for(const edit of [
-    e=>{e.shots[code].simulation={from:296,to:296};},
-    e=>{e.shots[whole].simulation={from:292,to:296,keyframes:[{at:0,seconds:292},{at:3,seconds:292},{at:5,seconds:296,ease:'out'}]};},
-    e=>{e.shots[held].simulation={from:296,to:296};},
-    e=>{e.shots[closing].simulation={from:292,to:296};},
-  ]){const e=joined();edit(e);assert.doesNotThrow(()=>valid(e));}
-  const e=joined();e.shots[code].simulation={from:296,to:296};valid(e);
-  assert.equal(view(frameAt(e,4.5).transition.outgoing).time,1,'held at the export end');
-});
-
-test('transitions raise no viewer requirement',()=>{
-  const e=joined(),cut=plain();
-  assert.deepEqual(requiredViewerApi(e),requiredViewerApi(cut));
-  const bare=joined();for(const s of bare.shots){delete s.highlight;delete s.annotations;}
-  assert.deepEqual(requiredViewerApi(bare),{api:21,reasons:[]});
+    d=>{shotOf(d,'code').model={from:296,to:296};},
+    d=>{shotOf(d,'whole').model={keys:[{at:0,seconds:292},{at:3,seconds:292},{at:5,seconds:296,ease:'out'}]};},
+    d=>{shotOf(d,'held').model={from:296,to:296};},
+    d=>{shotOf(d,'closing').model={from:292,to:296};},
+  ]){const doc=joined();edit(doc);assert.doesNotThrow(()=>resolveMovie(doc,{}));}
+  const doc=joined();shotOf(doc,'code').model={from:296,to:296};
+  clock(frameAt(doc,4.5).transition.outgoing,296,'held at the export end');
 });
 
 test('the end slope of each curve is its derivative at the key, in average rates',()=>{

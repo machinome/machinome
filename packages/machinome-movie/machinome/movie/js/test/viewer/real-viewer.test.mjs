@@ -16,10 +16,10 @@ import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
 import {browserSession,sharedStage} from '../support/stage.mjs';
 import {fixtureMovie} from '../support/fixture-movie.mjs';
-import {loadEpisode} from '../../src/episode.mjs';
 import {stageConfig} from '../../src/render.mjs';
 import {decodePng} from '../../src/pixels.mjs';
 import {frameAt,filmShots} from '../../src/timeline.mjs';
+import {loadMovie} from '../../src/movie.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url));
 const WIDTH=640;
@@ -32,7 +32,7 @@ async function theTour(){
   return tour??=(async()=>{
     const movie=await fixtureMovie({onTestFinished(){}},'tour');
     if(!process.env.KEEP_VIDEOMAKER_TEST)cleanup.push(movie.dir);
-    return {...movie,film:await loadEpisode(movie.file)};
+    return {...movie,film:await loadMovie(movie.file)};
   })();
 }
 const middle=(film,id)=>{const {shot}=filmShots(film).find(s=>s.shot.id===id);return (shot.start+shot.end)/2;};

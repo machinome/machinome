@@ -14,8 +14,6 @@ import {checkMovie,resolveMovie,chaptersNeedingTakes,excerptSources,movieViewerA
 import {SCHEMA_KEYWORDS,schemaKeywords,MOVIE_SCHEMA} from '../src/schema.mjs';
 import {frameAt} from '../src/timeline.mjs';
 import {chapterOf,narrationOf,takeOffset,chapterTakeLines} from '../src/chapters.mjs';
-import {validateEpisode,episodeFilm} from '../src/episode.mjs';
-import {outputShotUnits} from '../src/shot-cache.mjs';
 import {evenAlignment} from './project-fixture.mjs';
 
 const fixtures=join(dirname(fileURLToPath(import.meta.url)),'..','fixtures');
@@ -109,6 +107,19 @@ test('every invalid fixture is refused by the static checks, naming every word i
     for(const word of fixture.must_mention)
       assert.ok(message.includes(word),`${file}: refused for another reason: "${message}" does not name "${word}"`);
   }
+});
+
+test('a project set may take the kind paper, which the tool does not ship; paper without a module is refused naming the shipped sets',async()=>{
+  const doc=await documentOf('tour'),dir=join(fixtures,'documents');
+  const {manifest,sources}=await projectOf(doc,dir);
+  for(const kind of ['paper','paper-split','source-only']){
+    const project=structuredClone(doc);
+    project.stage.sets[kind]={module:'stage.tsx',slots:['stage']};
+    checkMovie(project,{manifest,sources});
+  }
+  const bare=structuredClone(doc);
+  bare.stage.sets.paper={slots:['stage']};
+  refusedNaming(()=>checkMovie(bare,{manifest,sources}),['stage.sets.paper','frame','split']);
 });
 
 test('a 0.1 document is refused naming the format this build reads',async()=>{
@@ -307,22 +318,4 @@ test('an anchor on a cut made of literal durations lands exactly on it',async()=
   const shot=shotOf(resolveMovie(doc,takes),'whole');
   assert.equal(shot.start,.1+.2);
   assert.ok(Object.is(shot.cues[0].at,0));
-});
-
-test('a YAML episode is one chapter per shot, its offsets bit for bit, its duration a whole number of frames',()=>{
-  // 31/30 × 30 is 31.000000000000004 in floating point.
-  const d=31/30,shot=(id,start,end,more)=>({id,start,end,narration:`${id}.`,direction:'',simulation:{from:0,to:1},
-    camera:[{at:0,preset:'a'}],hiddenLayers:[],overlays:[],evidence:[],...more});
-  const e={format:'machinome-video-draft/0.4',output:{width:320,height:180,fps:30,durationSeconds:d},
-    model:{expectedDurationSeconds:20,timeMode:'normalized-loop'},cameras:{a:{position:[0,-1,0],target:[0,0,0],up:[0,0,1],fov:37}},
-    layers:{},evidence:{},shots:[shot('a',0,.5,{speechOffset:.3}),shot('b',.5,d)]};
-  validateEpisode(e,{animation:{loop:20}});
-  const film=episodeFilm(e);
-  assert.deepEqual(film.chapters.map(c=>[c.id,c.narration,c.speechOffset,c.start,c.end,c.shots.map(s=>s.id)]),
-    [['a','a.',.3,0,.5,['a']],['b','b.',.2,.5,d,['b']]]);
-  assert.ok(Object.is(takeOffset(film,film.chapters[1].shots[0]),.2));
-  assert.equal(narrationOf(film,'b'),'b.');
-  assert.equal(outputShotUnits(film,30).count,31);
-  e.output.durationSeconds=e.shots[1].end=1.05;
-  assert.throws(()=>validateEpisode(e,{animation:{loop:20}}),/Video duration must be a whole number of frames/);
 });

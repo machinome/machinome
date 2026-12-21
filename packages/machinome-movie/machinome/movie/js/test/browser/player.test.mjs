@@ -18,9 +18,9 @@ import {fixtureMovie,takeMachine} from '../support/fixture-movie.mjs';
 import {readJson} from '../project-fixture.mjs';
 import {viewerDouble} from '../viewer-double.mjs';
 import {live} from '../../src/live.mjs';
-import {loadEpisode} from '../../src/episode.mjs';
 import {speech} from '../../src/speech.mjs';
 import {frameAt} from '../../src/timeline.mjs';
+import {loadMovie} from '../../src/movie.mjs';
 
 const VIEW='counting.view',WIDTH=640;
 const OPTIONS={renderMode:'continuous',animation:'external',autoplay:false,driverControls:'none',partControls:'none'};
@@ -102,7 +102,7 @@ test('the movie surface poses the frame /frame gives on the render\'s stage page
   const at=await state(page);
   assert.deepEqual([at.surface,at.time,at.frame],['movie',6,60]);
   const observed=await page.evaluate(()=>window.player.observed());
-  const film=await loadEpisode(file);
+  const film=await loadMovie(file);
   // The frame the renderer would capture there, posed by the renderer's own session.
   const rendered=await browserSession(film,viewer,WIDTH,[],async({pose})=>({result:(await pose(6)).observed}));
   for(const field of ['frame','slots','chrome','elements'])
@@ -274,7 +274,7 @@ test('with the narration mixed, the movie surface\'s clock is the mix: seeking t
   const {session:s,file}=await session(t,'count');
   const {page}=await player(t,s.origin);
   assert.equal(await page.evaluate(()=>document.getElementById('narration')),null,'no mix, a timer');
-  await speech(await loadEpisode(file),{generate:false});
+  await speech(await loadMovie(file),{generate:false});
   // speech writes the mix and the captions apart, and the session reloads on
   // each: wait for the last generation, on the session and on the page.
   await generation(page,await settled(s));

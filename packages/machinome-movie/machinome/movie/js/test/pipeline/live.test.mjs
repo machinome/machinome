@@ -1,7 +1,7 @@
 // Layer 8 (serial; the viewer double, the speech double, no provider): the
 // live session (the live-server change, ADR-021; the player it builds and
 // serves at /, the player-page change, ADR-022) end to end on the fixture
-// movies `count`, `minimal` and `tour` and on the YAML fixture episode,
+// movies `count`, `minimal` and `tour`,
 // through the module and through the command line. The command line runs in
 // a child process with no key and a fetch that throws, and launches its own
 // Chromium for the tour's layout, as `check` does; the module's sessions
@@ -17,12 +17,12 @@ import {createHash} from 'node:crypto';
 import {execFileSync,spawn,spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {live} from '../../src/live.mjs';
-import {loadEpisode} from '../../src/episode.mjs';
 import {speech,speechCacheEntry,spokenChapters} from '../../src/speech.mjs';
 import {frameAt} from '../../src/timeline.mjs';
 import {fixtureMovie,PROJECT} from '../support/fixture-movie.mjs';
-import {fixtureProject,yamlEpisode,evenAlignment,installTake,readJson} from '../project-fixture.mjs';
+import {fixtureProject,evenAlignment,installTake,readJson} from '../project-fixture.mjs';
 import {viewerDouble} from '../viewer-double.mjs';
+import {loadMovie} from '../../src/movie.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url)),CLI=join(here,'..','..','bin','videomaker.mjs');
 const FILM_PAGE=join(here,'..','..','src','film.html'),PLAYER_PAGE=join(here,'..','..','player','index.html');
@@ -238,7 +238,7 @@ test('a session on the counter serves the outline, the frames, the take, the sta
   // speech mixes the cached take (no request): the mix and the captions are
   // inputs, so the film reloads, once or twice (speech writes them apart),
   // and both are served.
-  await speech(await loadEpisode(file),{generate:false});
+  await speech(await loadMovie(file),{generate:false});
   const reloads=await events.drain(2000);
   assert.ok(reloads.length>=2,JSON.stringify(reloads));
   assert.deepEqual(reloads.map(e=>e.kind),reloads.map((_,i)=>i%2?'generation':'loading'),JSON.stringify(reloads));
@@ -320,39 +320,6 @@ test('a stage module that starts importing a file has that file watched from the
   await events.next('loading');
   assert.equal((await events.next('generation')).number,2);
   await writeFile(join(movie,'helper.js'),'export const helper=3;\n');
-  await events.next('loading');
-  assert.equal((await events.next('generation')).number,3);
-  await session.close();
-});
-
-test('a session on the YAML episode reloads when its production settings change, and refuses an excerpt source that left its pin',async t=>{
-  loopbackOnly(t);
-  const {dir,revision}=await fixtureProject(t);
-  const file=await yamlEpisode(dir,revision),viewer=join(dir,'viewer.js');
-  await writeFile(viewer,'// machinome-viewer double, viewer API 28\n'+viewerDouble({}));
-  const e=await loadEpisode(file),spoken=spokenChapters(e);
-  for(const i of e.chapters.keys())
-    await installTake(speechCacheEntry(e,spoken,i),{alignment:evenAlignment(spoken[i]),duration:+(Array.from(spoken[i]).length*.05+.05).toFixed(6)});
-  capture(t);
-  const session=await live(file,{viewer,width:320});
-  t.onTestFinished(()=>session.close());
-  const o=(await get(session.origin,'/film.json')).json();
-  assert.deepEqual([o.title,o.chapters.length,o.shots.length,o.output],['YAML fixture',3,3,{width:320,height:180,fps:10,duration:7}]);
-  assert.deepEqual(o.takes,{loop:{kind:'loop',duration:20,marks:[]}});
-  const none=await get(session.origin,'/take.json');
-  assert.deepEqual([none.status,none.text],[404,'No take document']);
-  const events=await eventStream(session.origin);
-  await events.next('generation');
-  const production=join(dirname(file),'production.yaml');
-  await writeFile(production,(await readFile(production,'utf8'))+'# touched\n');
-  await events.next('loading');
-  assert.equal((await events.next('generation')).number,2);
-  // The excerpt source is an input: changed from its pin, it is refused.
-  const source=join(dir,'models','fixture.py'),pinned=await readFile(source);
-  await writeFile(source,pinned.toString()+'# changed\n');
-  await events.next('loading');
-  assert.match((await events.next('refused')).message,/Source differs from pinned model revision: models\/fixture\.py/);
-  await writeFile(source,pinned);
   await events.next('loading');
   assert.equal((await events.next('generation')).number,3);
   await session.close();
