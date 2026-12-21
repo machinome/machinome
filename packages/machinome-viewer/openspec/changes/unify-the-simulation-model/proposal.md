@@ -254,7 +254,9 @@ this change; what becomes of each is the pilot's to say.
   checked before execution", "Producer time-drive parity includes browser
   acceptance"; viewer-distribution "Installed viewer support includes
   retained time drives"), and this change removes or replaces every one of
-  them. Archiving it after this change would add them back.
+  them. Archiving it after this change would add them back. **Ruled on 21 December
+  2026 ("accept"):** archived as it stands on this branch, nothing applied
+  a second time (`archive/2026-12-21-execute-running-time-drives`).
 - **`slide-and-turn-parts`** collides. None of its nine tasks is done; its
   deltas modify four requirements this change also modifies (viewer-package
   "The viewer declares its API version", "A maker presses and turns the part
