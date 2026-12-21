@@ -10,8 +10,7 @@
 // that was built from a different number.
 
 import { readFileSync } from 'node:fs';
-import { configDefaults, defineConfig } from 'vitest/config';
-import { WAITING } from './waiting';
+import { defineConfig } from 'vitest/config';
 
 const pkg = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
@@ -27,8 +26,4 @@ export default defineConfig({
   // `show-a-models-own-app`) is React written with the automatic runtime,
   // as `app-build.mjs` bundles it; the viewer's own sources carry no JSX.
   esbuild: { jsx: 'automatic' },
-  // The one list of test files waiting for a later task (`waiting.ts`).
-  test: {
-    exclude: [...configDefaults.exclude, ...WAITING.map((one) => one.file)],
-  },
 });

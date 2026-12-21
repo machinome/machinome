@@ -212,6 +212,48 @@ export function valueSignal(
   return { to, duration: gestureSeconds(inputId, to - stands, instructions) };
 }
 
+/** The shortest a move of the hand on a slider's thumb is taken to last,
+ * in wall seconds: a sixtieth, one frame of most screens. Two moves the
+ * browser reports in one frame would otherwise ask for a signal of next to
+ * no time, a jump. */
+export const SHORTEST_MOVE_SECONDS = 1 / 60;
+
+/** What a move of a slider's thumb sends: one signal `to` where the thumb
+ * is (design units, as the editor speaks), lasting the wall seconds the
+ * hand `took` since its last move times the `speed` -- in the machine's
+ * seconds, so the input follows the hand at the hand's own speed on the
+ * wall -- never under `SHORTEST_MOVE_SECONDS` of the wall. A thumb moved
+ * with no time of a hand to measure (`took` null: the first move after the
+ * hand takes hold, a click on the track, a key) goes over the input's own
+ * pace, as a typed value does. */
+export function slideSignal(
+  inputId: string, to: number, stands: number, took: number | null,
+  speed: number,
+  instructions: Readonly<Record<string, ManifestInstruction>>,
+): { to: number; duration: number } {
+  if (took === null) return valueSignal(inputId, to, stands, instructions);
+  return { to, duration: Math.max(took, SHORTEST_MOVE_SECONDS) * speed };
+}
+
+/** What a drag says at its row when one of its signals ends: that signal's
+ * report, its travel made the drag's own -- from where the input stood
+ * when the hand took the thumb (`from`) to where the signal, sent with the
+ * input at `sentFrom`, left it, in design units. Each signal of a drag
+ * replaces the one before it, so the last one's report, made so, is the
+ * drag's whole travel. A report on its way or refused is left as it is. */
+export function dragOutcome(report: PanelOutcome, from: number,
+                            sentFrom: number): PanelOutcome {
+  if (report.admitted === null) return report;
+  const before = sentFrom - from;
+  return {
+    ...report,
+    admitted: before + report.admitted,
+    entries: report.entries?.map((entry) => ({
+      ...entry, admitted: before + entry.admitted,
+    })),
+  };
+}
+
 /** How many seconds of the machine's time one signal of a jog on an input
  * with no range carries; the panel sends the next before it ends, for as
  * long as the jog is held. */

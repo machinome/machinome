@@ -476,7 +476,11 @@ class CalculatorInABrowserTest(TestCase):
                   answer.scrollBeforeSlider = panel.scrollTop;
                   // A gesture: the panel follows the bank field by field
                   // and is not rebuilt, so where it is scrolled stands.
-                  panel.querySelector('.panel-plus[data-input="operand"]').click();
+                  const slider = panel.querySelector(
+                    '.panel-slider[data-input="operand"]');
+                  slider.value = '4';
+                  slider.dispatchEvent(new Event('input', { bubbles: true }));
+                  slider.dispatchEvent(new Event('change', { bubbles: true }));
                   await new Promise((done) => { setTimeout(done, 400); });
                   answer.operand = mounted.viewer.machine().state().operand;
                   answer.scrollAfterSlider = host.querySelector(
@@ -506,7 +510,7 @@ class CalculatorInABrowserTest(TestCase):
         self.assertTrue(result['plainDescenderVisible'])
         self.assertTrue(result['plainResetVisible'])
         self.assertGreater(result['scrollBeforeSlider'], 0)
-        self.assertEqual(result['operand'], 2)
+        self.assertEqual(result['operand'], 4)
         self.assertEqual(result['scrollAfterSlider'],
                          result['scrollBeforeSlider'])
         self.assertLessEqual(result['panelWidth'], 420)
@@ -833,6 +837,15 @@ GESTURE = """async () => {
     editor.value = '360';
     editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
   });
+  // A SLIDER's thumb moved with no hand on it, as a key moves it: one
+  // signal `to` where it is, at the input's pace -- `operand`, which no
+  // `by=` instruction names, the viewer's fifth of a second.
+  const slid = await watched('operand', () => {
+    const slider = at('.panel-slider[data-input="operand"]');
+    slider.value = '9';
+    slider.dispatchEvent(new Event('input'));
+    slider.dispatchEvent(new Event('change'));
+  });
 
   // A field the maker is EDITING is not rewritten while a signal moves
   // its input.
@@ -850,7 +863,7 @@ GESTURE = """async () => {
   editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   const crankMoved = machine.state().crank;
 
-  return { whole, twelfth, twice, feed, typed, editing, crankMoved };
+  return { whole, twelfth, twice, feed, typed, slid, editing, crankMoved };
 }"""
 
 
@@ -910,5 +923,15 @@ class GestureSignalledInABrowserTest(TestCase):
                 # Carried by the frames, rising: not landed at once.
                 self.assertEqual(one['readings'], sorted(one['readings']))
         self.assertGreater(len(set(result['whole']['readings'])), 5)
+        # The slider's thumb moved to 9 from where `operand` stands, 1: one
+        # signal of the travel, 8, at the pace.
+        slid = result['slid']
+        print(f'  slid: 9 in {slid["seconds"]:.3f} s of machine time '
+              f'over {len(slid["readings"])} frames')
+        self.assertEqual(slid['value'], 9)
+        self.assertEqual(slid['outcome'], 'moved 8')
+        self.assertGreaterEqual(slid['seconds'], 0.2 - 1e-9)
+        self.assertLess(slid['seconds'], 0.2 + late)
+        self.assertEqual(slid['readings'], sorted(slid['readings']))
         self.assertEqual(set(result['editing']), {'7'})
         self.assertGreater(result['crankMoved'], 0)

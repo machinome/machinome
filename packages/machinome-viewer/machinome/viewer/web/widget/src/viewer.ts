@@ -43,9 +43,9 @@ import type {
   SignalsAndRuns, SignalWords,
 } from './runtime/machine';
 import {
-  panelControlLayer, panelFollowing, panelInputControl, DEFAULT_NUDGE,
+  panelControlLayer, panelFollowing, DEFAULT_NUDGE, dragOutcome,
   formatPanelOutcome, gestureSeconds, JOG_SECONDS, jogSignal, nudgeSignal,
-  valueSignal,
+  slideSignal, valueSignal,
 } from './panelControls';
 import type {
   PanelControlLayer, PanelInputControl, PanelInstructionControl,
@@ -794,12 +794,14 @@ export async function mountAt(
   };
 
   /** Send a gesture's signal through the one door and report it where it
-   * was made: `active` at once, then what its entries say, or the
-   * machine's refusal. Answers the promise, or null when it was refused or
-   * no machine stands. */
+   * was made: `active` at once, then what its entries say (`reported`), or
+   * the machine's refusal. Answers the promise, or null when it was
+   * refused or no machine stands. */
   const gestureSignal = (key: string, name: string,
                          words: SignalWords | undefined,
-                         at: Point | null = null): Promise<Outcome[]> | null => {
+                         at: Point | null = null,
+                         reported: (entries: readonly Outcome[]) => PanelOutcome = reportOf,
+  ): Promise<Outcome[]> | null => {
     const started = machine;
     if (started === undefined) return null;
     const unit = loadedMachine?.drivers[key]?.unit ?? null;
@@ -820,7 +822,7 @@ export async function mountAt(
     // Only the last signal a control sent speaks there: one it replaced
     // itself, a jog's next stretch, says nothing over it.
     void answer.then((entries) => {
-      if (latest.get(key) === answer) reportGesture(key, reportOf(entries), at);
+      if (latest.get(key) === answer) reportGesture(key, reported(entries), at);
     });
     return answer;
   };
@@ -843,6 +845,10 @@ export async function mountAt(
   // machine's time at which the panel sends the next stretch.
   const jogs = new Map<string, { answer: Promise<Outcome[]> | null;
                                  direction: number; next: number | null }>();
+  // The sliders a hand holds on the panel, by input: where the input stood,
+  // in design units, when the hand took the thumb, so the drag reports its
+  // whole travel.
+  const drags = new Map<string, number>();
   // The instructions whose signals are on their way, by name, so their
   // buttons indicate until they end.
   const busy = new Map<string, Promise<Outcome[]>>();
@@ -1513,6 +1519,8 @@ export async function mountAt(
       : 0;
     panelChrome?.remove();
     panelChrome = undefined;
+    // No hand holds a thumb of a panel that is gone.
+    drags.clear();
     // A model's own app stands in the panel's place (OpenSpec
     // `show-a-models-own-app`, design Decision 5).
     if (showsApp() || machine === undefined || loadedMachine === null
@@ -1545,15 +1553,29 @@ export async function mountAt(
       },
       jog: startJog,
       release: stopJog,
-      slid(id: string, slider: HTMLInputElement) {
-        // How a slider's signals follow the hand is not ruled (tasks 4.10
-        // and 4.11): until it is, a drag of the thumb sends nothing and
-        // moves nothing, and the thumb goes back to where the input stands.
-        const declared = loadedMachine?.drivers[id];
-        if (declared === undefined) return;
-        const plan = panelInputControl(id, declared,
-                                         machine?.state()[id] ?? declared.default);
-        if (plan.slider !== null) slider.value = String(plan.slider.position);
+      hold(id: string) {
+        drags.set(id, standsAt(id));
+      },
+      letGo(id: string) {
+        drags.delete(id);
+        // Released, the thumb shows where the input stands, though nothing
+        // moves it again.
+        if (machine !== undefined && loadedMachine !== null) {
+          panelChrome?.follow(panelFollowing(loadedMachine, machine.state(), [id]));
+        }
+      },
+      slid(id: string, slider: HTMLInputElement, took: number | null) {
+        // Each move of the hand: one signal to where the thumb is, over the
+        // time the hand took in the machine's seconds, replacing the one
+        // before it; reported as the travel of the whole drag.
+        if (loadedMachine?.drivers[id] === undefined) return;
+        const to = Number(slider.value);
+        if (!Number.isFinite(to)) return;
+        const stands = standsAt(id);
+        const from = drags.get(id) ?? stands;
+        gestureSignal(id, id, slideSignal(id, to, stands, took, speed,
+                                          loadedMachine?.instructions ?? {}),
+                      null, (entries) => dragOutcome(reportOf(entries), from, stands));
       },
       play(name: string) {
         const answer = gestureSignal(name, name, undefined);
@@ -3348,8 +3370,12 @@ interface PanelChromeActions {
   /** A jog held in `direction`, and let go. */
   jog(id: string, direction: number): void;
   release(id: string): void;
-  /** A slider's thumb moved by a hand. */
-  slid(id: string, slider: HTMLInputElement): void;
+  /** A hand takes a slider's thumb, and lets it go. */
+  hold(id: string): void;
+  letGo(id: string): void;
+  /** A slider's thumb moved, `took` the wall seconds since the hand's last
+   * move of it, or null where there is none to measure. */
+  slid(id: string, slider: HTMLInputElement, took: number | null): void;
   /** A declared instruction pressed. */
   play(name: string): void;
   snapshot(): void;
@@ -3394,6 +3420,9 @@ function buildPanelRow(control: PanelInputControl,
   row.append(name);
 
   let slider: HTMLInputElement | null = null;
+  // Whether a hand holds the thumb: while it does the thumb is the hand's,
+  // and the frames do not write it.
+  let held = false;
   if (control.slider !== null) {
     // `range` is PRESENTATION and never a clamp: the thumb is pinned at an
     // end while the readout stays truthful.
@@ -3409,8 +3438,31 @@ function buildPanelRow(control: PanelInputControl,
     slider.style.cssText = 'flex:1;margin:0;min-width:120px;';
     slider.setAttribute('aria-label', `${control.label} slider`);
     const thumb = slider;
-    thumb.addEventListener('input', () => { actions.slid(control.id, thumb); });
-    thumb.addEventListener('change', () => { actions.slid(control.id, thumb); });
+    // When the hand last moved the thumb, in wall milliseconds; null before
+    // its first move since it took hold, and while no hand holds it.
+    let lastMove: number | null = null;
+    // Let go -- and the `change` that ends a key's move too -- the thumb
+    // shows where the input stands.
+    const letGo = (): void => {
+      held = false;
+      lastMove = null;
+      actions.letGo(control.id);
+    };
+    thumb.addEventListener('pointerdown', () => {
+      held = true;
+      lastMove = null;
+      actions.hold(control.id);
+    });
+    thumb.addEventListener('pointerup', letGo);
+    thumb.addEventListener('pointercancel', letGo);
+    thumb.addEventListener('change', letGo);
+    thumb.addEventListener('blur', letGo);
+    thumb.addEventListener('input', () => {
+      const now = performance.now();
+      const took = held && lastMove !== null ? (now - lastMove) / 1000 : null;
+      lastMove = held ? now : null;
+      actions.slid(control.id, thumb, took);
+    });
     row.append(thumb);
   }
 
@@ -3578,7 +3630,7 @@ function buildPanelRow(control: PanelInputControl,
     // A field a maker is editing keeps what the maker typed.
     if (!editing) editor.value = moved.readout;
     if (slider !== null && moved.slider !== null) {
-      slider.value = String(moved.slider.position);
+      if (!held) slider.value = String(moved.slider.position);
       pinned(moved.slider.position !== moved.display);
     }
   });

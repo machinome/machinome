@@ -287,6 +287,66 @@ describe('the panel', () => {
     expect(panel.jogSignal('crank', FREE, 0, 1, 0, tempo)).toBe(null);
   });
 
+  it('sends a move of the hand on a slider as one signal `to` the thumb, over the hand\'s wall seconds times the speed', () => {
+    // Fifty milliseconds of the hand at ×1: fifty of the machine's.
+    expect(panel.slideSignal('lever', 5, 2, 0.05, 1, {}))
+      .toEqual({ to: 5, duration: 0.05 });
+    // At ×10 the same hand carries the input over ten times the machine's
+    // seconds: it arrives in the same wall seconds.
+    const fast = panel.slideSignal('lever', 5, 2, 0.05, 10, {});
+    expect(fast.to).toBe(5);
+    expect(fast.duration).toBeCloseTo(0.5, 12);
+    // The thumb speaks design units, as the editor does: `to` is its value.
+    expect(panel.slideSignal('lever', -3.25, 0, 0.1, 1, {}).to).toBe(-3.25);
+  });
+
+  it('takes a move of the hand to last a sixtieth of a wall second at the least', () => {
+    expect(panel.SHORTEST_MOVE_SECONDS).toBe(1 / 60);
+    expect(panel.slideSignal('lever', 5, 2, 0.004, 1, {}))
+      .toEqual({ to: 5, duration: 1 / 60 });
+    expect(panel.slideSignal('lever', 5, 2, 0, 1, {}))
+      .toEqual({ to: 5, duration: 1 / 60 });
+    expect(panel.slideSignal('lever', 5, 2, 0, 10, {}).duration)
+      .toBeCloseTo(10 / 60, 12);
+  });
+
+  it('sends a thumb moved with no time of a hand over the input\'s own pace, as a typed value', () => {
+    const tempo: Record<string, ManifestInstruction> = {
+      'Turn crank': { by: { crank: 360 }, duration: 2 },
+    };
+    // The pace is the machine's seconds: the speed does not scale it.
+    expect(panel.slideSignal('crank', 90, 0, null, 10, tempo))
+      .toEqual(panel.valueSignal('crank', 90, 0, tempo));
+    expect(panel.slideSignal('crank', 90, 0, null, 1, tempo))
+      .toEqual({ to: 90, duration: 0.5 });
+    expect(panel.slideSignal('setting', 3, 1, null, 1, {}))
+      .toEqual({ to: 3, duration: 0.2 });
+  });
+
+  it('reports a drag\'s signal with the travel of the whole drag', () => {
+    const ended = (status: PanelOutcome['status'], admitted: number | null): PanelOutcome => ({
+      status, admitted, unit: 'mm', message: null, stops: [],
+      entries: admitted === null ? undefined
+        : [{ input: 'slide', status, admitted, unit: 'mm' }],
+    });
+    // The hand took the thumb with the input at 0; the last signal was
+    // sent from 5 and travelled 3 more.
+    const done = panel.dragOutcome(ended('completed', 3), 0, 5);
+    expect(done.admitted).toBe(8);
+    expect(done.entries?.[0].admitted).toBe(8);
+    expect(formatPanelOutcome(done)).toBe('moved 8 mm');
+    // Held by a stop at 6: blocked at once, after the 6 the drag made.
+    expect(formatPanelOutcome(panel.dragOutcome(ended('blocked', 0), 0, 6)))
+      .toBe('blocked after 6 mm');
+    expect(formatPanelOutcome(panel.dragOutcome(ended('cancelled', -1), 4, 7)))
+      .toBe('cancelled after 2 mm');
+    // On its way, or refused: nothing travelled to report.
+    expect(panel.dragOutcome(ended('active', null), 0, 5)).toEqual(ended('active', null));
+    const refused: PanelOutcome = { status: 'refused', admitted: null, unit: 'mm',
+                                    message: 'no', stops: [] };
+    expect(panel.dragOutcome(refused, 0, 5)).toEqual(refused);
+  });
+
   it('says what became of a signal: on its way, cancelled, blocked, and every input', () => {
     const base = { admitted: 2, unit: 'deg', message: null, stops: [] };
     expect(formatPanelOutcome({ ...base, status: 'active' })).toBe('running…');

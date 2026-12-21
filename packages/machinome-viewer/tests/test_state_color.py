@@ -89,14 +89,11 @@ class ModelColorBrowserTest(TestCase):
         self.assertIsNotNone(diff.getbbox(), 'declared color changed but no canvas pixels changed')
         self.assertGreater(sum(max(pixel) > 4 for pixel in diff.getdata()), 100)
 
-    def type_powered(self, value):
-        """Type `value` into the panel's exact value of `powered`, one
-        signal, and wait for it to stand there."""
+    def slide_powered(self, value):
+        """Set the panel's slider of `powered` to `value`, one signal to
+        it, and wait for it to stand there."""
         page = self.page
-        page.click('.panel-value[data-input="powered"]')
-        editor = page.locator('.panel-value-editor[data-input="powered"]')
-        editor.fill(str(value))
-        editor.press('Enter')
+        page.locator('.panel-slider[data-input="powered"]').fill(str(value))
         page.wait_for_function(
             'value => viewer.machine().state().powered === value', arg=value)
         page.wait_for_timeout(200)
@@ -107,17 +104,17 @@ class ModelColorBrowserTest(TestCase):
         before_requests = len(self.assets)
         self.assertEqual(page.evaluate('colors()'), [OFF])
         dark = self.shot('posed-dark')
-        self.type_powered(1)
+        self.slide_powered(1)
         self.assertEqual(page.evaluate('colors()'), [ON])
         lit = self.shot('posed-lit'); self.assert_changed(dark, lit)
         page.evaluate("window.clearHighlight=viewer.highlight([['glass']],{color:'#00ff00'})")
-        self.type_powered(0)
+        self.slide_powered(0)
         page.evaluate('clearHighlight()')
         self.assertEqual(page.evaluate('colors()'), [OFF])
         self.assertEqual(self.shot('posed-released'), dark)
         self.assertEqual(len(self.assets), before_requests)
         page.evaluate("window.clearHighlight=viewer.highlight([['glass']],{color:'#00ff00'})")
-        self.type_powered(1)
+        self.slide_powered(1)
         page.evaluate('clearHighlight()')
         self.assertEqual(self.shot(), lit)
         # A reload loads the document anew: its machine at rest, the glass
@@ -125,7 +122,7 @@ class ModelColorBrowserTest(TestCase):
         page.evaluate('viewer.reload()')
         self.assertEqual(page.evaluate('colors()'), [OFF])
         self.assertEqual(self.shot(), dark)
-        self.type_powered(1)
+        self.slide_powered(1)
         self.assertEqual(self.shot(), lit)
         model = json.loads((FIXTURE / 'posed/manifest.json').read_text())['root']['children'][0]['model']
         page.evaluate('path=>viewer.artifactChanged(path)', model)

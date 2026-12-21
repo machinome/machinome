@@ -15,7 +15,8 @@ it carries release together and share one version.
   loaded, every frame running it by the frame's seconds times the speed,
   and a frame at rest draws nothing. A motor written with `rate=` turns its
   part, and a play follows its source. The panel sends signals: a nudge, a
-  jog and a typed value on every input, the instruction buttons and the
+  jog and a typed value on every input, a dragged slider at each move of
+  the hand, over the time the hand took, the instruction buttons and the
   speed ladder, and no play, step or elapsed readout. The export page's
   `?t=` and `machinome viewer capture --time` are elapsed seconds, the
   machine run from rest to the instant; `?autoplay=` is refused. The

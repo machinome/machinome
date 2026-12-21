@@ -154,14 +154,11 @@ class ConditionalBrowserTest(TestCase):
         self.assertIsNotNone(point)
         return image.getpixel((round(point['x']), round(point['y'])))[:3]
 
-    def type_switch(self, value):
-        """Type `value` into the panel's exact value of `switch` and wait
-        for the signal it sends to end there."""
+    def slide_switch(self, value):
+        """Set the panel's slider of `switch` to `value`, one signal to
+        it, and wait for the signal to end there."""
         page = self.page
-        page.click('.panel-value[data-input="switch"]')
-        editor = page.locator('.panel-value-editor[data-input="switch"]')
-        editor.fill(str(value))
-        editor.press('Enter')
+        page.locator('.panel-slider[data-input="switch"]').fill(str(value))
         page.wait_for_function(
             'value => viewer.machine().state().switch === value', arg=value)
         page.wait_for_timeout(200)
@@ -173,10 +170,10 @@ class ConditionalBrowserTest(TestCase):
         color = 'viewer.assembly().children[0].color'
         self.assertEqual(page.evaluate(color), DARK)
         dark = self.shot('lamp-dark')
-        self.type_switch(1)
+        self.slide_switch(1)
         self.assertEqual(page.evaluate(color), LIT)
         lit = self.shot('lamp-lit')
-        self.type_switch(0)
+        self.slide_switch(0)
         self.assertEqual(page.evaluate(color), DARK)
         self.assertEqual(self.shot('lamp-dark-again'), dark)
         self.assertNotEqual(lit, dark)

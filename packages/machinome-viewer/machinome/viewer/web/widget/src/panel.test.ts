@@ -15,9 +15,9 @@
 // the amount shown over the pace the model's instruction states for that
 // input or 0.2 s; a held jog toward the end of the range at that pace, on
 // and on where there is none, ended where the input stands when released;
-// instruction buttons, typed values, states as readouts, snapshot, restore
-// and reset, the speed ladder; no play, pause, step, transport or elapsed
-// time, and nothing on it stops time.
+// instruction buttons, typed values, a slider's thumb, states as readouts,
+// snapshot, restore and reset, the speed ladder; no play, pause, step,
+// transport or elapsed time, and nothing on it stops time.
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -363,16 +363,23 @@ describe('instructions, typed values, the slider, states and the session', () =>
     expect(viewer.machine()!.state().operand).toBe(4);
   });
 
-  it('a drag of a slider\'s thumb sends nothing and moves nothing', async () => {
+  it('a slider\'s thumb moved sends one signal to where it is, which the machine carries', async () => {
+    // The whole of the drag is `follow-the-slider.test.ts`'s; here, a thumb
+    // moved with no hand on it: one signal at the input's pace, 0.2 s.
     const viewer = await mounted('Bench');
     viewer.machine()!.stop();
     const slider = row('lift').querySelector<HTMLInputElement>('.panel-slider')!;
     slider.value = '1';
     slider.dispatchEvent(new Event('input', { bubbles: true }));
     slider.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(viewer.machine()!.run(1).signals).toEqual([]);
-    expect(viewer.machine()!.state().lift).toBe(0);
-    expect(Number(slider.value)).toBe(0);
+    expect(viewer.machine()!.run(0.1).signals).toEqual([
+      { input: 'lift', status: 'active', admitted: 0.5 }]);
+    expect(viewer.machine()!.run(0.1).signals).toEqual([
+      { input: 'lift', status: 'completed', admitted: 1 }]);
+    expect(viewer.machine()!.state().lift).toBe(1);
+    expect(Number(slider.value)).toBe(1);
+    await settle();
+    expect(row('lift').querySelector('.panel-outcome')!.textContent).toBe('moved 1');
   });
 
   it('a slider shows where the input stands as the machine moves it', async () => {

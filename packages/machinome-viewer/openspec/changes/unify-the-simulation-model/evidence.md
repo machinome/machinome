@@ -3779,3 +3779,272 @@ having been written before the code:
   request reports its outcome where it was made" already asks for
   `blocked` with the travel admitted and names no stop, which is what the
   panel shows.
+
+## 4.11 The slider's drag, as the pilot approved it (21 December 2026)
+
+Built to the proposal he saw (`slider_proposal.patch`, over `5592a59e`) and
+to design Decision 6, "The slider", point by point.
+
+### Red
+
+**The pure functions** (`src/panelControls.test.ts`, four new tests): a
+move of the hand is one signal `to` the thumb over the hand's wall seconds
+times the speed (50 ms at ×1: 0.05 s; at ×10: 0.5 s); never under a
+sixtieth of a wall second (4 ms and 0 ms: 1/60 s; at ×10: 10/60 s); a
+thumb with no time of a hand goes over the input's own pace, the speed not
+scaling it (the Curta's `Turn crank`, 90 over 0.5 s at ×1 and at ×10;
+0.2 s where no instruction states a pace); a drag's report is its whole
+travel (`completed` 3 sent from 5 of a drag taken at 0: `moved 8 mm`;
+`blocked` 0 sent from 6: `blocked after 6 mm`; `cancelled` -1 sent from 7
+of a drag taken at 4: `cancelled after 2 mm`; `active` and `refused` left
+as they are).
+
+**The panel** (`src/panel.test.ts`): "a drag of a slider's thumb sends
+nothing and moves nothing", written around the drag's absence, is now "a
+slider's thumb moved sends one signal to where it is, which the machine
+carries": `Bench`'s `lift` set to 1 with no hand on the thumb lists
+`active` 0.5 after 0.1 s and `completed` 1 after 0.2 s (the pace), the
+thumb at 1, the row `moved 1`.
+
+**The drag** (`src/follow-the-slider.test.ts`, written again whole, 29
+tests, on the corpus's `Bench`, `Calculator` and `Soroban` at version 17;
+the machine the viewer builds passed through with its `signal` logged,
+the wall clock the test's own): listed below with the old tests each
+replaces or why none does.
+
+**The waiting list**: `widget/waiting.ts` held this file alone; taken off,
+the list was empty and had no use, so `waiting.ts` is deleted (`rm`) with
+what read it: the exclusion in `vitest.config.ts` and the exemption in
+`src/names.test.ts` (which also exempted `tests/test_follow_the_slider.py`;
+it is read again).
+
+    npx --no-install vitest run src/panelControls.test.ts src/panel.test.ts src/follow-the-slider.test.ts src/names.test.ts
+    × panelControls: slideSignal is not a function (3) / dragOutcome is not a function
+    × panel: a slider's thumb moved ... → expected [] to deeply equal [ { input: 'lift', …(2) } ]
+    × follow-the-slider (29 of 29): e.g. expected [] to deeply equal [ [ 2, 0.2 ], [ 5, 0.05 ], [ 6, 0.03 ] ];
+      a frame wrote the held thumb: expected +0 to be 0.25; expected '' to be 'cancelled after 0 mm'
+    × names: tests/test_follow_the_slider.py:5 "A clocked slider ...", :85-:95 `.clocked-slider`, `.clocked-value`, ...
+    Tests  35 failed | 47 passed (82)
+
+**The Python twin** (`tests/test_follow_the_slider.py`, written again,
+B1 to B5) and the three Python tests written around the drag's absence,
+brought back to the slider:
+
+- `tests/test_conditional_document.py`, "the lamp chooses its colour": the
+  switch set by its slider (`.panel-slider`, Playwright's `fill`, one
+  `input`: one signal at the pace), where it was typed in the exact value;
+- `tests/test_state_color.py`, "the panel, default, overlay and reload use
+  the same glass": `powered` set by its slider, the same way;
+- `tests/test_calculator_document.py`, "the inspector keeps the panel in a
+  side rail": the gesture that must not move the panel's scroll is the
+  slider of `operand` to 4 again (`input` and `change`), where it was a
+  nudge; and "a gesture on a handle is one signal at its pace" gains the
+  slider of `operand` moved to 9 with no hand on it: one signal, 0.2 s of
+  machine time, the readings rising, `moved 8`.
+
+A first run of the four files was spoiled: another session on the bench
+ran `node build.mjs` at 22:19:10, mid-run, from this task's half-written
+source, so the later files ran against a bundle with the drag in it. The
+red was shown again on a bundle built from the committed `viewer.ts` and
+`panelControls.ts` (both put back as they were at once, `cmp` checked;
+the bundle `cmp` equal to that build at the end of the run):
+
+    pytest tests/test_follow_the_slider.py (first run, on the bundle without the drag)
+    B1: 0 not greater than 1.9 (the thumb went back, nothing sent); B2: 0 != 9; B3: 0 not greater than 5
+    B4: viewer track: no change in [... 'input', 'pointermove#1', 'input', 'pointerup#1'] (the old slid wrote the thumb back)
+    B5: 0 not greater than 1.5; lamp: Page.wait_for_function: Timeout 60000ms exceeded
+    5 failed (B4's Firefox leg skipped: Playwright's Firefox absent)
+
+    pytest (the glass, the side rail, the gesture) on the bundle without the drag
+    glass: Page.wait_for_function: Timeout 30000ms exceeded; side rail: 1 != 4; gesture: 1 != 9
+    3 failed
+
+### Built
+
+- `panelControls.ts`: `SHORTEST_MOVE_SECONDS` (1/60); `slideSignal(id, to,
+  stands, took, speed, instructions)`, what a move of the thumb sends: `to`
+  the thumb, over `max(took, 1/60) × speed`, or `valueSignal`'s pace where
+  `took` is null; `dragOutcome(report, from, sentFrom)`, a drag signal's
+  report made the drag's: its travel plus where it was sent from less
+  where the hand took the thumb. Internal to the widget: no word a page,
+  an app or a command writes.
+- `viewer.ts`, in the panel's row: the thumb's `pointerdown` takes hold
+  (the row's `held`, its `lastMove` cleared, the mount's `hold(id)`
+  noting where the input stands); `pointerup`, `pointercancel`, `change`
+  and the thumb's `blur` let go (`letGo(id)`); each `input` measures the
+  wall seconds since the hand's last move (`performance.now()`), null for
+  the first move of a hold and for a thumb no hand holds, and calls
+  `slid(id, thumb, took)`; a frame writes the thumb only while no hand
+  holds it, and the readout's pinned colour always. In the mount: `slid`
+  sends `slideSignal` through `gestureSignal`, which now takes how its
+  entries are reported, here `dragOutcome` from where the hand took the
+  thumb; `letGo` writes the row from the bank at once (below); the hold's
+  record is cleared when the panel is rebuilt.
+
+**One place the built drag differs from the proposal he saw**, found red
+by this task's own tests: in the proposal a thumb let go showed where the
+input stands only when a later frame moved the input. A thumb let go past
+a stop the input cannot pass (`Bench`'s `slide` with `lift` down: thumb at
+10, input held at 6), or a key's move the machine cannot make, left the
+thumb where the hand or the key put it, as nothing moved again:
+
+    follow-the-slider.test.ts:661  a drag past a stop ... expected 10 to be 6
+    generated drags, seed 1: the thumb of lift at rest: expected 0.792 to be close to 1
+    (after the first fix) seed 1: the thumb of slide at rest: expected 1.962 to be close to 4.54963
+
+Design Decision 6 says "let go, it shows where the input stands", so the
+release, and the `change` that ends a key's move, write the row from the
+bank at once (`letGo`). A click on the track or a key therefore puts the
+thumb back where the input stands at once, and the frames carry it to
+where it was put, as they carry the input; in the proposal the first frame
+did the same. A test added for the key ("a key's move the machine cannot
+make: its change puts the thumb back where the input stands").
+
+Not taken from the proposal: its `if (!(duration > 0)) return`, which
+sent nothing where the pace is zero (an input whose declared instruction
+takes no time); a signal of zero duration is a signal like any other
+(the framework's design, zero duration), and a typed value already sends
+one. No test of the corpus reaches it.
+
+### The old tests, one by one
+
+`src/follow-the-slider.test.ts` was the drag of ADR-081 on version 8 and 14
+documents, one posed request a frame, a jump drawn, every request logged
+from a module (`clocked/machine`) that no longer exists.
+
+| Old | Now |
+| --- | --- |
+| R1 one request a frame, posed and drawn in that frame | the request per frame deleted with "the posed request per frame"; what it also proved (the model where the machine stands at every frame; the slider and the panel not replaced) in "a steady drag at ×1 ..." and "one signal for each move and none for the release ..." |
+| R2 the release asks nothing, keeps the element and its focus, no window listener | "one signal for each move and none for the release; nothing drawn, rebuilt or replaced by the hand, and nothing held on the window" |
+| R3 several positions before a frame make one request, for the latest; a still thumb asks nothing | deleted: the rule is now the opposite, one signal per move ("one signal for each move ...") |
+| R4 the last position asked at the release | deleted with the request per frame: each move has sent its signal already |
+| R5 a press ended by pointercancel, lost capture, pointerup elsewhere; the window's blur and a hidden page end nothing | "%s lets go" for pointerup, pointercancel, the release's change and the thumb's blur; lost capture and a pointerup elsewhere are not read (a range input keeps its pointer and ends its drag with `change`); the window's blur blurs the thumb in a browser, which lets go, so its old rule is not kept |
+| R6 a track press drawn from the press; a click on the track one request drawn from where the input stood | "a click on the track: one signal over the input's own pace, the model moving through every frame of it"; B3 in Chromium |
+| R7, R8 the positions after a drawn jump wait for it; released or a host request during the jump | deleted with "the drawn follow": a later move replaces the jump's signal ("each signal replaces the one before it ...") |
+| R9 the first position of a pinned thumb drawn | "a thumb pinned at an end with the readout truthful; its first move one signal over the input's pace" |
+| R10 a stop holds the model and the reading while the thumb stays under the pointer, reported once | "a drag past a stop: the model and the readout at the stop, the thumb under the hand, the drag reported blocked after its travel"; "reported once" is not kept: each signal of the drag reports when it ends, the last as the drag's whole travel |
+| R11 a refused position (too many crossings) leaves the last admitted, reported once | deleted: no run is refused for being long (the framework's ruling 20); a run the machine refuses is reported across the panel (`panel.test.ts`) |
+| R12 back and forth across a commit fires it at each crossing | "back and forth across a commit fires it at each crossing" (`Bench`'s `lifts`, 2) |
+| R13 a whole-number input asked and posed whole at every frame | "a whole-number input: the thumb in whole steps and each signal to a whole number; the input glides through the fractions between ..." (ruling 19); B2 in Chromium |
+| R14 a scaled input asked in design units | "a scaled input: the thumb and its signals speak design units, the bank holds the native value" (`Soroban`'s `earth_1` at scale 2) |
+| R15 a drawing running at the press writes the field and not the held thumb | "taken while another signal carries the input: the frames write the readout and not the thumb, and the first move replaces that signal" |
+| R16 fifteen doors end the press first | deleted: nothing is pending to be asked; a host's signal on the input replaces the drag's ("a host's signal on the dragged input replaces the drag's, which is reported cancelled at the row"), the panel's Reset ends it (V1 below) |
+| R17 no press while the clock plays; paused, followed | deleted with the clock transport; "a drag while the page has stopped the machine's time sends its signals, which wait" |
+| R18 a key, an input with no press, a typed value and a nudge as on the base; a change after a release | "a key, and a value set with no hand on the thumb: one signal each over the input's own pace, as a typed value"; "the first move of a hold after a release is measured from nothing"; the nudge and the typed value in `panel.test.ts` |
+| R19 a followed frame: one draw, one named update, no rebuild | "one signal for each move ...": nothing drawn in the hand's task, the panel not rebuilt; the frame's cost is the runtime's counters' |
+| R20 a second pointer ignored, another slider takes the press over, a right button no press | "a drag on two inputs: each thumb measured by its own hand, and the thumb the hand left no longer held"; the pointer's id and button are not read (a thumb moves only for the browser's own drag) |
+| O1 an on-demand mount presents no slider | deleted: on demand is held by `draw-on-change.test.ts` and `tests/test_widget_e2e.py` |
+| V1 the panel's Reset during a drag | "the panel's Reset during a drag ends its signal, cancelled, and the machine stands reset" |
+| V2 a click on the track that starts no drawing | deleted with the drawing |
+| V3 the speed ends no press | "the speed the ladder sets in the middle of a drag takes the next move, and ends no hold" |
+| V4 a drag begun during a drawing reports its travel from that drawing's end | "the outcome reported when the drag ends is its whole travel, from where the input stood when the hand took the thumb" |
+| V5 a thumb pinned by what the model shows, not a bank a drawing has yet to reach | deleted: the model is the bank at every frame |
+| V6, V9 a republish or dispose during a drag leaves no listener on the window | deleted: the drag puts no listener on the window ("... nothing held on the window") |
+| V7 a key in the task of a release is a request | "a key, and a value set with no hand on the thumb ..." |
+| V8 another pointer's movement and lost capture leave the press | deleted: neither is read |
+| G1 200 generated sequences, every drag asked what its hand did | "40 seeded sequences of 30 steps: every move one signal to the thumb over its hand's time, the model the bank at every frame, the panel the bank at rest": 212 held moves, 352 free, 172 host signals, 745 frames checked |
+
+New, from the design's paragraph: one signal per move at ×1 and at ×10
+with the test's clock; the sixtieth of a wall second; the thumb not
+written while held and written again once released; the first move after
+taking hold, a click on the track and a key each over the input's pace;
+a drag's signal replacing the one before it; the drag's outcome its whole
+travel; a drag on a narrow host (200 by 150); a field being edited left
+alone while the drag's signal moves its input.
+
+`tests/test_follow_the_slider.py`: B1 (a float input with a commit) now
+asserts the input behind the thumb and never more than three moves
+behind it, its readout, `count` the whole millimetres crossed, the input
+monotone, standing at the thumb once held still, still afterwards but for
+the clock, the drag's whole travel at the release (`moved 2 mm`), the
+slider and the panel not replaced and the focus kept (it asserted the bank
+equal to the thumb at every step: the request per frame); B2 (a whole
+number) the thumb whole at every frame, the input monotone and standing
+whole at 9, `moved 9` (it asserted the bank whole at every frame:
+ruling 19 has the input glide through fractions); B3 (a track press held)
+the thumb held at the press point while the input glides over the pace,
+from below it, monotone, more than two values, to it (it asserted the bank
+at the press from the first frame: the drawn jump); B4 reads the order the
+drag reads -- the hold before the first `input`, the release after the
+last, a `change` after it (it read `pointermove` against `input`, which
+the drag does not read); B5 touch: the input behind the thumb and at it
+after the release, a tap gliding from where the input stood.
+
+### Green
+
+    npx --no-install vitest run src/panelControls.test.ts src/panel.test.ts src/follow-the-slider.test.ts src/names.test.ts
+    Tests  83 passed (follow-the-slider 30 with the key's test added, panelControls 30, panel 21, names 2)
+
+    pytest tests/test_follow_the_slider.py tests/test_conditional_document.py tests/test_state_color.py tests/test_calculator_document.py
+    (the bundle built by `node build.mjs` after the last source change, `cmp` equal at the end)
+    5 + 25 passed, 1 skipped (B4's Firefox leg), 26 subtests
+    (B1 and B3 first failed on the test's own `assert_still`, which compared the bank with its
+    `time`, which runs every frame; it now compares the bank without the clock and asserts the
+    clock ran)
+
+Printed by B1 to B3 in Chromium (SwiftShader): B1 (thumb, input) per step
+(0.125, 0.0417), (0.25, 0.198), (0.375, 0.375), (0.5, 0.5) ... (1, 0.969),
+(1.125, 1.125) ... (2, 1.99975); B2 (1, 0.25), (2, 1.25), (3, 2.50) ...
+(9, 8.50), standing at 9 once released; B3 pressed at 8, the input 0.66,
+1.33, 2.00 ... 7.996, 8 over twelve frames; the calculator's slider to 9:
+0.200 s of machine time over 12 frames.
+
+The tests that asserted a drag sends nothing, by name: `src/panel.test.ts`
+"a drag of a slider's thumb sends nothing and moves nothing" (rewritten,
+above); `src/panelControls.test.ts` had none (four tests added); the
+Python tests typed or nudged in its place are the three named above. The
+manual's test (`src/documentation.test.ts`) says nothing of the drag.
+`CHANGELOG.md`'s entry of this change listed the panel's signals without
+the slider; "a dragged slider at each move of the hand, over the time the
+hand took" added to that list, in place.
+
+### 4.19, the slider's part
+
+- The widget's whole suite: **73 files, 1844 tests passed**; no
+  `onTaskUpdate` timeout this run. Both type checks clean. The corpus `cmp`
+  equal to the framework's; `runtime/machine-corpus.test.ts` 56 and
+  `runtime/counters.test.ts` 28 passed, the runtime untouched, so the
+  counters equal their recorded values.
+- The package's Python files changed here, run by name: all pass (above).
+  **The package's whole Python suite was not run by this task.** Known
+  without running it: `tests/test_licence.py` reads `git ls-files`, and the
+  index still names `widget/waiting.ts`, deleted here, until the commit
+  records it.
+
+## Review of the slider's drag (21 December 2026)
+
+Read and run again before the commit, by the session that assigned it.
+
+- **The widget's suite, run again**: 73 files, 1844 tests passed; both
+  type checks clean.
+- **The package's Python and browser suite, run again whole**, the bundle
+  built from this source and this part's files staged: 299 passed, 10
+  skipped, none failed (353 s). The ten skipped are the lock's five by
+  `tests/waiting.py`, the four that run only with their environment
+  variables and the slider's Firefox case. The group's end (4.19) holds:
+  the builder's tick stands.
+- **The code**: what a move of the hand sends and what a drag reports are
+  two pure functions beside the nudge's and the jog's (`slideSignal`,
+  `dragOutcome`), with their unit tests; the thumb's listeners take hold
+  at pointer down and let go at pointer up, cancel, `change` and blur; a
+  frame does not write a held thumb. Nothing a page, an app or a command
+  writes was added.
+- **The bundle rebuilt mid-run was not another session's doing.** No
+  other run of this work was on the bench then. The package makes its own
+  bundle current before the report, the development server, the capture
+  and packaging hand it out (`machinome/viewer/web/currency.py`): a Python
+  test that goes through one of those exits rebuilt it from the source as
+  it stood, half-written. The builder showed the red again on a bundle of
+  the committed source, which is what counts. For the next builders: a
+  Python run on a tree whose widget source is newer than its bundle
+  rebuilds the bundle.
+
+Two differences from the page the pilot saw, both within what the design
+states and told to him:
+
+1. **Released, the thumb shows at once where the input stands.** On the
+   page a released thumb moved only when a later frame moved the input, so
+   past a stop it stayed where the hand left it. Decision 6 says "let go,
+   it shows where the input stands".
+2. **An input whose declared pace is zero is sent a signal of no
+   duration**, as a typed value sends it; the proposal sent nothing there.

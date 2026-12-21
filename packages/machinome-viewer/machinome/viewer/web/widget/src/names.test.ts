@@ -12,13 +12,11 @@
 // of every file and directory, and each one found fails, by file and line.
 // The words are spelled in one place besides this file: the table of
 // refusals (`src/refusals.ts`, its test, and the app helper's own
-// `app/host.tsx`, which an app's bundle reads in place of it). A file on
-// the waiting list (`waiting.ts`) is read when its task takes it off.
+// `app/host.tsx`, which an app's bundle reads in place of it).
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { WAITING } from '../waiting';
 
 const WIDGET = resolve(__dirname, '..');
 const PACKAGE = resolve(WIDGET, '../../../..');
@@ -46,13 +44,6 @@ const SPELLED = new Set([
   'machinome/viewer/web/widget/src/names.test.ts',
 ]);
 
-/** The files on the waiting list, and the Python twin of the one task
- * 4.11 names with it. */
-const WAITING_FILES = new Set([
-  ...WAITING.map((one) => `machinome/viewer/web/widget/${one.file}`),
-  'tests/test_follow_the_slider.py',
-]);
-
 const UNREAD = /\.(json|stl|step|stp|3mf|png|jpg|glb|gz|zip|pyc|lock|svg|woff2?)$/;
 
 function walked(): string[] {
@@ -75,7 +66,7 @@ function walked(): string[] {
 function offences(): string[] {
   const found: string[] = [];
   for (const path of walked()) {
-    if (SPELLED.has(path) || WAITING_FILES.has(path)) continue;
+    if (SPELLED.has(path)) continue;
     if (IDENTIFIERS.test(path)) found.push(`${path}: the path`);
     const full = resolve(PACKAGE, path);
     if (statSync(full).isDirectory() || UNREAD.test(path)) continue;

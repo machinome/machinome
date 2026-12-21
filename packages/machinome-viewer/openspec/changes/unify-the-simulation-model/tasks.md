@@ -322,7 +322,7 @@ version 17). This is the framework's task 4.6.
   thumb the hand's while held; a thumb that jumped (a click on the track,
   a key) one signal over the input's own pace. His answer: "slider is
   great".
-- [ ] 4.11 On his answer to 4.10 only: red, `src/follow-the-slider.test.ts`
+- [x] 4.11 On his answer to 4.10 only: red, `src/follow-the-slider.test.ts`
   and `tests/test_follow_the_slider.py` rewritten to what he approved, then
   the panel's drag built.
 - [x] 4.12 Red, `src/widget.test.ts` and `src/options.test.ts`: the export
@@ -364,7 +364,7 @@ version 17). This is the framework's task 4.6.
   in a real page; milliseconds and counters recorded in `evidence.md` (the
   framework's task 4.7). A difference in events is a finding, never a
   tolerance.
-- [ ] 4.19 Group end: the widget's suite and the package's Python and
+- [x] 4.19 Group end: the widget's suite and the package's Python and
   browser suites green, the counters equal to their recorded values (the
   framework's task 4.8).
 
