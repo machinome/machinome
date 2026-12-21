@@ -31,6 +31,29 @@ viewer's time; the films' check of the viewer uses `machine().run(seconds)`
 on the on-demand mount ("keep it", the pilot, 20 December 2026); the take
 surface of the player stops time with `machine().stop()`.
 
+
+## Ruled on 21 December 2026
+
+Given by the pilot after this proposal and its spec text were written; the
+spec text is rewritten to them before anything of this change is built
+(task 0.1 of this change).
+
+1. **The machine's performance in a movie is always written as a `Take`.**
+   The `Loop` form and the YAML form's `normalized-loop` are refused,
+   naming `Take` (option C of the design's "Open Questions", item 1). The
+   seventeen loop films are rewritten when their projects migrate, the
+   four YAML episodes as Python movies; the loop's code and tests go. A
+   take needs at least one step, so a film of a machine that only runs
+   writes a `Move` of an input to where it stands; no word is added for it.
+   He first objected to "every film is a take" ("isn't a take something
+   specific inside a movie?"): a movie has a take, declared once, which its
+   shots cut from. "accept".
+2. **The film's document names no kind and no time mode.** It writes
+   neither `take.kind` nor `model.timeMode`. A document that says
+   `model.timeMode: "normalized-loop"` is refused by name, naming `Take`;
+   any other document written before this change is refused as old, saying
+   to evaluate the movie again. "accept".
+
 ## What the films do with the result
 
 The Curta's and the Enigma's takes are recorded again from their migrated
