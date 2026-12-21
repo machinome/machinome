@@ -1,5 +1,63 @@
 ## MODIFIED Requirements
 
+### Requirement: A movie document is a source the tool produces from
+
+`check`, `speech`, `preview`, `render` and `build` SHALL accept a
+`machinome-movie/0.2` JSON document, and SHALL produce from it with the
+checks of the export, the pinned revision, the source excerpts, the
+pictures and the evidence files, the proofs and the outputs. The document
+SHALL be data: its relative paths resolve against its `root`, and the
+tool's outputs go to `<root>/_build/`. A document in any other format,
+`machinome-movie/0.1` included, MUST be refused naming its format and the
+format this build reads, before anything else is read.
+
+A document names no time mode. A document of this format that writes
+`model.timeMode` was written before this build, and both runtimes MUST
+refuse it after its format and before its schema is checked: when it says
+`normalized-loop`, naming `model.timeMode`, `normalized-loop` and `Take`,
+and saying that a film of a machine is a Python movie declaring a `Take`;
+otherwise naming `model.timeMode`, saying that the document was written
+before this build and that the movie must be evaluated again. A YAML
+episode says `model.timeMode: normalized-loop`, and MUST be refused when it
+is loaded, before its export is read, naming `model.timeMode`,
+`normalized-loop` and `Take`, and saying that a film of a machine is a
+Python movie declaring a `Take`.
+
+#### Scenario: A film from its document
+- **WHEN** the author runs `check` on the fixture movie `tour`'s
+  `_build/movie.json` after `speech`
+- **THEN** the document is checked against the export, the pinned revision,
+  the source excerpts and the pictures, its stage is bundled, and `preview`
+  and `render` produce the film from it.
+
+#### Scenario: A document of the previous format
+- **WHEN** a document says `"format": "machinome-movie/0.1"`
+- **THEN** it is refused naming `machinome-movie/0.1` and
+  `machinome-movie/0.2`, and nothing else is checked.
+
+#### Scenario: A document of a later format
+- **WHEN** a document says `"format": "machinome-movie/9.9"`
+- **THEN** it is refused naming `machinome-movie/9.9` and the format this
+  build reads, and nothing else is checked.
+
+#### Scenario: A loop's document
+- **WHEN** a `machinome-movie/0.2` document says `"timeMode":
+  "normalized-loop"`
+- **THEN** both runtimes refuse it naming `model.timeMode`,
+  `normalized-loop` and `Take`, and its schema is not checked.
+
+#### Scenario: A document written before this build
+- **WHEN** a `machinome-movie/0.2` document says `"timeMode": "take"` and
+  its take block carries `kind`
+- **THEN** both runtimes refuse it naming `model.timeMode` and saying to
+  evaluate the movie again, and its schema is not checked.
+
+#### Scenario: A YAML episode
+- **WHEN** `check` runs on a YAML episode whose `model.timeMode` is
+  `normalized-loop`
+- **THEN** it refuses naming `model.timeMode`, `normalized-loop` and
+  `Take`, and reads no export.
+
 ### Requirement: A chapter's narration is one take
 
 A document SHALL group shots into chapters, each with its own narration,
@@ -9,14 +67,14 @@ alone, before anything in the document is resolved, and place it at the
 chapter's start plus its speech offset. Before it requests or reads any
 take, `speech` on a document, and `build` without `--silent`, MUST make
 every check of the film's load that needs no take, and refuse what it
-refuses in the load's words and order: the document's format, schema and
-rules; the export's manifest, the source it records and the pinned
+refuses in the load's words and order: the document's format, the
+`model.timeMode` a document written before this build carries, its schema
+and rules; the export's manifest, the source it records and the pinned
 revision; the layers and parts the document names against the export, the
-emphasised tokens against their excerpts, and a take's identity, inputs and
-initial bank against the export; the project repository and the stage
-modules; an export that publishes a `program` block, an export that
-publishes a `machine` block filmed as a loop, a loop of another length, the
-output and the cameras; the evidence files; the source excerpts against the
+emphasised tokens against their excerpts, and the take's identity, inputs
+and initial bank against the export; the project repository and the stage
+modules; an export that publishes a `program` block, the output and the
+cameras; the evidence files; the source excerpts against the
 pinned revision; and the stills and clips. Only the refusals made on the
 resolved film, whose times come from the takes, MAY follow generation. The
 take MUST fit its chapter, ending at least 0.1 s before the chapter's last
@@ -47,7 +105,7 @@ that shot.
   provider.
 
 #### Scenario: A take recorded on another machine, before any take is bought
-- **WHEN** the author runs `speech` on a take document whose `take.identity`
+- **WHEN** the author runs `speech` on a document whose `take.identity`
   differs from the `machine.identity` its export publishes
 - **THEN** `speech` refuses naming `take.identity` and `machine.identity`,
   and nothing is requested from the provider.
@@ -66,8 +124,8 @@ that shot.
 
 ### Requirement: A take is recorded in the document
 
-A document that films a `Take` SHALL say `model.timeMode: "take"` and
-carry a `take` block: the machine `identity` its export publishes;
+A document SHALL carry a `take` block, which names no kind: the machine
+`identity` its export publishes;
 `initial`, the bank before the first step, every id the machine's bank
 holds (every driver and state by qualified id, the clock `time`, and the
 ids the framework mints for what it keeps of a `rate=` relation or a
@@ -85,13 +143,12 @@ sums SHALL be exact: each duration is the decimal its shortest form writes,
 and a step's `at`, the length and a mark are the number nearest the exact
 sum of the durations before it (an integer when the sum is whole), so three
 steps of 1.2 s end at 3.6. The clock a bank holds SHALL be the machine's
-own, added as the machine adds it, and is not held to the exact sum. A
-`normalized-loop` document carries no `take` block.
+own, added as the machine adds it, and is not held to the exact sum.
 
 Before any take of speech is read, both runtimes MUST refuse, naming what
-is at fault: a `timeMode` that is neither `normalized-loop` nor `take`; a
-`take` document without a `take` block, naming `model.timeMode`; a loop
-document with one; given the export's manifest, an export that publishes no
+is at fault: a document without a `take` block, naming `take`; a take
+block that carries `kind`, by the schema, naming `kind`; given the
+export's manifest, an export that publishes no
 `machine` block, naming the export and that the model must be exported
 again, an `identity` that differs from the export's (naming `take.identity`
 and `machine.identity`), a step whose `input` the export does not declare
@@ -107,10 +164,10 @@ whose sums were made in floats is refused naming the field.
 
 #### Scenario: The counter's document
 - **WHEN** the fixture movie `count` evaluates
-- **THEN** its document says `"timeMode": "take"`,
-  `"expectedDurationSeconds": 8`, marks `one` 2, `nine` 6 and `ten` 8, and
-  a `take` block whose identity is the counter export's `machine.identity`
-  and whose banks hold `time` 0 at the start and 2, 6 and 8 at the marks.
+- **THEN** its document says `"expectedDurationSeconds": 8` and no
+  `timeMode`, marks `one` 2, `nine` 6 and `ten` 8, and a `take` block with
+  no `kind`, whose identity is the counter export's `machine.identity` and
+  whose banks hold `time` 0 at the start and 2, 6 and 8 at the marks.
 
 #### Scenario: A step naming an input the export lacks
 - **WHEN** a take document's first step moves `cranky`
@@ -123,10 +180,15 @@ whose sums were made in floats is refused naming the field.
 - **THEN** both runtimes refuse it naming the chapter, the shot, `model.to`
   and `outside the take`.
 
-#### Scenario: A take document without its take
-- **WHEN** a document says `"timeMode": "take"` and has no `take` block
-- **THEN** both runtimes refuse it naming `model.timeMode`, `take` and
-  `missing`.
+#### Scenario: A document without its take
+- **WHEN** a document has no `take` block
+- **THEN** both runtimes refuse it naming `take`.
+
+#### Scenario: A take block that names a kind
+- **WHEN** a document that writes no `model.timeMode` carries a take block
+  with a `kind`
+- **THEN** both runtimes refuse it by the schema, naming `kind` and
+  `take`.
 
 #### Scenario: Another machine's identity
 - **WHEN** a take document's identity differs from the one its export's
@@ -192,23 +254,19 @@ frame of it is resolved.
 ### Requirement: The commands film a take, and refuse an export they cannot film
 
 `check`, `preview`, `render` and `build` SHALL load a document whose
-`model.timeMode` is `take` and whose export publishes the `machine` block
-its `take` block was recorded on, resolve it against its cached takes of
-speech as any document, and film it. A document whose `model.timeMode` is
-`normalized-loop` MUST be refused when its export publishes a `machine`
-block, naming `model.timeMode` and the export's `machine` block, and an
-export that publishes a `program` block MUST be refused for either time
-mode, naming `program` and saying to export the model again. A YAML
-episode is loaded and refused as before.
+export publishes the `machine` block its `take` block was recorded on,
+resolve it against its cached takes of speech as any document, and film
+it. An export that publishes a `program` block MUST be refused, naming
+`program` and saying to export the model again.
 
 #### Scenario: The counter on the commands
 - **WHEN** `check` runs on the fixture movie `count`
 - **THEN** it passes, and `preview` and `render` film it.
 
-#### Scenario: An export of the one form filmed as a loop
-- **WHEN** a document says `"timeMode": "normalized-loop"` and its export's
-  manifest has a `machine` block
-- **THEN** the load refuses it naming `model.timeMode` and `machine`.
+#### Scenario: The seesaw on the commands
+- **WHEN** `check` runs on the fixture movie `tour`, whose take moves the
+  seesaw's beam
+- **THEN** it passes, and `preview` and `render` film it.
 
 #### Scenario: An export with a program
 - **WHEN** a document's export has a `program` block
@@ -217,8 +275,8 @@ episode is loaded and refused as before.
 
 ### Requirement: A view on a take is posed by the bank of its take time
 
-In a take document, the frame SHALL give each placed view element `bank`,
-the machine's whole bank at the view's take time, and no loop `time`. The
+The frame SHALL give each placed view element `bank`, the machine's whole
+bank at the view's take time. The
 take time is the shot's model time at that instant, its marks and keys
 resolved in take seconds. The bank at a take time `t` SHALL be: `initial`
 for `t` at or before 0; otherwise, for the step with `at < t ≤ at +
@@ -257,7 +315,7 @@ the document alone, the same instant twice giving the same bank.
 ### Requirement: Preview and render hold the viewer to the take
 
 Before the first frame of a session, `preview` and `render` SHALL replay
-each step of a take document on the viewer: restore the bank before the
+each step of the document's take on the viewer: restore the bank before the
 step on the viewer's machine with the take's identity, send the step's
 signal on that machine (`machine().signal(input, {to|by, duration})` for a
 move, `machine().signal(instruction)` for a trigger), let the step's
@@ -266,8 +324,8 @@ and compare what the viewer's run gives with the record exactly, in the
 record's own terms: `origin`, `end`, the number of commits and each
 commit's `fraction`, `value` and `targets`. On any difference they MUST
 stop before capturing, naming the step (its id and `take.steps[i]`) and the
-field. At every posed frame, the bank the stage reports for a view on a
-take MUST be exactly the frame's, and at a frame whose take time is a mark
+field. At every posed frame, the bank the stage reports for a view MUST be
+exactly the frame's, and at a frame whose take time is a mark
 exactly the recorded bank at that mark, or the session MUST stop naming the
 view, the shot, the time, the mark when there is one, and the first
 differing id.
@@ -286,7 +344,7 @@ differing id.
 
 ### Requirement: `check` reports a continuation that crosses a mark
 
-In a take document, a shot that a dissolve, a wipe, a slide or the first
+A shot that a dissolve, a wipe, a slide or the first
 half of a fade still shows past its end keeps running its take time at the
 rate it ended with. Resolution SHALL follow each such shot through the
 output frames on which its outgoing join shows it, by the frame's own
@@ -297,8 +355,7 @@ reached`). The crossing SHALL name the first such mark and the step the
 take runs into there, the step whose `at` is the mark. A step boundary
 that is not a mark MUST NOT be reported, nor a continuation that only
 reaches a mark, nor a shot whose model stands still at its end (held, or
-eased to rest). A reframe shows no outgoing shot and crosses nothing; a
-`normalized-loop` document records no crossing.
+eased to rest). A reframe shows no outgoing shot and crosses nothing.
 
 The resolved document SHALL carry each crossing on the outgoing shot's
 `model` as `crossing`: the join's `kind` as `join` and its `duration`, the

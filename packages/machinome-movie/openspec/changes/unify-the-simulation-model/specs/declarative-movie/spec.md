@@ -9,10 +9,10 @@ they derive from) and every project element kind a chapter declares;
 chapters declaring their elements; shots naming their set, their placements,
 their end, their model time and their cues of actions. Evaluation MUST open
 only the export's manifest and the source files of the excerpts an emphasis
-lights (and, from the command line, the project's `pyproject.toml`); a
-movie that films a `Take` SHALL in addition run the framework's simulation
-of the declared model once, sending each step's signal and letting its
-duration pass, which reads only the model's own project files. The
+lights (and, from the command line, the project's `pyproject.toml`), and
+SHALL run the framework's simulation of the declared model once, sending
+each step of the movie's take and letting its duration pass, which reads
+only the model's own project files. The
 document's `model.sourceRevision` SHALL be the export
 manifest's `source.revision`, the revision the framework recorded when it
 exported the model; an export whose manifest has no `source` MUST be
@@ -66,7 +66,8 @@ of `machinome-movie/0.1` is emitted.
 - **WHEN** the fixture movie `tour` is evaluated from the seesaw's export,
   whose manifest records `source.revision`
 - **THEN** the document's `model.sourceRevision` is that revision, and the
-  files evaluation opened are the manifest and the emphasised excerpt.
+  files evaluation opened, beside those the framework's simulation of the
+  seesaw read, are the manifest and the emphasised excerpt.
 
 #### Scenario: An export without a source
 - **WHEN** a movie is evaluated from an export whose manifest has no
@@ -76,14 +77,14 @@ of `machinome-movie/0.1` is emitted.
 
 ### Requirement: A machine is filmed through a declared take
 
-An author SHALL be able to declare a `Take`, the second kind of take beside
-`Loop`, beside the model with `model`, `export`, `readiness`, cameras,
-layers, source excerpts and stills exactly as a `Loop` takes them, and
-`steps`: a list of `Move(input, to=|by=, over=seconds)`,
-`Trigger(instruction)` and `Mark(name)`. An input SHALL be named by the
-model's own `Driver` declaration or by the qualified id the framework's
-simulation takes; an instruction by its key in the model's `instructions`
-table or by the `Instruction` that table holds. A move SHALL be a signal on
+A movie SHALL film its machine through one `Take`, declared once beside the
+model, which its shots cut from. A `Take` SHALL carry `model`, `export`,
+`readiness`, cameras, layers, source excerpts and stills, and `steps`: a
+list of `Move(input, to=|by=, over=seconds)`, `Trigger(instruction)` and
+`Mark(name)`. An input SHALL be named by the model's own `Driver`
+declaration or by the qualified id the framework's simulation takes; an
+instruction by its key in the model's `instructions` table or by the
+`Instruction` that table holds. A move SHALL be a signal on
 its input over its `over`, a trigger the named signal of its instruction
 over the instruction's declared duration; take time SHALL be the sum of the
 durations, each step starting where the one before ended, and a mark SHALL
@@ -93,17 +94,41 @@ writes, the durations are added without rounding, and a step's start, a
 mark and the take's length are the number nearest that exact sum (an
 integer when it is whole), never a running sum of floats. A `View`, a
 source panel, a `Picture` and a shot's model time (`run`, `keys`) SHALL
-work on a `Take` as on a `Loop`, with model time in take seconds or marks.
+work on the take, with model time in take seconds or marks. A take makes at
+least one `Move` or `Trigger`: a film of a machine that only runs SHALL
+write a `Move` of one of its inputs to where it stands, over the seconds
+the film shows.
 
-The tool MUST refuse at class creation, naming the take, the step's place in
-`steps` and the step as written: a step that is neither a `Move`, a
+A class declared on `Loop` MUST be refused at class creation, naming the
+class, `Loop` and `Take`: a machine's performance in a movie is written as
+a `Take`. The tool MUST refuse at class creation, naming the take, the
+step's place in `steps` and the step as written: a step that is neither a `Move`, a
 `Trigger` nor a `Mark`; a `Move` with both `to` and `by` or neither, or
 whose `over` is not a positive number; an input that is not a driver the
 model declares; an instruction the model's table does not hold, or one
 with no duration; a mark that is not a name, a mark named twice, and two
 marks at one instant; a take with no `Move` or `Trigger`; and a take that
-writes `marks`. A shot whose model time lies outside the take, before 0 or
-past its length, MUST be refused naming the chapter, the shot and the take.
+writes `marks`. A movie whose shots cut from more than one take MUST be
+refused at evaluation, naming each take and where it is used. A shot whose
+model time lies outside the take, before 0 or past its length, MUST be
+refused naming the chapter, the shot and the take.
+
+#### Scenario: A loop declared
+- **WHEN** a project declares `class Playground(Loop)` with a model, an
+  export, marks and cameras
+- **THEN** its class is refused naming `Playground`, `Loop` and `Take`.
+
+#### Scenario: A machine that only runs
+- **WHEN** a take on the counter at rest declares only
+  `Move(Counter.crank, to=0, over=3)`, the crank standing at 0
+- **THEN** its class is accepted with a length of 3 s, and evaluation
+  records its one step with `origin` 0, `end` 0 and `admitted` 0 and
+  refuses nothing.
+
+#### Scenario: Two takes in one movie
+- **WHEN** one chapter's shots cut from `Turns` and another's from a second
+  take on the counter
+- **THEN** evaluation is refused naming both takes.
 
 #### Scenario: The counter's take
 - **WHEN** `Turns` declares `Trigger("Turn once")`, `Mark("one")`,
@@ -137,18 +162,19 @@ past its length, MUST be refused naming the chapter, the shot and the take.
 
 ### Requirement: Evaluation records a take through the framework's simulation
 
-Evaluating a movie that films a `Take` SHALL record the take once: it SHALL
-construct the framework's simulation of the declared model, `Sim(model)`,
-and make each step in order by sending its signal and letting its duration
-pass: a `Move` as `sim.signal(input, to=|by=, duration=over)` and a
-`Trigger` as `sim.signal(instruction)`, each followed by
-`sim.run(seconds)` of the step's duration, so that take time and the
-machine's clock advance together. It SHALL write the document's `take`
-block from what the framework returned: the bank before the first step,
-each step's record, and the bank at every mark; with `model.timeMode`
-`take`, `model.expectedDurationSeconds` the take's length, `marks` in take
-seconds, and the machine identity the framework's simulation of the model
-reports (`Sim(model).identity`). A step's record SHALL keep the meaning
+Evaluating a movie SHALL record its take once: it SHALL construct the
+framework's simulation of the declared model, `Sim(model)`, and make each
+step in order by sending its signal and letting its duration pass: a
+`Move` as `sim.signal(input, to=|by=, duration=over)` and a `Trigger` as
+`sim.signal(instruction)`, each followed by `sim.run(seconds)` of the
+step's duration, so that take time and the machine's clock advance
+together. It SHALL write the document's `take` block from what the
+framework returned: the bank before the first step, each step's record,
+and the bank at every mark; with `model.expectedDurationSeconds` the take's
+length, `marks` in take seconds, and the machine identity the framework's
+simulation of the model reports (`Sim(model).identity`). The document SHALL
+name no time mode and the take block no kind: evaluation writes neither
+`model.timeMode` nor `take.kind`. A step's record SHALL keep the meaning
 each of its fields has: `origin` and `end`, where the step's input stood
 when its signal was sent and where it stood when the step's duration had
 passed; `admitted`, the travel the run's `signals` report for the step's
@@ -176,7 +202,8 @@ and a step that admits no travel because the machine halted its signal.
   `{"crank": 0, "tens": 0, "time": 0, "units": 0}`, the move's step with
   `origin` 360, `end` 3240, `admitted` 2880 and eight commits, the last
   writing `units` 9, and the bank at `ten` `{"crank": 3600, "tens": 1,
-  "time": 8, "units": 0}`.
+  "time": 8, "units": 0}`; the document's `model` has no `timeMode` and
+  its `take` block no `kind`.
 
 #### Scenario: A model changed since its export
 - **WHEN** a copy of the fixture project whose counter advances its units
@@ -209,6 +236,52 @@ and a step that admits no travel because the machine halted its signal.
 - **WHEN** a take triggers an instruction whose targets name two drivers
 - **THEN** evaluation is refused naming the take, the step and both
   inputs, and no step after it is made.
+
+### Requirement: Mistakes are refused by name before speech
+
+The tool MUST refuse, naming the chapter or movie, the shot, and the thing at
+fault (the slot, the element, the action, the parameter, the token, the
+field), at class creation where every class involved is known and at
+evaluation otherwise: a slot the shot's set does not declare, a slot filled
+twice, an element the chapter does not declare, an element placed in two
+slots of one shot, a phrase absent from or repeated in the chapter's
+narration, an unknown mark, model keys that do not start at the shot's start
+and end at its end, a camera not declared on the view's take, an action on an
+element the shot does not place, a spanning action without the cue's
+`until`, a project action's parameter missing, unknown or of the wrong type,
+a project set or element without a stage module or with a prop that is not a
+JSON value, an emphasis whose anchor is not a spoken phrase without offset, a
+spoken word absent from or repeated in that phrase, a token absent from or
+repeated in its excerpt, and a placed source panel whose typing does not
+complete the excerpt when no earlier shot of the chapter completed it.
+
+#### Scenario: A misspelled phrase
+- **WHEN** a shot lasts until `lines.spoken("Buut")` and the narration says "But"
+- **THEN** the chapter's class is refused, naming the chapter, the shot,
+  `until` and `Buut`.
+
+#### Scenario: A camera of another take
+- **WHEN** a view on one take moves to a camera declared on another
+- **THEN** the chapter is refused, naming the shot and the camera.
+
+#### Scenario: A project set
+- **WHEN** a project declares its own `Set` subclass without a `module`
+- **THEN** it is refused at class creation, naming the class and `module`,
+  because a project's set is drawn by the stage module it names.
+
+#### Scenario: A slot the set does not declare
+- **WHEN** a shot on `LeonardoSplit` places an element in `LeonardoSplit.stage`
+- **THEN** the chapter is refused, naming the shot, `stage`, `LeonardoSplit`
+  and the slots it declares.
+
+#### Scenario: A project action with a wrong parameter
+- **WHEN** a cue calls `jobs.light(job=2)` and `light` declares `job=str`
+- **THEN** it is refused naming `Jobs`, `light`, `job` and `string`.
+
+#### Scenario: A token repeated in its excerpt
+- **WHEN** an emphasis lights `drives` and the excerpt holds it twice
+- **THEN** evaluation refuses naming the chapter, the shot, `drives` and the
+  excerpt.
 
 ## RENAMED Requirements
 

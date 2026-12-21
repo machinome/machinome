@@ -20,7 +20,7 @@ the refusal with the view and the shot.
   the Viewer API a film on a take requires
 - **THEN** the machine is restored to a copy of that bank with the
   counter's identity, the camera with its up and field of view is set
-  after it, no loop time is set, and the transport reports that bank.
+  after it, and the transport reports that bank.
 
 #### Scenario: A pose without a camera
 - **WHEN** the transport poses a bank and is given no camera
@@ -41,8 +41,8 @@ the refusal with the view and the shot.
 ### Requirement: A take transport seeks a take by the frame's own rule
 
 Given a viewer and a take document, the object the pose rule reads,
-`{model: {expectedDurationSeconds}, marks, take}` (a movie document whose
-`model.timeMode` is `take`, or its resolution, is one), the take transport
+`{model: {expectedDurationSeconds}, marks, take}` (a movie document, or its
+resolution, is one), the take transport
 SHALL give a transport whose `duration` is the take's length as the
 document writes it, whose `marks` are the document's marks with their take
 times in take-time order, and whose `seek(t)` poses, through the machine
@@ -58,8 +58,7 @@ seconds.
   machine answers the counter's take, seeks the fixture `count` to each of
   its marks `one` (2 s), `nine` (6 s) and `ten` (8 s)
 - **THEN** the machine holds, after each seek, exactly the bank the take
-  records at that mark, each pose being a restore and then a camera call,
-  and no loop time is set.
+  records at that mark, each pose being a restore and then a camera call.
 
 #### Scenario: Every mark on the real viewer
 - **WHEN** the viewer layer runs with a bundle of the Viewer API a film on
@@ -83,22 +82,20 @@ seconds.
   `take` block
 - **THEN** attaching is refused naming `take`, and nothing is posed.
 
-### Requirement: A loop is the trivial take
+## REMOVED Requirements
 
-Given a viewer of a `normalized-loop` document's export, the take transport
-SHALL give a transport of `duration` 1, no marks and no machine, whose
-`seek(t)` sets the viewer's normalized loop time to `t` clamped to
-`[0, 1]`, drawn when it returns.
+### Requirement: A posed loop is the trivial take
 
-#### Scenario: A loop sought
-- **WHEN** the viewer layer runs with a bundle and the transport seeks the
-  seesaw's export to one time, another and the first again
-- **THEN** the first and the third draw identical pixels, which differ
-  from the second's, and a time past 1 sets the loop time to 1.
+**Reason**: A movie films its machine only through a `Take`, and a document
+names no time mode, so no film has a loop to seek; the viewer's companion
+also removes the normalized loop time the transport set. The trivial take
+and its scenario go with it, and a take transport always has a machine.
+
+**Migration**: A film that sought a loop declares a `Take` whose steps move
+its machine's inputs over the same seconds, with a `Mark` where the loop had
+a mark; its take surface is sought through the take transport of that take.
 
 ## RENAMED Requirements
 
 - FROM: `### Requirement: A take transport seeks a clocked take by the frame's own rule`
 - TO: `### Requirement: A take transport seeks a take by the frame's own rule`
-- FROM: `### Requirement: A posed loop is the trivial take`
-- TO: `### Requirement: A loop is the trivial take`

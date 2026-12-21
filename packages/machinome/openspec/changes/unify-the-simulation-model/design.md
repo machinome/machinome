@@ -81,7 +81,8 @@ stay; everything else of the two mechanistic engines goes.
   deterministic counters; a machine at rest, and a motor nothing reads, do
   no solving.
 - Every removed word refused with a message saying what to write.
-- Films keep working, with their check of the viewer.
+- Films of a take keep working, with their check of the viewer; a film on
+  the loop is refused naming `Take`.
 - Phases that each end with the framework's simulation suite green.
 
 **Non-Goals:**
@@ -930,11 +931,12 @@ The note's list, each with the smallest honest treatment.
    counted by the writer of the films' companion, the plan having first
    said four), the films' own fixture `tour` and the take transport's
    "posed loop is the trivial take" depend on it. Treatment: the films'
-   companion (phase 5) states the options and brings the pilot the choice
-   before any of them changes; until then nothing of `normalized-loop` is
-   removed and the films' tests stay green. A take of such a machine is a
-   bank with `time` running, which the one model can already pose; what is
-   unsettled is where a film's span comes from once the loop is gone.
+   companion (phase 5), by the pilot's rulings of 21 December 2026: a
+   machine's performance in a movie is always written as a `Take`; `Loop`
+   and `normalized-loop` are refused naming `Take`; the loop's code, its
+   tests and the take transport's trivial take are removed, the fixture
+   `tour` becomes a take, and the film's document names no kind and no
+   time mode.
 4. **How a slider follows the hand.** The viewer's companion (phase 4):
    shown on a real page, by the pilot's idea, before the panel's drag is
    built.
@@ -1002,7 +1004,9 @@ Written after the pilot has read this plan, each in its own package's
   advances the viewer's time; the films' check of the viewer
   (`js/src/render.mjs`, `replayTakeOnViewer`) uses `machine().run(seconds)`
   on the on-demand mount ("keep it", 20 December 2026); the take surface
-  of the player stops time with `machine().stop()`; known point 3.
+  of the player stops time with `machine().stop()`; `Loop` and
+  `normalized-loop` refused naming `Take`, and `take.kind` and
+  `model.timeMode` gone (known point 3, answered on 21 December 2026).
 - **`machinome-studio`** (phase 6): `shop-skills/machinome-api/SKILL.md`
   (2,964 lines on main `d6814812`; "Clocked simulations" from line 2391,
   the running and stepped sections, `Time` at lines 597-647; 177 of its
@@ -1264,6 +1268,10 @@ ruling 15, keeps its counts in item 2.
    point 3) keep a time mode that distinguishes a loop from a take; the
    plan leaves it until he chooses. The films' companion lays out three
    options in its own "Open Questions".
+   **Settled on 21 December 2026**, in the films' companion (its
+   proposal, rulings 1 and 2): a machine's performance in a movie is
+   always written as a `Take`, and the document names no kind and no time
+   mode; nothing distinguishes a loop from a take, there being no loop.
 6. **What the document does not yet say** (found by the writers of the
    spec text, 20 and 21 December 2026; none is a word a developer writes
    in a model, a test, a page or an app, and each is settled in phase 4

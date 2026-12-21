@@ -79,13 +79,16 @@ included.
 - **Banks hold `time`**, and the ids the framework mints for a `rate=` or a
   `Play`. The replay at the marks and the bank at a frame carry the clock;
   the replay adds a step's duration to the clock as the machine adds it.
-- **The take block names no kind.** Its `kind` field, whose one value named
-  a kind of machine, is no longer written or read; a `take` block is what
-  `model.timeMode: "take"` says it is.
+- **The document names no kind and no time mode.** Neither `take.kind`,
+  whose one value named a kind of machine, nor `model.timeMode` is written
+  or read; every document carries a `take` block. A document that writes
+  `model.timeMode` was written before this change and is refused before
+  its schema is checked: `normalized-loop` naming `Take`, any other saying
+  to evaluate the movie again (ruling 2).
 - **The export's block is `machine`.** `take.identity` is held to
   `machine.identity`; an export without a `machine` block is refused,
   saying to export the model again; an export with a `program` block is
-  refused for either time mode, with the same advice.
+  refused with the same advice.
 - **The page never advances the viewer's time.** The stage restores a bank,
   its `time` included, per frame; the take surface stops the machine with
   `machine().stop()` before its first pose.
@@ -96,11 +99,14 @@ included.
 - **The Viewer API a film on a take requires** becomes the one at which
   `viewer.machine()` answers `signal`, `run(seconds)` and `stop()` on every
   machine (its number is the viewer companion's).
-- **Films of machines positioned from the old timeline** (`Loop`,
-  `normalized-loop`, the outline's `loop`, `#take/loop`, the loop
-  transport) are left as they are until the pilot chooses among the
-  options in `design.md`, "Open Questions", item 1 (the framework's known
-  point 3). Nothing of them is removed by this change.
+- **A movie films its machine only through a `Take`** (ruling 1). A class
+  declared on `Loop`, a document saying `normalized-loop` and a YAML
+  episode, which can say nothing else, are refused naming `Take`; the
+  loop's evaluation, its time mode, the outline's `loop`, `#take/loop`, the
+  loop transport and their tests are deleted, and the fixtures `tour` and
+  `minimal` film the seesaw through a take. What becomes of the rest of the
+  YAML form is brought to the pilot (`design.md`, "Open Questions",
+  item 3).
 
 ## Capabilities
 
@@ -111,18 +117,20 @@ None.
 ### Modified Capabilities
 
 - `declarative-movie`: evaluation records a take with signals and runs; a
-  take of any machine (`A machine is filmed through a declared take`).
-- `educational-video-production`: presentation of the exported model's
-  simulation, with no kind named.
+  take of any machine, the one form a movie's machine is declared in, and
+  `Loop` refused (`A machine is filmed through a declared take`).
+- `educational-video-production`: presentation of the machine as its take
+  records it, and production's checks of the take against its export.
 - `live-preview`: the outline, the take document and the player's surfaces
-  name no kind; the take surface stops time.
-- `movie-document`: the take block with banks holding `time` and no
+  are the take's and name no kind; the take surface stops time.
+- `movie-document`: a document with no time mode, an older one refused,
+  a YAML episode refused; the take block with banks holding `time` and no
   `kind`; the replay and the frame's bank carry the clock; the export's
   `machine` block; the check of the viewer by `machine().run(seconds)`.
-- `react-stage`: a view on a take restores its bank and never advances the
+- `react-stage`: every view restores its bank and never advances the
   viewer's time; the API a take requires.
 - `take-transport`: a machine transport and a take transport of any
-  machine; the loop transport's title names no kind.
+  machine; the loop transport removed.
 - `test-suite`: the viewer layer replays steps with `machine().run(seconds)`.
 
 ### Removed Capabilities
@@ -131,23 +139,30 @@ None.
 
 ## Impact
 
-- Python: `machinome/movie/evaluate.py` (`_record`), `machinome/movie/document.py`
-  (the take block, the replay, the `machine` block), `machinome/movie/take.py`
-  (docstrings only; the steps' words stay).
+- Python: `machinome/movie/evaluate.py` (`_record`, the loop's branch gone),
+  `machinome/movie/document.py` (the take block, the replay, the `machine`
+  block, the time modes gone), `machinome/movie/take.py` (`Loop` refused;
+  the steps' words stay).
 - Node: `js/src/take.mjs` (the pose rule and the replay with `time`),
   `js/src/movie.mjs` (the load's refusals), `js/src/render.mjs`
   (`replayTakeOnViewer`), `js/src/live.mjs` (the outline), `js/stage/runtime.tsx`,
   `js/transport/take.ts` and `js/transport/viewer-handle.ts`,
-  `js/player/index.ts` (the take surface), `js/schema/machinome-movie-0.2.json`
-  (no `take.kind`).
-- Fixtures: the counter's committed export regenerated in the one form, the
-  `count` document and `fixtures/takes`, `fixtures/invalid` gaining the
-  clock's refusals; the seesaw's model rewritten so it still imports
-  (it declares `Time(loop=20)` and reads `self.time` today), its committed
-  export kept.
-- `CHANGELOG.md` under "Unreleased".
+  `js/player/index.ts` and `js/player/model.ts` (the take surface),
+  `js/src/episode.mjs` (the episode's refusal), the loop's code in
+  `js/src/timeline.mjs` and `js/transport/take.ts`, both copies of the
+  schema (no `take.kind`, no `model.timeMode`).
+- Fixtures: the counter's and the seesaw's committed exports regenerated in
+  the one form; the seesaw's model rewritten with a driver (it declares
+  `Time(loop=20)` and reads `self.time` today) and `Playground` a take; the
+  `count`, `tour` and `minimal` documents and `fixtures/takes` regenerated;
+  every document of `fixtures/invalid` written without `model.timeMode`,
+  gaining the clock's and the older documents' refusals.
+- `CHANGELOG.md` under "Unreleased"; the movie's pages of the framework's
+  manual that name the loop or the time mode.
 - The catalogue (outside this change): the three `Take` films re-evaluated
-  on their projects' `unified-model` worktrees after their models migrate.
+  on their projects' `unified-model` worktrees after their models migrate,
+  and the seventeen loop films rewritten as takes there.
 - Depends on the framework's phases 1, 3 and 4 and on the viewer's
-  companion change; carried out as the framework's task 5.1, with known
-  point 3 as its task 5.2.
+  companion change; carried out as the framework's task 5.1; the
+  framework's task 5.2, its known point 3, is answered by the rulings of
+  21 December 2026.

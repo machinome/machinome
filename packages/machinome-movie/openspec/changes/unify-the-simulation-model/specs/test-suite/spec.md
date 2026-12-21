@@ -18,11 +18,10 @@ and `render`; and that a copy of the take with one commit's target forged
 is refused, naming the step and the field. The browser layer SHALL prove
 the same pose, refusals, pixels and mark with the viewer double's machine,
 whose answers a test can make disagree with the take, and whose part
-rectangles are a function of the bank it holds, as they are a function of
-the loop time without a machine. The mark SHALL be proved at both layers by
-one assertion. A double's machine that names no input for its part
-rectangles to follow, or one its bank does not hold, SHALL be refused when
-the double is mounted, naming the input.
+rectangles are a function of the bank it holds. The mark SHALL be proved
+at both layers by one assertion. A double's machine that names no input
+for its part rectangles to follow, or one its bank does not hold, SHALL be
+refused when the double is mounted, naming the input.
 
 #### Scenario: The recorded take on the real viewer
 - **WHEN** the viewer layer runs with a bundle of the Viewer API a film on

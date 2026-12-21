@@ -92,8 +92,9 @@ requirement by requirement. Elsewhere the classification rests on the
 matched lines; a requirement that depends on this change without using any
 of the words above would be missed. Rows citing "ruling n" follow that
 ruling; rows citing "open n" depend on the pilot's answer; the movie's rows
-on films of machines positioned from the old timeline depend on known
-point 3.
+on films of machines positioned from the old timeline follow known
+point 3 as the pilot answered it on 21 December 2026 (the films'
+companion, its proposal, rulings 1 and 2).
 
 ## Totals
 
@@ -110,11 +111,12 @@ point 3.
 | machinome-viewer | replaced | 19 |
 | machinome-viewer | **all** | **118** |
 | machinome-movie | kept | 2 |
-| machinome-movie | modified | 21 |
-| machinome-movie | **all** | **23** |
+| machinome-movie | modified | 23 |
+| machinome-movie | removed | 1 |
+| machinome-movie | **all** | **26** |
 | machinome-studio | modified | 5 |
 | machinome-studio | **all** | **5** |
-| **all** | | **318** |
+| **all** | | **321** |
 
 ## `machinome`
 
@@ -421,26 +423,29 @@ point 3.
 | Capability | Requirement | Line | Fate | What changes |
 | --- | --- | --- | --- | --- |
 | `declarative-movie` | A movie evaluates to one deterministic document | 33 | modified | a take recorded with signals and runs |
-| `declarative-movie` | A clocked machine is filmed through a declared take | 295 | modified | a take of any machine; `Trigger` becomes a named signal |
-| `declarative-movie` | Evaluation records a take through the framework's simulation | 356 | modified | evaluation sends signals and runs time |
-| `educational-video-production` | Presentation follows the authored model state | 61 | modified | known point 3: films of machines posed today |
-| `live-preview` | The outline of the film | 52 | modified | known point 3: `take` and `loop` outlines |
-| `live-preview` | The take document of a film on a clocked take | 89 | modified | the take document of any machine |
-| `live-preview` | The player shows a film or a take, by the address | 323 | modified | known point 3 |
-| `live-preview` | The take surface poses a take on the viewer alone | 414 | modified | the take surface stops time |
-| `movie-document` | A chapter's narration is one take | 62 | modified | no running program to refuse; known point 3 |
-| `movie-document` | A clocked take is recorded in the document | 518 | modified | banks hold `time`; three fields read from `signals` |
+| `declarative-movie` | Mistakes are refused by name before speech | 122 | modified | its scenario's camera of another take, which named a loop (the films' companion, ruling 1 of 21 December) |
+| `declarative-movie` | A clocked machine is filmed through a declared take | 295 | modified | a take of any machine, the one form; `Trigger` becomes a named signal; `Loop` refused (ruling 1 of 21 December) |
+| `declarative-movie` | Evaluation records a take through the framework's simulation | 356 | modified | evaluation sends signals and runs time; no `model.timeMode`, no `take.kind` (ruling 2 of 21 December) |
+| `educational-video-production` | Invalid production inputs are refused before capture | 46 | modified | the export's loop length is no longer checked; the take against its export (ruling 1 of 21 December) |
+| `educational-video-production` | Presentation follows the authored model state | 61 | modified | the machine as its take records it (ruling 1 of 21 December) |
+| `live-preview` | The outline of the film | 52 | modified | one take, `takes.take`, with no `kind` (rulings 1 and 2 of 21 December) |
+| `live-preview` | The take document of a film on a clocked take | 89 | modified | the take document of every film; no 404 for a loop |
+| `live-preview` | The player shows a film or a take, by the address | 323 | modified | one take surface, `#take/take` (ruling 1 of 21 December) |
+| `live-preview` | The take surface poses a take on the viewer alone | 414 | modified | the take surface stops time; no loop surface |
+| `movie-document` | A movie document is a source the tool produces from | 13 | modified | a document that writes `model.timeMode` refused before its schema, `normalized-loop` naming `Take`, any other as older; a YAML episode refused naming `Take` (rulings 1 and 2 of 21 December) |
+| `movie-document` | A chapter's narration is one take | 62 | modified | an export's `program` block refused; the loop's refusals gone, an older document's `model.timeMode` refused first (rulings 1 and 2 of 21 December) |
+| `movie-document` | A clocked take is recorded in the document | 518 | modified | banks hold `time`; three fields read from `signals`; no `model.timeMode`, no `take.kind`, `take` required (ruling 2 of 21 December) |
 | `movie-document` | Both runtimes replay a take and hold its banks to the record | 589 | modified | found by the writer of the spec text: banks hold `time`, so the replay advances the clock by each step's duration |
-| `movie-document` | The commands film a clocked take, and refuse a running machine | 614 | modified | no running machine; `normalized-loop` per known point 3 |
-| `movie-document` | A view on a take is posed by the bank of its take time | 639 | modified | banks with `time` |
+| `movie-document` | The commands film a clocked take, and refuse a running machine | 614 | modified | an export's `program` block refused; no loop to refuse on a `machine` block, the loop being refused at load (rulings 1 and 2 of 21 December) |
+| `movie-document` | A view on a take is posed by the bank of its take time | 639 | modified | banks with `time`; every view, no loop time |
 | `movie-document` | Preview and render hold the viewer to the take | 694 | modified | the check uses `machine().run(seconds)` |
-| `movie-document` | `check` reports a continuation that crosses a mark | 720 | modified | known point 3 |
+| `movie-document` | `check` reports a continuation that crosses a mark | 720 | modified | no loop document to except (ruling 1 of 21 December) |
 | `movie-document` | `check` reports the measured text of each shot | 795 | modified | "clocked fixture" wording |
-| `react-stage` | A view on a take is posed by restoring its bank | 328 | modified | banks with `time`; `machine()` on every machine |
-| `stills-and-clips` | The model beneath a picture keeps its timeline | 121 | kept | the film's timeline is the film's, unless known point 3 changes model time |
+| `react-stage` | A view on a take is posed by restoring its bank | 328 | modified | banks with `time`; `machine()` on every machine; no view on a loop |
+| `stills-and-clips` | The model beneath a picture keeps its timeline | 121 | kept | the film's timeline is the film's; model time is take time (ruling 1 of 21 December) |
 | `take-transport` | A machine transport poses a bank on the viewer's machine | 6 | modified | `machine()` on every machine |
 | `take-transport` | A take transport seeks a clocked take by the frame's own rule | 42 | modified | seeks a take of any machine |
-| `take-transport` | A posed loop is the trivial take | 81 | modified | known point 3 |
+| `take-transport` | A posed loop is the trivial take | 81 | removed | no film has a loop (ruling 1 of 21 December) |
 | `take-transport` | A clock drives a transport by a timer or by the narration | 93 | kept | the film's own clocks |
 | `test-suite` | The viewer layer proves the fixture take | 361 | modified | the viewer layer replays steps with `machine().run(seconds)` |
 

@@ -229,8 +229,11 @@ machine. `usePose` and `usePlay` are gone.
   fraction instead of by when it happens.
 - **The cost is pinned** by deterministic work counters in the tests, and
   checked on the Curta, the car and the Enigma.
-- **Films keep working, with their check of the viewer.** The film recorder
-  sends signals and runs time.
+- **Films of a take keep working, with their check of the viewer.** The
+  film recorder sends signals and runs time. A machine's performance in a
+  movie is written as a `Take`; a `Loop`, and a document in
+  `normalized-loop`, are refused naming `Take` (the films' companion,
+  rulings of 21 December 2026).
 
 ## What is removed
 
@@ -463,10 +466,15 @@ about each:
    "normalized-loop" mode; counted by the writer of the films'
    companion, where the plan first said four), with the films' own test
    fixture, and the machines they film are rewritten with motors in
-   their projects. The options are laid out in the films' companion,
-   `design.md`, "Open Questions". The films' companion change brings the pilot a choice before
-   any of them is touched; this plan removes nothing of the films until
-   then.
+   their projects. Answered on 21 December 2026, in the films' companion
+   (its proposal, rulings 1 and 2): a machine's performance in a movie is
+   always written as a `Take`; `Loop` and `normalized-loop` are refused
+   naming `Take`, and the loop's code and tests go; the film's document
+   names no kind and no time mode. The seventeen films are rewritten when
+   their projects migrate. Found when the films' spec text was rewritten
+   to those rulings: a YAML episode can say nothing but `normalized-loop`,
+   so every episode is refused; what becomes of the rest of the YAML form
+   is the pilot's (the companion's design, "Open Questions", item 3).
 4. **How a slider follows the hand**, by his idea of 20 December 2026: "the
    slider moves the input following the time scale. onslide on one side
    measures the percent, calculate the timescale, and signal for it to
@@ -550,7 +558,7 @@ viewer, the movie and the Studio, is `inventory.md`.
 - Companions, written after the pilot has read this plan:
   `packages/machinome-viewer` (the one runtime, the page, the app, the
   panel, the slider), `packages/machinome-movie` (the recorder, the films'
-  check, the films of machines posed today),
+  check, the loop's removal),
   `packages/machinome-studio` (`shop-skills/machinome-api/SKILL.md`).
 - The catalogue: 109 manifests in 87 repositories, migrated on worktrees
   of the same name after this lands on the branch, outside this change;
