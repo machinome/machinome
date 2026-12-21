@@ -1,0 +1,937 @@
+{
+ "materials": {
+  "Baltic blue": {
+   "shader": "ShaderNodeBsdfPrincipled",
+   "properties": {
+    "distribution": "MULTI_GGX",
+    "subsurface_method": "RANDOM_WALK"
+   },
+   "away": {
+    "Base Color": [
+     0.08437620848417282,
+     0.2462013214826584,
+     0.37123769521713257,
+     1.0
+    ],
+    "Metallic": 0.15000000596046448,
+    "Roughness": 0.27000001072883606,
+    "Coat Weight": 0.5
+   },
+   "linked": []
+  },
+  "Binding": {
+   "shader": "ShaderNodeBsdfPrincipled",
+   "properties": {
+    "distribution": "MULTI_GGX",
+    "subsurface_method": "RANDOM_WALK"
+   },
+   "away": {
+    "Base Color": [
+     0.2015562504529953,
+     0.07818742096424103,
+     0.03560131415724754,
+     1.0
+    ],
+    "Roughness": 0.6200000047683716
+   },
+   "linked": []
+  },
+  "Chrome": {
+   "shader": "ShaderNodeBsdfPrincipled",
+   "properties": {
+    "distribution": "MULTI_GGX",
+    "subsurface_method": "RANDOM_WALK"
+   },
+   "away": {
+    "Base Color": [
+     0.7454041838645935,
+     0.7835378050804138,
+     0.7912979125976562,
+     1.0
+    ],
+    "Metallic": 1.0,
+    "Roughness": 0.14000000059604645
+   },
+   "linked": []
+  },
+  "Enamel": {
+   "shader": "ShaderNodeBsdfPrincipled",
+   "properties": {
+    "distribution": "MULTI_GGX",
+    "subsurface_method": "RANDOM_WALK"
+   },
+   "away": {
+    "Base Color": [
+     0.5149176716804504,
+     0.01599629409611225,
+     0.010960093699395657,
+     1.0
+    ],
+    "Metallic": 0.07999999821186066,
+    "Roughness": 0.25,
+    "Coat Weight": 0.5
+   },
+   "linked": []
+  },
+  "Floor felt": {
+   "shader": "ShaderNodeBsdfPrincipled",
+   "properties": {
+    "distribution": "MULTI_GGX",
+    "subsurface_method": "RANDOM_WALK"
+   },
+   "away": {
+    "Base Color": [
+     0.2462013214826584,
+     0.13013647496700287,
+     0.07421357184648514,
+     1.0
+    ],
+    "Roughness": 0.949999988079071
+   },
+   "linked": []
+  },
+  "Glass": {
+   "shader": "ShaderNodeBsdfPrincipled",
+   "properties": {
+    "distribution": "MULTI_GGX",
+    "subsurface_method": "RANDOM_WALK"
+   },
+   "away": {
+    "Base Color": [
+     0.366252601146698,
+     0.5520114302635193,
+     0.6038273572921753,
+     1.0
+    ],
+    "Roughness": 0.09000000357627869,
+    "Transmission Weight": 0.9100000262260437
+   },
+   "linked": []
+  },
+  "Ivory plastic": {
+   "shader": "ShaderNodeBsdfPrincipled",
+   "properties": {
+    "distribution": "MULTI_GGX",
+    "subsurface_method": "RANDOM_WALK"
+   },
+   "away": {
+    "Base Color": [
+     0.8148465752601624,
+     0.6172065734863281,
+     0.28744083642959595,
+     1.0
+    ],
+    "Roughness": 0.3199999928474426,
+    "Coat Weight": 0.18000000715255737
+   },
+   "linked": []
+  },
+  "Machinome": {
+   "display": [
+    [
+     0.23999999463558197,
+     0.2800000011920929,
+     0.28999999165534973,
+     1.0
+    ],
+    0.0,
+    0.4000000059604645
+   ]
+  },
+  "Outgoing body": {
+   "display": [
+    [
+     0.47999998927116394,
+     0.18000000715255737,
+     0.054999999701976776,
+     1.0
+    ],
+    0.0,
+    0.4000000059604645
+   ]
+  },
+  "Return": {
+   "display": [
+    [
+     0.04500000178813934,
+     0.10000000149011612,
+     0.12600000202655792,
+     1.0
+    ],
+    0.0,
+    0.4000000059604645
+   ]
+  },
+  "Rubber": {
+   "shader": "ShaderNodeBsdfPrincipled",
+   "properties": {
+    "distribution": "MULTI_GGX",
+    "subsurface_method": "RANDOM_WALK"
+   },
+   "away": {
+    "Base Color": [
+     0.019382361322641373,
+     0.021219009533524513,
+     0.024157632142305374,
+     1.0
+    ],
+    "Roughness": 0.6499999761581421
+   },
+   "linked": []
+  },
+  "Shadow": {
+   "shader": "ShaderNodeBsdfPrincipled",
+   "properties": {
+    "distribution": "MULTI_GGX",
+    "subsurface_method": "RANDOM_WALK"
+   },
+   "away": {
+    "Base Color": [
+     0.027320891618728638,
+     0.03310476616024971,
+     0.03310476616024971,
+     1.0
+    ],
+    "Metallic": 0.18000000715255737,
+    "Roughness": 0.5299999713897705
+   },
+   "linked": []
+  },
+  "Silvered mirror": {
+   "shader": "ShaderNodeBsdfPrincipled",
+   "properties": {
+    "distribution": "MULTI_GGX",
+    "subsurface_method": "RANDOM_WALK"
+   },
+   "away": {
+    "Base Color": [
+     0.7991027235984802,
+     0.8468732237815857,
+     0.8307698965072632,
+     1.0
+    ],
+    "Metallic": 1.0,
+    "Roughness": 0.03500000014901161
+   },
+   "linked": []
+  },
+  "Textovinite": {
+   "shader": "ShaderNodeBsdfPrincipled",
+   "properties": {
+    "distribution": "MULTI_GGX",
+    "subsurface_method": "RANDOM_WALK"
+   },
+   "away": {
+    "Base Color": [
+     0.42869049310684204,
+     0.18116424977779388,
+     0.07036009430885315,
+     1.0
+    ],
+    "Roughness": 0.49000000953674316
+   },
+   "linked": []
+  },
+  "Woven cloth": {
+   "shader": "ShaderNodeBsdfPrincipled",
+   "properties": {
+    "distribution": "MULTI_GGX",
+    "subsurface_method": "RANDOM_WALK"
+   },
+   "away": {
+    "Base Color": [
+     0.7529422044754028,
+     0.5906188488006592,
+     0.37123769521713257,
+     1.0
+    ],
+    "Roughness": 0.8799999952316284
+   },
+   "linked": []
+  }
+ },
+ "objects": {
+  "shell/rear_jamb_right": [
+   "Return"
+  ],
+  "shell/rear_jamb_left": [
+   "Return"
+  ],
+  "shell/hinge_jamb_right": [
+   "Return"
+  ],
+  "shell/hinge_jamb_left": [
+   "Return"
+  ],
+  "shell/centre_jamb_right": [
+   "Return"
+  ],
+  "shell/centre_jamb_left": [
+   "Return"
+  ],
+  "shell/roof": [
+   "Baltic blue"
+  ],
+  "shell/scuttle": [
+   "Baltic blue"
+  ],
+  "shell/pillar_right": [
+   "Baltic blue"
+  ],
+  "shell/pillar_left": [
+   "Baltic blue"
+  ],
+  "shell/sill_right": [
+   "Baltic blue"
+  ],
+  "shell/sill_left": [
+   "Baltic blue"
+  ],
+  "shell/gutter_left": [
+   "Chrome"
+  ],
+  "shell/gutter_right": [
+   "Chrome"
+  ],
+  "shell/sill_trim_left": [
+   "Chrome"
+  ],
+  "shell/sill_trim_right": [
+   "Chrome"
+  ],
+  "shell/gearbox_cover": [
+   "Return"
+  ],
+  "front/brow": [
+   "Baltic blue"
+  ],
+  "front/wing_right": [
+   "Baltic blue"
+  ],
+  "front/wing_left": [
+   "Baltic blue"
+  ],
+  "front/bonnet": [
+   "Baltic blue"
+  ],
+  "front/badge": [
+   "Chrome"
+  ],
+  "front/bead": [
+   "Chrome"
+  ],
+  "front/enamel": [
+   "Enamel"
+  ],
+  "front/inner_left": [
+   "Return"
+  ],
+  "front/inner_right": [
+   "Return"
+  ],
+  "front/lower_bar": [
+   "Chrome"
+  ],
+  "front/mask": [
+   "Baltic blue"
+  ],
+  "front/middle_bar": [
+   "Chrome"
+  ],
+  "front/spine": [
+   "Chrome"
+  ],
+  "front/splash_left": [
+   "Return"
+  ],
+  "front/splash_right": [
+   "Return"
+  ],
+  "front/upper_bar": [
+   "Chrome"
+  ],
+  "front/two": [
+   "Enamel"
+  ],
+  "front/zero": [
+   "Enamel"
+  ],
+  "front/ray_left0": [
+   "Enamel"
+  ],
+  "front/ray_left1": [
+   "Enamel"
+  ],
+  "front/ray_left2": [
+   "Enamel"
+  ],
+  "front/ray_right0": [
+   "Enamel"
+  ],
+  "front/ray_right1": [
+   "Enamel"
+  ],
+  "front/ray_right2": [
+   "Enamel"
+  ],
+  "glass/rear_seal": [
+   "Rubber"
+  ],
+  "glass/screen_seal": [
+   "Rubber"
+  ],
+  "glass/backlight": [
+   "Glass"
+  ],
+  "glass/divider": [
+   "Chrome"
+  ],
+  "glass/screen_left": [
+   "Glass"
+  ],
+  "glass/screen_right": [
+   "Glass"
+  ],
+  "doors/front_outer_left": [
+   "Baltic blue"
+  ],
+  "doors/front_belt_left": [
+   "Chrome"
+  ],
+  "doors/front_division_left": [
+   "Chrome"
+  ],
+  "doors/front_light_left": [
+   "Glass"
+  ],
+  "doors/front_quarter_aft_left": [
+   "Chrome"
+  ],
+  "doors/front_quarter_cap_left": [
+   "Chrome"
+  ],
+  "doors/front_quarter_foot_left": [
+   "Chrome"
+  ],
+  "doors/front_quarter_front_left": [
+   "Chrome"
+  ],
+  "doors/front_quarter_glass_left": [
+   "Glass"
+  ],
+  "doors/front_seal_left": [
+   "Rubber"
+  ],
+  "doors/front_pull_left": [
+   "Chrome"
+  ],
+  "doors/front_rose_left": [
+   "Chrome"
+  ],
+  "doors/front_card_cloth_left": [
+   "Woven cloth"
+  ],
+  "doors/front_card_kick_left": [
+   "Textovinite"
+  ],
+  "doors/front_card_cap_left": [
+   "Textovinite"
+  ],
+  "doors/front_card_rail_left": [
+   "Chrome"
+  ],
+  "doors/front_card_sill_left": [
+   "Textovinite"
+  ],
+  "doors/front_card_armrest_left": [
+   "Textovinite"
+  ],
+  "doors/front_card_binding_left": [
+   "Binding"
+  ],
+  "doors/front_outer_right": [
+   "Baltic blue"
+  ],
+  "doors/front_belt_right": [
+   "Chrome"
+  ],
+  "doors/front_division_right": [
+   "Chrome"
+  ],
+  "doors/front_light_right": [
+   "Glass"
+  ],
+  "doors/front_quarter_aft_right": [
+   "Chrome"
+  ],
+  "doors/front_quarter_cap_right": [
+   "Chrome"
+  ],
+  "doors/front_quarter_foot_right": [
+   "Chrome"
+  ],
+  "doors/front_quarter_front_right": [
+   "Chrome"
+  ],
+  "doors/front_quarter_glass_right": [
+   "Glass"
+  ],
+  "doors/front_seal_right": [
+   "Rubber"
+  ],
+  "doors/front_pull_right": [
+   "Chrome"
+  ],
+  "doors/front_rose_right": [
+   "Chrome"
+  ],
+  "doors/front_card_cloth_right": [
+   "Woven cloth"
+  ],
+  "doors/front_card_kick_right": [
+   "Textovinite"
+  ],
+  "doors/front_card_cap_right": [
+   "Textovinite"
+  ],
+  "doors/front_card_rail_right": [
+   "Chrome"
+  ],
+  "doors/front_card_sill_right": [
+   "Textovinite"
+  ],
+  "doors/front_card_armrest_right": [
+   "Textovinite"
+  ],
+  "doors/front_card_binding_right": [
+   "Binding"
+  ],
+  "doors/rear_outer_left": [
+   "Baltic blue"
+  ],
+  "doors/rear_belt_left": [
+   "Chrome"
+  ],
+  "doors/rear_division_left": [
+   "Chrome"
+  ],
+  "doors/rear_light_left": [
+   "Glass"
+  ],
+  "doors/rear_quarter_aft_left": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_cap_left": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_foot_left": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_front_left": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_glass_left": [
+   "Glass"
+  ],
+  "doors/rear_seal_left": [
+   "Rubber"
+  ],
+  "doors/rear_pull_left": [
+   "Chrome"
+  ],
+  "doors/rear_rose_left": [
+   "Chrome"
+  ],
+  "doors/rear_card_cloth_left": [
+   "Woven cloth"
+  ],
+  "doors/rear_card_kick_left": [
+   "Textovinite"
+  ],
+  "doors/rear_card_cap_left": [
+   "Textovinite"
+  ],
+  "doors/rear_card_rail_left": [
+   "Chrome"
+  ],
+  "doors/rear_card_sill_left": [
+   "Textovinite"
+  ],
+  "doors/rear_card_armrest_left": [
+   "Textovinite"
+  ],
+  "doors/rear_card_binding_left": [
+   "Binding"
+  ],
+  "doors/rear_outer_right": [
+   "Baltic blue"
+  ],
+  "doors/rear_belt_right": [
+   "Chrome"
+  ],
+  "doors/rear_division_right": [
+   "Chrome"
+  ],
+  "doors/rear_light_right": [
+   "Glass"
+  ],
+  "doors/rear_quarter_aft_right": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_cap_right": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_foot_right": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_front_right": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_glass_right": [
+   "Glass"
+  ],
+  "doors/rear_seal_right": [
+   "Rubber"
+  ],
+  "doors/rear_pull_right": [
+   "Chrome"
+  ],
+  "doors/rear_rose_right": [
+   "Chrome"
+  ],
+  "doors/rear_card_cloth_right": [
+   "Woven cloth"
+  ],
+  "doors/rear_card_kick_right": [
+   "Textovinite"
+  ],
+  "doors/rear_card_cap_right": [
+   "Textovinite"
+  ],
+  "doors/rear_card_rail_right": [
+   "Chrome"
+  ],
+  "doors/rear_card_sill_right": [
+   "Textovinite"
+  ],
+  "doors/rear_card_armrest_right": [
+   "Textovinite"
+  ],
+  "doors/rear_card_binding_right": [
+   "Binding"
+  ],
+  "tail/quarter_right": [
+   "Baltic blue"
+  ],
+  "tail/quarter_left": [
+   "Baltic blue"
+  ],
+  "tail/valance": [
+   "Baltic blue"
+  ],
+  "tail/lid": [
+   "Baltic blue"
+  ],
+  "tail/edge_left": [
+   "Chrome"
+  ],
+  "tail/edge_right": [
+   "Chrome"
+  ],
+  "tail/lining_left": [
+   "Return"
+  ],
+  "tail/lining_right": [
+   "Return"
+  ],
+  "tail/mount": [
+   "Baltic blue"
+  ],
+  "tail/seal_left": [
+   "Rubber"
+  ],
+  "tail/seal_right": [
+   "Rubber"
+  ],
+  "tail/wall_left": [
+   "Return"
+  ],
+  "tail/wall_right": [
+   "Return"
+  ],
+  "tail/filler_lid": [
+   "Baltic blue"
+  ],
+  "tail/filler_well": [
+   "Return"
+  ],
+  "tail/handle": [
+   "Chrome"
+  ],
+  "trim/front_blade": [
+   "Chrome"
+  ],
+  "trim/front_guards_0": [
+   "Chrome"
+  ],
+  "trim/front_guards_1": [
+   "Chrome"
+  ],
+  "trim/rear_blade": [
+   "Chrome"
+  ],
+  "trim/rear_guards_0": [
+   "Chrome"
+  ],
+  "trim/rear_guards_1": [
+   "Chrome"
+  ],
+  "trim/headlight": [
+   "Chrome"
+  ],
+  "trim/marker": [
+   "Chrome"
+  ],
+  "trim/hubcap": [
+   "Chrome"
+  ],
+  "trim/return_left": [
+   "Chrome"
+  ],
+  "trim/return_right": [
+   "Chrome"
+  ],
+  "fascia/brow": [
+   "Baltic blue"
+  ],
+  "fascia/face": [
+   "Baltic blue"
+  ],
+  "fascia/speed_band": [
+   "Ivory plastic"
+  ],
+  "fascia/speed_rim": [
+   "Chrome"
+  ],
+  "fascia/clock_band": [
+   "Ivory plastic"
+  ],
+  "fascia/clock_rim": [
+   "Chrome"
+  ],
+  "fascia/cluster_line": [
+   "Ivory plastic"
+  ],
+  "fascia/cluster_lip": [
+   "Chrome"
+  ],
+  "fascia/blank": [
+   "Ivory plastic"
+  ],
+  "fascia/grille": [
+   "Ivory plastic"
+  ],
+  "fascia/reveal": [
+   "Shadow"
+  ],
+  "fascia/lid": [
+   "Baltic blue"
+  ],
+  "fascia/inlay": [
+   "Ivory plastic"
+  ],
+  "fascia/lip": [
+   "Chrome"
+  ],
+  "fascia/top": [
+   "Chrome"
+  ],
+  "fascia/knob": [
+   "Chrome"
+  ],
+  "fascia/keyway": [
+   "Shadow"
+  ],
+  "fascia/lower": [
+   "Baltic blue"
+  ],
+  "fascia/screen": [
+   "Shadow"
+  ],
+  "fascia/crest": [
+   "Chrome"
+  ],
+  "cabin/headlining": [
+   "Woven cloth"
+  ],
+  "cabin/welt_0": [
+   "Woven cloth"
+  ],
+  "cabin/welt_1": [
+   "Woven cloth"
+  ],
+  "cabin/welt_2": [
+   "Woven cloth"
+  ],
+  "cabin/welt_3": [
+   "Woven cloth"
+  ],
+  "cabin/centre_post_left": [
+   "Textovinite"
+  ],
+  "cabin/front_post_left": [
+   "Textovinite"
+  ],
+  "cabin/rear_post_left": [
+   "Textovinite"
+  ],
+  "cabin/visor_left": [
+   "Textovinite"
+  ],
+  "cabin/visor_stay_left": [
+   "Chrome"
+  ],
+  "cabin/visor_foot_left": [
+   "Chrome"
+  ],
+  "cabin/front_mat_left": [
+   "Floor felt"
+  ],
+  "cabin/seat_mat_left": [
+   "Floor felt"
+  ],
+  "cabin/rear_mat_left": [
+   "Floor felt"
+  ],
+  "cabin/threshold_left": [
+   "Binding"
+  ],
+  "cabin/scuff_left": [
+   "Chrome"
+  ],
+  "cabin/centre_post_right": [
+   "Textovinite"
+  ],
+  "cabin/front_post_right": [
+   "Textovinite"
+  ],
+  "cabin/rear_post_right": [
+   "Textovinite"
+  ],
+  "cabin/visor_right": [
+   "Textovinite"
+  ],
+  "cabin/visor_stay_right": [
+   "Chrome"
+  ],
+  "cabin/visor_foot_right": [
+   "Chrome"
+  ],
+  "cabin/front_mat_right": [
+   "Floor felt"
+  ],
+  "cabin/seat_mat_right": [
+   "Floor felt"
+  ],
+  "cabin/rear_mat_right": [
+   "Floor felt"
+  ],
+  "cabin/threshold_right": [
+   "Binding"
+  ],
+  "cabin/scuff_right": [
+   "Chrome"
+  ],
+  "cabin/front_tunnel": [
+   "Floor felt"
+  ],
+  "cabin/tunnel": [
+   "Floor felt"
+  ],
+  "cabin/mirror_frame": [
+   "Chrome"
+  ],
+  "cabin/mirror": [
+   "Silvered mirror"
+  ],
+  "cabin/mirror_stay": [
+   "Chrome"
+  ],
+  "cabin/dome_ring": [
+   "Chrome"
+  ],
+  "cabin/dome": [
+   "Ivory plastic"
+  ],
+  "seats/front_squab": [
+   "Woven cloth"
+  ],
+  "seats/front_squab_left": [
+   "Textovinite"
+  ],
+  "seats/front_squab_right": [
+   "Textovinite"
+  ],
+  "seats/front_back": [
+   "Woven cloth"
+  ],
+  "seats/front_crown": [
+   "Textovinite"
+  ],
+  "seats/front_back_left": [
+   "Textovinite"
+  ],
+  "seats/front_back_right": [
+   "Textovinite"
+  ],
+  "seats/front_backing": [
+   "Binding"
+  ],
+  "seats/rear_squab": [
+   "Woven cloth"
+  ],
+  "seats/rear_squab_left": [
+   "Textovinite"
+  ],
+  "seats/rear_squab_right": [
+   "Textovinite"
+  ],
+  "seats/rear_back": [
+   "Woven cloth"
+  ],
+  "seats/rear_crown": [
+   "Textovinite"
+  ],
+  "seats/rear_back_left": [
+   "Textovinite"
+  ],
+  "seats/rear_back_right": [
+   "Textovinite"
+  ],
+  "seats/rear_backing": [
+   "Binding"
+  ],
+  "Marker \u2022 offside": [
+   "Chrome"
+  ],
+  "Headlight \u2022 offside": [
+   "Chrome"
+  ],
+  "Rear marker surround": [
+   "Chrome"
+  ],
+  "Rear marker surround.001": [
+   "Chrome"
+  ],
+  "Left rear cap": [
+   "Chrome"
+  ],
+  "Front cap": [
+   "Chrome"
+  ],
+  "Front cap.001": [
+   "Chrome"
+  ]
+ },
+ "stray_objects": 5
+}

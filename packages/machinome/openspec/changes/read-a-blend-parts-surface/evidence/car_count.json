@@ -1,0 +1,1601 @@
+{
+ "distinct_models": 220,
+ "instances": [
+  {
+   "class": "Panel",
+   "object": "shell/gearbox_cover",
+   "own": "instance: '#9baa98'",
+   "published": "'#9baa98'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/hubcap",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/hubcap",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/hubcap",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/hubcap",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/headlight",
+   "own": "instance: '#c4c3b6'",
+   "published": "'#c4c3b6'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/marker",
+   "own": "instance: '#c4c3b6'",
+   "published": "'#c4c3b6'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/marker",
+   "own": "instance: '#c4c3b6'",
+   "published": "'#c4c3b6'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/headlight",
+   "own": "instance: '#c4c3b6'",
+   "published": "'#c4c3b6'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/marker",
+   "own": "instance: '#c4c3b6'",
+   "published": "'#c4c3b6'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/marker",
+   "own": "instance: '#c4c3b6'",
+   "published": "'#c4c3b6'",
+   "inherited": null
+  },
+  {
+   "class": "ShellSkin",
+   "object": "shell/roof",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "FixedGlass",
+   "object": "glass/backlight",
+   "own": "instance: '#5c7b89'",
+   "published": "'#5c7b89'",
+   "inherited": null
+  },
+  {
+   "class": "FixedGlass",
+   "object": "glass/rear_seal",
+   "own": "instance: '#252d30'",
+   "published": "'#252d30'",
+   "inherited": null
+  },
+  {
+   "class": "FixedGlass",
+   "object": "glass/screen_left",
+   "own": "instance: '#5c7b89'",
+   "published": "'#5c7b89'",
+   "inherited": null
+  },
+  {
+   "class": "FixedGlass",
+   "object": "glass/screen_right",
+   "own": "instance: '#5c7b89'",
+   "published": "'#5c7b89'",
+   "inherited": null
+  },
+  {
+   "class": "FixedGlass",
+   "object": "glass/screen_seal",
+   "own": "instance: '#252d30'",
+   "published": "'#252d30'",
+   "inherited": null
+  },
+  {
+   "class": "FixedGlass",
+   "object": "glass/divider",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "ShellSkin",
+   "object": "shell/scuttle",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "ShellSkin",
+   "object": "shell/sill_left",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "shell/sill_trim_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "ShellSkin",
+   "object": "shell/pillar_left",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "HingeJamb",
+   "object": "shell/hinge_jamb_left",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "HingeJamb",
+   "object": "shell/centre_jamb_left",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "ShellSkin",
+   "object": "shell/rear_jamb_left",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "shell/gutter_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "ShellSkin",
+   "object": "shell/sill_right",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "shell/sill_trim_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "ShellSkin",
+   "object": "shell/pillar_right",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "HingeJamb",
+   "object": "shell/hinge_jamb_right",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "HingeJamb",
+   "object": "shell/centre_jamb_right",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "ShellSkin",
+   "object": "shell/rear_jamb_right",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "shell/gutter_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/front_outer_left",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/front_belt_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_cloth_left",
+   "own": "instance: '#e1caa4'",
+   "published": "'#e1caa4'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_kick_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_binding_left",
+   "own": "instance: '#804c2e'",
+   "published": "'#804c2e'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_cap_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_rail_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_sill_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_armrest_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/front_pull_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/front_rose_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/front_light_left",
+   "own": "instance: '#5c7b89'",
+   "published": "'#5c7b89'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/front_quarter_glass_left",
+   "own": "instance: '#5c7b89'",
+   "published": "'#5c7b89'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/front_quarter_front_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/front_quarter_aft_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/front_quarter_cap_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/front_quarter_foot_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "WindowSeal",
+   "object": "doors/front_seal_left",
+   "own": "instance: '#252d30'",
+   "published": "'#252d30'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/front_division_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/rear_outer_left",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/rear_belt_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_cloth_left",
+   "own": "instance: '#e1caa4'",
+   "published": "'#e1caa4'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_kick_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_binding_left",
+   "own": "instance: '#804c2e'",
+   "published": "'#804c2e'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_cap_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_rail_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_sill_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_armrest_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/rear_pull_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/rear_rose_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/rear_light_left",
+   "own": "instance: '#5c7b89'",
+   "published": "'#5c7b89'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/rear_quarter_glass_left",
+   "own": "instance: '#5c7b89'",
+   "published": "'#5c7b89'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/rear_quarter_front_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/rear_quarter_aft_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/rear_quarter_cap_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/rear_quarter_foot_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "WindowSeal",
+   "object": "doors/rear_seal_left",
+   "own": "instance: '#252d30'",
+   "published": "'#252d30'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/rear_division_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/front_outer_right",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/front_belt_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_cloth_right",
+   "own": "instance: '#e1caa4'",
+   "published": "'#e1caa4'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_kick_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_binding_right",
+   "own": "instance: '#804c2e'",
+   "published": "'#804c2e'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_cap_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_rail_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_sill_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/front_card_armrest_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/front_pull_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/front_rose_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/front_light_right",
+   "own": "instance: '#5c7b89'",
+   "published": "'#5c7b89'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/front_quarter_glass_right",
+   "own": "instance: '#5c7b89'",
+   "published": "'#5c7b89'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/front_quarter_front_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/front_quarter_aft_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/front_quarter_cap_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/front_quarter_foot_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "WindowSeal",
+   "object": "doors/front_seal_right",
+   "own": "instance: '#252d30'",
+   "published": "'#252d30'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/front_division_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/rear_outer_right",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/rear_belt_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_cloth_right",
+   "own": "instance: '#e1caa4'",
+   "published": "'#e1caa4'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_kick_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_binding_right",
+   "own": "instance: '#804c2e'",
+   "published": "'#804c2e'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_cap_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_rail_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_sill_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "doors/rear_card_armrest_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/rear_pull_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/rear_rose_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/rear_light_right",
+   "own": "instance: '#5c7b89'",
+   "published": "'#5c7b89'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/rear_quarter_glass_right",
+   "own": "instance: '#5c7b89'",
+   "published": "'#5c7b89'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/rear_quarter_front_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/rear_quarter_aft_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/rear_quarter_cap_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "MovingGlass",
+   "object": "doors/rear_quarter_foot_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "WindowSeal",
+   "object": "doors/rear_seal_right",
+   "own": "instance: '#252d30'",
+   "published": "'#252d30'",
+   "inherited": null
+  },
+  {
+   "class": "DoorSkin",
+   "object": "doors/rear_division_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/mask",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/brow",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/lower_bar",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/middle_bar",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/upper_bar",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/spine",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/badge",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/enamel",
+   "own": "instance: '#da211b'",
+   "published": "'#da211b'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/two",
+   "own": "instance: '#da211b'",
+   "published": "'#da211b'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/zero",
+   "own": "instance: '#da211b'",
+   "published": "'#da211b'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/ray_left0",
+   "own": "instance: '#da211b'",
+   "published": "'#da211b'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/ray_left1",
+   "own": "instance: '#da211b'",
+   "published": "'#da211b'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/ray_left2",
+   "own": "instance: '#da211b'",
+   "published": "'#da211b'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/ray_right0",
+   "own": "instance: '#da211b'",
+   "published": "'#da211b'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/ray_right1",
+   "own": "instance: '#da211b'",
+   "published": "'#da211b'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/ray_right2",
+   "own": "instance: '#da211b'",
+   "published": "'#da211b'",
+   "inherited": null
+  },
+  {
+   "class": "Splash",
+   "object": "front/splash_left",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "InnerWing",
+   "object": "front/inner_left",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/wing_left",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Splash",
+   "object": "front/splash_right",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "InnerWing",
+   "object": "front/inner_right",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "FrontSkin",
+   "object": "front/wing_right",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "front/bonnet",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "front/bead",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "RearBody",
+   "object": "tail/wall_left",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "RearSkin",
+   "object": "tail/quarter_left",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Lining",
+   "object": "tail/lining_left",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "RearSkin",
+   "object": "tail/seal_left",
+   "own": "instance: '#252d30'",
+   "published": "'#252d30'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "tail/edge_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "RearBody",
+   "object": "tail/filler_well",
+   "own": "instance: '#344450'",
+   "published": "'#344450'",
+   "inherited": null
+  },
+  {
+   "class": "RearSkin",
+   "object": "tail/filler_lid",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "RearBody",
+   "object": "tail/wall_right",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "RearSkin",
+   "object": "tail/quarter_right",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Lining",
+   "object": "tail/lining_right",
+   "own": "instance: '#3a585f'",
+   "published": "'#3a585f'",
+   "inherited": null
+  },
+  {
+   "class": "RearSkin",
+   "object": "tail/seal_right",
+   "own": "instance: '#252d30'",
+   "published": "'#252d30'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "tail/edge_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "RearBody",
+   "object": "tail/valance",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "tail/lid",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "tail/mount",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "tail/handle",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/front_blade",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/front_guards_0",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/front_guards_1",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/return_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/return_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/rear_blade",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/rear_guards_0",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Exterior",
+   "object": "trim/rear_guards_1",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/front_squab",
+   "own": "instance: '#e1caa4'",
+   "published": "'#e1caa4'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/front_squab_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/front_squab_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/front_back",
+   "own": "instance: '#e1caa4'",
+   "published": "'#e1caa4'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/front_crown",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/front_back_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/front_back_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/front_backing",
+   "own": "instance: '#804c2e'",
+   "published": "'#804c2e'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/rear_squab",
+   "own": "instance: '#e1caa4'",
+   "published": "'#e1caa4'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/rear_squab_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/rear_squab_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/rear_back",
+   "own": "instance: '#e1caa4'",
+   "published": "'#e1caa4'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/rear_crown",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/rear_back_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/rear_back_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "seats/rear_backing",
+   "own": "instance: '#804c2e'",
+   "published": "'#804c2e'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/brow",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/face",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/lower",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/speed_band",
+   "own": "instance: '#e9ce92'",
+   "published": "'#e9ce92'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/speed_rim",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/clock_band",
+   "own": "instance: '#e9ce92'",
+   "published": "'#e9ce92'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/clock_rim",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/cluster_line",
+   "own": "instance: '#e9ce92'",
+   "published": "'#e9ce92'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/cluster_lip",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/grille",
+   "own": "instance: '#e9ce92'",
+   "published": "'#e9ce92'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/screen",
+   "own": "instance: '#252d30'",
+   "published": "'#252d30'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/blank",
+   "own": "instance: '#e9ce92'",
+   "published": "'#e9ce92'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/crest",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/reveal",
+   "own": "instance: '#252d30'",
+   "published": "'#252d30'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/lid",
+   "own": "instance: '#5288a4'",
+   "published": "'#5288a4'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/inlay",
+   "own": "instance: '#e9ce92'",
+   "published": "'#e9ce92'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/top",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/lip",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/knob",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "fascia/keyway",
+   "own": "instance: '#252d30'",
+   "published": "'#252d30'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/headlining",
+   "own": "instance: '#e1caa4'",
+   "published": "'#e1caa4'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/welt_0",
+   "own": "instance: '#804c2e'",
+   "published": "'#804c2e'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/welt_1",
+   "own": "instance: '#804c2e'",
+   "published": "'#804c2e'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/welt_2",
+   "own": "instance: '#804c2e'",
+   "published": "'#804c2e'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/welt_3",
+   "own": "instance: '#804c2e'",
+   "published": "'#804c2e'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/front_post_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/centre_post_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/rear_post_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/front_post_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/centre_post_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/rear_post_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/mirror_frame",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/mirror",
+   "own": "instance: '#a4c6ce'",
+   "published": "'#a4c6ce'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/mirror_stay",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/visor_left",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/visor_stay_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/visor_foot_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/visor_right",
+   "own": "instance: '#b07a48'",
+   "published": "'#b07a48'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/visor_stay_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/visor_foot_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/dome_ring",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Diffuser",
+   "object": "cabin/dome",
+   "own": "class Diffuser: property",
+   "published": "{'when': <ExpressionNode binop '>'>, 'on': '#ffe684', 'off': '#b4b1a4'}",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/front_mat_left",
+   "own": "instance: '#88654d'",
+   "published": "'#88654d'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/seat_mat_left",
+   "own": "instance: '#88654d'",
+   "published": "'#88654d'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/rear_mat_left",
+   "own": "instance: '#88654d'",
+   "published": "'#88654d'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/threshold_left",
+   "own": "instance: '#804c2e'",
+   "published": "'#804c2e'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/scuff_left",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/front_mat_right",
+   "own": "instance: '#88654d'",
+   "published": "'#88654d'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/seat_mat_right",
+   "own": "instance: '#88654d'",
+   "published": "'#88654d'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/rear_mat_right",
+   "own": "instance: '#88654d'",
+   "published": "'#88654d'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/threshold_right",
+   "own": "instance: '#804c2e'",
+   "published": "'#804c2e'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/scuff_right",
+   "own": "instance: '#e1e5de'",
+   "published": "'#e1e5de'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/front_tunnel",
+   "own": "instance: '#88654d'",
+   "published": "'#88654d'",
+   "inherited": null
+  },
+  {
+   "class": "Panel",
+   "object": "cabin/tunnel",
+   "own": "instance: '#88654d'",
+   "published": "'#88654d'",
+   "inherited": null
+  }
+ ],
+ "summary": {
+  "own": 227
+ },
+ "kinds": {
+  "instance": 226,
+  "class Diffuser": 1
+ }
+}

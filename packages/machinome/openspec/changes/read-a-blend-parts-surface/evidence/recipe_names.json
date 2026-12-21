@@ -1,0 +1,37 @@
+{
+ "uniq_id": [
+  "__Wing_,_blend_project_parts.py__-defac0566427",
+  "__Wing_,_blend_project_parts.py__-defac0566427",
+  true
+ ],
+ "basepath": [
+  "/home/asa/devel/machinome/machinome/WTs/materials/packages/machinome/tests/_build_materials_evidence/c5-revise/build/blend_project/single-__Wing_,_blend_project_parts.py__-defac0566427",
+  "/home/asa/devel/machinome/machinome/WTs/materials/packages/machinome/tests/_build_materials_evidence/c5-revise/build/blend_project/single-__Wing_,_blend_project_parts.py__-defac0566427",
+  true
+ ],
+ "stl_file": [
+  "/home/asa/devel/machinome/machinome/WTs/materials/packages/machinome/tests/_build_materials_evidence/c5-revise/build/blend_project/single-__Wing_,_blend_project_parts.py__-defac0566427.stl",
+  "/home/asa/devel/machinome/machinome/WTs/materials/packages/machinome/tests/_build_materials_evidence/c5-revise/build/blend_project/single-__Wing_,_blend_project_parts.py__-defac0566427.stl",
+  true
+ ],
+ "local_stl": [
+  "single-__Wing_,_blend_project_parts.py__-defac0566427.stl",
+  "single-__Wing_,_blend_project_parts.py__-defac0566427.stl",
+  true
+ ],
+ "model": [
+  "blend_project/single-__Wing_,_blend_project_parts.py__-defac0566427.stl",
+  "blend_project/single-__Wing_,_blend_project_parts.py__-defac0566427.stl",
+  true
+ ],
+ "digest": [
+  "887f849387458aebbe9450661c38ba2bb33af4a079f21345c24f11d0c95c3654",
+  "a0cfd7f26ca10ebf49f175dad5ebcc358a96465873e212202c93c8a85df515f4",
+  false
+ ],
+ "fingerprint": [
+  "2e2ddedcb3a955339b1316d1fcb96d99bf35ed537324e74fa71241cf2b324cde",
+  "a35e2bc0c39728bc075dc106a0859bf67cb1b8a63f4a517ede0b82ed68724b9c",
+  false
+ ]
+}

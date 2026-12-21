@@ -1,0 +1,692 @@
+{
+ "version": "4.0.2",
+ "objects": {
+  "Front cap": [
+   "Chrome"
+  ],
+  "Front cap.001": [
+   "Chrome"
+  ],
+  "Headlight \u2022 offside": [
+   "Chrome"
+  ],
+  "Left rear cap": [
+   "Chrome"
+  ],
+  "Marker \u2022 offside": [
+   "Chrome"
+  ],
+  "Rear marker surround": [
+   "Chrome"
+  ],
+  "Rear marker surround.001": [
+   "Chrome"
+  ],
+  "cabin/centre_post_left": [
+   "Textovinite"
+  ],
+  "cabin/centre_post_right": [
+   "Textovinite"
+  ],
+  "cabin/dome": [
+   "Ivory plastic"
+  ],
+  "cabin/dome_ring": [
+   "Chrome"
+  ],
+  "cabin/front_mat_left": [
+   "Floor felt"
+  ],
+  "cabin/front_mat_right": [
+   "Floor felt"
+  ],
+  "cabin/front_post_left": [
+   "Textovinite"
+  ],
+  "cabin/front_post_right": [
+   "Textovinite"
+  ],
+  "cabin/front_tunnel": [
+   "Floor felt"
+  ],
+  "cabin/headlining": [
+   "Woven cloth"
+  ],
+  "cabin/mirror": [
+   "Silvered mirror"
+  ],
+  "cabin/mirror_frame": [
+   "Chrome"
+  ],
+  "cabin/mirror_stay": [
+   "Chrome"
+  ],
+  "cabin/rear_mat_left": [
+   "Floor felt"
+  ],
+  "cabin/rear_mat_right": [
+   "Floor felt"
+  ],
+  "cabin/rear_post_left": [
+   "Textovinite"
+  ],
+  "cabin/rear_post_right": [
+   "Textovinite"
+  ],
+  "cabin/scuff_left": [
+   "Chrome"
+  ],
+  "cabin/scuff_right": [
+   "Chrome"
+  ],
+  "cabin/seat_mat_left": [
+   "Floor felt"
+  ],
+  "cabin/seat_mat_right": [
+   "Floor felt"
+  ],
+  "cabin/threshold_left": [
+   "Binding"
+  ],
+  "cabin/threshold_right": [
+   "Binding"
+  ],
+  "cabin/tunnel": [
+   "Floor felt"
+  ],
+  "cabin/visor_foot_left": [
+   "Chrome"
+  ],
+  "cabin/visor_foot_right": [
+   "Chrome"
+  ],
+  "cabin/visor_left": [
+   "Textovinite"
+  ],
+  "cabin/visor_right": [
+   "Textovinite"
+  ],
+  "cabin/visor_stay_left": [
+   "Chrome"
+  ],
+  "cabin/visor_stay_right": [
+   "Chrome"
+  ],
+  "cabin/welt_0": [
+   "Woven cloth"
+  ],
+  "cabin/welt_1": [
+   "Woven cloth"
+  ],
+  "cabin/welt_2": [
+   "Woven cloth"
+  ],
+  "cabin/welt_3": [
+   "Woven cloth"
+  ],
+  "doors/front_belt_left": [
+   "Chrome"
+  ],
+  "doors/front_belt_right": [
+   "Chrome"
+  ],
+  "doors/front_card_armrest_left": [
+   "Textovinite"
+  ],
+  "doors/front_card_armrest_right": [
+   "Textovinite"
+  ],
+  "doors/front_card_binding_left": [
+   "Binding"
+  ],
+  "doors/front_card_binding_right": [
+   "Binding"
+  ],
+  "doors/front_card_cap_left": [
+   "Textovinite"
+  ],
+  "doors/front_card_cap_right": [
+   "Textovinite"
+  ],
+  "doors/front_card_cloth_left": [
+   "Woven cloth"
+  ],
+  "doors/front_card_cloth_right": [
+   "Woven cloth"
+  ],
+  "doors/front_card_kick_left": [
+   "Textovinite"
+  ],
+  "doors/front_card_kick_right": [
+   "Textovinite"
+  ],
+  "doors/front_card_rail_left": [
+   "Chrome"
+  ],
+  "doors/front_card_rail_right": [
+   "Chrome"
+  ],
+  "doors/front_card_sill_left": [
+   "Textovinite"
+  ],
+  "doors/front_card_sill_right": [
+   "Textovinite"
+  ],
+  "doors/front_division_left": [
+   "Chrome"
+  ],
+  "doors/front_division_right": [
+   "Chrome"
+  ],
+  "doors/front_light_left": [
+   "Glass"
+  ],
+  "doors/front_light_right": [
+   "Glass"
+  ],
+  "doors/front_outer_left": [
+   "Baltic blue"
+  ],
+  "doors/front_outer_right": [
+   "Baltic blue"
+  ],
+  "doors/front_pull_left": [
+   "Chrome"
+  ],
+  "doors/front_pull_right": [
+   "Chrome"
+  ],
+  "doors/front_quarter_aft_left": [
+   "Chrome"
+  ],
+  "doors/front_quarter_aft_right": [
+   "Chrome"
+  ],
+  "doors/front_quarter_cap_left": [
+   "Chrome"
+  ],
+  "doors/front_quarter_cap_right": [
+   "Chrome"
+  ],
+  "doors/front_quarter_foot_left": [
+   "Chrome"
+  ],
+  "doors/front_quarter_foot_right": [
+   "Chrome"
+  ],
+  "doors/front_quarter_front_left": [
+   "Chrome"
+  ],
+  "doors/front_quarter_front_right": [
+   "Chrome"
+  ],
+  "doors/front_quarter_glass_left": [
+   "Glass"
+  ],
+  "doors/front_quarter_glass_right": [
+   "Glass"
+  ],
+  "doors/front_rose_left": [
+   "Chrome"
+  ],
+  "doors/front_rose_right": [
+   "Chrome"
+  ],
+  "doors/front_seal_left": [
+   "Rubber"
+  ],
+  "doors/front_seal_right": [
+   "Rubber"
+  ],
+  "doors/rear_belt_left": [
+   "Chrome"
+  ],
+  "doors/rear_belt_right": [
+   "Chrome"
+  ],
+  "doors/rear_card_armrest_left": [
+   "Textovinite"
+  ],
+  "doors/rear_card_armrest_right": [
+   "Textovinite"
+  ],
+  "doors/rear_card_binding_left": [
+   "Binding"
+  ],
+  "doors/rear_card_binding_right": [
+   "Binding"
+  ],
+  "doors/rear_card_cap_left": [
+   "Textovinite"
+  ],
+  "doors/rear_card_cap_right": [
+   "Textovinite"
+  ],
+  "doors/rear_card_cloth_left": [
+   "Woven cloth"
+  ],
+  "doors/rear_card_cloth_right": [
+   "Woven cloth"
+  ],
+  "doors/rear_card_kick_left": [
+   "Textovinite"
+  ],
+  "doors/rear_card_kick_right": [
+   "Textovinite"
+  ],
+  "doors/rear_card_rail_left": [
+   "Chrome"
+  ],
+  "doors/rear_card_rail_right": [
+   "Chrome"
+  ],
+  "doors/rear_card_sill_left": [
+   "Textovinite"
+  ],
+  "doors/rear_card_sill_right": [
+   "Textovinite"
+  ],
+  "doors/rear_division_left": [
+   "Chrome"
+  ],
+  "doors/rear_division_right": [
+   "Chrome"
+  ],
+  "doors/rear_light_left": [
+   "Glass"
+  ],
+  "doors/rear_light_right": [
+   "Glass"
+  ],
+  "doors/rear_outer_left": [
+   "Baltic blue"
+  ],
+  "doors/rear_outer_right": [
+   "Baltic blue"
+  ],
+  "doors/rear_pull_left": [
+   "Chrome"
+  ],
+  "doors/rear_pull_right": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_aft_left": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_aft_right": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_cap_left": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_cap_right": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_foot_left": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_foot_right": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_front_left": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_front_right": [
+   "Chrome"
+  ],
+  "doors/rear_quarter_glass_left": [
+   "Glass"
+  ],
+  "doors/rear_quarter_glass_right": [
+   "Glass"
+  ],
+  "doors/rear_rose_left": [
+   "Chrome"
+  ],
+  "doors/rear_rose_right": [
+   "Chrome"
+  ],
+  "doors/rear_seal_left": [
+   "Rubber"
+  ],
+  "doors/rear_seal_right": [
+   "Rubber"
+  ],
+  "fascia/blank": [
+   "Ivory plastic"
+  ],
+  "fascia/brow": [
+   "Baltic blue"
+  ],
+  "fascia/clock_band": [
+   "Ivory plastic"
+  ],
+  "fascia/clock_rim": [
+   "Chrome"
+  ],
+  "fascia/cluster_line": [
+   "Ivory plastic"
+  ],
+  "fascia/cluster_lip": [
+   "Chrome"
+  ],
+  "fascia/crest": [
+   "Chrome"
+  ],
+  "fascia/face": [
+   "Baltic blue"
+  ],
+  "fascia/grille": [
+   "Ivory plastic"
+  ],
+  "fascia/inlay": [
+   "Ivory plastic"
+  ],
+  "fascia/keyway": [
+   "Shadow"
+  ],
+  "fascia/knob": [
+   "Chrome"
+  ],
+  "fascia/lid": [
+   "Baltic blue"
+  ],
+  "fascia/lip": [
+   "Chrome"
+  ],
+  "fascia/lower": [
+   "Baltic blue"
+  ],
+  "fascia/reveal": [
+   "Shadow"
+  ],
+  "fascia/screen": [
+   "Shadow"
+  ],
+  "fascia/speed_band": [
+   "Ivory plastic"
+  ],
+  "fascia/speed_rim": [
+   "Chrome"
+  ],
+  "fascia/top": [
+   "Chrome"
+  ],
+  "front/badge": [
+   "Chrome"
+  ],
+  "front/bead": [
+   "Chrome"
+  ],
+  "front/bonnet": [
+   "Baltic blue"
+  ],
+  "front/brow": [
+   "Baltic blue"
+  ],
+  "front/enamel": [
+   "Enamel"
+  ],
+  "front/inner_left": [
+   "Return"
+  ],
+  "front/inner_right": [
+   "Return"
+  ],
+  "front/lower_bar": [
+   "Chrome"
+  ],
+  "front/mask": [
+   "Baltic blue"
+  ],
+  "front/middle_bar": [
+   "Chrome"
+  ],
+  "front/ray_left0": [
+   "Enamel"
+  ],
+  "front/ray_left1": [
+   "Enamel"
+  ],
+  "front/ray_left2": [
+   "Enamel"
+  ],
+  "front/ray_right0": [
+   "Enamel"
+  ],
+  "front/ray_right1": [
+   "Enamel"
+  ],
+  "front/ray_right2": [
+   "Enamel"
+  ],
+  "front/spine": [
+   "Chrome"
+  ],
+  "front/splash_left": [
+   "Return"
+  ],
+  "front/splash_right": [
+   "Return"
+  ],
+  "front/two": [
+   "Enamel"
+  ],
+  "front/upper_bar": [
+   "Chrome"
+  ],
+  "front/wing_left": [
+   "Baltic blue"
+  ],
+  "front/wing_right": [
+   "Baltic blue"
+  ],
+  "front/zero": [
+   "Enamel"
+  ],
+  "glass/backlight": [
+   "Glass"
+  ],
+  "glass/divider": [
+   "Chrome"
+  ],
+  "glass/rear_seal": [
+   "Rubber"
+  ],
+  "glass/screen_left": [
+   "Glass"
+  ],
+  "glass/screen_right": [
+   "Glass"
+  ],
+  "glass/screen_seal": [
+   "Rubber"
+  ],
+  "seats/front_back": [
+   "Woven cloth"
+  ],
+  "seats/front_back_left": [
+   "Textovinite"
+  ],
+  "seats/front_back_right": [
+   "Textovinite"
+  ],
+  "seats/front_backing": [
+   "Binding"
+  ],
+  "seats/front_crown": [
+   "Textovinite"
+  ],
+  "seats/front_squab": [
+   "Woven cloth"
+  ],
+  "seats/front_squab_left": [
+   "Textovinite"
+  ],
+  "seats/front_squab_right": [
+   "Textovinite"
+  ],
+  "seats/rear_back": [
+   "Woven cloth"
+  ],
+  "seats/rear_back_left": [
+   "Textovinite"
+  ],
+  "seats/rear_back_right": [
+   "Textovinite"
+  ],
+  "seats/rear_backing": [
+   "Binding"
+  ],
+  "seats/rear_crown": [
+   "Textovinite"
+  ],
+  "seats/rear_squab": [
+   "Woven cloth"
+  ],
+  "seats/rear_squab_left": [
+   "Textovinite"
+  ],
+  "seats/rear_squab_right": [
+   "Textovinite"
+  ],
+  "shell/centre_jamb_left": [
+   "Return"
+  ],
+  "shell/centre_jamb_right": [
+   "Return"
+  ],
+  "shell/gearbox_cover": [
+   "Return"
+  ],
+  "shell/gutter_left": [
+   "Chrome"
+  ],
+  "shell/gutter_right": [
+   "Chrome"
+  ],
+  "shell/hinge_jamb_left": [
+   "Return"
+  ],
+  "shell/hinge_jamb_right": [
+   "Return"
+  ],
+  "shell/pillar_left": [
+   "Baltic blue"
+  ],
+  "shell/pillar_right": [
+   "Baltic blue"
+  ],
+  "shell/rear_jamb_left": [
+   "Return"
+  ],
+  "shell/rear_jamb_right": [
+   "Return"
+  ],
+  "shell/roof": [
+   "Baltic blue"
+  ],
+  "shell/scuttle": [
+   "Baltic blue"
+  ],
+  "shell/sill_left": [
+   "Baltic blue"
+  ],
+  "shell/sill_right": [
+   "Baltic blue"
+  ],
+  "shell/sill_trim_left": [
+   "Chrome"
+  ],
+  "shell/sill_trim_right": [
+   "Chrome"
+  ],
+  "tail/edge_left": [
+   "Chrome"
+  ],
+  "tail/edge_right": [
+   "Chrome"
+  ],
+  "tail/filler_lid": [
+   "Baltic blue"
+  ],
+  "tail/filler_well": [
+   "Return"
+  ],
+  "tail/handle": [
+   "Chrome"
+  ],
+  "tail/lid": [
+   "Baltic blue"
+  ],
+  "tail/lining_left": [
+   "Return"
+  ],
+  "tail/lining_right": [
+   "Return"
+  ],
+  "tail/mount": [
+   "Baltic blue"
+  ],
+  "tail/quarter_left": [
+   "Baltic blue"
+  ],
+  "tail/quarter_right": [
+   "Baltic blue"
+  ],
+  "tail/seal_left": [
+   "Rubber"
+  ],
+  "tail/seal_right": [
+   "Rubber"
+  ],
+  "tail/valance": [
+   "Baltic blue"
+  ],
+  "tail/wall_left": [
+   "Return"
+  ],
+  "tail/wall_right": [
+   "Return"
+  ],
+  "trim/front_blade": [
+   "Chrome"
+  ],
+  "trim/front_guards_0": [
+   "Chrome"
+  ],
+  "trim/front_guards_1": [
+   "Chrome"
+  ],
+  "trim/headlight": [
+   "Chrome"
+  ],
+  "trim/hubcap": [
+   "Chrome"
+  ],
+  "trim/marker": [
+   "Chrome"
+  ],
+  "trim/rear_blade": [
+   "Chrome"
+  ],
+  "trim/rear_guards_0": [
+   "Chrome"
+  ],
+  "trim/rear_guards_1": [
+   "Chrome"
+  ],
+  "trim/return_left": [
+   "Chrome"
+  ],
+  "trim/return_right": [
+   "Chrome"
+  ]
+ },
+ "by_slot_count": {
+  "1": 227
+ },
+ "distinct_per_object": {
+  "1": 227
+ }
+}

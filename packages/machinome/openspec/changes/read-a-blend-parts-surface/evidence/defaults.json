@@ -1,0 +1,583 @@
+{
+ "blender": "4.0.2",
+ "fresh_node": [
+  {
+   "name": "Base Color",
+   "identifier": "Base Color",
+   "type": "RGBA",
+   "enabled": true,
+   "hide_value": false,
+   "value": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929,
+    1.0
+   ]
+  },
+  {
+   "name": "Metallic",
+   "identifier": "Metallic",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Roughness",
+   "identifier": "Roughness",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.5
+  },
+  {
+   "name": "IOR",
+   "identifier": "IOR",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 1.4500000476837158
+  },
+  {
+   "name": "Alpha",
+   "identifier": "Alpha",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 1.0
+  },
+  {
+   "name": "Normal",
+   "identifier": "Normal",
+   "type": "VECTOR",
+   "enabled": true,
+   "hide_value": true,
+   "value": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Weight",
+   "identifier": "Weight",
+   "type": "VALUE",
+   "enabled": false,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Subsurface Weight",
+   "identifier": "Subsurface Weight",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Subsurface Radius",
+   "identifier": "Subsurface Radius",
+   "type": "VECTOR",
+   "enabled": true,
+   "hide_value": false,
+   "value": [
+    1.0,
+    0.20000000298023224,
+    0.10000000149011612
+   ]
+  },
+  {
+   "name": "Subsurface Scale",
+   "identifier": "Subsurface Scale",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.05000000074505806
+  },
+  {
+   "name": "Subsurface IOR",
+   "identifier": "Subsurface IOR",
+   "type": "VALUE",
+   "enabled": false,
+   "hide_value": false,
+   "value": 1.399999976158142
+  },
+  {
+   "name": "Subsurface Anisotropy",
+   "identifier": "Subsurface Anisotropy",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Specular IOR Level",
+   "identifier": "Specular IOR Level",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.5
+  },
+  {
+   "name": "Specular Tint",
+   "identifier": "Specular Tint",
+   "type": "RGBA",
+   "enabled": true,
+   "hide_value": false,
+   "value": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Anisotropic",
+   "identifier": "Anisotropic",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Anisotropic Rotation",
+   "identifier": "Anisotropic Rotation",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Tangent",
+   "identifier": "Tangent",
+   "type": "VECTOR",
+   "enabled": true,
+   "hide_value": true,
+   "value": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Transmission Weight",
+   "identifier": "Transmission Weight",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Coat Weight",
+   "identifier": "Coat Weight",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Coat Roughness",
+   "identifier": "Coat Roughness",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.029999999329447746
+  },
+  {
+   "name": "Coat IOR",
+   "identifier": "Coat IOR",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 1.5
+  },
+  {
+   "name": "Coat Tint",
+   "identifier": "Coat Tint",
+   "type": "RGBA",
+   "enabled": true,
+   "hide_value": false,
+   "value": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Coat Normal",
+   "identifier": "Coat Normal",
+   "type": "VECTOR",
+   "enabled": true,
+   "hide_value": true,
+   "value": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Sheen Weight",
+   "identifier": "Sheen Weight",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Sheen Roughness",
+   "identifier": "Sheen Roughness",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.5
+  },
+  {
+   "name": "Sheen Tint",
+   "identifier": "Sheen Tint",
+   "type": "RGBA",
+   "enabled": true,
+   "hide_value": false,
+   "value": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Emission Color",
+   "identifier": "Emission Color",
+   "type": "RGBA",
+   "enabled": true,
+   "hide_value": false,
+   "value": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Emission Strength",
+   "identifier": "Emission Strength",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  }
+ ],
+ "material_default_tree": [
+  {
+   "name": "Base Color",
+   "identifier": "Base Color",
+   "type": "RGBA",
+   "enabled": true,
+   "hide_value": false,
+   "value": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929,
+    1.0
+   ]
+  },
+  {
+   "name": "Metallic",
+   "identifier": "Metallic",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Roughness",
+   "identifier": "Roughness",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.5
+  },
+  {
+   "name": "IOR",
+   "identifier": "IOR",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 1.4500000476837158
+  },
+  {
+   "name": "Alpha",
+   "identifier": "Alpha",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 1.0
+  },
+  {
+   "name": "Normal",
+   "identifier": "Normal",
+   "type": "VECTOR",
+   "enabled": true,
+   "hide_value": true,
+   "value": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Weight",
+   "identifier": "Weight",
+   "type": "VALUE",
+   "enabled": false,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Subsurface Weight",
+   "identifier": "Subsurface Weight",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Subsurface Radius",
+   "identifier": "Subsurface Radius",
+   "type": "VECTOR",
+   "enabled": true,
+   "hide_value": false,
+   "value": [
+    1.0,
+    0.20000000298023224,
+    0.10000000149011612
+   ]
+  },
+  {
+   "name": "Subsurface Scale",
+   "identifier": "Subsurface Scale",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.05000000074505806
+  },
+  {
+   "name": "Subsurface IOR",
+   "identifier": "Subsurface IOR",
+   "type": "VALUE",
+   "enabled": false,
+   "hide_value": false,
+   "value": 1.399999976158142
+  },
+  {
+   "name": "Subsurface Anisotropy",
+   "identifier": "Subsurface Anisotropy",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Specular IOR Level",
+   "identifier": "Specular IOR Level",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.5
+  },
+  {
+   "name": "Specular Tint",
+   "identifier": "Specular Tint",
+   "type": "RGBA",
+   "enabled": true,
+   "hide_value": false,
+   "value": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Anisotropic",
+   "identifier": "Anisotropic",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Anisotropic Rotation",
+   "identifier": "Anisotropic Rotation",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Tangent",
+   "identifier": "Tangent",
+   "type": "VECTOR",
+   "enabled": true,
+   "hide_value": true,
+   "value": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Transmission Weight",
+   "identifier": "Transmission Weight",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Coat Weight",
+   "identifier": "Coat Weight",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Coat Roughness",
+   "identifier": "Coat Roughness",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.029999999329447746
+  },
+  {
+   "name": "Coat IOR",
+   "identifier": "Coat IOR",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 1.5
+  },
+  {
+   "name": "Coat Tint",
+   "identifier": "Coat Tint",
+   "type": "RGBA",
+   "enabled": true,
+   "hide_value": false,
+   "value": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Coat Normal",
+   "identifier": "Coat Normal",
+   "type": "VECTOR",
+   "enabled": true,
+   "hide_value": true,
+   "value": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Sheen Weight",
+   "identifier": "Sheen Weight",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  },
+  {
+   "name": "Sheen Roughness",
+   "identifier": "Sheen Roughness",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.5
+  },
+  {
+   "name": "Sheen Tint",
+   "identifier": "Sheen Tint",
+   "type": "RGBA",
+   "enabled": true,
+   "hide_value": false,
+   "value": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Emission Color",
+   "identifier": "Emission Color",
+   "type": "RGBA",
+   "enabled": true,
+   "hide_value": false,
+   "value": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Emission Strength",
+   "identifier": "Emission Strength",
+   "type": "VALUE",
+   "enabled": true,
+   "hide_value": false,
+   "value": 0.0
+  }
+ ],
+ "differ": [],
+ "fresh_properties": {
+  "distribution": "MULTI_GGX",
+  "subsurface_method": "RANDOM_WALK"
+ },
+ "material_new_viewport": {
+  "diffuse_color": [
+   0.800000011920929,
+   0.800000011920929,
+   0.800000011920929,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.4000000059604645
+ },
+ "diffuse_color_subtype": "COLOR",
+ "tree_functions": [
+  "evaluated_get",
+  "copy",
+  "asset_mark",
+  "asset_clear",
+  "asset_generate_preview",
+  "override_create",
+  "override_hierarchy_create",
+  "override_template_create",
+  "user_clear",
+  "user_remap",
+  "make_local",
+  "user_of_id",
+  "animation_data_create",
+  "animation_data_clear",
+  "update_tag",
+  "preview_ensure",
+  "interface_update",
+  "contains_tree",
+  "poll",
+  "update",
+  "get_from_context",
+  "valid_socket_type",
+  "get_output_node"
+ ],
+ "output_targets": [
+  "ALL",
+  "EEVEE",
+  "CYCLES"
+ ]
+}

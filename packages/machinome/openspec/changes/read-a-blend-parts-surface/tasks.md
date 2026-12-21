@@ -1,0 +1,74 @@
+Three appliers work in order, each with a fresh context, after the reviewer's planning commit:
+
+- **Applier A** does groups 1 to 6: the framework and the Blender node type, that is, the Python side of this change and of the viewer's `draw-a-coat-and-a-sheen`, ending with the fixtures the viewer's tests read.
+- **Applier B1** does the viewer's `draw-a-coat-and-a-sheen` tasks, groups 1 to 4 there.
+- **Applier B2** does groups 7 to 9 here and group 5 of the viewer's change: the records, the gate, the catalogue and the car, the spec sync and the archive of both changes.
+
+Every applier records each red (the test, the command, the failing line) and each measured number in this change's `evidence.md` as it finishes each task, not at the end. Each rule implemented has a test that fails when that rule alone is removed; where that is not certain, the fault is planted, the run made and the source restored, and the fault and the test that caught it are listed in `evidence.md`. Python tests run one process at a time, as `env -C <bench>/packages/machinome <bench>/.venv/bin/python -m pytest <files> -q -p no:randomly --ignore=tests/_build_materials_evidence`. Nothing is installed, nothing is committed, and nothing is written under `/home/asa/devel/machinome/projects/`.
+
+## 1. Establish the cycle
+
+- [x] 1.1 (Reviewer) Review this change's proposal, design and deltas adversarially, together with the viewer's `draw-a-coat-and-a-sheen`, and record the outcome in `proposal.md`. Run `openspec validate read-a-blend-parts-surface --strict` from `packages/machinome` and `openspec validate draw-a-coat-and-a-sheen --strict` from `packages/machinome-viewer`, then make the planning-only commit on `materials`.
+- [ ] 1.2 (Applier A) Check the bench before starting: `/home/asa/devel/machinome/machinome/WTs/materials` is clean and one planning commit above `2f426ae3`, both changes validate, and `blender --version` says 4.0.2.
+
+## 2. Record the base before any source change
+
+- [ ] 2.1 Export `tests/color_project`, `tests/when_project` and `tests/materials_project` with `export_node(widget=False)` into `tests/_build_materials_evidence/c5/base/`, and record each manifest's and model's SHA-256 and version in this change's `evidence/fixtures-base.json`.
+- [ ] 2.2 Copy the last cycle's `openspec/changes/archive/2026-12-20-make-a-part-of-a-material/evidence/catalogue_bodies.py` into this change's `evidence/`, adapted to write under `tests/_build_materials_evidence/c5/`. Run it on the base over every declared model root of `engines-reconstruction`, `printing-presses-reconstruction` and `enigma-i`, the Pobeda car included, one at a time, 15 minutes each, into `evidence/catalogue-base.json`. Check `git -C <repository> status --short` before and after.
+- [ ] 2.3 Write `evidence/blender_seconds.py`. It copies the car's master `pobeda-car-1955/coachwork/pobeda-body.blend` into `tests/_build_materials_evidence/c5/master/`, writes the base worker there (`git show 2f426ae3:packages/machinome-node-blender/machinome/node/blender/worker.py`), and runs it five times with the node's own command line (`_command`), timing each from outside. Record the base's seconds in `evidence.md`. The new worker's runs are made in 6.4.
+
+## 3. Tests first, red for their stated reasons
+
+- [ ] 3.1 `tests/test_material.py` (design, Decision 5): the five parameters' defaults, ranges, refusals and lower-casing; `Color`'s five; `Material` refusing `coat_weight`; equality and hashing. Run it and keep the red lines.
+- [ ] 3.2 `tests/coat_project/` (design, Decision 8) and the tests of design Decisions 5 and 6 in `tests/test_material_document.py`: the look table with a coat and a sheen; each key set and its order; a weight of 0 publishing no layer key; 17 for each kind of root, beside a conditional, and for a choice with one coated side; 16 for a look without a coat or a sheen; 2.1's fixtures against their recorded SHA-256. Run and keep the red lines.
+- [ ] 3.3 `tests/test_material_openscad.py` (design, Decision 5): the SCAD text of a coated look, a sheened look and a choice between two coated colours, each against the text without them. Keep the red lines, or the skip line where `openscad` is absent.
+- [ ] 3.4 `tests/blend_fixtures.py`: `surfaces.blend` and `painted.blend`, and the `painted RRGGBB` rewrite (design, Decision 8), the slot fixtures included (`Past the slot`, `Object slot`, `Same twice`, `Empty slot`, `Bare`, `Two materials`, `Unused slot`, `Half empty`, `Cut`). Document each object in the module docstring as the existing fixtures are. `tests/blend_project/surfaces.py`: the parts of Decision 8. `tests/blender_support.py`: `write_painted(colour)`.
+- [ ] 3.5 `tests/test_blender_surface.py` (design, Decisions 1 to 4 and 9), every rule with its own test and every report with its words through `assertLogs('node.blender', 'WARNING')`: the slot rule read from the evaluated object's slots and never from the faces; one of the nine fed by a node giving no surface and an input outside the nine fed by a node (`Normal mapped`) read and named; the kept file published before the STL, read whenever it is there, and not written again when lost alone; the part built before this change (recorded without the recipe) prepared once; the recipe moving no name; and the package's sRGB function against the core's `_to_srgb` on the inverse of each of the 256 levels, a grid of 4097 values from 0 to 1 and values outside 0 to 1. The tests needing Blender are skipped by `requires_blender` where there is none. Add a stand-in `blender` in the manner of `test_blender_node.py`'s `STAND_IN`, reporting a Principled BSDF without `Coat Weight`, for step 5 of Decision 3, and counting its starts for the "runs Blender once" tests. Run and keep the red lines.
+- [ ] 3.6 `tests/test_leaf_contract_reach.py` (design, Decision 9): `machinome/node/blender/__init__.py` and `worker.py` join the modules held to no private reach into the core and to the declared core modules, the four leaving modules' rules, and `ALLOWED` gains `('__init__.py', 'machinome.material', 'SurfaceMaterial')` with its reason; the worker imports nothing from `machinome`. Run it and keep the red line of `test_every_allowed_exception_is_real_and_has_a_reason`, the import not existing yet. The private-reach scan of the Blender module is green before the change: prove it by planting, one at a time, an import of `machinome.material._to_srgb`, a `self._up_to_date` read and a `_prepare_can_be_skipped` method in the module, each red, and restoring it; list the three in `evidence.md`.
+
+## 4. The five parameters, the look and the document
+
+- [ ] 4.1 `machinome/material.py`: the five parameters on `SurfaceMaterial` with their docstrings (Blender 4.0's names, ranges and defaults, cited), `Color`'s five, and the module docstring. `_Look`'s five fields after `written`, `plain`, `_look_over`, `_published_side`'s key sets, and `_described_colour`'s plainness by finish alone (design, Decisions 5 and 6). Run 3.1 and 3.3 green.
+- [ ] 4.2 `machinome/core/serializer.py`: `COAT_AND_SHEEN_DOCUMENT_VERSION = 17` above 16 in `document_version`, and its detection over a look object alone or as a side (design, Decision 6). Run 3.2 green, and the existing `tests/test_material_document.py`, `tests/test_material_declaration.py`, `tests/test_state_color.py` and `tests/test_when.py`.
+
+## 5. The Blender node reads its object's surface
+
+- [ ] 5.1 `machinome/node/blender/worker.py` (design, Decision 3): each read object's `materials`, its evaluated object's material slots in slot order (a material's name, `null` for an empty slot, `[]` for no slot), the faces' indices not read; the file-level `materials` dict, each with `use_nodes`, display colour, metallic, roughness, what feeds its EEVEE Surface output (followed through reroutes, with the reason when nothing does), and for an unmuted Principled BSDF every input's name, type, `enabled`, value and feeding node's label; and `principled`, every input of a fresh Principled BSDF made in a new shader node group after the objects are read and then removed. The module docstring says what `result.json` now carries.
+- [ ] 5.2 `machinome/node/blender/__init__.py` (design, Decisions 1 to 4 and 9):
+  - the judgement of Decision 3 in its order, and the words of Decision 4;
+  - `materialize` taking the reading once, making and admitting the mesh and judging the surface, then publishing `<basepath>.surface.json` and then the STL, each through `publish_artifact`;
+  - `kept_artifacts()`;
+  - `source_recipe`, a class attribute naming what the node type reads (the mesh and the surface);
+  - the package's own sRGB function, the IEC 61966-2-1 curve as the core's `_to_srgb` computes it;
+  - the `color` property and setter, with `_declared_color`;
+  - the getter reading the kept file whenever it exists, with no currency question, through the module cache of kept files, which logs its reports once per entry;
+  - `materials`, `principled` and the objects' `materials` carried in `_read`'s facts.
+
+  No private member of the core is overridden, read or imported. The module docstring says what the node keeps beside its mesh, that its recipe makes a part built before this change read once more, and that a kept surface lost alone comes back only when the part is next stale. `machinome.material` is imported where it is used, not at the module's top. Update `tests/test_blender_node.py`'s `STAND_IN` as design Decision 11 says, keeping its red first. Run 3.5, 3.6 and `tests/test_blender_node.py` green.
+- [ ] 5.3 Run `tests/test_material_declaration.py`, `tests/test_no_class_name_recognition.py`, `tests/test_kept_artifact_currency.py` and `tests/test_leaf_contract_reach.py`. Report any red, not adjusted.
+
+## 6. Faults, fixtures and measurements
+
+- [ ] 6.1 Plant each rule's removal, one at a time, in `material.py`, `serializer.py`, `worker.py` and the node, against the test files of groups 3 and 5. Among them, each caught by a named test: the worker reading the faces' indices instead of the slots (the `Unused slot` part read as `Painted`); the STL published before the kept file; the getter asking whether the kept file is current; `source_recipe` removed; one of the nine fed by a node read anyway, and an input outside the nine fed by a node stopping the reading; the package's sRGB function off by one level at one value. List each fault and the test that caught it, and each fault no test caught with what was done about it, in `evidence.md`.
+- [ ] 6.2 `tests/coat_project/export_fixtures.py`: export the three roots into `packages/machinome-viewer/tests/fixtures/coat/`, with `receipt.json` (each document's SHA-256, version and the looks it publishes by node path) and `README.md`, as `tests/materials_project/export_fixtures.py` makes `tests/fixtures/materials/`.
+- [ ] 6.3 Export 2.1's three fixtures again into `tests/_build_materials_evidence/c5/after/`, and record `evidence/fixtures-after.json`: every SHA-256 and version equal to the base's, or stop and report.
+- [ ] 6.4 Run `evidence/blender_seconds.py` again, alternating the base worker and the new one, five runs each, on the copy of the master, and record both means and every run. No timing of publication with and without kept surfaces is planned: a part's look is asked for once per serialization (design, Context).
+- [ ] 6.5 (Applier A) Write Part A of `evidence.md`: the red outputs of group 3, the faults of 6.1, the fixtures' identity, the seconds, and every departure from the design with its reason. Report to the orchestrating agent.
+
+## 7. Records (Applier B2)
+
+- [ ] 7.1 The manual pages of design Decision 10, under `/home/asa/devel/machinome/skills/write-the-manual/SKILL.md`: the materials how-to, the imported-parts how-to's pointer, the API reference, publishing, compatibility, `docs/conf.py` (`source_viewer_api = '36'`, `source_document_versions = '1 to 17'`), status and changelog, and one bullet in `HISTORY.rst` under `Unreleased`. Use the manual's words for the kinds of machine, "running" and "clocked". Run the docs structure, exports and release-record tests, then the strict manual build.
+- [ ] 7.2 The studio's contract skill and `tests/test_state_color_contract.py`, red first with the new phrases and then green, and one bullet in the studio's `CHANGELOG.md`.
+
+## 8. Gate and evidence (Applier B2)
+
+- [ ] 8.1 Run the framework's whole suite once, in the background, its output in `tests/_build_materials_evidence/c5/suite.log`, with a deadline of 40 minutes. Compare with the base on `main`: 2 failed (`test_layers.py`'s X1 browser timeout, `test_profile_documentation.py`'s released-status test), 5568 passed, 35 skipped, in about 18 minutes. Run the studio's suite: 21 failures on this bench, its frontend not built. Report every failure and skip with its reason. A run that dies with "Too many open files" is run again, and the rerun is said.
+- [ ] 8.2 Run 2.2's script after the change into `evidence/catalogue-after.json`, and tabulate each model's SHA-256 before and after, its version and its seconds. Every body must be byte-identical. Run `scripts/load-projects` over the catalogue, one model at a time, and tabulate every row whose outcome moved against the last cycle's load (`archive/2026-12-20-make-a-part-of-a-material/evidence.md`, 8.2). Confirm with `git -C` that no project changed.
+- [ ] 8.3 Write `evidence/car_copy.py`, adapted from the last cycle's, as design "Evidence" describes: the copy, the one edit checked to apply once, the Blender parts prepared and timed (the first build of 227 parts in a fresh directory: record its seconds as an upper bound of what the one rebuild after this change costs the car, and say it is an upper bound), the body published, its model references checked against `_build/pobeda_car/viewer.json`, and its version, its looks by surface name, the parts showing their file's surface, every report and `git status --short` before and after recorded in `evidence/car-copy.json`. The body goes to `tests/_build_materials_evidence/c5/car-copy/viewer.json` for the viewer's pictures.
+- [ ] 8.4 (Applier B2) Write Part B of `evidence.md`: the gate, the identity table, the load comparison, the car's copy, and every departure with its reason.
+- [ ] 8.5 (Reviewer, not an applier) Judge the identity table, the load comparison, the car's record and the viewer's pictures; record the outcome in `proposal.md`.
+
+## 9. Record and archive (Applier B2)
+
+- [ ] 9.1 (Reviewer decides, applier writes) ADR-211 as design Decision 10 describes, with its line in `docs/adrs/README.md`, and the paragraphs of `docs/architecture.md`.
+- [ ] 9.2 Sync the deltas into `openspec/specs/`. Archive the change with the OpenSpec command once the viewer's companion is ready to archive, validate it, and leave the work uncommitted for the orchestrating agent's closing commit. Integration into `main`, pushing and publication remain the pilot's.

@@ -1,0 +1,209 @@
+{
+ "cabin/centre_post_right": {
+  "slots": 1,
+  "past": [
+   [
+    6,
+    32
+   ]
+  ],
+  "modifiers": [
+   "SUBSURF",
+   "BOOLEAN"
+  ]
+ },
+ "fascia/blank": {
+  "slots": 1,
+  "past": [
+   [
+    3584,
+    25
+   ],
+   [
+    8448,
+    25
+   ],
+   [
+    22144,
+    25
+   ],
+   [
+    25600,
+    25
+   ]
+  ],
+  "modifiers": [
+   "BEVEL",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN"
+  ]
+ },
+ "fascia/grille": {
+  "slots": 1,
+  "past": [
+   [
+    6,
+    899
+   ],
+   [
+    13056,
+    120
+   ]
+  ],
+  "modifiers": [
+   "BEVEL",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN"
+  ]
+ },
+ "front/brow": {
+  "slots": 1,
+  "past": [
+   [
+    13392,
+    3
+   ]
+  ],
+  "modifiers": [
+   "SUBSURF",
+   "SOLIDIFY",
+   "BOOLEAN"
+  ]
+ },
+ "front/wing_left": {
+  "slots": 1,
+  "past": [
+   [
+    13056,
+    32
+   ],
+   [
+    13440,
+    96
+   ]
+  ],
+  "modifiers": [
+   "SUBSURF",
+   "SOLIDIFY",
+   "BOOLEAN",
+   "BOOLEAN"
+  ]
+ },
+ "front/wing_right": {
+  "slots": 1,
+  "past": [
+   [
+    13056,
+    32
+   ],
+   [
+    13248,
+    96
+   ]
+  ],
+  "modifiers": [
+   "SUBSURF",
+   "SOLIDIFY",
+   "BOOLEAN",
+   "BOOLEAN"
+  ]
+ },
+ "tail/lid": {
+  "slots": 1,
+  "past": [
+   [
+    14040,
+    32
+   ]
+  ],
+  "modifiers": [
+   "SUBSURF",
+   "SOLIDIFY",
+   "BOOLEAN"
+  ]
+ },
+ "tail/mount": {
+  "slots": 1,
+  "past": [
+   [
+    8168,
+    32
+   ]
+  ],
+  "modifiers": [
+   "BOOLEAN"
+  ]
+ },
+ "tail/quarter_left": {
+  "slots": 1,
+  "past": [
+   [
+    13056,
+    64
+   ],
+   [
+    13944,
+    2
+   ]
+  ],
+  "modifiers": [
+   "SUBSURF",
+   "SOLIDIFY",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN"
+  ]
+ },
+ "tail/quarter_right": {
+  "slots": 1,
+  "past": [
+   [
+    13056,
+    32
+   ],
+   [
+    13728,
+    2
+   ]
+  ],
+  "modifiers": [
+   "SUBSURF",
+   "SOLIDIFY",
+   "BOOLEAN",
+   "BOOLEAN"
+  ]
+ },
+ "tail/valance": {
+  "slots": 1,
+  "past": [
+   [
+    4288,
+    4
+   ],
+   [
+    13080,
+    4
+   ]
+  ],
+  "modifiers": [
+   "SUBSURF",
+   "SOLIDIFY",
+   "BOOLEAN",
+   "BOOLEAN"
+  ]
+ }
+}

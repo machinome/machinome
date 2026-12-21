@@ -1,0 +1,72 @@
+{
+ "cabin/centre_post_right": {
+  "slots": 1,
+  "past": [
+   [
+    6,
+    32
+   ]
+  ],
+  "modifiers": [
+   "SUBSURF",
+   "BOOLEAN"
+  ]
+ },
+ "fascia/blank": {
+  "slots": 1,
+  "past": [
+   [
+    32128,
+    25
+   ]
+  ],
+  "modifiers": [
+   "BEVEL",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN"
+  ]
+ },
+ "fascia/grille": {
+  "slots": 1,
+  "past": [
+   [
+    6,
+    899
+   ]
+  ],
+  "modifiers": [
+   "BEVEL",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN",
+   "BOOLEAN"
+  ]
+ },
+ "tail/valance": {
+  "slots": 1,
+  "past": [
+   [
+    4288,
+    4
+   ]
+  ],
+  "modifiers": [
+   "SUBSURF",
+   "SOLIDIFY",
+   "BOOLEAN",
+   "BOOLEAN"
+  ]
+ }
+}

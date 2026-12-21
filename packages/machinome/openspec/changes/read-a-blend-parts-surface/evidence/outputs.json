@@ -1,0 +1,200 @@
+{
+ "plain": {
+  "use_nodes": true,
+  "has_tree": true,
+  "output_ALL": [
+   "Material Output",
+   "ALL",
+   true
+  ],
+  "output_EEVEE": [
+   "Material Output",
+   "ALL",
+   true
+  ],
+  "output_CYCLES": [
+   "Material Output",
+   "ALL",
+   true
+  ],
+  "surface_is_linked": true,
+  "surface_links": [
+   [
+    "ShaderNodeBsdfPrincipled",
+    false,
+    true
+   ]
+  ],
+  "cycles_pixel": [
+   1.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "two_outputs": {
+  "use_nodes": true,
+  "has_tree": true,
+  "output_ALL": null,
+  "output_EEVEE": [
+   "Material Output.001",
+   "EEVEE",
+   false
+  ],
+  "output_CYCLES": [
+   "Material Output",
+   "CYCLES",
+   true
+  ],
+  "surface_is_linked": true,
+  "surface_links": [
+   [
+    "ShaderNodeEmission",
+    false,
+    true
+   ]
+  ],
+  "cycles_pixel": [
+   1.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "cycles_only": {
+  "use_nodes": true,
+  "has_tree": true,
+  "output_ALL": null,
+  "output_EEVEE": null,
+  "output_CYCLES": [
+   "Material Output",
+   "CYCLES",
+   true
+  ],
+  "cycles_pixel": [
+   1.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "muted_link": {
+  "use_nodes": true,
+  "has_tree": true,
+  "output_ALL": [
+   "Material Output",
+   "ALL",
+   true
+  ],
+  "output_EEVEE": [
+   "Material Output",
+   "ALL",
+   true
+  ],
+  "output_CYCLES": [
+   "Material Output",
+   "ALL",
+   true
+  ],
+  "surface_is_linked": true,
+  "surface_links": [
+   [
+    "ShaderNodeBsdfPrincipled",
+    true,
+    true
+   ]
+  ],
+  "cycles_pixel": [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "muted_node": {
+  "use_nodes": true,
+  "has_tree": true,
+  "output_ALL": [
+   "Material Output",
+   "ALL",
+   true
+  ],
+  "output_EEVEE": [
+   "Material Output",
+   "ALL",
+   true
+  ],
+  "output_CYCLES": [
+   "Material Output",
+   "ALL",
+   true
+  ],
+  "surface_is_linked": true,
+  "surface_links": [
+   [
+    "ShaderNodeBsdfPrincipled",
+    false,
+    true
+   ]
+  ],
+  "cycles_pixel": [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "reroute": {
+  "use_nodes": true,
+  "has_tree": true,
+  "output_ALL": [
+   "Material Output",
+   "ALL",
+   true
+  ],
+  "output_EEVEE": [
+   "Material Output",
+   "ALL",
+   true
+  ],
+  "output_CYCLES": [
+   "Material Output",
+   "ALL",
+   true
+  ],
+  "surface_is_linked": true,
+  "surface_links": [
+   [
+    "NodeReroute",
+    false,
+    true
+   ]
+  ],
+  "cycles_pixel": [
+   1.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "no_nodes": {
+  "use_nodes": false,
+  "has_tree": false,
+  "cycles_pixel": [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "never_noded": {
+  "use_nodes": false,
+  "has_tree": false,
+  "cycles_pixel": [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ }
+}

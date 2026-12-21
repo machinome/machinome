@@ -1,0 +1,176 @@
+{
+ "o1": {
+  "object": "one_slot_index_3",
+  "slots": [
+   [
+    "red",
+    "DATA"
+   ]
+  ],
+  "evaluated_slots": [
+   [
+    "red",
+    "DATA"
+   ]
+  ],
+  "evaluated_active_material": "red",
+  "eval_mesh_materials": [
+   "red"
+  ],
+  "face_indices": [
+   3
+  ],
+  "render_rgba_pixel": [
+   1.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "o2": {
+  "object": "two_slots_index_5",
+  "slots": [
+   [
+    "red",
+    "DATA"
+   ],
+   [
+    "green",
+    "DATA"
+   ]
+  ],
+  "evaluated_slots": [
+   [
+    "red",
+    "DATA"
+   ],
+   [
+    "green",
+    "DATA"
+   ]
+  ],
+  "evaluated_active_material": "red",
+  "eval_mesh_materials": [
+   "red",
+   "green"
+  ],
+  "face_indices": [
+   5
+  ],
+  "render_rgba_pixel": [
+   0.0,
+   1.0,
+   0.0,
+   1.0
+  ]
+ },
+ "o3": {
+  "object": "empty_slot_used",
+  "slots": [
+   [
+    null,
+    "DATA"
+   ],
+   [
+    "green",
+    "DATA"
+   ]
+  ],
+  "evaluated_slots": [
+   [
+    null,
+    "DATA"
+   ],
+   [
+    "green",
+    "DATA"
+   ]
+  ],
+  "evaluated_active_material": null,
+  "eval_mesh_materials": [
+   null,
+   "green"
+  ],
+  "face_indices": [
+   0
+  ],
+  "render_rgba_pixel": [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "o4": {
+  "object": "object_link",
+  "slots": [
+   [
+    "green",
+    "OBJECT"
+   ]
+  ],
+  "evaluated_slots": [
+   [
+    "green",
+    "OBJECT"
+   ]
+  ],
+  "evaluated_active_material": "green",
+  "eval_mesh_materials": [
+   "red"
+  ],
+  "face_indices": [
+   0
+  ],
+  "render_rgba_pixel": [
+   0.0,
+   1.0,
+   0.0,
+   1.0
+  ]
+ },
+ "o6": {
+  "object": "no_slots",
+  "slots": [],
+  "evaluated_slots": [],
+  "evaluated_active_material": null,
+  "eval_mesh_materials": [],
+  "face_indices": [
+   0
+  ],
+  "render_rgba_pixel": [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "bool": {
+  "object": "bool_cube",
+  "slots": [
+   [
+    "red",
+    "DATA"
+   ]
+  ],
+  "evaluated_slots": [
+   [
+    "red",
+    "DATA"
+   ],
+   [
+    "blue",
+    "DATA"
+   ]
+  ],
+  "evaluated_active_material": "red",
+  "eval_mesh_materials": [
+   "red",
+   "blue"
+  ],
+  "face_indices": [
+   0,
+   1
+  ]
+ }
+}

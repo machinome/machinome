@@ -1,0 +1,194 @@
+{
+ "Baltic blue": {
+  "use_nodes": true,
+  "tree": true,
+  "outputs": [
+   [
+    "Material Output",
+    "ALL",
+    true
+   ]
+  ],
+  "EEVEE": "Material Output",
+  "CYCLES": "Material Output",
+  "reroutes": 0,
+  "muted": []
+ },
+ "Binding": {
+  "use_nodes": true,
+  "tree": true,
+  "outputs": [
+   [
+    "Material Output",
+    "ALL",
+    true
+   ]
+  ],
+  "EEVEE": "Material Output",
+  "CYCLES": "Material Output",
+  "reroutes": 0,
+  "muted": []
+ },
+ "Chrome": {
+  "use_nodes": true,
+  "tree": true,
+  "outputs": [
+   [
+    "Material Output",
+    "ALL",
+    true
+   ]
+  ],
+  "EEVEE": "Material Output",
+  "CYCLES": "Material Output",
+  "reroutes": 0,
+  "muted": []
+ },
+ "Enamel": {
+  "use_nodes": true,
+  "tree": true,
+  "outputs": [
+   [
+    "Material Output",
+    "ALL",
+    true
+   ]
+  ],
+  "EEVEE": "Material Output",
+  "CYCLES": "Material Output",
+  "reroutes": 0,
+  "muted": []
+ },
+ "Floor felt": {
+  "use_nodes": true,
+  "tree": true,
+  "outputs": [
+   [
+    "Material Output",
+    "ALL",
+    true
+   ]
+  ],
+  "EEVEE": "Material Output",
+  "CYCLES": "Material Output",
+  "reroutes": 0,
+  "muted": []
+ },
+ "Glass": {
+  "use_nodes": true,
+  "tree": true,
+  "outputs": [
+   [
+    "Material Output",
+    "ALL",
+    true
+   ]
+  ],
+  "EEVEE": "Material Output",
+  "CYCLES": "Material Output",
+  "reroutes": 0,
+  "muted": []
+ },
+ "Ivory plastic": {
+  "use_nodes": true,
+  "tree": true,
+  "outputs": [
+   [
+    "Material Output",
+    "ALL",
+    true
+   ]
+  ],
+  "EEVEE": "Material Output",
+  "CYCLES": "Material Output",
+  "reroutes": 0,
+  "muted": []
+ },
+ "Machinome": {
+  "use_nodes": false,
+  "tree": false
+ },
+ "Outgoing body": {
+  "use_nodes": false,
+  "tree": false
+ },
+ "Return": {
+  "use_nodes": false,
+  "tree": false
+ },
+ "Rubber": {
+  "use_nodes": true,
+  "tree": true,
+  "outputs": [
+   [
+    "Material Output",
+    "ALL",
+    true
+   ]
+  ],
+  "EEVEE": "Material Output",
+  "CYCLES": "Material Output",
+  "reroutes": 0,
+  "muted": []
+ },
+ "Shadow": {
+  "use_nodes": true,
+  "tree": true,
+  "outputs": [
+   [
+    "Material Output",
+    "ALL",
+    true
+   ]
+  ],
+  "EEVEE": "Material Output",
+  "CYCLES": "Material Output",
+  "reroutes": 0,
+  "muted": []
+ },
+ "Silvered mirror": {
+  "use_nodes": true,
+  "tree": true,
+  "outputs": [
+   [
+    "Material Output",
+    "ALL",
+    true
+   ]
+  ],
+  "EEVEE": "Material Output",
+  "CYCLES": "Material Output",
+  "reroutes": 0,
+  "muted": []
+ },
+ "Textovinite": {
+  "use_nodes": true,
+  "tree": true,
+  "outputs": [
+   [
+    "Material Output",
+    "ALL",
+    true
+   ]
+  ],
+  "EEVEE": "Material Output",
+  "CYCLES": "Material Output",
+  "reroutes": 0,
+  "muted": []
+ },
+ "Woven cloth": {
+  "use_nodes": true,
+  "tree": true,
+  "outputs": [
+   [
+    "Material Output",
+    "ALL",
+    true
+   ]
+  ],
+  "EEVEE": "Material Output",
+  "CYCLES": "Material Output",
+  "reroutes": 0,
+  "muted": []
+ }
+}
