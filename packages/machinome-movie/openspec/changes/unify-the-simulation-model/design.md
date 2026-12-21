@@ -5,11 +5,13 @@ The authority is the framework's change of the same name: its
 rulings 1 to 20, and "Known and not solved", point 3), its `design.md`
 section 25 (the `machinome-movie` entry) and its `tasks.md` phase 5; and
 this change's own `proposal.md`, "Ruled on 21 December 2026", rulings 1
-and 2. Nothing here adds a word a film's author writes: `Take`, `Move`,
+to 3. Nothing here adds a word a film's author writes: `Take`, `Move`,
 `Trigger`, `Mark`, `marks`, `run`, `keys` and the document's other fields
 stay as they are; `Loop` and `normalized-loop` are refused by name
-(decisions 9 and 10), and two document fields go, `take.kind` and
-`model.timeMode` (decisions 3 and 10).
+(decisions 9 and 10), two document fields go, `take.kind` and
+`model.timeMode` (decisions 3 and 10), and the YAML form of a film goes
+with its formats, its loader and the sets the tool shipped for it
+(decision 11).
 
 What the movie does today:
 
@@ -100,16 +102,21 @@ on a stopped machine.
   document written before this change is refused, a loop's by name.
 - A film's page poses what the record says and never lets the viewer's
   clock run.
+- A film is written as a Python movie: the YAML form goes, and a YAML
+  episode given to a command is refused by name (decision 11). Nothing a
+  Python movie uses goes with it.
 - The suite's film tests are kept, none skipped, but for those that prove
-  only the loop, which go with it.
+  only the loop or only the YAML form, which go with them; a test that
+  loaded an episode to prove a rule movies share is written again on a
+  movie document.
 
 **Non-Goals:**
 
 - Rewriting the seventeen films that declare a `Loop` or say
   `normalized-loop`; each is its project's, on its `unified-model`
   worktree (Migration Plan).
-- What becomes of the YAML form beyond its refusal (Open Questions,
-  item 3).
+- Rewriting the YAML episodes of the catalogue as Python movies; each is
+  its project's, on its `unified-model` worktree (Migration Plan).
 - New film features, or a new step word (a step that sends a signal on
   several inputs, a step of a `rate=` motor, a step of a machine that only
   runs). A need for one is brought to the pilot from a film that has it.
@@ -251,11 +258,9 @@ shots cut from; `Take` is the one form it is declared in.
   `Take`.
 - Evaluation records every movie through `_record`; it reads no
   `animation.loop`.
-- A YAML episode is refused when it is loaded (`js/src/episode.mjs`,
-  `validateEpisode`), before its length is compared with the export's,
-  naming `model.timeMode`, `normalized-loop` and `Take`. An episode can say
-  nothing but `normalized-loop` today, so every episode is refused; what
-  becomes of the rest of the YAML form is Open Questions, item 3.
+- A YAML episode, which can say nothing but `normalized-loop`, is not
+  refused here as a loop: the form itself goes, and the refusal is
+  decision 11's.
 - A film of a machine that only runs writes a `Move` of one of its inputs
   to where it stands, over the seconds the film shows; no word is added.
   Its step records `origin` equal to `end` and nothing admitted, with no
@@ -313,14 +318,11 @@ What goes, by file:
   tour's transport, line 59); and every Node test whose movie document says
   `normalized-loop` or whose viewer double answers `setTime`
   (`js/test/viewer-double.mjs`, `js/test/browser/render.test.mjs`,
-  `js/test/browser/source-only-browser.test.mjs`,
   `js/test/pipeline/incremental-rendering.test.mjs`,
-  `js/test/pipeline/review-pack.test.mjs`, `js/test/movie-document.test.mjs`
-  and the documents of `js/test/frame-fixtures.mjs`). Those of them that
-  load a YAML episode (`js/test/support/yaml-project.mjs`,
-  `js/test/project-fixture.mjs`, and the episodes of `keyframes`,
-  `camera`, `transitions`, `graphic-overlays`, `annotations`, `highlight`
-  and `workflow`) wait on Open Questions, item 3.
+  `js/test/pipeline/review-pack.test.mjs` and
+  `js/test/movie-document.test.mjs`). Those of them that load a YAML
+  episode go or are written again on a movie document by decision 11, and
+  `js/test/browser/source-only-browser.test.mjs` goes whole with it.
 - Its fixtures: `tests/fixtures/project/videos/takes.py`, `Playground`
   becomes a `Take` of the seesaw whose steps carry the beam through the
   tilts the loop gave it at the same seconds, with `Mark("rise")`,
@@ -360,6 +362,127 @@ by the schema, naming `take`.
 state; leaving an older document to the schema's closed field list, which
 would name `timeMode` as an unknown field and not say to evaluate the movie
 again.
+
+### 11. The YAML form goes
+
+Ruling 3 of 21 December 2026. A YAML episode could say nothing but
+`normalized-loop` (`js/src/episode.mjs`, `validateEpisode`, line 309), so
+ruling 1 refused every one; the pilot removed the form. A film is written as
+a Python movie, evaluated to its movie document; an episode, the loader
+that read it, its formats, the sets the tool shipped for it alone and their
+tests go in this change.
+
+**The refusal.** Every command that takes a source (`check`, `speech`,
+`preview`, `render`, `build`, `live`) refuses a source that is a file whose
+name ends `.yaml` or `.yml`, before reading anything of it, naming the file
+and saying that a film is written as a Python movie, given as its project
+directory and the movie's name or as the document `machinome movie
+evaluate` writes. `machinome movie` makes it in `Movie.source`
+(`machinome/movie/cli.py`, line 213), before it looks for Node, so the
+refusal needs no Node dependency; the Node side makes it again, in the same
+words, where every command loads its source (`js/bin/videomaker.mjs` and
+`checkSource` of `js/src/check.mjs`, which `live` loads through), for a
+caller that runs it directly. It replaces the refusal decision 9 first gave
+the episode at `validateEpisode`, which named `model.timeMode`,
+`normalized-loop` and `Take`: the reason is now that the form is gone, not
+its mode. Any other source is read as a movie document, as a `.json`
+source is today.
+
+**What goes, by file:**
+
+- The loader, `js/src/episode.mjs`: `parseSource`, `validateEpisode` and
+  every helper it alone calls (the checks of a YAML shot's annotations,
+  overlays, highlights, transitions, closed fields, easings and camera up,
+  `episodeEndRate`, `validateChapters`), the YAML branch of `loadEpisode`,
+  `episodeFilm`, `PAPER_BRAND`, `PAPER_SLOT_COUNT`, `PAPER_SETS`,
+  `PAPER_STAGE`, `COLOR`, `requiredViewerApi`, and `filmSubject` with the
+  `subject` argument of the viewer-API messages, every film now being a
+  movie. The module goes; what of it a movie uses stays, in the modules
+  that use it: `assemblyPaths` and `contained` (`js/src/movie.mjs`,
+  `js/src/code.mjs`, `js/src/export.mjs`), `viewerApiRefusal`,
+  `viewerApiFromBanner` and `confirmViewerApi` (`js/src/check.mjs`,
+  `js/src/render.mjs`); the load every command makes is `loadMovie` of
+  `js/src/movie.mjs`, after the refusal. With the module, the dependency
+  `yaml` of `js/package.json` and its entry in `js/package-lock.json`, which
+  nothing else imports.
+- The formats `machinome-video-draft/0.2` to `0.4`: `FORMATS`,
+  `formatAtLeast` and `cameraAt`, the camera of a YAML key list
+  (`js/src/timeline.mjs`, lines 15-35); `validateCode` and
+  `validateCodeSource` (`js/src/code.mjs`), which only the loader calls; in
+  `js/src/pictures.mjs`, `modern`, `STAGE_AREAS` and the readers of a YAML
+  shot's `pictures` (`validatePictureCues`, `validateLoadedPictures`,
+  `validatePictureSizing`, `pictureReports`, `pictureAt`,
+  `clipCadenceForCue`, `episodeClipUses`), none of which a movie's load,
+  check or render reaches, and the episode's branch of `loadPictures`.
+- What the tool ships for episodes alone: the sets `paper`, `paper-split`
+  and `source-only` (`js/stage/shipped.tsx`: their `SHIPPED_SLOTS`,
+  `PaperMasthead`, `PaperSet`, `PaperSplitSet`, `SourceOnlySet` and their
+  registration; the `vm-paper-*` rules of `js/stage/stage.css`), which a
+  movie cannot name today (a document listing one without a module is
+  refused as no set the tool ships for movies, and a Python `Set` of their
+  kinds is refused as shipped); `EPISODE_SETS` (`js/src/movie.mjs`, line 36;
+  `machinome/movie/document.py`, line 32) and the three kinds in
+  `SHIPPED_SETS` of `machinome/movie/stage.py` (line 23), so a project set
+  may now take one of those kinds; `knownSlotBox` of `js/src/render.mjs`
+  and the paper boxes `check` judged an episode's picture in
+  (`js/src/check.mjs`, lines 108-112).
+- The commands' branches: `js/bin/videomaker.mjs` (the usage lines'
+  `EPISODE.yaml`, and the `.json` test before `generateMovieTakes`, now
+  every source's); `js/src/check.mjs` (the `.json` branch becomes the only
+  one); `js/src/speech.mjs` (the overflow message for YAML, and the
+  provider message naming `production.yaml`, which names the movie's
+  `audio` instead); `js/src/words.mjs` (the measuring of an episode's
+  reveals and emphases in `resolveWordTiming`, which for a movie records
+  the takes it read); `js/src/render.mjs` (the `film.source!=='movie'`
+  branches of `preview` and `refreshWordTiming`, and the YAML indices
+  `annotation` and `highlight` in `markSubject` and `highlightStem`);
+  `js/src/pictures.mjs` (the `source` test of `loadPictures`);
+  `js/src/util.mjs` (`sourceBase`'s production directory); and in
+  `machinome/movie/cli.py`, `SOURCE` and the refusal that says "an episode
+  or a movie document stands alone", which name the YAML form. The comments
+  that name an episode beside a movie (`js/src/chapters.mjs`,
+  `js/src/easing.mjs`, `js/src/layout.mjs`, `js/src/stage-build.mjs`,
+  `js/src/timeline.mjs`, `machinome/movie/stage.py`) name the movie alone.
+- Fixtures: no file of `js/fixtures/` is an episode, and
+  `invalid/set-without-module.json`, which lists `paper` without a module,
+  keeps its words (`stage.sets.paper`, `module`). The episodes the tests
+  write go: `js/test/support/yaml-project.mjs`, `yamlEpisode` of
+  `js/test/project-fixture.mjs` and the in-memory episodes and conversion
+  helpers of `js/test/frame-fixtures.mjs`.
+- Tests: each file in task 2.8, with the requirement it proved and what
+  replaces it. A test that loaded an episode only to prove a rule a movie
+  shares (the frame, word timing, transitions, marks, highlights, pictures,
+  the pipeline, the shot cache, the review samples) is written again on a
+  movie document with its assertion; one that proves only the episode's
+  parsing, validation, formats, paper sets or `source-only` layout goes,
+  and the movie's own rule, where it has one, is already proved by the
+  shared fixtures of `js/fixtures/invalid/` or the document's tests. A test
+  that imports `loadEpisode` only to load a `.json` document imports
+  `loadMovie`.
+
+**What stays, because a Python movie uses it:** the movie document and its
+schema; the resolved document both forms loaded into, which is the movie's;
+the frame (`js/src/timeline.mjs` but for the lines above), word timing
+(`js/src/words.mjs`), easing (`js/src/easing.mjs`), excerpts
+(`loadSourceCode` and `sourceState` of `js/src/code.mjs`), pictures as a
+movie shows them (`probeMedia`, `extractClips`, `pictureRect`, `clipCadence`
+and the rest `js/src/render.mjs`, `js/src/layout.mjs` and
+`js/src/timeline.mjs` import), narration (`js/src/speech.mjs`), the stage
+with its sets `frame` and `split` and its four elements, the renderer, the
+shot cache, the review pack, `live`, the player and the take transport.
+
+The baseline specs written for the episode's formats (the capabilities
+`camera-up-and-field-of-view`, `keyframe-easing`, `part-annotations`,
+`part-highlighting`, `shot-transitions`, `stills-and-clips` and
+`text-animation`, among others) state rules a movie shares in the
+episode's words; their deltas state each for movies alone, and remove what
+was the episode's only. `source-only-shots` was the episode's only and is
+removed whole.
+
+*Not taken:* keeping the loader behind its refusal for a later change,
+which the pilot's answer does not ask; keeping `paper`, `paper-split` and
+`source-only` for movies, which cannot name them today, so keeping them
+would be a new thing a movie writes.
 
 ## Risks / Trade-offs
 
@@ -402,6 +525,37 @@ again.
   (framework section 19), and a movie's machine is a `Take` (ruling 1). The
   three take films are re-evaluated in their projects' migrations; the
   seventeen loop films are refused until their projects rewrite them.
+- [Rules a movie shares were proved through episodes] → Many Node tests
+  built an episode in memory, or wrote one into a throwaway project, to
+  prove the frame, word timing, transitions, marks, pictures, the pipeline,
+  the shot cache or the review samples, which a movie shares through the
+  resolved document. Deleting them with the loader would leave those rules
+  unproved for movies; each is written again on a movie document before
+  its episode test is deleted (task 2.8), and the suite's count of film
+  tests is compared before and after (task 5.1).
+- [The paper sets' look is not shipped for movies] → A film rewritten from
+  an episode loses the shipped masthead, overlay positions and
+  `source-only` panel; its project declares a set with that look in its
+  stage module, as *Cut and Advance* declares `Leonardo` and
+  `LeonardoSplit`. Nothing a movie can name today goes.
+- [Two things an episode could say that a movie cannot] → An episode's
+  label could be aimed at a world point; a movie's `label` takes a part
+  only (its `arrow` takes a part or a point). An episode's spoken reveal
+  could show words in another case or punctuation than the narration says
+  them ("PROPOSE." for "Propose."); a movie's reveal phrase has the title's
+  words as written and is found in the chapter's narration as written. No
+  YAML film of the catalogue uses either; neither is added, and a film that
+  needs one is brought to the pilot.
+- [A camera up reversed between two keys] → An episode refused two
+  adjacent camera keys whose ups are opposite (`validateEpisode`, line
+  356); a movie never had that check, and refuses a frame whose up lies
+  along the view direction (`js/src/timeline.mjs`, `checkFilm`). The
+  episode's check goes with it; nothing is added to the movie.
+- [Project sets may take `paper`, `paper-split` and `source-only`] →
+  Those kinds were reserved only because the runtime shipped them for
+  episodes; with the sets gone the names are free, and a project's set of
+  one of those kinds is accepted (`react-stage`, "The tool ships two sets
+  and four elements").
 
 ## Migration Plan
 
@@ -415,12 +569,21 @@ on 21 December 2026 (`rg` under `projects/`, project worktrees,
   (`TwoPresses`). Each is re-evaluated, its steps unchanged, after its
   model migrates.
 - 13 Python movies declare a `Loop` and 4 YAML episodes say
-  `normalized-loop`. Each is rewritten when its project migrates (ruling
-  1): a Python movie's `Loop` as a `Take` whose steps are `Move`s of the
-  drivers the migrated model declares, or `Trigger`s of its instructions,
-  with a `Mark` after the step that ends at each mark and the shots' model
-  times in take seconds; a YAML episode as a Python movie with a `Take`. A
-  machine that only runs gets one `Move` of an input to where it stands.
+  `normalized-loop`. Each is rewritten when its project migrates (rulings
+  1 and 3): a Python movie's `Loop` as a `Take` whose steps are `Move`s of
+  the drivers the migrated model declares, or `Trigger`s of its
+  instructions, with a `Mark` after the step that ends at each mark and the
+  shots' model times in take seconds; a YAML episode as a Python movie
+  with a `Take`, one `Chapter` per shot, its view, overlays, source panel,
+  pictures, marks and highlights as the chapter's elements and the shot's
+  cues, drawn in a set its project declares with the look the paper sets
+  gave it. A machine that only runs gets one `Move` of an input to where it
+  stands.
+- One more YAML episode is in the catalogue's checkouts and not in its
+  history: `Vibecoded-demos/pascaline` `videos/the-carry/episode.yaml`
+  (format `machinome-video-draft/0.2`, `normalized-loop`, 12 s), under a
+  directory its project's Git ignores (`.gitignore`, `/videos/`). It is
+  refused as every episode is; whether it is rewritten is its project's.
 
 | Film | Form | Model and what positions it |
 | --- | --- | --- |
@@ -455,25 +618,9 @@ on 21 December 2026 (`rg` under `projects/`, project worktrees,
    capture, a document field the plan does not state; it is brought to the
    pilot when a film needs it.
 
-3. **The YAML form after ruling 1.** Settled on 21 December 2026 by
-   ruling 3 of the proposal: the form is removed in this change. As it
-   was asked: a YAML
-   episode can say only `normalized-loop` (`js/src/episode.mjs`, line 309),
-   so ruling 1 refuses every episode at load, and the four of the
-   catalogue are rewritten as Python movies. The ruling does not say
-   whether the rest of the YAML form goes in this change: the episode
-   loader beyond its refusal (`js/src/episode.mjs`), the three sets the
-   tool ships for episodes (`paper`, `paper-split`, `source-only`), the
-   formats `machinome-video-draft/0.2` to `0.4`, the Node tests that load
-   an episode, and the requirements that describe episodes: 62 baseline
-   requirements in 15 capabilities name an episode or the YAML form, some
-   only in passing. Of this change's capabilities, `movie-document` "A YAML
-   episode loads into the same resolved shape" is contradicted outright by
-   the refusal; the others are the episode sentences and scenarios of
-   `educational-video-production` (six requirements), `live-preview` (two),
-   `react-stage` (two) and `movie-document` ("`check` measures a document's
-   set layouts"). The deltas here state the refusal only. Either the form is
-   removed in this change, its requirements removed or rewritten for movies
-   alone and its code and tests deleted, or its code stays behind the
-   refusal and a later change removes it; the contradicted requirement is
-   settled in this change either way (tasks 0.3 and 5.4).
+3. **The YAML form after ruling 1.** **Settled on 21 December 2026** by
+   the pilot's ruling 3 (proposal, "Ruled on 21 December 2026"): the YAML
+   form of a film is removed in this change, its loader, formats, the sets
+   shipped for it and their tests with it, and a YAML episode given to a
+   command is refused by name. Decision 11 carries it out; the episodes to
+   rewrite are in the Migration Plan.

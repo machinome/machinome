@@ -117,6 +117,112 @@ be a stop: seeking to a mark poses its own time.
 - **THEN** the viewer's machine holds the bank the take records at the mark
   `rise`, and `rise` is at the playhead.
 
+### Requirement: `live` loads a film as `check` does and serves it at one loopback address
+
+`videomaker live SOURCE [--viewer BUNDLE.js] [--width 960] [--port 0]
+[--poll MS] [--open]` SHALL load the movie document as `check` does and
+print exactly the lines `check` prints for it, in the same order, then one
+line `Live: http://127.0.0.1:<port>/`, and SHALL answer at that address on
+the loopback interface only until it is interrupted. A source `check`
+refuses, a YAML episode among them, SHALL be refused with `check`'s message
+and exit status, and nothing SHALL be served. `--port` SHALL fix the port
+(0, the default, takes any free one) and a port in use SHALL be refused
+naming it; `--width` SHALL set the width the stage page is drawn at and be
+refused as `check` refuses it; `--viewer` SHALL default as the other
+commands' does. On SIGINT the command SHALL end every event stream, release
+the port and exit 0. `--open` SHALL run `xdg-open` on the address, and
+SHALL NOT fail the command when it is missing or fails. `live` MUST NOT
+generate speech or open a browser to draw; a movie with spoken anchors
+loads only with its cached takes, as `check` does.
+
+#### Scenario: The fixture counter is served
+
+- **WHEN** `videomaker live <project>/videos/count/_build/movie.json
+  --viewer <double>` is run on the fixture movie `count`
+- **THEN** it prints the lines `check` prints for it (the summary, the
+  take, the continuation, the viewer API, the Stage line, the trees and the
+  export), then `Live: http://127.0.0.1:<port>/`, and answers there.
+
+#### Scenario: A document check refuses
+
+- **WHEN** `live` is run on a document that is not valid JSON
+- **THEN** it exits 1 with the message `check` gives, and no address is
+  printed.
+
+#### Scenario: A YAML episode
+
+- **WHEN** `live` is run on `episode.yaml`
+- **THEN** it exits 1 with the message `check` gives, naming the file and
+  saying that a film is written as a Python movie, and no address is
+  printed.
+
+#### Scenario: A fixed port and an interrupt
+
+- **WHEN** `live` is run with `--port <n>` on a free port, then sent
+  SIGINT
+- **THEN** its address uses port `<n>`, it exits 0, and the port can be
+  listened on again.
+
+#### Scenario: Opening the address
+
+- **WHEN** `live` is run with `--open` and the `xdg-open` it finds records
+  its arguments, or exits with an error
+- **THEN** `xdg-open` was given the address, and in both cases the command
+  serves as without `--open`.
+
+### Requirement: A change to a film's inputs reloads it, and a refused change keeps the last accepted film
+
+The session SHALL watch the film's inputs, the document, the project files
+the stage bundle read, the excerpt sources, the stills and clips, the
+export's manifest, the cached takes and the mix and captions, and SHALL
+settle the changes within 200 ms into one reload, which loads the film as
+`check` does and prints `check`'s lines again. An accepted reload SHALL
+replace the served film whole and emit `generation` with the next number; a
+refused one SHALL print its message, emit `refused`, set the outline's
+`refusal`, and keep the previous film served, routes and frames included,
+until a later load is accepted. The tool's own products under `_build/`
+(the resolved document, the stage bundle, the player, the preview, the shot
+cache and extracted frames) MUST NOT reload the film, and `_build/stage/`,
+`_build/player/`, `_build/preview/` and captured frames MUST NOT be
+watched. The watched inputs SHALL be recomputed from each accepted
+generation, so a file the stage bundle reads for the first time is watched
+from the generation that read it on. With `--poll <ms>` the inputs SHALL be
+compared by their file status every `ms` milliseconds instead of watched.
+
+#### Scenario: Saving the document
+
+- **WHEN** the counter's document is written again
+- **THEN** a `generation` event with number 2 follows, and the check lines
+  are printed again.
+
+#### Scenario: A broken document, then a repaired one
+
+- **WHEN** the document is replaced by text that is not JSON, then
+  restored
+- **THEN** a `refused` event follows with `check`'s message, `/film.json`
+  carries the refusal with generation still 2 and `/frame` still answers;
+  after the restore a `generation` event with number 3 follows and the
+  refusal is gone.
+
+#### Scenario: A stage module imports a new file
+
+- **WHEN** the stage module of a served movie is changed to import a second
+  module, and that second module is then changed
+- **THEN** the first change reloads the film, and the change to the second
+  module reloads it again.
+
+#### Scenario: The tool writes its own products
+
+- **WHEN** files are written under `_build/stage/`, `_build/preview/` and
+  as `_build/movie-resolved.json` of a served film
+- **THEN** no reload starts.
+
+#### Scenario: Polling
+
+- **WHEN** `live --poll 100` serves the fixture `tour` and its document is
+  changed
+- **THEN** the change is found by polling and a `generation` event follows.
+
 ## RENAMED Requirements
 
 - FROM: `### Requirement: The take document of a film on a clocked take`

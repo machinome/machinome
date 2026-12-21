@@ -17,11 +17,15 @@ refuse it after its format and before its schema is checked: when it says
 `normalized-loop`, naming `model.timeMode`, `normalized-loop` and `Take`,
 and saying that a film of a machine is a Python movie declaring a `Take`;
 otherwise naming `model.timeMode`, saying that the document was written
-before this build and that the movie must be evaluated again. A YAML
-episode says `model.timeMode: normalized-loop`, and MUST be refused when it
-is loaded, before its export is read, naming `model.timeMode`,
-`normalized-loop` and `Take`, and saying that a film of a machine is a
-Python movie declaring a `Take`.
+before this build and that the movie must be evaluated again.
+
+A film is written as a Python movie; the tool reads no other form of it.
+`check`, `speech`, `preview`, `render`, `build` and `live` MUST refuse a
+source that is a YAML episode, a file whose name ends `.yaml` or `.yml`,
+before anything of it is read, naming the file and saying that a film is
+written as a Python movie, given to the command as its project directory
+and the movie's name or as the document `machinome movie evaluate` writes;
+no production settings, export or excerpt of the episode is read.
 
 #### Scenario: A film from its document
 - **WHEN** the author runs `check` on the fixture movie `tour`'s
@@ -53,10 +57,11 @@ Python movie declaring a `Take`.
   evaluate the movie again, and its schema is not checked.
 
 #### Scenario: A YAML episode
-- **WHEN** `check` runs on a YAML episode whose `model.timeMode` is
-  `normalized-loop`
-- **THEN** it refuses naming `model.timeMode`, `normalized-loop` and
-  `Take`, and reads no export.
+- **WHEN** `check`, `speech`, `preview`, `render`, `build` or `live` is
+  given `videos/the-carry/episode.yaml`
+- **THEN** it refuses naming `episode.yaml` and saying that a film is
+  written as a Python movie, and reads neither the episode, its production
+  settings nor its export.
 
 ### Requirement: A chapter's narration is one take
 
@@ -459,6 +464,87 @@ it.
   picture, has no reframe and places a source panel
 - **THEN** it launches no browser and prints that the text was not measured
   and why.
+
+### Requirement: `check` measures a document's set layouts
+
+When a movie document shows a picture or comes in by a reframe, `check`
+SHALL, after bundling the stage and before reading any take, measure the
+layout of every set kind its shots use, once per kind, at the output size,
+on the page the renderer serves, with the movie's bundle and no viewer
+mounted: for each slot, its box, the box a picture element placed there
+gets, and whether its box changes when the set's slots hold content. It
+SHALL print one line per measured set giving each slot's box, or that the
+slot is sized by what it holds. For each picture shown in a slot whose box
+does not change with content, `check` SHALL print its peak enlargement and
+its allowance, and MUST refuse, before any take is read, a raster picture
+whose peak enlargement (the fit's scale in the measured box times the
+largest zoom of its view keys) exceeds its allowance, naming the picture,
+the shot, the enlargement, the source size, the slot's box and set, and the
+allowance. For each reframe, `check` SHALL print the views it moves with
+their outgoing and incoming slots' boxes, and MUST refuse, before any take
+is read, a reframe whose outgoing or incoming slot is sized by what it
+holds, naming the shot, the view, the set and the slot. Once the takes
+resolve the times, `check` MUST refuse a still's view that, at any output
+frame of its cue, shows the background beside a picture that overfills the
+measured box or cuts off one that underfills it, naming the shot, the video
+time, the element and the picture. A picture in a slot sized by what it
+holds SHALL be reported as checked at preview and render, which judge it
+against the box the stage reports. `check` MUST NOT open a browser for a
+movie document that shows no picture and has no reframe, and MUST NOT need
+a viewer bundle to measure. Every browser session of `preview` and `render`
+SHALL measure, on its own page before its first frame, the slot boxes its
+reframes move views between.
+
+#### Scenario: The tour's plate
+- **WHEN** `check` runs on the fixture tour, whose still of 864×576 pixels
+  is shown with `contain` in the `plate` slot of `Playbill` and keyed to a
+  zoom of 1.4, in a 1280×720 film
+- **THEN** it prints `Playbill`'s layout, with `plate` 870.4×576 and
+  `headline` sized by what it holds, and `peak 1.40×; allowance 1.5×` for the
+  still.
+
+#### Scenario: The tour's reframe
+- **WHEN** `check` runs on the fixture tour, whose `question` comes in by a
+  reframe moving `opening.wide` from `Playbill`'s `stage` to
+  `PlaybillSplit`'s `right`
+- **THEN** it prints one `Reframe` line naming `question`, `opening.wide`
+  and both slots with their measured boxes.
+
+#### Scenario: A lowered allowance, before speech
+- **WHEN** the tour's still is given an allowance of 1.2 and no take has
+  been cached
+- **THEN** `check` refuses it as enlarged 1.40× in shot `still`, naming the
+  870.4×576 box of slot `plate` of set `playbill` and the allowance 1.2, and
+  does not ask for the takes.
+
+#### Scenario: A view that leaves the picture
+- **WHEN** the tour's still's first view key is centred at (0.1, 0.5) at
+  zoom 1
+- **THEN** `check` refuses it naming the shot `still`, the time 16.67 s,
+  the element `tip.plate` and the still `plate`.
+
+#### Scenario: No picture, no browser
+- **WHEN** `check` runs on a movie document whose shots show no picture and
+  have no reframe
+- **THEN** it launches no browser and prints no layout.
+
+## REMOVED Requirements
+
+### Requirement: A YAML episode loads into the same resolved shape
+
+**Reason**: The YAML form of a film is removed (ruling 3 of 21 December
+2026): a film is written as a Python movie, and a YAML episode given to a
+command is refused by name ("A movie document is a source the tool produces
+from"). Nothing loads an episode, so nothing converts one into the resolved
+shape, and the sets `paper`, `paper-split` and `source-only` that drew the
+converted episode go with it.
+
+**Migration**: Write the film as a Python movie declaring a `Take` of the
+machine: one `Chapter` per shot of the episode with the shot's narration,
+its view, source panel, titles, pictures, marks and highlights as the
+chapter's elements and the shot's cues, drawn in a set the project declares
+with the slots and look the paper sets gave it, or in the shipped `frame`
+and `split`.
 
 ## RENAMED Requirements
 

@@ -110,13 +110,13 @@ companion, its proposal, rulings 1 and 2).
 | machinome-viewer | removed | 38 |
 | machinome-viewer | replaced | 20 |
 | machinome-viewer | **all** | **118** |
-| machinome-movie | kept | 2 |
-| machinome-movie | modified | 23 |
-| machinome-movie | removed | 1 |
-| machinome-movie | **all** | **26** |
+| machinome-movie | kept | 1 |
+| machinome-movie | modified | 77 |
+| machinome-movie | removed | 14 |
+| machinome-movie | **all** | **92** |
 | machinome-studio | modified | 5 |
 | machinome-studio | **all** | **5** |
-| **all** | | **321** |
+| **all** | | **387** |
 
 ## `machinome`
 
@@ -422,18 +422,36 @@ companion, its proposal, rulings 1 and 2).
 
 | Capability | Requirement | Line | Fate | What changes |
 | --- | --- | --- | --- | --- |
+| `camera-up-and-field-of-view` | A camera move can change field of view and up | 7 | modified | a view's `move` between cameras, no format 0.3 (ruling 3 of 21 December) |
+| `camera-up-and-field-of-view` | Constant up and field of view render exactly as before | 26 | removed | the YAML episodes' promise; every film needs the take's API (ruling 3 of 21 December) |
+| `camera-up-and-field-of-view` | Impossible or unsupported camera moves are refused | 37 | modified | the up along the view and the viewer's report; the episode's checks and API 28 go (ruling 3 of 21 December) |
 | `declarative-movie` | A movie evaluates to one deterministic document | 33 | modified | a take recorded with signals and runs |
 | `declarative-movie` | Mistakes are refused by name before speech | 122 | modified | its scenario's camera of another take, which named a loop (the films' companion, ruling 1 of 21 December) |
 | `declarative-movie` | A clocked machine is filmed through a declared take | 295 | modified | a take of any machine, the one form; `Trigger` becomes a named signal; `Loop` refused (ruling 1 of 21 December) |
 | `declarative-movie` | Evaluation records a take through the framework's simulation | 356 | modified | evaluation sends signals and runs time; no `model.timeMode`, no `take.kind` (ruling 2 of 21 December) |
+| `educational-video-production` | The author can inspect and edit one screenplay | 14 | modified | a film is a Python movie and its document; a YAML episode refused (ruling 3 of 21 December) |
 | `educational-video-production` | Invalid production inputs are refused before capture | 46 | modified | the export's loop length is no longer checked; the take against its export (ruling 1 of 21 December) |
 | `educational-video-production` | Presentation follows the authored model state | 61 | modified | the machine as its take records it (ruling 1 of 21 December) |
+| `educational-video-production` | Narration is generated and reusable | 82 | modified | one take per chapter; no episode's takes (ruling 3 of 21 December) |
+| `educational-video-production` | Captions and teaching cues follow the lesson | 109 | modified | its scenario on *Cut and Advance* (ruling 3 of 21 December) |
+| `educational-video-production` | An author can inspect a local rehearsal | 123 | modified | its scenario names a film, not an episode (ruling 3 of 21 December) |
+| `educational-video-production` | The film carries no progress indicator | 172 | modified | no paper sets, no episode scenario (ruling 3 of 21 December) |
+| `educational-video-production` | The model's revision is the one its export records | 330 | modified | a movie alone; the YAML scenario goes (ruling 3 of 21 December) |
+| `keyframe-easing` | One named easing vocabulary | 7 | modified | a movie's eased values; its refusal in the movie's words (ruling 3 of 21 December) |
+| `keyframe-easing` | A camera move eases as its key says | 27 | modified | a view's `move` takes `ease` (ruling 3 of 21 December) |
+| `keyframe-easing` | A mechanism can start gently or settle into a beat | 52 | modified | a shot's model keys take `ease` (ruling 3 of 21 December) |
+| `keyframe-easing` | Eased frames are reproducible | 79 | modified | the resolved document, not the episode (ruling 3 of 21 December) |
+| `keyframe-easing` | Format 0.4, and older episodes unchanged | 89 | removed | the YAML format (ruling 3 of 21 December) |
+| `live-preview` | `live` loads a film as `check` does and serves it at one loopback address | 6 | modified | a movie document; a YAML episode refused as `check` refuses it (ruling 3 of 21 December) |
 | `live-preview` | The outline of the film | 52 | modified | one take, `takes.take`, with no `kind` (rulings 1 and 2 of 21 December) |
 | `live-preview` | The take document of a film on a clocked take | 89 | modified | the take document of every film; no 404 for a loop |
+| `live-preview` | A change to a film's inputs reloads it, and a refused change keeps the last accepted film | 200 | modified | no `production.yaml` watched (ruling 3 of 21 December) |
 | `live-preview` | The player shows a film or a take, by the address | 323 | modified | one take surface, `#take/take` (ruling 1 of 21 December) |
 | `live-preview` | The take surface poses a take on the viewer alone | 414 | modified | the take surface stops time; no loop surface |
 | `movie-document` | A movie document is a source the tool produces from | 13 | modified | a document that writes `model.timeMode` refused before its schema, `normalized-loop` naming `Take`, any other as older; a YAML episode refused naming `Take` (rulings 1 and 2 of 21 December) |
 | `movie-document` | A chapter's narration is one take | 62 | modified | an export's `program` block refused; the loop's refusals gone, an older document's `model.timeMode` refused first (rulings 1 and 2 of 21 December) |
+| `movie-document` | A YAML episode loads into the same resolved shape | 415 | removed | the YAML form is removed (ruling 3 of 21 December) |
+| `movie-document` | `check` measures a document's set layouts | 455 | modified | no YAML episode exception (ruling 3 of 21 December) |
 | `movie-document` | A clocked take is recorded in the document | 518 | modified | banks hold `time`; three fields read from `signals`; no `model.timeMode`, no `take.kind`, `take` required (ruling 2 of 21 December) |
 | `movie-document` | Both runtimes replay a take and hold its banks to the record | 589 | modified | found by the writer of the spec text: banks hold `time`, so the replay advances the clock by each step's duration |
 | `movie-document` | The commands film a clocked take, and refuse a running machine | 614 | modified | an export's `program` block refused; no loop to refuse on a `machine` block, the loop being refused at load (rulings 1 and 2 of 21 December) |
@@ -441,13 +459,61 @@ companion, its proposal, rulings 1 and 2).
 | `movie-document` | Preview and render hold the viewer to the take | 694 | modified | the check uses `machine().run(seconds)` |
 | `movie-document` | `check` reports a continuation that crosses a mark | 720 | modified | no loop document to except (ruling 1 of 21 December) |
 | `movie-document` | `check` reports the measured text of each shot | 795 | modified | "clocked fixture" wording |
+| `narrated-source-scenes` | Source on screen is authentic | 14 | modified | a movie's `source` element alone (ruling 3 of 21 December) |
+| `narrated-source-scenes` | Typing is reproducible and timed | 38 | modified | `type` actions alone, no typing cues of an episode (ruling 3 of 21 December) |
+| `narrated-source-scenes` | A short scene is a complete review artifact | 96 | modified | short films, not episodes (ruling 3 of 21 December) |
+| `part-annotations` | An arrow or label follows its target | 7 | modified | mark actions on a view alone; no safe-area units or paper sets (ruling 3 of 21 December) |
+| `part-annotations` | Annotated frames are reproducible | 46 | modified | the resolved document, not the episode (ruling 3 of 21 December) |
+| `part-annotations` | Invalid annotations are refused before rendering | 56 | modified | a movie's mark actions alone (ruling 3 of 21 December) |
+| `part-annotations` | Older episodes and older viewers are handled explicitly | 89 | removed | the YAML formats; API 28 superseded by the take's API (ruling 3 of 21 December) |
+| `part-annotations` | A ring singles out a part without words | 120 | modified | a `ring` action alone (ruling 3 of 21 December) |
+| `part-annotations` | A callout is an arrow with words | 148 | modified | an action `callout` refused, not a YAML kind (ruling 3 of 21 December) |
+| `part-annotations` | Marks arrive and leave on the campaign's curves | 158 | modified | entrances and exits of mark actions, not 0.4 annotations (ruling 3 of 21 December) |
+| `part-annotations` | Marks with entrances are reproducible | 196 | modified | the resolved document, not the episode (ruling 3 of 21 December) |
+| `part-annotations` | Invalid rings and entrances are refused | 228 | modified | a movie's actions alone, with the short-cue exception (ruling 3 of 21 December) |
+| `part-annotations` | Older episodes and plain 0.4 marks are unchanged | 280 | removed | the YAML formats (ruling 3 of 21 December) |
+| `part-highlighting` | A named part stands out while the rest is kept, dimmed or ghosted | 7 | modified | `highlight` actions alone (ruling 3 of 21 December) |
+| `part-highlighting` | Hidden layers keep their meaning | 39 | modified | a view's `hide` alone (ruling 3 of 21 December) |
+| `part-highlighting` | Highlighted frames are reproducible | 53 | modified | the resolved document, not the episode (ruling 3 of 21 December) |
+| `part-highlighting` | Invalid highlights and older viewers are refused | 65 | modified | no format 0.3; the take's API, not 28 (ruling 3 of 21 December) |
+| `part-highlighting` | Preview lays out each highlight for a reviewer | 86 | modified | the double's scenario on a movie, its images named by the cue's place (ruling 3 of 21 December) |
+| `react-stage` | The tool ships two sets for movies, three for episodes, and four elements | 99 | modified | renamed "The tool ships two sets and four elements"; the paper sets go, their kinds freed (ruling 3 of 21 December) |
+| `react-stage` | One stage bundle per movie, typed from the document and rebuilt by content | 193 | modified | no runtime-alone bundle for an episode (ruling 3 of 21 December) |
 | `react-stage` | A view on a take is posed by restoring its bank | 328 | modified | banks with `time`; `machine()` on every machine; no view on a loop |
-| `stills-and-clips` | The model beneath a picture keeps its timeline | 121 | kept | the film's timeline is the film's; model time is take time (ruling 1 of 21 December) |
+| `shot-level-incremental-rendering` | Unchanged shots reuse verified frames | 7 | modified | the movie alone; its scenario on a movie (ruling 3 of 21 December) |
+| `shot-level-incremental-rendering` | Global timing and joins determine cache identity | 27 | modified | shot-local times as the document writes them, not YAML (ruling 3 of 21 December) |
+| `shot-transitions` | A shot can come in from the one before it | 11 | modified | a movie document's joins, not format 0.4 (ruling 3 of 21 December) |
+| `shot-transitions` | The film can fade in and fade out | 43 | modified | a set's chrome, not the paper masthead (ruling 3 of 21 December) |
+| `shot-transitions` | Transitions leave the screenplay's timing alone | 67 | modified | the chrome of any set; "only its own frames" moved here (ruling 3 of 21 December) |
+| `shot-transitions` | Transition frames are reproducible | 107 | modified | the resolved document, not the episode (ruling 3 of 21 December) |
+| `shot-transitions` | Preview proves each transition in pixels | 118 | modified | a set's chrome, not a paper set (ruling 3 of 21 December) |
+| `shot-transitions` | Invalid transitions are refused before rendering | 142 | modified | the movie's rules: a join no longer than its own shot, the take's length (ruling 3 of 21 December) |
+| `shot-transitions` | Older episodes are unchanged | 170 | removed | the YAML formats (ruling 3 of 21 December) |
+| `source-only-shots` | A code shot may show source without a competing model view | 7 | removed | the YAML `layout: source-only` and its set (ruling 3 of 21 December) |
+| `source-only-shots` | The opt-in leaves all default layouts unchanged | 21 | removed | the paper sets of an episode (ruling 3 of 21 December) |
+| `source-only-shots` | A source-only declaration cannot hide an incompatible cue | 40 | removed | the YAML layout's refusals (ruling 3 of 21 December) |
+| `source-only-shots` | Source-only pictures remain visible, fitted and reproducible | 59 | removed | the `source-only` set's proofs (ruling 3 of 21 December) |
+| `source-only-shots` | Each side of a join keeps its own shot layout | 94 | removed | joins of a `source-only` shot (ruling 3 of 21 December) |
+| `stills-and-clips` | Show a named still or clip in a shot | 10 | modified | `picture` elements alone, no `area` or `production.yaml` (ruling 3 of 21 December) |
+| `stills-and-clips` | Pixels are never enlarged beyond the author's allowance | 68 | modified | the slot's measured box alone (ruling 3 of 21 December) |
+| `stills-and-clips` | The model beneath a picture keeps its timeline | 121 | modified | model time is take time; the refusal of marks or highlights overlapping a picture, the YAML form's only, goes (ruling 3 of 21 December) |
+| `stills-and-clips` | Picture frames are reproducible | 177 | modified | the resolved document, not the episode (ruling 3 of 21 December) |
+| `stills-and-clips` | Format 0.4 only; older episodes unchanged | 211 | removed | the YAML format (ruling 3 of 21 December) |
 | `take-transport` | A machine transport poses a bank on the viewer's machine | 6 | modified | `machine()` on every machine |
 | `take-transport` | A take transport seeks a clocked take by the frame's own rule | 42 | modified | seeks a take of any machine |
 | `take-transport` | A posed loop is the trivial take | 81 | removed | no film has a loop (ruling 1 of 21 December) |
 | `take-transport` | A clock drives a transport by a timer or by the narration | 93 | kept | the film's own clocks |
 | `test-suite` | The viewer layer proves the fixture take | 361 | modified | the viewer layer replays steps with `machine().run(seconds)` |
+| `text-animation` | An overlay's words appear as the narration speaks them | 9 | modified | renamed "A title's words appear as the narration speaks them"; the phrase word for word (ruling 3 of 21 December) |
+| `text-animation` | Spoken timing is refused when the words cannot be matched | 46 | modified | a title's reveal in its chapter, not an overlay (ruling 3 of 21 December) |
+| `text-animation` | Words can appear at an even pace | 72 | modified | a title's `show`, not an overlay (ruling 3 of 21 December) |
+| `text-animation` | Measured timing never buys speech | 86 | modified | the chapter's take; movies, not episodes (ruling 3 of 21 December) |
+| `text-animation` | A title with a line beneath it, fading in and out over the model | 110 | modified | a `title` element alone (ruling 3 of 21 December) |
+| `text-animation` | Source words light up as the narrator says them | 147 | modified | a source panel's tokens alone (ruling 3 of 21 December) |
+| `text-animation` | Animated text is reproducible and proven in preview | 196 | modified | the resolved document, not the episode (ruling 3 of 21 December) |
+| `text-animation` | Older episodes are handled explicitly | 211 | removed | the YAML formats (ruling 3 of 21 December) |
+| `visual-review-packs` | Render records resolved review events | 8 | modified | no episode field; two titles' identical reveals (ruling 3 of 21 December) |
+| `visual-review-packs` | Review uses only the attested encoded film | 76 | modified | recomputed from no movie, not episode (ruling 3 of 21 December) |
 
 ## `machinome-studio`
 
@@ -466,10 +532,13 @@ the framework's `flexible-parts` 208 and `test-framework` 2112
 ("trajectory" of a mesh working set or a placement cache) and
 `user-documentation` 1024 ("follow a link"); the viewer's
 `user-documentation` 112 (a record of the 0.7.0 release); the movie's
-`live-preview` 445 (ticks of the film's ruler), `narrated-source-scenes` 38
-("follow" as a verb), and the film's own timeline in
-`shot-level-incremental-rendering` 27, `shot-transitions` 196,
-`stills-and-clips` 10, `test-suite` 9 and `visual-review-packs` 76.
+`live-preview` 445 (ticks of the film's ruler) and the film's own
+timeline in `shot-transitions` 196 and `test-suite` 9. Four more were on
+this list for the same reason (`narrated-source-scenes` 38,
+`shot-level-incremental-rendering` 27, `stills-and-clips` 10,
+`visual-review-packs` 76) and are rows of the movie's table since the
+YAML form's removal (the films' companion, ruling 3 of 21 December 2026),
+each for what it says of an episode.
 
 Of the broad pattern's matches, the Studio's requirements on agents,
 sessions and backends ("stop", "request", "control", "instruction",
