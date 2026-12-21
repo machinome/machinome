@@ -19,7 +19,7 @@ import { clockedMachine } from './machine';
 import type { ClockedMachine } from './machine';
 
 const fixture = JSON.parse(readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
+  new URL('./request-corpus.json', import.meta.url), 'utf8')) as {
     machines: { name: string; document: Record<string, unknown> }[];
   };
 
@@ -198,7 +198,8 @@ describe('one request', () => {
     const counter = corpusMachine('Counter');
     const request = counter.move('crank', { by: 3700 });
     expect(request.commits).toHaveLength(10);
-    expect(counter.state()).toEqual({ crank: 3700, units: 0, tens: 1 });
+    expect(counter.state())
+      .toEqual({ crank: 3700, units: 0, tens: 1, time: 0 });
   });
 
   it('is ONE event where two relations land on the SAME float', () => {
@@ -300,9 +301,10 @@ describe('the session', () => {
     machine.move('crank', { by: -800 });
     expect(machine.state().crank).toBe(2900);
     machine.restore(taken);
-    expect(machine.state()).toEqual({ crank: 3700, units: 0, tens: 1 });
+    expect(machine.state())
+      .toEqual({ crank: 3700, units: 0, tens: 1, time: 0 });
     machine.reset();
-    expect(machine.state()).toEqual({ crank: 0, units: 0, tens: 0 });
+    expect(machine.state()).toEqual({ crank: 0, units: 0, tens: 0, time: 0 });
   });
 
   it('refuses a snapshot taken against ANOTHER machine, by identity', () => {
@@ -351,11 +353,12 @@ describe('a request this machine has no meaning for', () => {
 
   it('refuses a request naming a CLOCK on a machine that declares none '
      + '(ADR-062 F7, deliberately kept)', () => {
-    // A machine with `clocked.clock: null` has no clock to advance, and
-    // the request meets the ORDINARY undeclared-input refusal -- naming
-    // what the machine DOES declare, rather than a clock-specific one.
+    // A machine with `clocked.clock: null` banks its clock as every
+    // machine does, and a REQUEST on it meets the ORDINARY
+    // undeclared-input refusal -- naming what the machine DOES declare,
+    // rather than a clock-specific one.
     const machine = corpusMachine('Counter');
-    expect(machine.clock()).toBe(null);
+    expect(machine.clock()).toBe('time');
     let caught: { kind?: string; message?: string } = {};
     try {
       machine.move('time', { by: 5 });
@@ -365,7 +368,7 @@ describe('a request this machine has no meaning for', () => {
     expect(caught.kind).toBe('ValueError');
     expect(caught.message).toContain('names no declared driver');
     expect(caught.message).toContain('declared: crank');
-    expect(machine.state()).toEqual({ crank: 0, units: 0, tens: 0 });
+    expect(machine.state()).toEqual({ crank: 0, units: 0, tens: 0, time: 0 });
   });
 
   it('refuses the cadence verbs by name (design §4), and `trigger` is no '
@@ -773,5 +776,56 @@ describe('a declared instruction is ONE request and nothing else', () => {
     const machine = corpusMachine('Calculator');
     expect(() => machine.step()).toThrow(/no cadence/);
     expect(() => machine.rate('crank', 1)).toThrow(/continuing/);
+  });
+});
+
+// ---------------------------------------------------------------------
+// A snapshot carries the bank and not the signals; restore and reset end
+// every signal on its way `cancelled` (the framework's design section 8).
+// ---------------------------------------------------------------------
+
+describe('signals across a snapshot, a restore and a reset', () => {
+  const outcomes = (ran: { signals: { input: string; status: string;
+                                      admitted: number }[] }) =>
+    ran.signals.map((one) => [one.input, one.status, one.admitted]);
+
+  it('takes the bank into a snapshot, and not the signal on its way', () => {
+    const machine = corpusMachine('Counter');
+    machine.signal('crank', { by: 360, duration: 4 });
+    machine.run(1);
+    const taken = machine.snapshot();
+    expect(Object.keys(taken).sort()).toEqual(['bank', 'identity']);
+    expect(taken.bank).toEqual({ crank: 90, units: 0, tens: 0, time: 1 });
+  });
+
+  it('ends the signal on its way at a restore, `cancelled` with the travel '
+     + 'it had made, and it does not resume', () => {
+    const machine = corpusMachine('Counter');
+    machine.signal('crank', { by: 360, duration: 4 });
+    machine.run(1);
+    const taken = machine.snapshot();
+    machine.run(1);
+    machine.restore(taken);
+    expect(outcomes(machine.run(1))).toEqual([['crank', 'cancelled', 180]]);
+    expect(machine.state()).toEqual({ crank: 90, units: 0, tens: 0, time: 2 });
+    expect(machine.run(5).signals).toEqual([]);
+  });
+
+  it('ends it at a reset the same way', () => {
+    const machine = corpusMachine('Counter');
+    machine.signal('crank', { by: 360, duration: 4 });
+    machine.run(1);
+    machine.reset();
+    expect(outcomes(machine.run(1))).toEqual([['crank', 'cancelled', 90]]);
+    expect(machine.state()).toEqual({ crank: 0, units: 0, tens: 0, time: 1 });
+  });
+
+  it('leaves the signal on its way where a restore is refused', () => {
+    const machine = corpusMachine('Counter');
+    machine.signal('crank', { by: 360, duration: 4 });
+    machine.run(1);
+    expect(() => machine.restore({ identity: 'another', bank: {} }))
+      .toThrow(/another/);
+    expect(outcomes(machine.run(1))).toEqual([['crank', 'active', 180]]);
   });
 });

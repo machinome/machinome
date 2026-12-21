@@ -210,7 +210,7 @@ describe('expression lifetime under cache pressure', () => {
   });
 
   it('replays all clocked corpus operations unchanged under pressure', () => {
-    const corpus = JSON.parse(readFileSync(new URL('./clocked-corpus.json', import.meta.url), 'utf8'));
+    const corpus = JSON.parse(readFileSync(new URL('./clocked/request-corpus.json', import.meta.url), 'utf8'));
     const execute = (entry: typeof corpus.machines[number], threshold: number) => {
       EXPRESSION_LIMITS.nodes = threshold;
       EXPRESSION_LIMITS.everyOperation = threshold !== limit;

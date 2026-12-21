@@ -467,10 +467,10 @@ describe('the flat pass agrees with the walk on every committed document with a 
     }, 240_000);
   }
 
-  const clockedCorpus = read('./clocked-corpus.json');
+  const clockedCorpus = read('./clocked/request-corpus.json');
   for (const entry of clockedCorpus.machines.filter((one: any) => namesOf(one.document).length > 0)) {
     it(`clocked corpus ${entry.name}`, async () => {
-      const url = `clocked-corpus.json#${entry.name}`;
+      const url = `request-corpus.json#${entry.name}`;
       const document = entry.document as Manifest;
       resetExpressionMetrics();
       const table = bindingTable(document, url);

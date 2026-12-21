@@ -19,7 +19,7 @@ import { clockedMachine } from './machine';
 import type { ClockedMachine } from './machine';
 
 const fixture = JSON.parse(readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
+  new URL('./request-corpus.json', import.meta.url), 'utf8')) as {
     machines: { name: string; document: Record<string, unknown> }[];
   };
 
@@ -27,7 +27,7 @@ function corpusMachine(name: string): ClockedMachine {
   const found = fixture.machines.find((one) => one.name === name);
   if (found === undefined) throw new Error(`no corpus machine ${name}`);
   const document = JSON.parse(JSON.stringify(found.document));
-  const url = `clocked-corpus.json#${name}`;
+  const url = `request-corpus.json#${name}`;
   return clockedMachine(loadClocked(document as ClockedDocument, url,
                                     bindingTable(document as Manifest, url)));
 }

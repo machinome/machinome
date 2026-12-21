@@ -15,6 +15,7 @@
 // evaluated at ONE POINT, so `floor` means `floor` and `%` means `%`.
 
 import { evaluateExpression } from '../run/program';
+import { COUNTING, count } from './counters';
 import { ClockedConflict } from './document';
 import type { LoadedCommit, LoadedMachine } from './document';
 
@@ -71,6 +72,7 @@ function notAValue(commit: LoadedCommit, identifier: string,
 export function committed(machine: LoadedMachine, commit: LoadedCommit,
                           bank: Record<string, number>, inputId: string,
                           landing: number): Record<string, number> {
+  if (COUNTING.counts !== null) count('commits');
   const values = { ...bank };
   values[inputId] = landing;
   const written: Record<string, number> = {};

@@ -24,7 +24,7 @@ interface CorpusMachine {
 }
 
 const fixture = JSON.parse(readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
+  new URL('./request-corpus.json', import.meta.url), 'utf8')) as {
     machines: CorpusMachine[];
   };
 
@@ -62,10 +62,11 @@ describe('a version 8 document is read field by field', () => {
   it('DERIVES the bank\'s id order: drivers, then states, then the clock',
      () => {
        // ADR-128 §4 publishes no `coordinates` table, because every
-       // number a clocked bank holds is already in the document.
+       // number a clocked bank holds is already in the document. Every
+       // bank holds the clock, a document declaring none included.
        expect(load(documentOf('Calculator')).order).toEqual([
          'crank', 'feed', 'operand', 'ring', 'setting',
-         'halved', 'w0.digit', 'w1.digit', 'w2.digit', 'w3.digit',
+         'halved', 'w0.digit', 'w1.digit', 'w2.digit', 'w3.digit', 'time',
        ]);
        expect(load(documentOf('Regulator')).order)
          .toEqual(['engaged', 'count', 'time']);
@@ -76,6 +77,7 @@ describe('a version 8 document is read field by field', () => {
     expect(machine.initial).toEqual({
       crank: 0, feed: 0, operand: 1, ring: 0, setting: 0,
       halved: 0, 'w0.digit': 0, 'w1.digit': 0, 'w2.digit': 0, 'w3.digit': 0,
+      time: 0,
     });
     expect(load(documentOf('Regulator')).initial.time).toBe(0);
   });
@@ -344,10 +346,20 @@ describe('a clocked machine this viewer cannot execute is refused by name',
            });
 
            it('when the clock collides with a declared id', () => {
+             // Every machine banks its clock as `time`, so a driver of
+             // that name collides whether or not a clock is declared.
+             const document = documentOf('Counter');
+             const drivers = document.drivers as Record<string, unknown>;
+             drivers.time = drivers.crank;
+             expect(refusal(document))
+               .toContain('it declares a driver or a state "time"');
+           });
+
+           it('when the document declares a clock other than `time`', () => {
              const document = documentOf('Counter');
              (document.clocked as Record<string, unknown>).clock = 'crank';
              expect(refusal(document))
-               .toContain('which is also a declared driver or state');
+               .toContain('a machine\'s clock is banked as "time"');
            });
 
            it('when an expression names an identifier nothing declares',

@@ -59,7 +59,7 @@ import type { ClockedDocument, LoadedMachine } from './clocked/document';
 import { clockAdvance } from './clocked/clock';
 import { clockedMachine } from './clocked/machine';
 import type {
-  ClockedMachine, ClockedRequest, ClockedSnapshot,
+  ClockedMachine, ClockedRequest, ClockedSnapshot, SignalsAndRuns,
 } from './clocked/machine';
 import { drawing, drawingClock } from './clocked/drawing';
 import type { Drawing, DrawingClock, DrawnFrame } from './clocked/drawing';
@@ -648,7 +648,7 @@ export async function mount(
   // executor is SYNCHRONOUS and on this thread: a request is one
   // gesture, one solve, one pose (design §3).
   let loadedMachine: LoadedMachine | null = null;
-  let machine: ClockedMachine | undefined;
+  let machine: (ClockedMachine & SignalsAndRuns) | undefined;
   // The machine's change notification, on the MOUNT, so a subscription
   // survives a republish that replaces the machine (OpenSpec
   // `show-a-models-own-app`, design Decision 6). An operation that can
@@ -1826,7 +1826,9 @@ export async function mount(
     // pose. Starting a drawing stops the transport, so this is the
     // belt-and-braces half of that rule rather than its whole.
     landDrawing();
-    const clock = started.clock();
+    // The clock the document DECLARES: every bank holds `time`, and only
+    // a declared one is advanced by the transport.
+    const clock = loadedMachine?.clock ?? null;
     if (clock === null) return;
     const by = clockAdvance(elapsedWallSeconds, speed);
     if (by === 0) return;
@@ -1845,7 +1847,7 @@ export async function mount(
    * door, identical semantics. */
   const setClockPlaying = (playing: boolean) => {
     const started = machine;
-    if (started === undefined || started.clock() === null) {
+    if (started === undefined || (loadedMachine?.clock ?? null) === null) {
       throw new Error(
         'setClockPlaying() asks this document to run a clock it does not '
         + 'declare. A machine runs a clock only where its root declares an '
@@ -2161,8 +2163,8 @@ export async function mount(
       step() {
         machineOperation(() => {
           endPress();
-          const clock = machine?.clock();
-          if (clock === undefined || clock === null) return;
+          const clock = loadedMachine?.clock ?? null;
+          if (machine === undefined || clock === null) return;
           // A STEP is ONE request of a stated number of seconds, made
           // whether or not the transport is playing.
           const report = clockedRequest(clock, { by: clockStep });
@@ -2192,7 +2194,7 @@ export async function mount(
         if (event.button !== 0) return;
         if (press !== null && press.held && press.slider === slider
             && event.pointerId !== press.pointerId) return;
-        if (clockPlaying && machine.clock() !== null) return;
+        if (clockPlaying && (loadedMachine?.clock ?? null) !== null) return;
         endPress();
         beginPress(id, slider, event.pointerId);
       },
@@ -3050,9 +3052,13 @@ export async function mount(
       const started = machine;
       if (started === undefined) return null;
       // The pure library WRAPPED (design §7): two page verbs and no
-      // more, over the same object a host already drives.
+      // more, over the same object a host already drives. The runtime's
+      // signals and runs are not this handle's: a page's signal answers
+      // a promise and its run is refused while time runs, which the
+      // handle of one machine gives them.
+      const { signal: _signal, run: _run, ...requests } = started;
       return {
-        ...started,
+        ...requests,
         // Every READOUT follows the COMMITTED bank, whoever moved it: a
         // host driving the handle directly must not leave the panel --
         // the states, the drivers and the clock's own seconds -- showing

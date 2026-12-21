@@ -681,7 +681,7 @@ const RECORDED: Record<string, unknown> = {
   'R17':
     {"during":["time","time","time"],"playingAfterFrames":true,"atChange":[["press",{"to":1.2}]],"layers":true,"replaced":true,"playing":false,"path":[0,0.016,0.032,0.048,0.064,0.08,0.096,0.112,0.128,0.144,0.16,0.176,0.192,0.208,0.224,0.24,0.256,0.272,0.288,0.304,0.32,0.336,0.352,0.368,0.384,0.4,0.416,0.432,0.448,0.464,0.48,0.496,0.512,0.528,0.544,0.56,0.576,0.592,0.608,0.624,0.64,0.656,0.672,0.688,0.704,0.72,0.736,0.752,0.768,0.784,0.8,0.816,0.832,0.848,0.864,0.88,0.896,0.912,0.928,0.944,0.96,0.976,0.992,1.008,1.024,1.04,1.056,1.072,1.088,1.104,1.12,1.136,1.152,1.168,1.184,1.2]},
   'R18':
-    {"key":{"asked":[["press",{"to":1}]],"rebuilt":1,"replaced":true,"path":[0,0.016,0.032,0.048,0.064,0.08,0.096,0.112,0.128,0.144,0.16,0.176,0.192,0.208,0.224,0.24,0.256,0.272,0.288,0.304,0.32,0.336,0.352,0.368,0.384,0.4,0.416,0.432,0.448,0.464,0.48,0.496,0.512,0.528,0.544,0.56,0.576,0.592,0.608,0.624,0.64,0.656,0.672,0.688,0.704,0.72,0.736,0.752,0.768,0.784,0.8,0.816,0.832,0.848,0.864,0.88,0.896,0.912,0.928,0.944,0.96,0.976,0.992,1],"bank":{"press":1,"wheel":0,"scaled":0,"open":0,"count":1}},"input with no press":{"asked":[],"rebuilt":0,"replaced":false,"path":[],"bank":{"press":1,"wheel":0,"scaled":0,"open":0,"count":1}},"typed value":{"asked":[["wheel",{"to":4}]],"rebuilt":1,"replaced":true,"path":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4],"bank":{"press":1,"wheel":4,"scaled":0,"open":0,"count":1}},"nudge":{"asked":[["wheel",{"by":-1}]],"rebuilt":1,"replaced":true,"path":[4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,3],"bank":{"press":1,"wheel":3,"scaled":0,"open":0,"count":1}}},
+    {"key":{"asked":[["press",{"to":1}]],"rebuilt":1,"replaced":true,"path":[0,0.016,0.032,0.048,0.064,0.08,0.096,0.112,0.128,0.144,0.16,0.176,0.192,0.208,0.224,0.24,0.256,0.272,0.288,0.304,0.32,0.336,0.352,0.368,0.384,0.4,0.416,0.432,0.448,0.464,0.48,0.496,0.512,0.528,0.544,0.56,0.576,0.592,0.608,0.624,0.64,0.656,0.672,0.688,0.704,0.72,0.736,0.752,0.768,0.784,0.8,0.816,0.832,0.848,0.864,0.88,0.896,0.912,0.928,0.944,0.96,0.976,0.992,1],"bank":{"press":1,"wheel":0,"scaled":0,"open":0,"count":1,"time":0}},"input with no press":{"asked":[],"rebuilt":0,"replaced":false,"path":[],"bank":{"press":1,"wheel":0,"scaled":0,"open":0,"count":1,"time":0}},"typed value":{"asked":[["wheel",{"to":4}]],"rebuilt":1,"replaced":true,"path":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4],"bank":{"press":1,"wheel":4,"scaled":0,"open":0,"count":1,"time":0}},"nudge":{"asked":[["wheel",{"by":-1}]],"rebuilt":1,"replaced":true,"path":[4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,3],"bank":{"press":1,"wheel":3,"scaled":0,"open":0,"count":1,"time":0}}},
   'O1':
     {"sliders":0,"measured":[["move press",1],["move wheel",1],["move past the stop",1],["restore",1],["reset",1]],"loop":false},
 };
@@ -1092,7 +1092,7 @@ describe('R10 to R14: stops, refusals, commits, whole numbers and scales', () =>
     for (const position of [0.3, 0.4, 0.55]) { dragTo(s, position); await frames(1); }
     letGo(s);
     const bank = viewer.machine()!.state();
-    expect(bank).toEqual({ fine: 0.55, teeth: 5 });
+    expect(bank).toEqual({ fine: 0.55, teeth: 5, time: 0 });
     expect(outcomeLine('fine').textContent).toBe('moved 0.55');
     const once = freshMachine(FINE);
     once.restore(start);
@@ -2094,7 +2094,7 @@ async function generatedSequence(seed: number): Promise<void> {
     letGo(g.drag.slider);
   }
   const machine = viewer.machine()!;
-  if (machine.clock() !== null) machine.setClockPlaying(false);
+  if (machine.clockPlaying()) machine.setClockPlaying(false);
   await finished(g);
   await untilRestChecked(g, `seed ${seed} at the end`, false);
   expectModelIsBank(g, `seed ${seed} at the end`);

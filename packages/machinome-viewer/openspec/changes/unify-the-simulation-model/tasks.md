@@ -39,7 +39,7 @@ Waits on framework task 1.19 (the corpus regenerated with signal and run
 steps, still in the event-driven block of version 8). Task 1.1 waits on
 nothing but 0.5.
 
-- [ ] 1.1 Red: new `src/clocked/counters.test.ts` asks a counting context
+- [x] 1.1 Red: new `src/clocked/counters.test.ts` asks a counting context
   of the runtime for relations examined, `nextEvent` calls, level
   evaluations, bound evaluations, quadratic solves and poses over one
   request; fails, there is no seam. Add the counters, private, off unless
@@ -48,22 +48,22 @@ nothing but 0.5.
   `src/clocked-corpus.json` and write the numbers and the script into the
   test as literals and into the change's `evidence.md`: "today's numbers"
   for every later cost task.
-- [ ] 1.2 Red: copy the framework's regenerated corpus byte for byte over
+- [x] 1.2 Red: copy the framework's regenerated corpus byte for byte over
   `src/clocked-corpus.json`; `src/clocked/clocked-corpus.test.ts` pins its
   bytes and replays it, and fails on its `signal`, `run`, `restore` and
   `reset` steps.
-- [ ] 1.3 Red: the corpus's two corrected cases fail on today's runtime
+- [x] 1.3 Red: the corpus's two corrected cases fail on today's runtime
   (the `floor(crank / 36)` fixture counts 6 teeth where it must count 7;
   two relations whose landings come in the opposite order to their solved
   fractions fire in fraction order). Read the branch before a crossing
   where the path resumes (`src/clocked/events.ts`, line 228), and choose
   the next event by its landing instant (`src/clocked/machine.ts`, line
   213). Both cases pass; 1.1's numbers are unchanged.
-- [ ] 1.4 Red, new `src/clocked/time.test.ts`: on a document whose machine
+- [x] 1.4 Red, new `src/clocked/time.test.ts`: on a document whose machine
   declares no clock, `state()` holds `time` at `0.0`, `clock()` answers
   `'time'`, and `snapshot`, `restore` and `reset` carry it. Implement the
   clock in every bank.
-- [ ] 1.5 Red, new `src/clocked/signals.test.ts` and the corpus: a signal
+- [x] 1.5 Red, new `src/clocked/signals.test.ts` and the corpus: a signal
   moves nothing until a run; no duration means one second; a run of the
   signal's duration lands exactly on its target; two signals sent before a
   run start together; a new signal replaces the one on its way, which
@@ -73,14 +73,14 @@ nothing but 0.5.
   name listing inputs and instructions, `to`, `by` or `duration` on a named
   signal). Implement signals, their exact end instants and the run as one
   request over a piecewise path.
-- [ ] 1.5a Red, `src/clocked/signals.test.ts` (ruling 19): a signal on an
+- [x] 1.5a Red, `src/clocked/signals.test.ts` (ruling 19): a signal on an
   input declared `dtype: "int"` from 0 to 10 over one second, run for
   0.25 s, leaves the bank at 2.5, a part it places where 2.5 puts it and a
   committing relation reading it reading 2.5; run on, the input stands at
   exactly 10; a scaled whole-number input ends on its rounded native
   target. Implement: the target converted once, no rounding of a driver's
   banked value at a run's end while its signal is on its way.
-- [ ] 1.5b Red, `src/clocked/signals.test.ts` and the corpus as
+- [x] 1.5b Red, `src/clocked/signals.test.ts` and the corpus as
   regenerated at framework task 3.16 (its Counter's last step lists no
   entry for the zero-duration signal no run listed): a signal listed by a run and then replaced a thousand times
   with no run between is listed by the next run as two entries, the first
@@ -90,29 +90,29 @@ nothing but 0.5.
   before any run, is listed by no run; a run of zero seconds lists a signal
   `active` at 0, and the next lists it `cancelled`; a refused run puts back
   what it took. Implement the bounded keeping of replaced signals.
-- [ ] 1.6 Red, the corpus's joint cases: one moving name lands in it; two
+- [x] 1.6 Red, the corpus's joint cases: one moving name lands in it; two
   land in the clock; two crossings at one instant in different names are
   two events in bank order. Implement the classification of a level per
   set of moving names, derived at load from the per-input shapes and kept
   per set, and the landing rule.
-- [ ] 1.7 Red, the corpus's second-degree cases: `floor(a * time)` with `a`
+- [x] 1.7 Red, the corpus's second-degree cases: `floor(a * time)` with `a`
   gliding; a bound `50 - a*b/10` with both gliding halts at the last instant
   it holds; a level of degree three refused when the signal that makes it
   so is sent, nothing changed. Implement the square root per monotone
   stretch, split at the vertex, landed by the far-side walk.
-- [ ] 1.8 Red, `src/clocked/signals.test.ts`: a zero-duration signal on an
+- [x] 1.8 Red, `src/clocked/signals.test.ts`: a zero-duration signal on an
   input a part's placement reads is refused naming the input and the part;
   on an input only a committing relation reads it is admitted, moves first
   in the next run at the standing clock and fires its event. Implement the
   set of inputs a part's position reads, derived once at load from the
   pose expressions, colours excluded.
-- [ ] 1.9 Red, `src/clocked/split.test.ts` and the corpus's halt cases: a
+- [x] 1.9 Red, `src/clocked/split.test.ts` and the corpus's halt cases: a
   halt stops only the signals its level reads, the clock goes on, a later
   bound halts another signal in the same run, a halted signal does not
   resume, a signal halted at zero travel ends at once `blocked`; strict and
   non-strict surfaces at a signal's target and at a run's end. Implement
   the halt piece by piece.
-- [ ] 1.9a Red, `src/clocked/events.test.ts`, `src/clocked/split.test.ts`
+- [x] 1.9a Red, `src/clocked/events.test.ts`, `src/clocked/split.test.ts`
   and the corpus (ruling 20, framework task 3.15): a relation counting the
   turns of a crank signalled 1001 turns over one second commits 1001
   events; a signal of one second asking a crank across more surfaces of a
@@ -130,16 +130,16 @@ nothing but 0.5.
   between them per relation, started afresh by each run; drop the count
   over a run and the caps of a location over a piece with duration; cap a
   bound's partition only on a piece of no duration.
-- [ ] 1.10 Red, `src/clocked/machine.test.ts`: a snapshot carries the bank
+- [x] 1.10 Red, `src/clocked/machine.test.ts`: a snapshot carries the bank
   and not the signals; `restore` and `reset` end every signal on its way
   `cancelled`. Implement.
-- [ ] 1.11 Red then green, `src/clocked/counters.test.ts`: 1.1's script as
+- [x] 1.11 Red then green, `src/clocked/counters.test.ts`: 1.1's script as
   signals of the same travel, each followed by a run of its duration, gives
   the recorded events, landings, values and banks and the recorded counts
   of relations examined, `nextEvent` calls and level evaluations, with one
   pose a run; a run with nothing on its way on a machine where nothing
   reads the clock examines no relation and evaluates no level.
-- [ ] 1.12 Group end: the widget's suite green, the corpus replayed byte
+- [x] 1.12 Group end: the widget's suite green, the corpus replayed byte
   for byte, the counters equal to their recorded values.
 
 ## 2. `rate=` and `Play` in the runtime

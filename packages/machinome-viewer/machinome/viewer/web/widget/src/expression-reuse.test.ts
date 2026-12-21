@@ -162,7 +162,7 @@ describe('repeated operation adds no expression state', () => {
   it('C: a second pass of every corpus script, tick and pose prepares nothing new', async () => {
     const generation = expressionGeneration();
     let machines = 0;
-    const clocked = JSON.parse(readFileSync(new URL('./clocked-corpus.json', import.meta.url), 'utf8'));
+    const clocked = JSON.parse(readFileSync(new URL('./clocked/request-corpus.json', import.meta.url), 'utf8'));
     for (const entry of clocked.machines) {
       const doc = entry.document as Manifest;
       const machine = clockedMachine(loadClocked(doc, entry.name, bindingTable(doc, entry.name)));

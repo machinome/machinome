@@ -1392,7 +1392,7 @@ async function generatedSequence(seed: number): Promise<string[]> {
   }
   // Every motion stopped, as a maker leaves the page.
   const machine = viewer.machine();
-  if (machine !== null && machine.clock() !== null) machine.setClockPlaying(false);
+  if (machine !== null && machine.clockPlaying()) machine.setClockPlaying(false);
   viewer.run()?.pause();
   await settle();
   await untilStill(g);

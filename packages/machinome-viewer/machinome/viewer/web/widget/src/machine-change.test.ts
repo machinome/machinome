@@ -301,7 +301,7 @@ describe('M1: a request on the handle or the panel notifies once, after the bank
     const heard = listen(viewer);
     viewer.machine()!.move('press', { to: 1.2 });
     expect(heard).toHaveLength(1);
-    expect(heard[0].bank).toEqual({ press: 1.2, wheel: 0, count: 1 });
+    expect(heard[0].bank).toEqual({ press: 1.2, wheel: 0, count: 1, time: 0 });
     expect(heard[0].drawing).toBe(false);
     // Nothing more arrives while nothing moves.
     await frames(5);
@@ -312,10 +312,10 @@ describe('M1: a request on the handle or the panel notifies once, after the bank
     viewer.machine()!.restore(start);
     viewer.machine()!.reset();
     expect(heard.map((one) => one.bank)).toEqual([
-      { press: 1.2, wheel: 0, count: 1 },
-      { press: 1.2, wheel: 4, count: 1 },
-      { press: 1.2, wheel: 0, count: 1 },
-      { press: 0, wheel: 0, count: 0 },
+      { press: 1.2, wheel: 0, count: 1, time: 0 },
+      { press: 1.2, wheel: 4, count: 1, time: 0 },
+      { press: 1.2, wheel: 0, count: 1, time: 0 },
+      { press: 0, wheel: 0, count: 0, time: 0 },
     ]);
   });
 
@@ -409,7 +409,7 @@ describe('M5: the subscription belongs to the mount and survives a republish', (
     expect(heard).toHaveLength(2);
     expect(heard[1].identity).toBe('machine-change-rebuilt');
     // Rebuilt at its initial bank.
-    expect(heard[1].bank).toEqual({ press: 0, wheel: 0, count: 0 });
+    expect(heard[1].bank).toEqual({ press: 0, wheel: 0, count: 0, time: 0 });
     viewer.machine()!.move('wheel', { to: 2 });
     expect(heard).toHaveLength(3);
     expect(heard[2]).toMatchObject({ identity: 'machine-change-rebuilt',
@@ -425,7 +425,7 @@ describe('M5: the subscription belongs to the mount and survives a republish', (
     await viewer.manifestChanged();
     expect(heard).toHaveLength(2);
     expect(heard[1].identity).toBe('machine-change-rebuilt');
-    expect(heard[1].bank).toEqual({ press: 0, wheel: 0, count: 0 });
+    expect(heard[1].bank).toEqual({ press: 0, wheel: 0, count: 0, time: 0 });
   });
 
   it('M5: a republish that keeps the machine notifies too, and so does a reload', async () => {

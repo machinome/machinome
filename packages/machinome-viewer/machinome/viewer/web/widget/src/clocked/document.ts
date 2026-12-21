@@ -38,7 +38,9 @@ import { evaluateExpression, JUMP_PRIMITIVES } from '../run/program';
 import type {
   JumpPrimitive, PathHost, ProgramJump, ProgramLimits, ProgramPlan,
 } from '../run/program';
-import type { Manifest, ManifestDriver, ManifestInstruction } from '../types';
+import type {
+  Manifest, ManifestDriver, ManifestInstruction, ManifestNode,
+} from '../types';
 
 // ---------------------------------------------------------------------
 // The refusals a clocked request can make, and the KINDS the corpus
@@ -97,6 +99,9 @@ export class ClockedRequestError extends ClockedError {
  * (`simulation/clocked.py`'s `Committing`). */
 export interface LoadedCommit {
   sources: readonly string[];
+  /** Every bank id the relation's sources and its event level read,
+   * the sources first: what its level is evaluated over. */
+  reads: readonly string[];
   targets: readonly string[];
   /** The event level's own jump: its primitive and its published level
    * expression. */
@@ -163,14 +168,17 @@ export interface LoadedBound {
  * `planPartition` and `branchesAt` rather than a second partition. */
 export interface LoadedMachine extends PathHost {
   identity: string;
-  /** The free name elapsed seconds bind to, or `null` for a machine
-   * that declares no time base. */
+  /** The clock the document declares an elapsed base under, `time`, or
+   * `null` where it declares none. Every bank holds `CLOCK` either way;
+   * this says only whether a request may move it and whether the panel
+   * offers a transport for it. */
   clock: string | null;
   /** The free name every bound reads its own coordinate under, bound for
    * the length of one request. */
   own: string;
   /** The bank's id order, DERIVED (design §2): the drivers table's key
-   * order, then the states table's, then the clock. */
+   * order, then the states table's, then the clock, which every bank
+   * holds. */
   order: readonly string[];
   drivers: Readonly<Record<string, ManifestDriver>>;
   states: Readonly<Record<string, ManifestDriver>>;
@@ -184,6 +192,12 @@ export interface LoadedMachine extends PathHost {
   declaredNames: ReadonlySet<string>;
   /** Every branch placeholder, and the plan that binds it. */
   placeholders: ReadonlyMap<string, ProgramPlan>;
+  /** Every name a part's position reads -- a pose expression of the
+   * document's tree, a part's placement or a flexible part's shape,
+   * directly or through a binding -- with the path of the first part, in
+   * a depth-first walk, that reads it. A colour is not a position. Read
+   * once, at load (the framework's `_position_reads`). */
+  positions: ReadonlyMap<string, string>;
 }
 
 /** A version 8 document, as far as the clocked machine is concerned. */
@@ -205,6 +219,11 @@ function quoted(value: unknown): string {
 }
 
 const PATH_SHAPES: readonly string[] = ['constant', 'affine', 'kinked'];
+
+/** The id every machine banks its clock under, in seconds from 0.0, whether
+ * or not its document declares an elapsed base (the framework's
+ * `CLOCK_NAME`). */
+export const CLOCK = 'time';
 
 /** The jump primitives an EVENT may be stated with (`_EVENT_CALLS` and
  * `_EVENT_OPERATORS`). `%` is deliberately absent: `a % b` is not
@@ -262,6 +281,10 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
     refuse(`its \`clocked.own\` is ${quoted(clocked.own)}, not the reserved ` +
            'name a bound reads its own coordinate under');
   }
+  if (clocked.clock !== null && clocked.clock !== CLOCK) {
+    refuse(`its \`clocked.clock\` is ${quoted(clocked.clock)}; a machine's ` +
+           `clock is banked as "${CLOCK}"`);
+  }
   const identity = clocked.identity as string;
   const clock = clocked.clock as string | null;
   const own = clocked.own as string;
@@ -276,12 +299,10 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
              'and the bank holds one value per id');
     }
   }
-  if (clock !== null) {
-    if (Object.prototype.hasOwnProperty.call(drivers, clock)
-        || Object.prototype.hasOwnProperty.call(states, clock)) {
-      refuse(`its clock is named "${clock}", which is also a declared ` +
-             'driver or state');
-    }
+  if (Object.prototype.hasOwnProperty.call(drivers, CLOCK)
+      || Object.prototype.hasOwnProperty.call(states, CLOCK)) {
+    refuse(`it declares a driver or a state "${CLOCK}", which is the id ` +
+           'every machine banks its clock under');
   }
 
   // The bank's id order, DERIVED (design §2). Both tables are published
@@ -289,8 +310,7 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   // stable across republication; it is the order a host reads on the
   // handle and the order a snapshot serializes in.
   const order: string[] = [
-    ...Object.keys(drivers), ...Object.keys(states),
-    ...(clock === null ? [] : [clock]),
+    ...Object.keys(drivers), ...Object.keys(states), CLOCK,
   ];
   const initial: Record<string, number> = {};
   for (const [id, declaration] of Object.entries(drivers)) {
@@ -299,9 +319,9 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   for (const [id, declaration] of Object.entries(states)) {
     initial[id] = declaration.default;
   }
-  // Under an elapsed base the clock stands at ZERO, which is the instant
-  // the rest pose is defined at (ADR-127).
-  if (clock !== null) initial[clock] = 0;
+  // Every machine's clock stands at ZERO, which is the instant the rest
+  // pose is defined at (ADR-127).
+  initial[CLOCK] = 0;
 
   const declaredNames = new Set(order);
 
@@ -366,7 +386,7 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   }
   const commits = (rawCommits as unknown[]).map((entry, index) =>
     readCommit(entry, index, {
-      refuse, drivers, states, clock, order, declaredNames, namesOf,
+      refuse, drivers, states, clock: CLOCK, order, declaredNames, namesOf,
       assertNames, nodeOf, bindings,
     }));
 
@@ -377,7 +397,7 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   }
   const bounds = (rawBounds as unknown[]).map((entry, index) =>
     readBound(entry, index, {
-      refuse, drivers, clock, own, declaredNames, namesOf, assertNames,
+      refuse, drivers, clock: CLOCK, own, declaredNames, namesOf, assertNames,
       nodeOf, bindings, placeholders, order, limits,
     }));
 
@@ -385,11 +405,12 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
     identity,
     clock,
     own,
+    positions: positionReads(document.root, namesOf),
     order,
     drivers,
     states,
     instructions: readInstructions(document.instructions, refuse, drivers,
-                                   states, clock),
+                                   states, CLOCK),
     initial,
     commits,
     bounds,
@@ -402,6 +423,47 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
 }
 
 type Refuse = (reason: string) => never;
+
+/** `{name: part}` for every name a published pose expression of `root`'s
+ * tree reads, each with the path of the first part, in a depth-first
+ * walk, whose position reads it: a part's operations and a flexible
+ * part's shape parameters, the colour not walked. */
+function positionReads(root: ManifestNode | undefined,
+                       namesOf: (expression: string) => Set<string>):
+Map<string, string> {
+  const found = new Map<string, string>();
+  if (root === undefined || root === null || typeof root !== 'object') {
+    return found;
+  }
+  const walk = (entry: ManifestNode, path: string[]): void => {
+    const names = new Set<string>();
+    const read = (value: unknown): void => {
+      if (typeof value === 'string') {
+        for (const name of namesOf(value)) names.add(name);
+      } else if (Array.isArray(value)) {
+        for (const item of value) read(item);
+      }
+    };
+    for (const operation of entry.operations ?? []) {
+      // `['r', angle, axis]` and `['t', [x, y, z]]`: the operation's kind
+      // is its first item, and every expression follows it.
+      read(operation.slice(1));
+    }
+    if (entry.flexible !== undefined) {
+      read(Object.values(entry.flexible.params ?? {}));
+    }
+    for (const name of [...names].sort()) {
+      if (!found.has(name)) {
+        found.set(name, path.length > 0 ? path.join('.') : root.type);
+      }
+    }
+    for (const child of entry.children ?? []) {
+      walk(child, [...path, child.name]);
+    }
+  };
+  walk(root, []);
+  return found;
+}
 
 /** A driver or state table, read field by field. ADR-128 §3 publishes a
  * state in the SAME five fields as a driver, with the same meanings, so
@@ -648,8 +710,15 @@ function readCommit(entry: unknown, index: number,
   if (typeof commit.stated_by !== 'string') {
     refuse(`${where}.stated_by is ${quoted(commit.stated_by)}`);
   }
+  const reads = [...sources];
+  for (const name of context.namesOf(level)) {
+    if (context.declaredNames.has(name) && !reads.includes(name)) {
+      reads.push(name);
+    }
+  }
   return {
     sources,
+    reads,
     targets,
     primitive: primitive as JumpPrimitive,
     level,
