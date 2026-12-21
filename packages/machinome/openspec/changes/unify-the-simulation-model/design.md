@@ -1131,6 +1131,18 @@ ruling 15, keeps its counts in item 2.
    follow is, where a run ends and at each `sim.every` instant. This design
    keeps the refusal until the count is made (task 3.4) and brings the
    pilot the count with the two treatments.
+   Met by the first real machine on 21 December 2026 (`evidence.md`, 2.9
+   and "2.9, continued"): the Pobeda car's starter written as `rate=` is
+   refused for the brake's freeze of the crank, a range on a part after the
+   motor. Written the way the refusal's message says, the freeze stated in
+   the starter's rate law, the car builds, runs and matches the hand-made
+   motor (9 events at the same instants, values within 4 ulps, positions
+   within 1 ulp of the closed form, fewer locations), and a brake released
+   lets the starter go on without a new signal. What that form cannot hold:
+   the hand pickup and the running turn, two inputs that turn the same
+   crank and that the range halted, now complete with the brakes seated;
+   and a run no longer reports a stop on the crank. The treatment is the
+   pilot's, with the count of task 3.4.
 2. **The swing, settled by ruling 15, and what it leaves to show** (known
    point 6). Counted for this plan on
    20 December 2026 by reading every line of the catalogue's main checkouts
