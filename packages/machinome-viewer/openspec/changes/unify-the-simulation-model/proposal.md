@@ -183,7 +183,9 @@ written into the specs of this change.
    machine whose time is running it is refused, naming `machine().stop()`.
 2. How a page reads whether the machine's time is running, now that
    `clockPlaying()` goes. Smallest: no member; a page that stops time knows
-   it did.
+   it did. **Ruled on 21 December 2026 ("accept"):** no member. If
+   the panel is given a control that stops time, a reader is brought back
+   to him with that decision.
 3. The mount options that paced the timeline or the mechanistic run:
    `time` (an instant of the loop), `autoplay`, `animation` (the timeline's
    bar), and `run` (`dt`, `record`, `autostart`, `nudge`, `jog`). The plan
