@@ -1,3 +1,12 @@
+> Archived on 21 December 2026 as it stood, by the pilot's ruling, with
+> nothing applied to the baselines. The boxes below were never ticked
+> although the work shipped: the widget's commit `b02c4a45` of
+> 15 September 2026 ("direct sliding and independent part freedoms") and
+> what followed it, the changelog's entry "Touching the parts", and the
+> `viewer-package` baseline, which states sliding. The spec text of this
+> folder is older than the baseline, later changes having rewritten parts
+> of the same requirements.
+
 ## 1. Reader and pure gesture planning
 
 - [ ] 1.1 Add red reader tests using the paired producer's prismatic and composed-joint documents, including malformed spans, mismatched domains, occlusion-independent validation and duplicate same-kind controls.

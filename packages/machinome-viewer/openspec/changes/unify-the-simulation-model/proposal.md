@@ -265,7 +265,12 @@ this change; what becomes of each is the pilot's to say.
   the mechanistic run ("the run commits", "a document carrying a program",
   API 13). Its aim, a part dragged along its sliding direction and lift and
   turn reachable apart, would have to be restated as signals on the one
-  runtime, or withdrawn.
+  runtime, or withdrawn. **Corrected and ruled on 21 December 2026
+  ("accept"):** its boxes were never ticked, but the work shipped (commit
+  `b02c4a45`, the changelog's "Touching the parts", sliding in the
+  baseline); archived as it stands on this branch, nothing applied
+  (`archive/2026-12-21-slide-and-turn-parts`). Its gestures are rewritten
+  as signals by this change with the rest of the panel.
 - **`scripted-camera`** collides in part. Its implementation is done and one
   task (sync and archive) is open. Its first requirement, "Scripted
   viewpoints preserve the machine" (`setView`), does not touch this change.
