@@ -474,8 +474,10 @@ about each:
    names no kind and no time mode. The seventeen films are rewritten when
    their projects migrate. Found when the films' spec text was rewritten
    to those rulings: a YAML episode can say nothing but `normalized-loop`,
-   so every episode is refused; what becomes of the rest of the YAML form
-   is the pilot's (the companion's design, "Open Questions", item 3).
+   so every episode is refused. Asked what becomes of the rest of the
+   YAML form, the pilot the same day: "yaml can be removed, it's was an
+   initial prototype that ended up coded in framework...". It is removed
+   in the films' companion (its proposal, ruling 3).
 4. **How a slider follows the hand**, by his idea of 20 December 2026: "the
    slider moves the input following the time scale. onslide on one side
    measures the percent, calculate the timescale, and signal for it to

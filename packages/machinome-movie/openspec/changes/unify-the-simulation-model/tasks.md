@@ -21,9 +21,12 @@ How to read these tasks:
   item 1).
 - [ ] 0.2 The pilot reads this change with the framework's. This change is
   carried out as the framework's task 5.1.
-- [ ] 0.3 Open Questions, item 3 of `design.md` (the YAML form after ruling
+- [x] 0.3 Open Questions, item 3 of `design.md` (the YAML form after ruling
   1) goes to the pilot; his answer is recorded here. Nothing of the YAML
-  form but its refusal (task 2.3) changes before it.
+  form but its refusal (task 2.3) changes before it. Answered on
+  21 December 2026 (proposal, ruling 3): "yaml can be removed, it's was an
+  initial prototype that ended up coded in framework...". The form is
+  removed in this change.
 - [x] 0.4 Read what the viewer's companion makes `machine().run(seconds)`
   answer on a page and whether the on-demand mount's machine is stopped
   (design, decision 7 and Risks); record it here before group 3 is

@@ -455,7 +455,9 @@ on 21 December 2026 (`rg` under `projects/`, project worktrees,
    capture, a document field the plan does not state; it is brought to the
    pilot when a film needs it.
 
-3. **The YAML form after ruling 1.** Not decided; the pilot's. A YAML
+3. **The YAML form after ruling 1.** Settled on 21 December 2026 by
+   ruling 3 of the proposal: the form is removed in this change. As it
+   was asked: a YAML
    episode can say only `normalized-loop` (`js/src/episode.mjs`, line 309),
    so ruling 1 refuses every episode at load, and the four of the
    catalogue are rewritten as Python movies. The ruling does not say

@@ -53,6 +53,16 @@ spec text is rewritten to them before anything of this change is built
    `model.timeMode: "normalized-loop"` is refused by name, naming `Take`;
    any other document written before this change is refused as old, saying
    to evaluate the movie again. "accept".
+3. **The YAML form of a film is removed.** Found when the spec text was
+   rewritten to ruling 1: a YAML episode can say nothing but
+   `normalized-loop`, so that ruling refuses every episode. Asked whether
+   the form goes with the loop or stays behind its refusal, the pilot:
+   "yaml can be removed, it's was an initial prototype that ended up coded
+   in framework...". The episode loader, what the tool ships for episodes
+   alone, the episode formats and their tests go in this change, and a
+   film is written as a Python movie; a YAML episode given to a command is
+   refused by name, saying so. The four episodes of the catalogue are
+   rewritten as Python movies when their projects migrate.
 
 ## What the films do with the result
 
