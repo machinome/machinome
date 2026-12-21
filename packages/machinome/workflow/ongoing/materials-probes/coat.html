@@ -1,0 +1,49 @@
+<!doctype html><html><body style="margin:0;background:#fff">
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js"}}</script>
+<script type="module">
+// The three materials of the Pobeda's Blender master that use the coat,
+// drawn under the built viewer's lighting (surroundings.ts: sky, ground,
+// 1.2/pi, graded 0.8; the sun at 1.5 from (1, -1, 2)). Top row: the four
+// inputs a look carries. Bottom row: the same with the file's coat.
+import * as THREE from 'three';
+const W = 1600, H = 800, CW = W / 3, CH = H / 2;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(W, H); renderer.setScissorTest(true); document.body.appendChild(renderer.domElement);
+const K = 1.2 / Math.PI, GRADING = 0.8;
+const sky = new THREE.Color(0xffffff), ground = new THREE.Color(0x556677);
+function surroundings() {
+  const geo = new THREE.SphereGeometry(1, 64, 32); geo.rotateX(Math.PI / 2);
+  const pos = geo.attributes.position, cols = [], c = new THREE.Color(), d = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    d.fromBufferAttribute(pos, i).normalize();
+    if (Math.abs(d.z) < 1e-9) c.copy(sky).add(ground).multiplyScalar(0.5); else c.copy(d.z > 0 ? sky : ground);
+    c.multiplyScalar(K * (1 + GRADING * d.y)); cols.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const s = new THREE.Scene(); s.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const g = new THREE.PMREMGenerator(renderer); const t = g.fromScene(s, 0, 0.1, 10).texture; g.dispose(); return t;
+}
+const environment = surroundings();
+// name, colour, metallic, roughness, coat weight; coat roughness 0.03 in all three.
+const paints = [['Baltic blue', 0x5288a4, 0.15, 0.27, 0.5], ['Enamel', 0xbe221b, 0.08, 0.25, 0.5], ['Ivory plastic', 0xe9ce92, 0, 0.32, 0.18]];
+function build(paint, coated) {
+  const [, color, metalness, roughness, coat] = paint;
+  const scene = new THREE.Scene(); scene.environment = environment;
+  const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(1, -1, 2); scene.add(sun);
+  const material = coated
+    ? new THREE.MeshPhysicalMaterial({ color, metalness, roughness, clearcoat: coat, clearcoatRoughness: 0.03 })
+    : new THREE.MeshStandardMaterial({ color, metalness, roughness });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(110, 96, 64), material); ball.position.set(-190, 0, 0); scene.add(ball);
+  const wing = new THREE.Mesh(new THREE.SphereGeometry(110, 96, 64), material); wing.scale.set(2.3, 1.1, 0.7); wing.position.set(170, 0, -20); scene.add(wing);
+  return scene;
+}
+const camera = new THREE.PerspectiveCamera(30, CW / CH, 1, 8000);
+camera.up.set(0, 0, 1); const d = new THREE.Vector3(1, -1, 0.8).normalize().multiplyScalar(1500);
+camera.position.set(40 + d.x, d.y, d.z); camera.lookAt(40, 0, 0);
+[false, true].forEach((coated, row) => paints.forEach((paint, column) => {
+  const x = column * CW, y = (1 - row) * CH, scene = build(paint, coated);
+  renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+  renderer.render(scene, camera);
+}));
+window.RESULT = { order: 'columns: Baltic blue, Enamel, Ivory plastic; top row without the coat, bottom row with it' };
+</script></body></html>

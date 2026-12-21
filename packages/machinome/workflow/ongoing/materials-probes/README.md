@@ -18,6 +18,13 @@ tests: nothing runs them, and they draw spheres and boxes, not a model.
   surroundings Z up at the fill light's brightness; the same graded from
   front to back; and plain surroundings with the sun moved off the view's
   azimuth.
+- `coat.html`, added on 21 December 2026 when the pilot asked what the
+  coat is: the three materials of the Pobeda's Blender master that use it
+  (Baltic blue and Enamel at 0.5, Ivory plastic at 0.18, coat roughness
+  0.03), a ball and a wing-like form each, under the built viewer's
+  lighting. Top row: the four inputs a look carries, on three.js's
+  standard material. Bottom row: the same with the coat, on its physical
+  material.
 
 To run one, serve this directory over HTTP with a link named `three` to the
 installed three.js (`node_modules/three` at the repository root, 0.156.1

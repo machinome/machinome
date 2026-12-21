@@ -478,6 +478,43 @@ none of it ruled:
   a texture or another node, a surface that is not the Principled BSDF, an
   object with several materials. The car has none of the three.
 
-Open with the pilot: whether a part shows its file's material with nothing
-written in Python; whether what is read is the part's `Material` or its
-`SurfaceMaterial`; the coat.
+**Ruled by the pilot, 21 December 2026**, answering the three points the
+agent brought him:
+
+- "1: nothing is written, but writing something can override the
+  material." A `BlenderNode` part shows the material its object has in the
+  file with nothing written in Python.
+- "2: Surface material, that's how blender deals, right?" The agent
+  confirmed it: a Blender material's node tree ends in an output with a
+  Surface, a Volume and a Displacement socket, the Principled BSDF is a
+  surface shader on the first, and all four inputs a look carries,
+  transmission among them, are its inputs. No material of the car's
+  master uses the Volume socket. What is read is therefore the part's
+  `SurfaceMaterial`.
+- "3: explain", of the coat: not decided.
+
+The agent's reading of the first two together, told to him and not ruled:
+a surface written in Python (a `color`, a `SurfaceMaterial`) takes the
+place of the file's; a `Material` written in Python lies beneath it by the
+rule that exists, so what passes through is the product of both, and the
+file's glass over a declared opaque material shows nothing through. A
+surface with no material beneath keeps its own transmission
+(`_look_over`), so the file's glass alone is drawn see-through.
+
+**The coat, measured for him.** In Blender the coat is a second, clear,
+glossy layer over the surface, the lacquer over a car's paint. The car's
+master sets only its weight (0.5 on `Baltic blue` and `Enamel`, 0.18 on
+`Ivory plastic`); the coat's roughness (0.03), index (1.5) and tint
+(white) are Blender's defaults on every material, and so is every other
+input beyond the four: no emission, sheen, subsurface or alpha is used.
+three.js 0.156.1 draws a coat with its physical material (`clearcoat`,
+`clearcoatRoughness`), not with the standard one the viewer uses.
+`materials-probes/coat.html` draws the three materials with and without
+it under the built viewer's lighting. Over the drawn pixels the two rows
+differ by 4.3 levels of 255 on average for the blue, 7.7 for the enamel
+and 1.1 for the ivory, and by 33, 36 and 61 at most, at the highlight: a
+crisper highlight and a slightly brighter edge. The viewer's surroundings
+are a plain sky and ground, with nothing for a clear layer to reflect.
+Carrying the coat would take a fifth look parameter a developer can write,
+a fifth field of the published look and so a new document version and
+viewer API number, and the physical material for coated parts.
