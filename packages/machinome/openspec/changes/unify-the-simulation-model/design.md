@@ -1358,7 +1358,13 @@ ruling 15, keeps its counts in item 2.
    `position`, `rate`, `memory`, `travel`, `switches` and `shapes`, a
    `plays` entry `source`, `follower`, `low`, `high` and `held`; the
    corpus already had a snapshot step, and its documents now carry the
-   tree.
+   tree. Added when the viewer's runtime was built from the document
+   alone (evidence, "What the document says, added for plays and for
+   refusals"): a `plays` entry's `rest`, where the follower stands when
+   the machine is built, which the engine takes from the model's rest and
+   nothing else published; and `description` and `stated_by` on a `rates`
+   and a `plays` entry and `written` on a switch, so that a second
+   runtime's refusals name what Python's name.
 7. **Promises of today's specs the plan does not carry and does not
    refuse** (found by the writer of the `simulation` delta; each is
    shown by a test in the phase named before the spec says either way):

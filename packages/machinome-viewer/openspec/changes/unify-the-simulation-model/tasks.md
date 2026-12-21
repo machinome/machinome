@@ -161,7 +161,7 @@ form) on the corpus regenerated as version 17.
   snapshot carries them. Implement the memory per `rate=` relation in the
   bank under the ids the document declares, its captures, and the pose
   through the published expression.
-- [ ] 2.3 Red, new `src/clocked/play.test.ts` and the corpus: the follower is
+- [x] 2.3 Red, new `src/clocked/play.test.ts` and the corpus: the follower is
   `max(source - high, min(held, source - low))` between captures, as the
   framework's engine has it (its task 2.7, where the formula first written
   here was found wrong); collected
@@ -188,7 +188,7 @@ form) on the corpus regenerated as version 17.
   another, is refused naming the rate relation and the level, nothing
   changed, the message saying what the machine does and not to split the
   run. Implement the row for each switch of a rate law.
-- [ ] 2.6 Group end, as 1.12.
+- [x] 2.6 Group end, as 1.12.
 
 ## 3. Instructions of several drivers
 

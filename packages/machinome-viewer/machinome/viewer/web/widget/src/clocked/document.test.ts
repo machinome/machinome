@@ -675,17 +675,88 @@ describe('a version 17 document is read from its `machine` block', () => {
       [...Object.keys(STATELESS.drivers as object), 'time']);
   });
 
-  it('loads every machine of the corpus but the one keeping a play', () => {
+  it('loads every machine of the corpus', () => {
     for (const entry of oneForm.machines) {
-      if (entry.name === 'BoundedTrain') continue;
       expect(() => load(entry.document), entry.name).not.toThrow();
     }
   });
 
-  it('refuses a play, whose follower\'s rest position the document does '
-     + 'not publish', () => {
-    expect(refusal(oneFormOf('BoundedTrain').document))
-      .toMatch(/machine\.plays\[0\].*"y\.turn".*_play0_held.*rest/s);
+  it('reads a chain of plays: each link, the input its chain starts from, '
+     + 'and its held memory starting where the follower rests', () => {
+    const entry = oneFormOf('BoundedTrain');
+    const machine = load(entry.document);
+    expect(machine.plays.map((play) => [play.source, play.follower,
+                                        play.origin, play.held, play.rest]))
+      .toEqual([['x', 'y.turn', 'x', '_play0_held', 0],
+                ['y.turn', 'z.turn', 'x', '_play1_held', 0]]);
+    expect(machine.memory).toEqual(['_play0_held', '_play1_held']);
+    expect(machine.order).not.toContain('_play0_held');
+    // The bank the machine rests at: the corpus's first recorded bank, a
+    // signal having moved nothing.
+    expect(entry.script[0]).toHaveProperty('signal');
+    expect(machine.initial).toEqual(entry.requests[0].bank);
+  });
+
+  it('starts a play\'s held memory at the rest the document publishes, '
+     + 'wherever that is', () => {
+    const entry = oneFormOf('BoundedTrain');
+    const plays = (entry.document.machine as Record<string, unknown>)
+      .plays as Record<string, unknown>[];
+    plays[0].rest = 5;
+    plays[1].rest = -2.5;
+    const machine = load(entry.document);
+    expect(machine.initial._play0_held).toBe(5);
+    expect(machine.initial._play1_held).toBe(-2.5);
+  });
+
+  it('names a rate relation, its switch and a play as the document '
+     + 'publishes them: as written, and the class that stated each', () => {
+    const marble = load(oneFormOf('MarbleCrank').document);
+    expect(marble.rates[0].description)
+      .toBe('(angle, running) drives crank.turn');
+    expect(marble.rates[0].statedBy).toBe('MarbleCrank');
+    expect(marble.rates[0].switches[0].written).toBe('(running > 0.5)');
+    expect(marble.captures[0].description).toBe(
+      '(angle, running) drives crank.turn, its rate switching at '
+      + '(running > 0.5)');
+    const train = load(oneFormOf('BoundedTrain').document);
+    expect(train.plays.map((play) => [play.description, play.statedBy]))
+      .toEqual([['(x, y.turn) drives y.turn', 'BoundedTrain'],
+                ['(y.turn, z.turn) drives z.turn', 'BoundedTrain']]);
+  });
+
+  it('refuses a play whose follower stands outside what its source admits '
+     + 'where the machine starts, naming the play as written', () => {
+    const fixture = (JSON.parse(readFileSync(
+      new URL('./play-fixtures.json', import.meta.url), 'utf8')) as {
+        outside: { document: Record<string, unknown>;
+                   drivers: Record<string, number>; refused: string };
+      }).outside;
+    const document = JSON.parse(JSON.stringify(fixture.document)) as
+      Record<string, unknown>;
+    const drivers = document.drivers as Record<string, { default: number }>;
+    for (const [id, value] of Object.entries(fixture.drivers)) {
+      drivers[id].default = value;
+    }
+    // The framework's own refusal of the same machine started there.
+    const named = fixture.refused.split(' and its follower')[0];
+    expect(named).toBe("(x, y.turn) drives y.turn: its source 'x' stands at "
+                       + '100.0');
+    const message = refusal(document);
+    expect(message).toContain(named.replace(/\.0$/, ''));
+    expect(message).toContain("its follower 'y.turn' at 0, outside the "
+                              + 'interval [90, 110]');
+  });
+
+  it('refuses a play whose source neither an input nor a follower carries, '
+     + 'naming the play as written', () => {
+    const entry = oneFormOf('BoundedTrain');
+    const plays = (entry.document.machine as Record<string, unknown>)
+      .plays as Record<string, unknown>[];
+    plays[1].source = 'w.turn';
+    expect(refusal(entry.document)).toContain(
+      "(y.turn, z.turn) drives z.turn: its source 'w.turn' is neither a "
+      + 'declared input nor the follower of another play');
   });
 
   it('refuses a malformed `rates` or `plays` by name', () => {
@@ -700,5 +771,19 @@ describe('a version 17 document is read from its `machine` block', () => {
     const plays = oneFormOf('SwitchMotor').document;
     (plays.machine as Record<string, unknown>).plays = null;
     expect(refusal(plays)).toMatch(/machine\.plays.*not a list/);
+    const rest = oneFormOf('BoundedTrain').document;
+    delete ((rest.machine as Record<string, unknown>).plays as
+      Record<string, unknown>[])[0].rest;
+    expect(refusal(rest)).toMatch(/machine\.plays\[0\]`\.rest is undefined, not a finite/);
+    const written = oneFormOf('MarbleCrank').document;
+    delete (((written.machine as Record<string, unknown>).rates as
+      Record<string, Record<string, unknown>[]>[])[0].switches[0]).written;
+    expect(refusal(written))
+      .toMatch(/machine\.rates\[0\]`\.switches\[0\]\.written is undefined/);
+    const description = oneFormOf('SwitchMotor').document;
+    delete ((description.machine as Record<string, unknown>).rates as
+      Record<string, unknown>[])[0].description;
+    expect(refusal(description))
+      .toMatch(/machine\.rates\[0\]`\.description is undefined/);
   });
 });

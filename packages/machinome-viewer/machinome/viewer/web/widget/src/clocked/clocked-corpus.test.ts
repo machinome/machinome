@@ -108,16 +108,9 @@ const fixture = JSON.parse(CORPUS_BYTES.toString('utf8')) as Corpus;
 const FLOAT = fixture.tolerance.float;
 
 /** The machines this runtime does not replay yet, each from the step at
- * which it stops and with what it waits for. The next builders empty
- * this; nothing else in this file skips a step. */
-const WAITING: Record<string, { from: number; waits: string }> = {
-  BoundedTrain: {
-    from: 0,
-    waits: 'the rest position of a `Play` relation\'s follower, which the ' +
-      'engine holds from where the machine was built and the document does ' +
-      'not publish: the loader refuses the document by name',
-  },
-};
+ * which it stops and with what it waits for: none. Nothing else in this
+ * file skips a step. */
+const WAITING: Record<string, { from: number; waits: string }> = {};
 
 /** The framework names the refusal of a machine it cannot run
  * `MachineError`; this runtime's class is still `ClockedError` until the
@@ -276,9 +269,9 @@ describe('the corpus', () => {
   });
 
   it('is the producer\'s file, byte for byte', () => {
-    expect(CORPUS_BYTES.length).toBe(337765);
+    expect(CORPUS_BYTES.length).toBe(339059);
     expect(createHash('md5').update(CORPUS_BYTES).digest('hex'))
-      .toBe('af5c4c25c375f04399920133776f7b03');
+      .toBe('63228848bff20b067a7e27706b7159e5');
   });
 
   it('carries forty-four machines, each a version 17 document with its '
@@ -379,6 +372,13 @@ describe('the census, closed', () => {
     expect(compared.machines.size).toBe(machines);
     expect(compared.steps).toBe(steps);
     expect(compared.numbers).toBe(numbers);
+  });
+
+  it('waits for nothing: every machine of the corpus replays whole', () => {
+    expect(WAITING).toEqual({});
+    expect(compared.machines.size).toBe(fixture.machines.length);
+    expect(compared.steps).toBe(236);
+    expect(compared.numbers).toBe(2312);
   });
 });
 

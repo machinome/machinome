@@ -1256,3 +1256,217 @@ For the next builder of the page: a version 17 machine with no `State` is
 now answered by `viewer.machine()`, the posed driver chrome is not built
 for it and `setDriver` writes a table nothing is posed from; versions 1 to
 17 all load, meeting in `assertRenderableScoped` (`src/viewer.ts`).
+
+## `Play` in the runtime, and refusals that name what was written (tasks 2.3 and 2.6)
+
+Bench at `abbbf048`. First the framework's part (its evidence, "What the
+document says, added for plays and for refusals"): a `plays` entry now
+publishes `rest` (where the follower stands where the machine is built,
+where `held` starts), `description` and `stated_by`; a `rates` entry
+`description` and `stated_by`; each switch `written`, the switch as
+written. The framework's corpus was regenerated: every script and every
+recorded step result byte for byte as before, only the eleven documents
+with a motor or a play changed, by those keys alone, every identity equal.
+
+### The fixtures
+
+- `src/clocked-corpus.json`: the framework's `tests/machine-corpus.json`
+  copied with `cp`; `cmp` equal: 339,059 bytes, md5
+  `63228848bff20b067a7e27706b7159e5`, 44 machines, 236 steps, 2,312
+  recorded numbers (the census unchanged).
+- New `src/clocked/play-fixtures.json`, written from the framework's engine
+  by a scratch script on the bench's venv
+  (`.../scratchpad/play/plays.py`, reading the framework only), the trees'
+  `mtime` dropped: four scenarios over `tests/machine_project/plays.py`
+  -- `rest`, the vault's wheel pack built with `wheel_pack(initial=5.0)`,
+  every follower resting at 5 degrees, carried both ways, a snapshot taken
+  in a glide and restored, a reset, a signal of zero duration on the dial
+  refused (`ValueError`, the position of `wheel3` reads it); `stopped`, the
+  last wheel ranged to 20 degrees either way, a stop through the chain
+  halting the dial both ways; `pointer`, the pointer turned back twice the
+  last wheel, ranged; `train`, `BoundedTrain` with a signal replaced on its
+  way and the button counted -- each with its document, script and, after
+  each step, the engine's whole bank, run record or refusal and each
+  part's value; and `outside`, `PlayTrain`'s document with the engine's own
+  refusal of it started at `x = 100` (`Sim(PlayTrain(), state={'x':
+  100.0})`).
+- `src/clocked/rate-fixtures.json`: its twenty documents republished from
+  the framework (`.../scratchpad/play/refresh_rates.py`), each shown to
+  differ from the one it replaced only by the added keys; the recorded
+  numbers and messages left as they were (the engine's behaviour is
+  unchanged, as the corpus shows).
+
+### Red
+
+Written before the runtime was touched, and run against the committed
+`src/clocked/document.ts` and `machine.ts` (the runtime as built was put
+aside and the committed files printed back with `git show HEAD:<path>`,
+then the built files put back) and against the corpus not yet copied:
+
+- `src/clocked/clocked-corpus.test.ts`: the bytes pinned to the new file,
+  `WAITING` emptied, and a new "waits for nothing: every machine of the
+  corpus replays whole" (44 machines, 236 steps, 2,312 numbers compared);
+- `src/clocked/document.test.ts`: "loads every machine of the corpus" (it
+  left `BoundedTrain` out), "reads a chain of plays...", "starts a play's
+  held memory at the rest the document publishes, wherever that is", "names
+  a rate relation, its switch and a play as the document publishes
+  them...", "refuses a play whose follower stands outside what its source
+  admits...", "refuses a play whose source neither an input nor a follower
+  carries...", and the malformed-entry test given a missing `rest`,
+  `written` and `description`; "refuses a play, whose follower's rest
+  position the document does not publish" deleted, its subject gone;
+- new `src/clocked/play.test.ts` (5 tests over `play-fixtures.json`);
+- `src/clocked/rate.test.ts`: the product's refusal equal word for word to
+  the framework's recorded message; the astrarium's refusal naming the
+  switch as the framework does, and equal to its message but for how the
+  run is asked (`machine.run(4)` for `sim.run(4)`).
+
+      npx --no-install vitest run src/clocked/clocked-corpus.test.ts src/clocked/document.test.ts src/clocked/play.test.ts src/clocked/rate.test.ts
+      Test Files  4 failed (4)
+      Tests  18 failed | 118 passed (136)
+      → expected 337765 to be 339059
+      → clocked-corpus.json#BoundedTrain carries a clocked machine this viewer cannot execute: its `machine.plays[0]` holds the follower "y.turn" of "x" under "_play0_held", and the document publishes no rest position to hold it at ...
+      → expected 222 to be 236                                  (the census closed)
+      → play-fixtures.json#rest carries a clocked machine this viewer cannot execute: its `machine.plays[0]` holds the follower "wheel3.turn" of "dial" ...   (and #stopped, #pointer, #train)
+      → expected 'machine.json carries a clocked machin…' to contain '(x, y.turn) drives y.turn: its source…'
+      → expected 'the rate= relation moving \'crank.tur…' to be '(angle, running) drives crank.turn'
+      → expected 'the rate= relation moving \'crankshaf…' to be '(key, throttle) drives crankshaft.tur…'
+      → expected 'the run machine.run(4): the rate of t…' to contain 'the rate of (enabled, wind, shaft.tur…'
+
+One message of each, red: the rate relation (the product, "the rate=
+relation moving 'crankshaft.turn'" where the framework writes "(key,
+throttle) drives crankshaft.turn"), the switch (the astrarium, "would
+switch at < of <level>" where the framework writes "would switch at
+((shaft.turn - wind) < 10)"), the play (a document of `PlayTrain` with its
+input started at 100, refused by the old loader for a missing rest
+position rather than naming the play).
+
+### Built
+
+- `src/clocked/document.ts`: `readPlays` reads each `plays` entry whole
+  (`source`, `follower`, `low`, `high`, `held` minted as a rate's memory
+  is, `rest`, `description`, `stated_by`), refuses as the framework's
+  `_compiled_plays` does and naming the play as written (one source of two
+  plays; a source neither a declared input nor the follower of another
+  play; a chain reaching a follower from itself), finds each play's
+  `origin` by following its source through the other entries' followers,
+  and writes its `value`, the follower over the bank, as the framework's
+  graph is: `max((S - high), min(held, (S - low)))`, `S` the source's own
+  value down the chain. The held ids join the memory (in the bank and every
+  snapshot, never in `order` or `state()`), and each starts at its entry's
+  `rest`. `admitted` refuses a starting bank whose follower stands outside
+  what its source admits (`_admitted`), naming the play. A rate and a play
+  carry `description` and `statedBy` off the document (`named`), and a
+  switch its `written`; the runtime's relation on a switch is described
+  `<rate>, its rate switching at <written>` and carries `written`.
+- `src/clocked/machine.ts`: `capture` holds every play whose chain an
+  input of `inputs` starts at its follower's value read from `before`,
+  every follower read before any is written (`Machine._capture`; the
+  framework builds the dictionary first for the same reason); a machine
+  with a play keeps memory (`memorised`); the chattering refusal names the
+  switch as written. Nothing else changed: the stop through the chain is
+  the published bound's chain over the input and the held memory, clipped
+  as any kinked level is, and halts the signal on the input.
+
+### Green
+
+    npx --no-install vitest run src/clocked/clocked-corpus.test.ts src/clocked/document.test.ts src/clocked/play.test.ts src/clocked/rate.test.ts
+    Tests  135 passed, 1 failed: the malformed-entry test's patterns, written
+    as `machine\.plays\[0\]\.rest`, missed the backquote the loader writes
+    after a block's name (`` its `machine.plays[0]`.rest ``); the patterns
+    corrected to the loader's own quoting: 136 passed.
+
+Every play scenario replays bit for bit: the banks with each `held`, the
+runs (the stops on `wheel1.turn` and `pointer.turn` halting the dial
+`blocked`), each part by its published placement, the zero-duration
+refusal. **The corpus: all 44 machines replay whole, every recorded float
+equal; `WAITING` is empty.** `BoundedTrain` replays from its step 0 (its
+stops on `z.turn` both ways, the snapshot, the restore and the reset).
+The product's refusal is now the framework's message word for word; the
+astrarium's the framework's but for `machine.run(4)`.
+
+Both type checks clean (`npx --no-install tsc --noEmit` and `-p
+tsconfig.app.json`).
+
+New after the suite below began, and run on its own: "a chain of three
+plays stands after one run where it stands after the same seconds passed
+in several" (`play.test.ts`, the spec's scenario "A three-wheel chain
+follows in order"): the wheel pack's dial sent to -300 over two seconds,
+run once for 3 s and, on a second machine, as 0.5, 0.25, 1.75 and 0.5 s,
+the two snapshots equal. It passed when first run (a split run captures
+nothing a whole one does not: a play is captured only where a signal on
+its chain's input starts, arrives or is halted, and the input's value is
+the signal's own straight line at every instant). `play.test.ts` and
+`counters.test.ts` together: 46 passed.
+
+### 2.6 Group end
+
+- The widget's whole suite, once (`npx --no-install vitest run`, 64 s):
+  **91 files passed, 1 skipped; 2552 tests passed, 2 skipped** (90 files
+  and 2541 tests at the start: the new file `src/clocked/play.test.ts`
+  with 5 tests, `BoundedTrain`'s replay now run, and the tests of
+  `document.test.ts` and `clocked-corpus.test.ts` above). No unhandled
+  `onTaskUpdate` timeout this time. The split test was added after this
+  run collected its files; with it the suite holds 2553.
+- Both type checks clean.
+- The corpus: `src/clocked-corpus.json` and the framework's
+  `tests/machine-corpus.json` equal (`cmp`); **all 44 machines replay
+  whole, 236 steps and 2,312 recorded numbers, every float equal;
+  `WAITING` is empty.**
+- The counters: `counters.test.ts` unchanged and green (40 passed): 1.1's
+  `TODAY` and `RECORDS`, 1.11's numbers and 2.4's motor nothing reads, as
+  recorded. A play adds no counter: its captures evaluate its published
+  value at a signal's start, arrival or halt, as a motor's captures do,
+  and are counted by nothing.
+- Tasks ticked: 2.3 and 2.6.
+
+**Where the viewer's text and the engine differ.** The spec's "A play
+follows its source on the one runtime" says the viewer captures the held
+position also "where an event writes a value the play reads", and that "a
+capture breaks the run's path". The engine does neither: a play's source
+is an input or another play's follower, which no event writes, so
+`Machine._capture` holds a play only where a signal on its chain's input
+starts, arrives or is halted, and the path breaks there for the signal and
+not for the capture. The runtime follows the engine; the text is the
+ordering session's to settle.
+
+**Tests rewritten to the new rule.** `document.test.ts`: "loads every
+machine of the corpus but the one keeping a play" becomes "loads every
+machine of the corpus"; "refuses a play, whose follower's rest position
+the document does not publish" is deleted (the document publishes it);
+`rate.test.ts`: the comment saying a rate relation has no description;
+`clocked-corpus.test.ts`: the pinned bytes and `WAITING`.
+
+The framework's whole suite at the end (its evidence): 11 failed, 5053
+passed, 56 skipped; the ten expected and
+`test_docs_structure...test_the_viewer_facts_are_the_widget_s` (`'1 to
+16' != '1 to 17'`), the manual's `conf.py` not yet following this
+package's `machinomeDocumentVersions` 1 to 17 of the loader of the one
+form.
+
+## Review of the play's rest, the published names and `Play` (21 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree
+(the index untouched; both packages, each for its part). Run again: the
+framework's simulation suite, **1013 passed, 1240 subtests**; the widget's
+whole suite, **91 files passed, 1 skipped; 2553 tests passed, 2 skipped**;
+both type checks clean; the widget's corpus the framework's byte for byte
+(`cmp`), its waiting list empty: all 44 machines replay. The whole
+framework suite is the builder's run: 5053 passed, 11 failed, ten expected
+(the tutorial's two, eight on a viewer bundle the bench has not built) and
+one the manual's fact of the document versions the viewer reads
+(`docs/conf.py` says 1 to 16, the widget 1 to 17 since the loader read the
+one form); it is set when the viewer reads 17 alone (task 4.1).
+
+Accepted as built: the switch's key `written`, the identity unchanged
+(`rest` is a value of the first bank). Written at this review into the
+`export` delta (a play's `rest`, `description` and `stated_by`; a rate's
+`description` and `stated_by`; a switch's `written`) and into the
+`viewer-package` delta, whose play requirement said the viewer captures
+where an event writes what a play reads: the engine makes no such capture,
+nothing an event writes being a play's source, and the runtime follows the
+engine.
+
+With this the runtime does what the Python engine does on every machine of
+the corpus. What stands around it (the page's handle, the hooks, the
+controls, the panel) still speaks the old way: group 4.

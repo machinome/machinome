@@ -3963,3 +3963,142 @@ For the viewer's next builder: the builder's list "What the viewer must
 regenerate or change", and the three widget test files that fail on the
 regenerated fixtures (`src/color.test.ts`, `src/conditional.test.ts`,
 `src/draw-on-change.test.ts`).
+
+## What the document says, added for plays and for refusals
+
+Found by the viewer's builder (its evidence, "Found: the document does not
+publish where a play holds its follower at rest", and the review after
+its groups 2 and 3): a second runtime reads nothing but the document, and
+the document lacked where a play holds its follower at rest, and what a
+refusal names a rate relation, its switches and a play by. Bench at
+`abbbf048`, the tree clean; the simulation suite at 1011 passed, 1238
+subtests as the assignment states (not run again before the first edit).
+
+**Red**, in `tests/test_machine_document.py` `OneFormTest`, written before
+the engine was touched: two new tests,
+`test_a_play_publishes_where_its_follower_rests` (the vault's wheel pack
+built with `wheel_pack(initial=5.0)`, an existing fixture whose three
+followers rest at 5 degrees, so the test cannot pass on a default; and
+`BoundedTrain` at 0) and
+`test_a_rate_and_a_play_are_named_as_the_engine_refuses_them` (the
+`Astrarium`'s rate and its two switches against the engine's own
+`TooManyEvents` refusal, "the rate of ... would switch at ...";
+`ProductRate`'s against its refusal of two gliding sources; `PlayTrain`'s
+two plays against the refusal of a follower outside its interval), and
+the key lists of three tests stated as the new form
+(`test_a_switched_motor_publishes_its_rate`,
+`test_a_rate_switching_on_its_own_part_publishes_its_switch`,
+`test_a_chain_of_plays_publishes_each_link`):
+
+    pytest tests/test_machine_document.py -q -k OneFormTest
+    6 failed, 10 passed, 10 subtests passed
+    E   KeyError: 'rest'                       (WheelPack, BoundedTrain)
+    E   KeyError: 'description'
+    E   AssertionError: Lists differ: ['primitive', 'level', 'branch', 'shapes'] != ['primitive', 'level', 'branch', 'shapes', 'written']
+    E   AssertionError: Lists differ: ['sou[47 chars]y', 'travel', 'switches', 'shapes'] != [... 'shapes', 'description', 'stated_by']
+    E   AssertionError: Lists differ: [... 'held'] != [... 'held', 'rest', 'description', 'stated_by']
+
+**The keys**, each what a refusal or a start of the engine reads, none a
+word a developer writes:
+
+| entry | key | what | why a runtime needs it |
+| --- | --- | --- | --- |
+| `plays[]` | `rest` | a finite number: where the follower stands where the machine is built, where `held` starts (`_rest_held`: the follower's value as the model's rest render left it) | the engine's first bank holds `held` at that value; a runtime starting it anywhere else poses the follower where the machine never stood, and nothing else in the document carries it (`BoundedTrain`'s `_play0_held: 0.0` at step 0) |
+| `rates[]` | `description` | the relation as written (`motor.described`, the record's `described()`: `(key, throttle) drives crankshaft.turn`) | every refusal the engine makes of a motor begins with it (`_refuse_gliding_rates`, `_chattering`'s "the rate of ... would switch at ...", `readable`) |
+| `rates[]` | `stated_by` | the class whose body states the relation (`type(node).__name__`, as a commit's is taken) | the commit's pair, so a consumer's refusal can name the class a reader opens; the engine's own message that gives the stating class of a motor (`_Chain._law`, "..., stated by <class>") is a construction refusal, and so is the commit's |
+| `rates[].switches[]` | `written` | the switch as written, `_text(jump)` (`(running > 0.5)`, `((shaft.turn - wind) < 10)`), the part read as written and not through where the motor stands | the engine names a switch by it (`_Capture.written`; "its rate switching at ...", "would switch at ... more than ... times"); the key is the engine's own attribute name, a word like its neighbours `primitive`, `level`, `branch` saying what the value is |
+| `plays[]` | `description` | the relation as written (`play.described`: `(x, y.turn) drives y.turn`) | every refusal the engine makes of a play begins with it (`_admitted`, the chain refusals) |
+| `plays[]` | `stated_by` | the class whose body states it | as a rate's |
+
+Order: a `rates` entry `sources, coordinate, position, rate, memory,
+travel, switches, shapes, description, stated_by` (a commit's two last, as
+a commit's are); a switch `primitive, level, branch, shapes, written`; a
+`plays` entry `source, follower, low, high, held, rest, description,
+stated_by`.
+
+**The identity does not change.** `described()` is untouched. `rest` is
+a value of the first bank, not of what a bank means: a snapshot carries
+`held` and restores it whole, so two machines that differ only in where a
+follower rests run every restored bank alike, exactly as two that differ
+only in a driver's `default` do (the identity lists no default). The
+description and the class are names, not behaviour, and a commit's are
+not in the identity either. Every identity in the corpus is the one it
+had.
+
+**Built** (`simulation/executor.py`): `Machine._rest` holds `_rest_held`'s
+values, which the bank starts from as before; `_published_play` writes
+`rest`, `description`, `stated_by`; `_published_rate` writes `description`
+and `stated_by`, and each switch its `written`; `_Motor` and `_Play` carry
+`stated_by`, set where `_compiled_motors` and `_compiled_plays` find the
+record on its node.
+
+**Green**: `OneFormTest` 14 passed, 12 subtests.
+
+**Regenerated.**
+
+- The corpus (`PYTHONPATH=$PWD python tools/generate_machine_corpus.py`):
+  44 scenarios over 44 machines, 236 steps, 339,059 bytes (337,765
+  before), md5 `63228848bff20b067a7e27706b7159e5`. Against the copy taken
+  first (`.../scratchpad/play/corpus_before.json`): `generated_by`,
+  `corpus`, `tolerance` equal; every machine's `script` and `requests`
+  (every bank, run, commit, stop, signal and refusal) equal byte for byte
+  as JSON; the documents of the 33 machines with no motor and no play
+  equal; in the eleven with one (Regulator, Lift, ClockAlone, Joint,
+  Bilinear, Cubic, SwitchMotor, FastMotor, ReversibleEngine, MarbleCrank,
+  BoundedTrain) only `machine.rates` or `machine.plays` changed, every
+  identity equal; with the added keys removed, the new corpus equals the
+  old one (`==` on the parsed files, and on `json.dumps(sort_keys=True)`).
+  The values added: ten `description`s (`gravity drives wheel.turn`,
+  `on drives timer.turn`, `current drives shaft.turn`, `enabled drives
+  shaft.turn`, `(key, throttle) drives crankshaft.turn`, `(angle,
+  running) drives crank.turn`), their `stated_by` the machine's class,
+  MarbleCrank's one switch `written` `(running > 0.5)`; BoundedTrain's two
+  plays `rest` 0.0, `(x, y.turn) drives y.turn` and `(y.turn, z.turn)
+  drives z.turn`, `stated_by` `BoundedTrain`.
+- `tests/machine_documents/pendulum.json` (the one golden document with a
+  motor), through the test's own `published` and `normalized`: two lines
+  added, `"description": "gravity drives wheel.turn"` and
+  `"stated_by": "Regulator"`; the other four goldens have no motor and
+  no play and are unchanged.
+- `docs/_exports/spinner/manifest.json` (the one committed export with a
+  motor; no test reads its content, the manual's page and the viewer
+  do): exported again to the scratchpad with `machinome export
+  tests/spinner_project/spinner.py --no-widget` under
+  `GIT_CEILING_DIRECTORIES` (no `source` record, as in 4.5); both STLs
+  equal (`cmp`); the manifest differs only by each blade motor's
+  `description` (`on drives b0.turn` ...) and `stated_by` (`Spinner`);
+  copied over the committed one.
+- No other committed document carries a motor or a play (searched: every
+  JSON file under `packages/`, outside `node_modules` and `dist`, whose
+  `machine` holds a non-empty `rates` or `plays`: the corpus, its viewer
+  copy, the viewer's `rate-fixtures.json`, the pendulum golden and the
+  spinner manifest). The digests (`P4_SHA256`, `WHOLE_SHA256`,
+  `UNTAGGED_SHA256`) are of documents with neither. The viewer's
+  `rate-fixtures.json`, which no framework test reads, is regenerated in
+  part 2 with the viewer.
+
+**The suites, part 1.** The simulation suite: **1013 passed, 1240
+subtests** (1011 and 1238 at the start: the two new tests and their
+subtests), `tests/test_machine_cost.py` 6 passed, 26 subtests, every
+counter as recorded. The files that pin documents and digests
+(`test_model_app`, `test_export_one_layer`, `test_layers`, `test_mates`,
+`test_markings`, `test_export`, `test_export_source`, `test_docs_exports`,
+`test_expression_bindings`, `test_when*`, `test_flexible_document`,
+`test_material_document`): 545 passed, 3 skipped, 737 subtests, 7 failed,
+each `WidgetBundleMissing` (`test_model_app` `e1`, both `e2`, `x1`, both
+`x2`; `test_layers...x1`), as before this change.
+
+**The whole framework suite, once, at the end of part 2** (`pytest tests
+-q`, 20 min, `.../scratchpad/play/whole.txt`): **11 failed, 5053 passed, 56
+skipped, 14221 subtests passed**. Ten are the expected: the tutorial's two
+(`test_every_chapter_builds`, `test_every_companion_test_passes`, chapters
+8 and 9, task 6.1) and eight on `WidgetBundleMissing` (`test_model_app`
+`e1`, both `e2`, `x1`, both `x2`; `test_layers...x1`;
+`test_snapshot...writes_no_root_scad`). The eleventh is not of this change
+and not on the assignment's list:
+`test_docs_structure.py::ReleaseFactsTest::test_the_viewer_facts_are_the_widget_s`,
+`'1 to 16' != '1 to 17'`: the manual's `conf.py` states the document
+versions 1 to 16, and the widget's `package.json` declares 1 to 17 since
+the viewer's loader of the one form (commit `abbbf048`, which neither file
+of this assignment touches). Left for the ordering session (the manual's
+release facts, with the viewer's API version, task 4.17 / 6.1).

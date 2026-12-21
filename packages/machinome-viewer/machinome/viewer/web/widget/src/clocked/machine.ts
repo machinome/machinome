@@ -462,18 +462,20 @@ ClockedMachine & SignalsAndRuns {
   /** Whether any relation's level reads the clock: a piece along which
    * only the clock moves examines no relation otherwise. */
   const readsClock = located.some((relation) => relation.jumps.has(CLOCK));
-  /** The ids of the memory the motors keep: in the bank and every
-   * snapshot, never in what `state()` answers. */
+  /** The ids of the memory the motors and the plays keep: in the bank
+   * and every snapshot, never in what `state()` answers. */
   const memory = new Set(machine.memory);
   /** Whether anything keeps memory a run captures. */
-  const memorised = machine.rates.length > 0;
+  const memorised = machine.rates.length > 0 || machine.plays.length > 0;
 
   /** Capture into `after`, at `instant`, every motor whose rate's course
    * changes there: whose rate reads an input of `inputs`, a signal on
    * which starts, arrives or is halted there; whose rate or switches read
    * a state of `written`, which an event wrote there; or which `switched`
    * there. What each carried is read from `before`, its branches and its
-   * rate from `after` (`Machine._capture`). */
+   * rate from `after`. Every play whose chain an input of `inputs` starts
+   * is held there, where its follower stands in `before`
+   * (`Machine._capture`). */
   const capture = (before: Record<string, number>,
                    after: Record<string, number>, instant: number,
                    inputs: ReadonlySet<string> = new Set(),
@@ -487,6 +489,16 @@ ClockedMachine & SignalsAndRuns {
     if (hit.length > 0) {
       Object.assign(after, capturedAt(machine, hit, before, after, instant));
     }
+    // A play is held where its follower stands, read from `before`, every
+    // follower read before any is written: its source changes course only
+    // where a signal on the chain's input starts, arrives or is halted.
+    const held: Record<string, number> = {};
+    for (const play of machine.plays) {
+      if (inputs.has(play.origin)) {
+        held[play.held] = evaluateExpression(machine, play.value, before);
+      }
+    }
+    Object.assign(after, held);
   };
 
   /** Per committing relation and per SET of names moving together on a
@@ -1097,7 +1109,7 @@ ClockedMachine & SignalsAndRuns {
       // (`_chattering`).
       throw new TooManyEvents(
         `${asked}: the rate of ${relation.motor.description} would switch ` +
-        `at ${relation.primitive} of ${relation.level} more than ${most} ` +
+        `at ${relation.written} more than ${most} ` +
         'times in a row with no time passing between them, so the machine ' +
         'never settles. A part driven against a stop that retreats more ' +
         'slowly than it advances switches so, meeting the stop again at ' +
@@ -1145,7 +1157,8 @@ ClockedMachine & SignalsAndRuns {
     const fired = new Map<LoadedCommit, Row>();
     if (memorised) {
       // A motor whose rate reads an input a signal starts to carry here is
-      // captured here, where the rate's course changes.
+      // captured here, where the rate's course changes, and so is a play
+      // whose chain that input starts.
       const starting = new Set(early);
       for (const [inputId, signal] of moving) {
         if (signal.began === origin) starting.add(inputId);
@@ -1234,7 +1247,8 @@ ClockedMachine & SignalsAndRuns {
       Object.assign(working, last);
       if (ending.size > 0 && memorised) {
         // A signal arrived or was halted where the piece ends: the motors
-        // whose rates read its input are captured.
+        // whose rates read its input are captured, and the plays whose
+        // chain it starts.
         capture(working, working, last[CLOCK], ending);
       }
     }

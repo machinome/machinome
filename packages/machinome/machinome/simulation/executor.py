@@ -2547,8 +2547,10 @@ class Machine:
         self.own = _own_name(set(self.bank))
         for name in sorted(self._memory):
             self.bank[name] = 0.0
-        # Each play holds its follower where the rest render left it.
-        self.bank.update(_rest_held(self._plays))
+        #: Where each play holds its follower where the machine is
+        #: built: where the rest render left it.
+        self._rest = _rest_held(self._plays)
+        self.bank.update(self._rest)
         #: A digest over the canonical listing `described` writes: a
         #: bank taken against one machine is refused against another.
         self.identity = hashlib.sha256(
@@ -2933,6 +2935,11 @@ class Machine:
         `shapes` of the entry is the rate's shape in each input it reads
         that a signal moves; a rate glides exactly while it is `affine`
         in every input gliding.
+
+        `description` is the relation as written and `stated_by` the
+        class that stated it, and each switch's `written` is the switch
+        as written: what this simulation's refusals name them by, so a
+        consumer's refusal names what a reader finds in the model.
         """
         located = {capture.index: capture for capture in self._captures
                    if capture.motor is motor}
@@ -2947,6 +2954,7 @@ class Machine:
                 'shapes': ({} if capture is None else
                            {identifier: one.shape for identifier, one
                             in sorted(capture.jumps.items())}),
+                'written': motor.written[index][2],
             })
         skeleton = as_node(motor.skeleton)
         return {
@@ -2965,6 +2973,8 @@ class Machine:
                 _standing_except(skeleton, identifier)) or 'curved')
                 for identifier in sorted(motor.reads)
                 if identifier in self.drivers},
+            'description': motor.described,
+            'stated_by': motor.stated_by,
         }
 
     def _published_play(self, play):
@@ -2973,13 +2983,20 @@ class Machine:
         and `held`, the id under which the simulation keeps where the
         follower was held at the last capture. The follower stands at
         `max(source - high, min(held, source - low))`, its source the
-        follower of the play before it in a chain."""
+        follower of the play before it in a chain. `rest` is where the
+        follower stands where the machine is built, where `held` starts:
+        the model's own value, which nothing else in the document
+        carries. `description` and `stated_by` name the relation as a
+        commit's do."""
         return {
             'source': play.source,
             'follower': play.follower,
             'low': float(play.low),
             'high': float(play.high),
             'held': play.held_id,
+            'rest': self._rest[play.held_id],
+            'description': play.described,
+            'stated_by': play.stated_by,
         }
 
     def _published_commit(self, relation):
@@ -3859,6 +3876,8 @@ class _Motor:
         self.target = target
         self.sources = sources
         self.described = record.described()
+        #: The class whose body states the relation.
+        self.stated_by = None
         self.carried_id = f'{prefix}_carried'
         self.since_id = f'{prefix}_since'
         self.rate_id = f'{prefix}_rate'
@@ -3915,7 +3934,8 @@ def _compiled_motors(root, drivers, states, taken):
     def visit(node):
         if getattr(node, '_states', None) is None:
             return
-        records.extend(record for record in node.__dict__.get('_relations', ())
+        records.extend((node, record)
+                       for record in node.__dict__.get('_relations', ())
                        if record.relation.rate is not None)
         for child in _rest_children(node):
             visit(child)
@@ -3925,7 +3945,7 @@ def _compiled_motors(root, drivers, states, taken):
         return ()
     prefix = _memory_prefix(taken)
     motors = []
-    for index, record in enumerate(records):
+    for index, (stating, record) in enumerate(records):
         def refuse(detail, record=record):
             raise MachineError(f'{record.described()}: {detail}')
 
@@ -3969,6 +3989,7 @@ def _compiled_motors(root, drivers, states, taken):
                     position = as_node(returned)
         motor = _Motor(record, target, tuple(sources),
                        f'{prefix}{index}', position, unreadable)
+        motor.stated_by = type(stating).__name__
         _compile_rate(motor, refuse)
         motors.append(motor)
     return tuple(motors)
@@ -4192,6 +4213,8 @@ class _Play:
     def __init__(self, record, source, follower, part, held_id):
         self.record = record
         self.described = record.described()
+        #: The class whose body states the relation.
+        self.stated_by = None
         self.source = source
         self.follower = follower
         self.part = part
@@ -4241,13 +4264,17 @@ def _compiled_plays(root, drivers, taken):
 
     records = []
     others = []
+    stating = {}
 
     def visit(node):
         if getattr(node, '_states', None) is None:
             return
         for record in node.__dict__.get('_relations', ()):
-            (records if getattr(record.law, '_machinome_play', False)
-             else others).append(record)
+            if getattr(record.law, '_machinome_play', False):
+                records.append(record)
+                stating[id(record)] = node
+            else:
+                others.append(record)
         for child in _rest_children(node):
             visit(child)
 
@@ -4272,6 +4299,7 @@ def _compiled_plays(root, drivers, taken):
             part = ''
         play = _Play(record, source, follower,
                      part or type(root).__name__, f'{prefix}{index}_held')
+        play.stated_by = type(stating[id(record)]).__name__
         slot = record.driven_ends[0].slot
         for other in others + records:
             if other is record:

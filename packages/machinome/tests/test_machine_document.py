@@ -1364,7 +1364,8 @@ class OneFormTest(BaseNodeTest):
         rate, = document['machine']['rates']
         self.assertEqual(list(rate), ['sources', 'coordinate', 'position',
                                       'rate', 'memory', 'travel',
-                                      'switches', 'shapes'])
+                                      'switches', 'shapes', 'description',
+                                      'stated_by'])
         self.assertEqual(rate['sources'], ['current'])
         self.assertEqual(rate['coordinate'], 'shaft.turn')
         self.assertIsNone(rate['position'])
@@ -1418,7 +1419,7 @@ class OneFormTest(BaseNodeTest):
                          rate['memory']['branches'])
         enabled, ahead = rate['switches']
         self.assertEqual(list(ahead), ['primitive', 'level', 'branch',
-                                       'shapes'])
+                                       'shapes', 'written'])
         self.assertEqual(enabled['shapes'], {'enabled': 'affine'})
         # The switch on the part reads it where the motor stands.
         self.assertEqual(ahead['primitive'], '<')
@@ -1466,7 +1467,8 @@ class OneFormTest(BaseNodeTest):
         bindings = _bindings(document)
         first, second = document['machine']['plays']
         self.assertEqual(list(first), ['source', 'follower', 'low', 'high',
-                                       'held'])
+                                       'held', 'rest', 'description',
+                                       'stated_by'])
         self.assertEqual((first['source'], first['follower']),
                          ('x', 'y.turn'))
         self.assertEqual((second['source'], second['follower']),
@@ -1478,6 +1480,68 @@ class OneFormTest(BaseNodeTest):
         reads = _tree_reads(document['root'], bindings)
         self.assertEqual(reads['y'], {'x', first['held']})
         self.assertEqual(reads['z'], {'x', first['held'], second['held']})
+
+    def test_a_play_publishes_where_its_follower_rests(self):
+        """`rest` is where the follower stands where the machine is
+        built, where the engine starts `held`: the model's own value,
+        which no other key of the document carries."""
+        from .machine_project.plays import BoundedTrain, wheel_pack
+
+        for node, rest in ((wheel_pack(initial=5.0), 5.0),
+                           (BoundedTrain(), 0.0)):
+            with self.subTest(type(node).__name__):
+                plays = self.published(lambda: node)['machine']['plays']
+                bank = Sim(node).snapshot().values
+                self.assertTrue(plays)
+                for play in plays:
+                    self.assertEqual(play['rest'], rest)
+                    self.assertEqual(play['rest'], bank[play['held']])
+
+    def test_a_rate_and_a_play_are_named_as_the_engine_refuses_them(self):
+        """A `rates` entry and a `plays` entry publish the relation as
+        written and the class that stated it, as a commit does; a switch
+        publishes itself as written: what the engine's refusals name."""
+        from machinome.simulation import MachineError
+        from machinome.simulation.solving import TooManyEvents
+
+        from .machine_project.motors import Astrarium, ProductRate
+        from .machine_project.plays import PlayTrain
+
+        rate, = self.published(Astrarium)['machine']['rates']
+        self.assertEqual(rate['description'],
+                         '(enabled, wind, shaft.turn) drives shaft.turn')
+        self.assertEqual(rate['stated_by'], 'Astrarium')
+        self.assertEqual([switch['written'] for switch in rate['switches']],
+                         ['(enabled > 0.5)', '((shaft.turn - wind) < 10)'])
+        sim = Sim(Astrarium())
+        sim.run(20)
+        sim.signal('wind', to=2, duration=4)
+        with self.assertRaises(TooManyEvents) as caught:
+            sim.run(4)
+        self.assertIn(f"the rate of {rate['description']} would switch at "
+                      f"{rate['switches'][1]['written']} ",
+                      str(caught.exception))
+
+        product, = self.published(ProductRate)['machine']['rates']
+        self.assertEqual(product['stated_by'], 'ProductRate')
+        sim = Sim(ProductRate())
+        sim.signal('key', to=0, duration=1)
+        with self.assertRaises(MachineError) as caught:
+            sim.signal('throttle', to=2, duration=1)
+        self.assertTrue(str(caught.exception).startswith(
+            f"{product['description']}: its rate "), str(caught.exception))
+
+        first, second = self.published(PlayTrain)['machine']['plays']
+        self.assertEqual(first['description'], '(x, y.turn) drives y.turn')
+        self.assertEqual(second['description'],
+                         '(y.turn, z.turn) drives z.turn')
+        self.assertEqual({first['stated_by'], second['stated_by']},
+                         {'PlayTrain'})
+        with self.assertRaises(MachineError) as caught:
+            Sim(PlayTrain(), state={'x': 100.0})
+        self.assertTrue(str(caught.exception).startswith(
+            f"{first['description']}: its source 'x' stands at 100.0"),
+            str(caught.exception))
 
     def test_every_name_the_document_reads_is_declared(self):
         from .machine_project.motors import MarbleCrank, Train

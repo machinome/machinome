@@ -84,6 +84,7 @@
     "rates": [
       {
         "coordinate": "wheel.turn",
+        "description": "gravity drives wheel.turn",
         "memory": {
           "branches": [],
           "carried": "_rate0_carried",
@@ -98,6 +99,7 @@
         "sources": [
           "gravity"
         ],
+        "stated_by": "Regulator",
         "switches": [],
         "travel": "_b5"
       }

@@ -5407,7 +5407,9 @@
               "switches": [],
               "shapes": {
                 "gravity": "affine"
-              }
+              },
+              "description": "gravity drives wheel.turn",
+              "stated_by": "Regulator"
             }
           ],
           "plays": []
@@ -5757,7 +5759,9 @@
               "switches": [],
               "shapes": {
                 "gravity": "affine"
-              }
+              },
+              "description": "gravity drives wheel.turn",
+              "stated_by": "Lift"
             }
           ],
           "plays": []
@@ -6056,7 +6060,9 @@
               "switches": [],
               "shapes": {
                 "gravity": "affine"
-              }
+              },
+              "description": "gravity drives wheel.turn",
+              "stated_by": "ClockAlone"
             }
           ],
           "plays": []
@@ -10050,7 +10056,9 @@
               "switches": [],
               "shapes": {
                 "on": "affine"
-              }
+              },
+              "description": "on drives timer.turn",
+              "stated_by": "Joint"
             }
           ],
           "plays": []
@@ -11399,7 +11407,9 @@
               "switches": [],
               "shapes": {
                 "on": "affine"
-              }
+              },
+              "description": "on drives timer.turn",
+              "stated_by": "Bilinear"
             }
           ],
           "plays": []
@@ -11869,7 +11879,9 @@
               "switches": [],
               "shapes": {
                 "on": "affine"
-              }
+              },
+              "description": "on drives timer.turn",
+              "stated_by": "Cubic"
             }
           ],
           "plays": []
@@ -12145,7 +12157,9 @@
               "switches": [],
               "shapes": {
                 "current": "affine"
-              }
+              },
+              "description": "current drives shaft.turn",
+              "stated_by": "SwitchMotor"
             }
           ],
           "plays": []
@@ -12465,7 +12479,9 @@
               "switches": [],
               "shapes": {
                 "enabled": "affine"
-              }
+              },
+              "description": "enabled drives shaft.turn",
+              "stated_by": "FastMotor"
             }
           ],
           "plays": []
@@ -12730,7 +12746,9 @@
               "shapes": {
                 "key": "affine",
                 "throttle": "affine"
-              }
+              },
+              "description": "(key, throttle) drives crankshaft.turn",
+              "stated_by": "ReversibleEngine"
             }
           ],
           "plays": []
@@ -13054,10 +13072,13 @@
                   "branch": "_rate0_b0",
                   "shapes": {
                     "running": "affine"
-                  }
+                  },
+                  "written": "(running > 0.5)"
                 }
               ],
-              "shapes": {}
+              "shapes": {},
+              "description": "(angle, running) drives crank.turn",
+              "stated_by": "MarbleCrank"
             }
           ],
           "plays": []
@@ -13911,14 +13932,20 @@
               "follower": "y.turn",
               "low": -10.0,
               "high": 10.0,
-              "held": "_play0_held"
+              "held": "_play0_held",
+              "rest": 0.0,
+              "description": "(x, y.turn) drives y.turn",
+              "stated_by": "BoundedTrain"
             },
             {
               "source": "y.turn",
               "follower": "z.turn",
               "low": -10.0,
               "high": 10.0,
-              "held": "_play1_held"
+              "held": "_play1_held",
+              "rest": 0.0,
+              "description": "(y.turn, z.turn) drives z.turn",
+              "stated_by": "BoundedTrain"
             }
           ]
         },

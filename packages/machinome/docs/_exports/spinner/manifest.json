@@ -109,7 +109,9 @@
         "switches": [],
         "shapes": {
           "on": "affine"
-        }
+        },
+        "description": "on drives b0.turn",
+        "stated_by": "Spinner"
       },
       {
         "sources": [
@@ -128,7 +130,9 @@
         "switches": [],
         "shapes": {
           "on": "affine"
-        }
+        },
+        "description": "on drives b1.turn",
+        "stated_by": "Spinner"
       },
       {
         "sources": [
@@ -147,7 +151,9 @@
         "switches": [],
         "shapes": {
           "on": "affine"
-        }
+        },
+        "description": "on drives b2.turn",
+        "stated_by": "Spinner"
       }
     ],
     "plays": []

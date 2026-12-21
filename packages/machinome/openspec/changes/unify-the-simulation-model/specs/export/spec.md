@@ -295,8 +295,12 @@ which is therefore one of the document's `bindings`; `switches`, one entry
 per switch of the rate law, each with its `primitive`, its `level` (which
 reads the part where the motor stands), its `branch` (the memory id) and
 its `shapes`, per input that can move the level as a commit's are, empty
-where only an event's write moves it; and `shapes`, the rate's shape in
-each declared input it reads, `affine`, `kinked` or `curved`.
+where only an event's write moves it, and `written`, the switch as the
+model writes it; `shapes`, the rate's shape in each declared input it
+reads, `affine`, `kinked` or `curved`; and, as a commit carries them,
+`description`, the relation as written, and `stated_by`, the class that
+stated it, so that a consumer's refusal names the relation and the switch
+by what a reader finds in the model.
 
 The memory ids SHALL be legal names of the expression language, minted so
 that they collide with no published id, as `own` is, and SHALL be listed in
@@ -351,7 +355,13 @@ follower's held position. The memory id SHALL be minted as a rate's are and
 listed in neither `drivers` nor `states`.
 
 Each entry SHALL carry the keys `source` and `follower`, qualified ids,
-`low`, `high` and `held`, the memory id.
+`low`, `high`, `held`, the memory id, `rest`, a finite number, and
+`description` and `stated_by` as a commit carries them. `rest` SHALL be
+where the follower stands when the machine is built, as the model's own
+rest leaves it, which is where the held position starts: a consumer has
+nothing else to start a play from. It is a value of the first bank and
+SHALL NOT participate in the machine's identity, a snapshot carrying the
+held position whole.
 
 The follower's published placement SHALL be
 `max(source - high, min(held, source - low))`, the source composed down the

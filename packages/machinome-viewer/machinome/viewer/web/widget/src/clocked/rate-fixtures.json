@@ -103,7 +103,9 @@
        "switches": [],
        "shapes": {
         "current": "affine"
-       }
+       },
+       "description": "current drives shaft.turn",
+       "stated_by": "SwitchMotor"
       }
      ],
      "plays": []
@@ -460,7 +462,9 @@
        "shapes": {
         "key": "affine",
         "throttle": "affine"
-       }
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "Engine"
       }
      ],
      "plays": []
@@ -1363,7 +1367,9 @@
        "shapes": {
         "key": "affine",
         "throttle": "affine"
-       }
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "Engine"
       }
      ],
      "plays": []
@@ -1751,7 +1757,9 @@
        "shapes": {
         "key": "affine",
         "throttle": "affine"
-       }
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "Engine"
       }
      ],
      "plays": []
@@ -2169,7 +2177,9 @@
        "shapes": {
         "key": "affine",
         "throttle": "affine"
-       }
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "Engine"
       }
      ],
      "plays": []
@@ -2632,7 +2642,9 @@
        "shapes": {
         "key": "affine",
         "throttle": "affine"
-       }
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "ReversibleEngine"
       }
      ],
      "plays": []
@@ -2929,10 +2941,13 @@
          "branch": "_rate0_b0",
          "shapes": {
           "running": "affine"
-         }
+         },
+         "written": "(running > 0.5)"
         }
        ],
-       "shapes": {}
+       "shapes": {},
+       "description": "(angle, running) drives crank.turn",
+       "stated_by": "MarbleCrank"
       }
      ],
      "plays": []
@@ -3359,7 +3374,9 @@
        "switches": [],
        "shapes": {
         "on": "affine"
-       }
+       },
+       "description": "on drives rotor.turn",
+       "stated_by": "Train"
       }
      ],
      "plays": []
@@ -3654,7 +3671,9 @@
        "shapes": {
         "key": "affine",
         "throttle": "affine"
-       }
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "Engine"
       }
      ],
      "plays": []
@@ -4286,7 +4305,9 @@
        "shapes": {
         "key": "affine",
         "throttle": "affine"
-       }
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "Cam"
       }
      ],
      "plays": []
@@ -4630,7 +4651,9 @@
        "shapes": {
         "key": "affine",
         "throttle": "affine"
-       }
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "ProductRate"
       }
      ],
      "plays": []
@@ -4849,7 +4872,9 @@
        "switches": [],
        "shapes": {
         "throttle": "curved"
-       }
+       },
+       "description": "throttle drives crankshaft.turn",
+       "stated_by": "SineRateUnread"
       }
      ],
      "plays": []
@@ -5101,7 +5126,9 @@
        "shapes": {
         "key": "affine",
         "throttle": "affine"
-       }
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "CubicPart"
       }
      ],
      "plays": []
@@ -5345,7 +5372,8 @@
          "branch": "_rate0_b0",
          "shapes": {
           "enabled": "affine"
-         }
+         },
+         "written": "(enabled > 0.5)"
         },
         {
          "primitive": "<",
@@ -5354,10 +5382,13 @@
          "shapes": {
           "time": "affine",
           "wind": "affine"
-         }
+         },
+         "written": "((shaft.turn - wind) < 10)"
         }
        ],
-       "shapes": {}
+       "shapes": {},
+       "description": "(enabled, wind, shaft.turn) drives shaft.turn",
+       "stated_by": "Astrarium"
       }
      ],
      "plays": []
@@ -5840,7 +5871,8 @@
          "branch": "_rate0_b0",
          "shapes": {
           "enabled": "affine"
-         }
+         },
+         "written": "(enabled > 0.5)"
         },
         {
          "primitive": "<",
@@ -5849,10 +5881,13 @@
          "shapes": {
           "time": "affine",
           "wind": "affine"
-         }
+         },
+         "written": "((shaft.turn - wind) < 10)"
         }
        ],
-       "shapes": {}
+       "shapes": {},
+       "description": "(enabled, wind, shaft.turn) drives shaft.turn",
+       "stated_by": "Astrarium"
       }
      ],
      "plays": []
@@ -6069,7 +6104,8 @@
          "shapes": {
           "on": "affine",
           "time": "affine"
-         }
+         },
+         "written": "floor((shaft.turn / 360))"
         },
         {
          "primitive": "floor",
@@ -6078,12 +6114,15 @@
          "shapes": {
           "on": "affine",
           "time": "affine"
-         }
+         },
+         "written": "floor((shaft.turn / 720))"
         }
        ],
        "shapes": {
         "on": "affine"
-       }
+       },
+       "description": "(on, shaft.turn) drives shaft.turn",
+       "stated_by": "Alternating"
       }
      ],
      "plays": []
@@ -6248,7 +6287,9 @@
        "switches": [],
        "shapes": {
         "current": "affine"
-       }
+       },
+       "description": "current drives shaft.turn",
+       "stated_by": "Motor6"
       }
      ],
      "plays": []
@@ -6408,7 +6449,9 @@
        "switches": [],
        "shapes": {
         "current": "affine"
-       }
+       },
+       "description": "current drives shaft.turn",
+       "stated_by": "Motor6000"
       }
      ],
      "plays": []
@@ -6570,7 +6613,9 @@
        "switches": [],
        "shapes": {
         "on": "affine"
-       }
+       },
+       "description": "on drives slide.travel",
+       "stated_by": "RangedMotor"
       }
      ],
      "plays": []
@@ -6710,7 +6755,9 @@
        "switches": [],
        "shapes": {
         "on": "affine"
-       }
+       },
+       "description": "on drives shaft.turn",
+       "stated_by": "RangedShaft"
       }
      ],
      "plays": []

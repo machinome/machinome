@@ -1169,17 +1169,21 @@ stop time: the machine runs from the moment it is loaded.
 ### Requirement: A play follows its source on the one runtime
 
 A machine's `plays` list publishes each backlash pickup a model writes as
-`Play(low, high)`: its source, its follower, `low` and `high`, and the id of
-the memory that holds where the follower was held. The follower's position
+`Play(low, high)`: its source, its follower, `low` and `high`, the id of
+the memory that holds where the follower was held, and `rest`, where the
+follower stands when the machine is built, at which the viewer SHALL start
+that memory. The follower's position
 SHALL be the expression the document publishes for it over the bank and
 that memory, evaluated by the one pose every part takes: between two
 captures a signal moves the source one way, so the follower is a plain
 formula of the source and of where it was held.
 
 The viewer SHALL capture the held position at every instant at which a
-signal on the play's source starts, is replaced, ends or is halted, and
-where an event writes a value the play reads, as the producer does; a
-capture breaks the run's path, and is neither an event nor reported. A
+signal on the input its chain starts from starts, is replaced, ends or is
+halted, as the producer does, every follower of the chain read before any
+is written; a capture is neither an event nor reported. No event writes
+what a play reads, its source being an input or the follower of another
+play. A
 chain of plays, each following the one before it from one driver, SHALL
 stay exact, each output moving one way between captures. A snapshot SHALL
 carry the held position and a restore SHALL return it.

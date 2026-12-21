@@ -192,8 +192,8 @@ describe('the memory a motor keeps', () => {
 // ---------------------------------------------------------------------
 // What a motor's part cannot carry, refused by name when the signal that
 // would cause it is sent, nothing changed (the framework's
-// `RefusalTest`). A rate relation has no description in the document, so
-// a refusal names it by the part it moves.
+// `RefusalTest`). A refusal names the rate relation as written, as the
+// document publishes it.
 // ---------------------------------------------------------------------
 
 /** The refusal of `name`'s step `index`: its message, the bank standing,
@@ -240,6 +240,10 @@ describe('refused by name when the signal is sent, nothing changed', () => {
     expect(message).toContain('key, throttle');
     expect(message).toContain('multiplies');
     expect(message).toContain("signal('throttle', ...)");
+    // The framework's own refusal, word for word: the relation as written.
+    expect(message).toBe(fixtures.scenarios.product.steps[1].refused?.message);
+    expect(message.startsWith('(key, throttle) drives crankshaft.turn: '))
+      .toBe(true);
     replayed('product');
   });
 
@@ -333,7 +337,13 @@ describe('a rate\'s switches are never refused for their number', () => {
     expect(caught?.kind).toBe('TooManyEvents');
     const message = caught?.message ?? '';
     expect(message).toContain(loaded.rates[0].description);
-    expect(message).toContain(loaded.rates[0].switches[1].level);
+    // The switch as written, as the framework names it: the framework's
+    // own refusal, word for word, but for how the run was asked.
+    expect(message).toContain('the rate of (enabled, wind, shaft.turn) '
+      + 'drives shaft.turn would switch at ((shaft.turn - wind) < 10) more '
+      + 'than');
+    expect(message).toBe((fixtures.scenarios.chatter.steps[2].refused
+      ?.message ?? '').replace('sim.run(4)', 'machine.run(4)'));
     expect(message).toContain('retreats more slowly');
     expect(message).toContain('no time passing');
     expect(message).not.toContain('shorter runs');

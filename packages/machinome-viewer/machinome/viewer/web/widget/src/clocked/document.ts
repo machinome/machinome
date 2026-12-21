@@ -129,17 +129,22 @@ export interface LoadedCommit {
    * Where such a relation fires, the motor is captured; it writes
    * nothing and is not reported. */
   motor: LoadedRate | null;
+  /** The switch as written, where this is the runtime's own relation on
+   * a switch, and `null` for a published commit. */
+  written: string | null;
 }
 
 /** One switch of a motor's rate law, as the document publishes it: its
  * primitive, its level with the part read through where the motor
- * stands, the memory id of the branch it keeps, and per input that can
- * move the level its shape. */
+ * stands, the memory id of the branch it keeps, per input that can move
+ * the level its shape, and the switch as written, which a refusal names
+ * it by. */
 export interface LoadedSwitch {
   primitive: JumpPrimitive;
   level: string;
   branch: string;
   shapes: Readonly<Record<string, PathShape>>;
+  written: string;
 }
 
 /** One `rate=` relation, as the document's `machine.rates` publishes it
@@ -170,12 +175,39 @@ export interface LoadedRate {
   reads: ReadonlySet<string>;
   /** The bank ids its switches read (`_Motor.switches`). */
   switchReads: ReadonlySet<string>;
-  /** How a refusal names it: the document publishes no description of a
-   * rate relation, so it is named by the part it moves. */
+  /** The relation as written and the class that stated it: what a
+   * refusal names it by. */
   description: string;
+  statedBy: string;
   /** The rate law as a refusal shows it, every binding it reads written
    * out. */
   shown: string;
+}
+
+/** One `Play(low, high)` relation, as the document's `machine.plays`
+ * publishes it (the framework's `_Play`, read backwards). Between two
+ * captures the follower stands at `max(source - high, min(held, source -
+ * low))`, `held` being where it stood at the last capture; the tree
+ * places it by that expression already, so nothing here poses. */
+export interface LoadedPlay {
+  /** A declared input, or the follower of the play before it in the
+   * chain. */
+  source: string;
+  follower: string;
+  low: number;
+  high: number;
+  /** The memory id `held` is kept under, and where it starts: where the
+   * follower stands where the machine is built. */
+  held: string;
+  rest: number;
+  /** The input the chain starts from: a signal on it starts, arrives or
+   * is halted where `held` is captured. */
+  origin: string;
+  /** The follower over the bank: the play's formula, its source composed
+   * down the chain to the input. */
+  value: string;
+  description: string;
+  statedBy: string;
 }
 
 /** One compiled constraint's plan as ONE moving input sees it
@@ -250,15 +282,14 @@ export interface LoadedMachine extends PathHost {
   /** Every motor: a part a `rate=` relation moves, and the memory the
    * machine keeps for it in the bank. */
   rates: readonly LoadedRate[];
-  /** Every `Play` relation. A document carrying one is refused at load
-   * (`loadClocked`), so this is empty on every machine loaded. */
-  plays: readonly unknown[];
+  /** Every `Play` relation, in the order of its chain. */
+  plays: readonly LoadedPlay[];
   /** The runtime's own relations, one per switch of a motor's rate law
    * that an input can move, located beside the commits (`_captures_of`). */
   captures: readonly LoadedCommit[];
-  /** The ids of the memory the motors keep, sorted: in the bank, so a
-   * snapshot carries them, and never in what a page reads as the
-   * machine's state. */
+  /** The ids of the memory the motors and the plays keep, sorted: in the
+   * bank, so a snapshot carries them, and never in what a page reads as
+   * the machine's state. */
   memory: readonly string[];
   /** Every id an expression of this document may name: the bank's ids.
    * A plan's branch placeholders are legal only inside that plan. */
@@ -446,25 +477,17 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   };
   const rateMemory = (rawRates as unknown[]).map(
     (entry, at) => memoryOf(isObject(entry) ? entry.memory : entry, at));
-  (rawPlays as unknown[]).forEach((entry, at) => {
-    const where = `its \`${block}.plays[${at}]\``;
-    if (!isObject(entry)) refuse(`${where} is ${quoted(entry)}, not an object`);
-    const play = entry as Record<string, unknown>;
-    // The engine holds a play's follower from where the machine was BUILT
-    // (`_rest_held`, the follower's value as the rest render left it), and
-    // the document publishes no such value: neither the entry, nor the
-    // tables, nor the tree, whose follower is placed from the held id
-    // itself. A follower started anywhere else would be posed where the
-    // machine never stood.
-    refuse(`${where} holds the follower ${quoted(play.follower)} of ` +
-           `${quoted(play.source)} under ${quoted(play.held)}, and the ` +
-           'document publishes no rest position to hold it at: the engine ' +
-           'starts it where the rest render left the follower, which no ' +
-           'field of the document carries');
-  });
-  const memory = rateMemory.flatMap(
-    (one) => [one.carried, one.since, one.rate, ...one.branches]).sort();
+  const plays = readPlays(rawPlays as unknown[], block, drivers, minted,
+                          refuse);
+  const memory = [
+    ...rateMemory.flatMap(
+      (one) => [one.carried, one.since, one.rate, ...one.branches]),
+    ...plays.map((play) => play.held)].sort();
   for (const id of memory) initial[id] = 0;
+  // Each play holds its follower where the machine is built, and a
+  // follower outside what its source admits there is refused, never
+  // carried into the interval (`Machine.__init__`, `_admitted`).
+  for (const play of plays) initial[play.held] = play.rest;
 
   const declaredNames = new Set([...order, ...memory]);
 
@@ -599,14 +622,17 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
         law: [],
         jumps,
         description: `${rate.description}, its rate switching at ` +
-          `${one.primitive} of ${one.level}`,
+          `${one.written}`,
         statedBy: '',
         rated: ratedOf(one.level),
         either: true,
         motor: rate,
+        written: one.written,
       });
     });
   });
+
+  admitted({ bindings, limits, nodeOf }, plays, initial, refuse);
 
   // Every motor captured where the machine rests: nothing carried yet,
   // the rate its inputs give it there (`Machine.__init__`).
@@ -623,7 +649,7 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
     clock,
     own,
     rates,
-    plays: [],
+    plays,
     captures,
     memory,
     positions: positionReads(document.root,
@@ -799,6 +825,10 @@ function readRate(entry: unknown, index: number,
     if (!isObject(one.shapes)) {
       refuse(`${here}.shapes is ${quoted(one.shapes)}, not an object`);
     }
+    if (typeof one.written !== 'string' || one.written === '') {
+      refuse(`${here}.written is ${quoted(one.written)}, not the switch as ` +
+             'written');
+    }
     const shapes: Record<string, PathShape> = {};
     for (const [input, shape] of Object.entries(
       one.shapes as Record<string, unknown>)) {
@@ -817,6 +847,7 @@ function readRate(entry: unknown, index: number,
       level: one.level as string,
       branch: one.branch as string,
       shapes,
+      written: one.written as string,
     };
   });
   if (!isObject(rate.shapes)) {
@@ -835,6 +866,7 @@ function readRate(entry: unknown, index: number,
     }
     shapes[input] = shape as string;
   }
+  const [description, statedBy] = named(rate, where, refuse);
   const banked = (name: string): boolean =>
     has(context.drivers, name) || has(context.states, name);
   const reads = new Set([...context.namesOf(law)].filter(
@@ -852,9 +884,145 @@ function readRate(entry: unknown, index: number,
     shapes,
     reads,
     switchReads,
-    description: `the rate= relation moving '${coordinate as string}'`,
+    description,
+    statedBy,
     shown: context.written(law),
   };
+}
+
+/** A rate's or a play's `description`, the relation as written, and its
+ * `stated_by`, the class that stated it, as a commit carries them. */
+function named(entry: Record<string, unknown>, where: string,
+               refuse: Refuse): [string, string] {
+  if (typeof entry.description !== 'string' || entry.description === '') {
+    refuse(`${where}.description is ${quoted(entry.description)}, not the ` +
+           'relation as written');
+  }
+  if (typeof entry.stated_by !== 'string' || entry.stated_by === '') {
+    refuse(`${where}.stated_by is ${quoted(entry.stated_by)}, not the class ` +
+           'that stated it');
+  }
+  return [entry.description as string, entry.stated_by as string];
+}
+
+/** A number as an expression of the document's language spells it, read
+ * back as the same double. */
+function literal(value: number): string {
+  return Object.is(value, -0) ? '-0.0' : String(value);
+}
+
+/** Every `plays` entry, read whole and ordered along its chain as the
+ * framework publishes it (`_compiled_plays`), with every refusal the
+ * framework makes of a chain, each naming the play as written: a source
+ * that is neither a declared input nor the follower of another play, a
+ * chain reaching a follower from itself, one source of two plays. */
+function readPlays(raw: readonly unknown[], block: string,
+                   drivers: Record<string, ManifestDriver>,
+                   minted: (id: unknown, where: string) => string,
+                   refuse: Refuse): LoadedPlay[] {
+  const read = raw.map((entry, at) => {
+    const where = `its \`${block}.plays[${at}]\``;
+    if (!isObject(entry)) refuse(`${where} is ${quoted(entry)}, not an object`);
+    const play = entry as Record<string, unknown>;
+    for (const key of ['source', 'follower']) {
+      if (typeof play[key] !== 'string' || play[key] === '') {
+        refuse(`${where}.${key} is ${quoted(play[key])}, not a qualified id`);
+      }
+    }
+    for (const key of ['low', 'high', 'rest']) {
+      if (typeof play[key] !== 'number' || !Number.isFinite(play[key])) {
+        refuse(`${where}.${key} is ${quoted(play[key])}, not a finite number`);
+      }
+    }
+    const [description, statedBy] = named(play, where, refuse);
+    return {
+      source: play.source as string,
+      follower: play.follower as string,
+      low: play.low as number,
+      high: play.high as number,
+      held: minted(play.held, `${where}.held`),
+      rest: play.rest as number,
+      origin: '',
+      value: '',
+      description,
+      statedBy,
+    };
+  });
+  const byFollower = new Map(read.map((play) => [play.follower, play]));
+  const sources = new Map<string, LoadedPlay[]>();
+  for (const play of read) {
+    sources.set(play.source, [...(sources.get(play.source) ?? []), play]);
+  }
+  for (const [source, outgoing] of sources) {
+    if (outgoing.length > 1) {
+      refuse(`'${source}' is the source of two plays, ` +
+             `${outgoing.map((play) => play.description).join(', ')}. A ` +
+             'chain of plays is one line from an input: each coordinate is ' +
+             'the source of at most one play, and a part that several ' +
+             'wheels follow is followed through the chain');
+    }
+  }
+  const has = (id: string): boolean =>
+    Object.prototype.hasOwnProperty.call(drivers, id);
+  for (const play of read) {
+    const seen = [play];
+    let current = play;
+    while (!has(current.source)) {
+      const before = byFollower.get(current.source);
+      if (before === undefined) {
+        refuse(`${current.description}: its source '${current.source}' is ` +
+               'neither a declared input nor the follower of another play. ' +
+               'A play holds its follower where its source last changed ' +
+               'course, so its source moves one way while a signal carries ' +
+               'it: an input, or the follower of a play an input carries');
+      }
+      if (seen.includes(before as LoadedPlay)) {
+        refuse(`${play.description}: its chain of plays reaches ` +
+               `'${(before as LoadedPlay).follower}' from itself, so no input ` +
+               'carries it. A chain of plays starts at a declared input');
+      }
+      seen.push(before as LoadedPlay);
+      current = before as LoadedPlay;
+    }
+    play.origin = current.source;
+  }
+  // The follower over the bank, in the order of the chain: the formula
+  // over its source, the source composed down the chain to the input.
+  const ordered: LoadedPlay[] = [];
+  const place = (play: LoadedPlay): void => {
+    if (ordered.includes(play)) return;
+    const after = byFollower.get(play.source);
+    if (after !== undefined) place(after);
+    const source = after === undefined ? play.source : after.value;
+    play.value = `max((${source} - ${literal(play.high)}), ` +
+      `min(${play.held}, (${source} - ${literal(play.low)})))`;
+    ordered.push(play);
+  };
+  for (const play of read) place(play);
+  return ordered;
+}
+
+/** Refuse a bank in which a play's follower stands outside the interval
+ * its source admits: a play never moves its follower to where it could
+ * not have been carried (the framework's `_admitted`). */
+function admitted(host: PathHost, plays: readonly LoadedPlay[],
+                  bank: Record<string, number>, refuse: Refuse): void {
+  const byFollower = new Map(plays.map((play) => [play.follower, play]));
+  for (const play of plays) {
+    const after = byFollower.get(play.source);
+    const source = after === undefined ? bank[play.source]
+      : evaluateExpression(host, after.value, bank);
+    const held = bank[play.held];
+    const lower = source - play.high;
+    const upper = source - play.low;
+    if (!(lower <= held && held <= upper)) {
+      refuse(`${play.description}: its source '${play.source}' stands at ` +
+             `${source} and its follower '${play.follower}' at ${held}, ` +
+             `outside the interval [${lower}, ${upper}] the play admits ` +
+             'there. A play never moves its follower to where it could not ' +
+             'have been carried: start the follower inside it, or the source');
+    }
+  }
 }
 
 /** `{name: part}` for every name a published pose expression of `root`'s
@@ -1171,6 +1339,7 @@ function readCommit(entry: unknown, index: number,
     rated: new Set(),
     either: false,
     motor: null,
+    written: null,
   };
 }
 
