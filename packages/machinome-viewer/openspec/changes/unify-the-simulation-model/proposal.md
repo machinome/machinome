@@ -176,7 +176,11 @@ Brought to him before anything they touch is built (task 0.2). None is
 written into the specs of this change.
 
 1. What `machine().run(seconds)` answers on a page, and whether it is
-   refused on a machine whose time is running.
+   refused on a machine whose time is running. **Ruled on 21 December
+   2026 ("accept"):** it answers what `sim.run(seconds)` answers a test,
+   the same record with the same names (`origin`, `end`, `commits`,
+   `stops`, `signals`), as plain data and at once, not a promise; on a
+   machine whose time is running it is refused, naming `machine().stop()`.
 2. How a page reads whether the machine's time is running, now that
    `clockPlaying()` goes. Smallest: no member; a page that stops time knows
    it did.
