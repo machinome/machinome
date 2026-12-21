@@ -142,17 +142,19 @@ class DriverDeclaration:
     def _assignment_advice(self, value):
         return f'Use set_state({self._name}={value!r}).'
 
-    def drives(self, other, ratio=None, offset=None, law=None):
+    def drives(self, other, ratio=None, offset=None, law=None, rate=None):
         """This driver drives `other`: a root driver reaches a joint at
         any depth without every class between them forwarding a port.
 
         A driver is a SOURCE only -- naming one as the DRIVEN end is
         refused where it is written, for the reason an assignment to one
-        is refused: its value belongs to the bound snapshot.
+        is refused: its value belongs to the bound snapshot. With
+        `rate=` it is a motor's source: the part goes that many of its
+        units a second for each unit of the driver.
         """
         from machinome.motion.couplings import relate
 
-        return relate(self, other, ratio, offset, law)
+        return relate(self, other, ratio, offset, law, rate=rate)
 
     def commits(self, targets, at=None, law=None, **rejected):
         """This driver, as the one source of a committing relation.

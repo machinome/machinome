@@ -21,6 +21,7 @@ from .base import BaseNodeTest
 from .clocked_project.calculator import Calculator
 from .clocked_project.counter import Counter
 from .clocked_project.joint import Joint
+from .clocked_project.motors import Engine, MarbleCrank, SwitchMotor
 from .clocked_project.pawl import ScaledStroke, Stroke
 from .clocked_project.register import Adding, Register
 from .clocked_project.teeth import Teeth
@@ -541,3 +542,42 @@ class ZeroDurationTest(BaseNodeTest):
         self.assertIn('crank_dial', str(caught.exception))
         sim.run(1)
         self.assertEqual(sim.state, dict(before, time=1.0))
+
+    def test_admitted_on_an_input_only_a_rate_reads(self):
+        """Switching a motor changes its speed, not where its part
+        stands: the shaft holds through the switch and goes on at the
+        new rate from there."""
+        sim = Sim(SwitchMotor())
+        sim.run(2)
+        self.assertIsNone(sim.signal('current', to=1, duration=0))
+        sim.run(0)
+        self.assertEqual(sim.node.shaft.turn.value, 0.0)
+        sim.run(1)
+        self.assertEqual(sim.node.shaft.turn.value, 6.0)
+        sim.signal('current', to=0, duration=0)
+        sim.run(0)
+        self.assertEqual(sim.node.shaft.turn.value, 6.0)
+        sim.run(1)
+        self.assertEqual(sim.node.shaft.turn.value, 6.0)
+
+    def test_two_inputs_a_rate_reads_switched_at_once(self):
+        """Both inputs of one rate law changed in zero time together,
+        with a counter reading the part: no event level reads them
+        while the clock stands, so both are admitted."""
+        sim = Sim(Engine())
+        sim.run(1)
+        sim.signal('key', to=1, duration=0)
+        sim.signal('throttle', to=0.5, duration=0)
+        sim.run(0)
+        self.assertEqual(sim.node.crankshaft.turn.value, 0.0)
+        sim.run(2)
+        self.assertEqual(sim.node.crankshaft.turn.value, 600.0)
+        self.assertEqual(sim.state['turns'], 1)
+
+    def test_refused_on_an_input_a_motors_position_reads(self):
+        sim = Sim(MarbleCrank())
+        with self.assertRaises(ValueError) as caught:
+            sim.signal('angle', to=90, duration=0)
+        self.assertIn("'angle'", str(caught.exception))
+        self.assertIn('crank', str(caught.exception))
+        sim.signal('running', to=1, duration=0)

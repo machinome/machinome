@@ -10,6 +10,7 @@ Every expected value here is computed by hand.
 """
 
 from machinome.simulation import Sim
+from machinome.simulation.clocked import TooManyEvents
 
 from .base import BaseNodeTest
 from .clocked_project.joint import Joint
@@ -115,6 +116,65 @@ class AtTest(BaseNodeTest):
         sim.run(1)
         self.assertEqual(order, [('every', 0.5), ('at', 1.0),
                                  ('every', 1.0)])
+
+
+class WholeRunTest(BaseNodeTest):
+    """A run split at scheduled instants is still ONE run: the maximum of
+    events is judged over all of it, and a refusal anywhere in it leaves
+    the machine as it stood before the call."""
+
+    TEETH = 36.0 * 1200
+
+    def test_the_maximum_of_events_is_judged_over_the_whole_run(self):
+        """1200 teeth in one run with a cadence every half second, 300 in
+        each of its four pieces: refused as the same run with none is."""
+        sim = Sim(Joint())
+        sim.signal('crank', by=self.TEETH, duration=2)
+        sim.every(0.5, lambda: None)
+        before = sim.state
+        with self.assertRaises(TooManyEvents) as caught:
+            sim.run(2)
+        message = str(caught.exception)
+        self.assertIn('teeth', message)
+        self.assertIn('1000', message)
+        self.assertIn('sim.run(2)', message)
+        self.assertEqual(sim.state, before)
+
+    def test_a_refusal_after_a_scheduled_instant_changes_nothing(self):
+        """The teeth refused in the run's second piece, after an action at
+        1.1 s was called and before the one at 2.9 s: the bank, the clock, the signals on their way,
+        the tree, the records and the actions still to come stand as they
+        stood before the call, and the same run is refused again."""
+        sim = Sim(Joint(), record=50)
+        sim.signal('crank', by=72.0, duration=1)
+        sim.run(1)
+        sim.signal('crank', by=self.TEETH, duration=2)
+        seen = []
+        sim.at(1.1).run(lambda s: seen.append(s.time))
+        sim.at(2.9).run(lambda s: seen.append(s.time))
+        state = sim.state
+        snapshot = sim.snapshot()
+        commits = sim.commits
+        dial = sim.node.dial.turn.value
+        for attempt in (1, 2):
+            with self.subTest(attempt=attempt):
+                with self.assertRaises(TooManyEvents):
+                    sim.run(2)
+                # The action at 1.1 was called; what it did is its own.
+                self.assertEqual(seen, [1.1] * attempt)
+                self.assertEqual(sim.state, state)
+                self.assertEqual(sim.time, 1.0)
+                self.assertEqual(sim.snapshot(), snapshot)
+                self.assertEqual(sim.commits, commits)
+                self.assertEqual(sim.node.dial.turn.value, dial)
+        # The signal is still on its way, as it was sent, and the actions
+        # are still due: a shorter run reaches the first of them.
+        ran = sim.run(0.2)
+        self.assertEqual(seen, [1.1, 1.1, 1.1])
+        crank, = ran.signals
+        self.assertEqual((crank.input, crank.status), ('crank', 'active'))
+        self.assertEqual(crank.admitted, (72.0 + self.TEETH * (
+            (1.0 + 0.2 - 1.0) / (3.0 - 1.0))) - 72.0)
 
 
 class SplitTest(BaseNodeTest):

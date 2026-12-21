@@ -15,7 +15,8 @@ from machinome.simulation import Sim
 from machinome.simulation.clocked import ClockedError, _counting
 
 from .base import BaseNodeTest
-from .clocked_project.degree_two import Bilinear, Cubic, Product
+from .clocked_project.degree_two import (Bilinear, Cubic, Product,
+                                        SteppedProduct)
 
 
 class EventTest(BaseNodeTest):
@@ -102,4 +103,27 @@ class DegreeThreeTest(BaseNodeTest):
         # Nothing changed: `a` is still on its way, `b` is not.
         ran = sim.run(2)
         self.assertEqual((sim.state['a'], sim.state['b']), (2, 1.0))
+        self.assertEqual([one.input for one in ran.signals], ['a'])
+
+
+class BoundJumpTest(BaseNodeTest):
+    """A slide at `10 * floor(a * b / 100)`, ranged to 50: its bound's
+    level jumps where `a * b / 100` crosses a whole number, straight in
+    `a` alone and in `b` alone, of degree two when both are signalled."""
+
+    def test_the_signal_that_makes_the_jump_of_degree_two_is_refused(self):
+        sim = Sim(SteppedProduct())
+        sim.signal('a', to=30, duration=1)
+        before = sim.state
+        with self.assertRaises(ClockedError) as caught:
+            sim.signal('b', to=30, duration=1)
+        message = str(caught.exception)
+        self.assertIn("the high bound of 'slide.travel'", message)
+        self.assertIn('a, b', message)
+        self.assertIn('jump', message)
+        self.assertIn("signal('b', ...)", message)
+        self.assertEqual(sim.state, before)
+        # Nothing changed: `a` is still on its way, `b` is not.
+        ran = sim.run(1)
+        self.assertEqual((sim.state['a'], sim.state['b']), (30.0, 0.0))
         self.assertEqual([one.input for one in ran.signals], ['a'])

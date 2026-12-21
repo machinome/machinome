@@ -177,7 +177,19 @@ class Committing:
     move -- the `_Jump` whose level this relation's events are located
     on. The jump is built ONCE, here, because `_KinkCuts` compiles a
     graph and a request must cost no compile.
+
+    A source that is a part a motor moves is read through where the part
+    stands -- its closed form over the bank, the motor's memory and the
+    clock -- so the level is located over `read_ids`, the bank ids that
+    closed form reads, and `rated` names the inputs it reads only through
+    a motor's rate, which cannot move it while the clock stands.
     """
+
+    #: Whether a change of branch EITHER way is an event: the
+    #: simulation's own captures, never a project's relation.
+    either = False
+    #: The motor a capture belongs to, and None for a project's relation.
+    motor = None
 
     def __init__(self, record, source_ids, target_ids, primitive, level,
                  jumps, at, law, law_graphs=()):
@@ -205,6 +217,13 @@ class Committing:
         #: moved. A clocked event lands the INPUT, not a coordinate, so
         #: this names the input the request is on; it is set per request.
         self.coordinate = ', '.join(self.target_ids)
+        self.read_ids = self.source_ids
+        #: Per source that is a motor's part, the motor.
+        self.parts = {}
+        self.rated = frozenset()
+        #: The level as the relation states it, before any motor's part
+        #: is read through where it stands: what a message shows.
+        self.shown = level
 
     def __repr__(self):
         return f'<committing {self.described}>'
@@ -234,9 +253,9 @@ class Committing:
         if jump is None or delta == 0.0:
             return None
         standing = {identifier: bank[identifier]
-                    for identifier in self.source_ids}
+                    for identifier in self.read_ids}
         standing[input_id] = start
-        steps = {identifier: 0.0 for identifier in self.source_ids}
+        steps = {identifier: 0.0 for identifier in self.read_ids}
         steps[input_id] = delta
         steps = _RequestSteps(steps, input_id, endpoint)
         found = self._located(jump, standing, steps, input_id, delta)
@@ -298,7 +317,8 @@ class Committing:
             # piece the path is going into, and the only reading
             # available where the crossing is the request's own endpoint
             # (design section 6).
-            if branch_at(landing) > before:
+            after = branch_at(landing)
+            if after > before or (self.either and after != before):
                 return where, landing
         return None
 
@@ -340,8 +360,8 @@ class Committing:
             _count('next_event_calls')
         jump = self.joint(names)
         standing = {identifier: bank[identifier]
-                    for identifier in self.source_ids}
-        steps = {identifier: 0.0 for identifier in self.source_ids}
+                    for identifier in self.read_ids}
+        steps = {identifier: 0.0 for identifier in self.read_ids}
         final = {}
         for name in names:
             standing[name] = point[name]
@@ -390,7 +410,8 @@ class Committing:
                 # A strict surface reached exactly at the piece's end
                 # belongs to the motion that carries past it.
                 continue
-            if branch_at(landing) > before:
+            after = branch_at(landing)
+            if after > before or (self.either and after != before):
                 return where, landing
         return None
 
@@ -480,6 +501,8 @@ class Committing:
             _count('commits')
         values = dict(bank)
         values[input_id] = landing
+        for identifier, motor in self.parts.items():
+            values[identifier] = motor.closed_value.evaluate(values)
         arguments = [values[identifier] for identifier in self.source_ids]
         returned = self.law(*arguments)
         if len(self.target_ids) == 1:
@@ -581,9 +604,13 @@ def _too_many_events(relation, input_id, delta, count):
 ##############################################
 # Compiling a clocked tree
 
-def compile_clocked(root, drivers, states, instructions, clock=False):
+def compile_clocked(root, drivers, states, instructions, clock=False,
+                    motors=()):
     """Every committing relation of `root`'s tree, compiled, with every
     refusal a TREE can state.
+
+    `motors` are the tree's compiled motors: a relation reading a part
+    one of them moves reads it through where the part stands.
 
     A class body cannot see what the whole tree writes, nor what shape an
     `at` expression has once its sources are known, so the refusals here
@@ -649,7 +676,8 @@ def compile_clocked(root, drivers, states, instructions, clock=False):
                     f'a target over a duration, and a state is written by '
                     f'the machine at an event, never ramped to a value a '
                     f'declaration names.')
-    return tuple(_compiled(root, node, record, drivers, states, clock)
+    parts = {motor.target: motor for motor in motors}
+    return tuple(_compiled(root, node, record, drivers, states, clock, parts)
                  for node, record in records)
 
 
@@ -686,9 +714,11 @@ def _identifier(root, end):
     return driver_id(instance_path(end.node, root), end.name)
 
 
-def _compiled(root, stated_by, record, drivers, states, clock=False):
+def _compiled(root, stated_by, record, drivers, states, clock=False,
+              motors=None):
     """One committing relation, compiled: its ids, its event level,
     its two callables and the assembly class that stated it."""
+    motors = motors or {}
     source_ids = tuple(_identifier(root, end) for end in record.sources)
     target_ids = tuple(_identifier(root, end) for end in record.targets)
 
@@ -696,6 +726,9 @@ def _compiled(root, stated_by, record, drivers, states, clock=False):
         raise ClockedError(f'{record.described()}: {detail}')
 
     for identifier in source_ids:
+        if identifier in motors:
+            # A part a motor moves: read through where it stands.
+            continue
         if identifier == CLOCK_NAME and clock:
             # The root's own clock: a banked value under the elapsed
             # base, and something a request moves (design section 5).
@@ -712,10 +745,17 @@ def _compiled(root, stated_by, record, drivers, states, clock=False):
     tokens = [symbol(identifier) for identifier in source_ids]
     primitive, level = _event_level(record, tokens, refuse)
     law, law_graphs = _checked_law(record, tokens, target_ids, refuse)
+    parts = {identifier: motors[identifier] for identifier in source_ids
+             if identifier in motors}
+    shown = level
+    read_ids, rated = source_ids, frozenset()
+    if parts:
+        level, read_ids, rated = _through_motors(level, source_ids, parts,
+                                                 drivers, refuse)
     jumps = {}
-    for identifier in source_ids:
-        if identifier not in drivers and not (clock
-                                              and identifier == CLOCK_NAME):
+    for identifier in read_ids:
+        if identifier not in drivers and not (
+                (clock or parts) and identifier == CLOCK_NAME):
             # Only a DRIVER -- or, under the elapsed base, the CLOCK --
             # moves along a request path; a state is constant between
             # events, which is exactly why a level that reads its own
@@ -751,7 +791,56 @@ def _compiled(root, stated_by, record, drivers, states, clock=False):
     relation.targets = tuple(states[identifier]
                              for identifier in target_ids)
     relation.stated_by = type(stated_by).__name__
+    relation.read_ids = read_ids
+    relation.parts = parts
+    relation.rated = rated
+    relation.shown = shown
     return relation
+
+
+def _through_motors(level, source_ids, parts, drivers, refuse):
+    """`level` read through where every motor's part among its sources
+    stands, the bank ids it then reads, and the inputs it reads only
+    through a motor's rate.
+
+    A rate curved in an input is refused here: an event reading the part
+    is located on its level, and a level curved in a moving input is
+    searched, never solved."""
+    for identifier, motor in parts.items():
+        motor.readable(refuse)
+    substituted, rated = _rated(level, parts, drivers)
+    names = free_names(substituted)
+    read_ids = tuple(sorted({identifier for identifier in source_ids
+                             if identifier not in parts} | names))
+    return substituted, read_ids, rated
+
+
+def _through(relation, names):
+    """Where an event level reads moving names through a motor's part,
+    the sentence that says so."""
+    found = [motor for motor in relation.parts.values()
+             if motor.reads & names]
+    if not found:
+        return ''
+    return ' ' + ' '.join(
+        f"It reads '{motor.target}', which the motor {motor.described} "
+        f'moves at a rate reading {", ".join(sorted(motor.reads & names))}, '
+        f'which would glide.'
+        for motor in found)
+
+
+def _rated(level, parts, drivers):
+    """`level` read through where the parts of `parts` stand, and the
+    inputs it then reads only through a motor's rate: those move it only
+    as the clock runs, multiplied by the time since the last capture."""
+    substituted = _substituted(as_node(level), {
+        identifier: motor.closed for identifier, motor in parts.items()})
+    direct = free_names(_substituted(as_node(level), {
+        identifier: (_num(0.0) if motor.position is None
+                     else motor.position)
+        for identifier, motor in parts.items()}))
+    return substituted, frozenset(
+        name for name in free_names(substituted) - direct if name in drivers)
 
 
 def _event_level(record, tokens, refuse):
@@ -1389,6 +1478,13 @@ class _Chains:
     def _law(self, assembly, record, index, refuse, what, seen):
         described = (f'{record.described()}, stated by '
                      f'{type(assembly).__name__}')
+        if record.relation.rate is not None:
+            refuse(f'{what} is moved by {described}, a motor. A stop '
+                   f'halts the signals its level reads and never the '
+                   f'clock, and a motor\'s part goes on with the clock: '
+                   f'there would be no signal for this stop to halt. Drop '
+                   f'the range, or state the stop in the motor\'s rate '
+                   f'law, which may read the part it moves.')
         if record.relation.self_read is not None:
             refuse(f'{what} is driven by {described}, whose law READS the '
                    f'coordinate it drives. A retained read is a HISTORY, '
@@ -2389,8 +2485,15 @@ class Clocked:
 
         base = declared_time(type(node))
         self.clock = base is not None and base.mode == 'elapsed'
+        declared = set(drivers) | set(states) | {CLOCK_NAME}
+        #: Every motor of the tree: a part a `rate=` relation moves, and
+        #: the memory this simulation keeps for it in the bank under ids
+        #: it minted, which no declared id can be.
+        self._motors = _compiled_motors(node, drivers, states,
+                                        declared | {_own_name(declared)})
         self.relations = compile_clocked(node, drivers, states, instructions,
-                                         clock=self.clock)
+                                         clock=self.clock,
+                                         motors=self._motors)
         # Every declared bound of the tree, compiled ONCE into a
         # constraint level over the bank, and the coordinates this
         # simulation therefore judges itself during a request (OpenSpec
@@ -2408,6 +2511,11 @@ class Clocked:
         # Only a run moves it. `self.clock` says whether the root's
         # relations may READ it, which is what the elapsed base declares.
         self.bank[CLOCK_NAME] = 0.0
+        #: The ids of the memory the motors keep: in the bank, so a
+        #: snapshot carries them, and never in `state`, which is what
+        #: the model declares and the clock.
+        self._memory = frozenset(name for motor in self._motors
+                                 for name in motor.memory)
         #: The free name every published bound reads its own
         #: coordinate's start-of-request value under. `$own` cannot
         #: travel -- the document's expression language admits exactly
@@ -2415,6 +2523,8 @@ class Clocked:
         #: DECLARED as `clocked.own`, which is `program.clock`'s pattern
         #: (design section 8).
         self.own = _own_name(set(self.bank))
+        for name in sorted(self._memory):
+            self.bank[name] = 0.0
         #: A digest over the canonical listing `described` writes: a
         #: bank taken against one machine is refused against another.
         self.identity = hashlib.sha256(
@@ -2426,14 +2536,25 @@ class Clocked:
             declared.add(CLOCK_NAME)
         self.model = f'{type(node).__name__}({",".join(sorted(declared))})'
         for identifier, value in (state or {}).items():
-            if identifier not in self.bank:
-                known = ', '.join(sorted(self.bank)) or 'none'
+            if identifier not in self.bank or identifier in self._memory:
+                known = ', '.join(sorted(set(self.bank) - self._memory)) \
+                    or 'none'
                 raise ValueError(
                     f"state={{'{identifier}': ...}} names no declared "
                     f'driver or state of {type(node).__name__}. A '
                     f'session is opened over the bank, by qualified id; '
                     f'declared: {known}.')
             self.bank[identifier] = value
+        if self._motors:
+            # Every motor captured where the machine starts: nothing
+            # carried yet, the rate its inputs give it there.
+            self.bank.update(_captured(self._motors, self.bank, self.bank,
+                                       self.bank[CLOCK_NAME]))
+        #: The simulation's own relations, one per switch of a motor's
+        #: rate law, located beside the model's committing relations;
+        #: and every relation a run locates, in that order.
+        self._captures = _captures_of(self._motors, drivers)
+        self._located = self.relations + self._captures
         self._ring = deque(maxlen=record) if record else None
         # A stop is a BOUND OF A COORDINATE, which stops motion, and a
         # commit is a VALUE THE MACHINE WROTE: a reader counting strokes
@@ -2459,9 +2580,9 @@ class Clocked:
         #: it: what decides, piece by piece, what is examined at all.
         self._reads = [frozenset(name for name, jump in relation.jumps.items()
                                  if jump.shape != 'constant')
-                       for relation in self.relations]
+                       for relation in self._located]
         self._read = frozenset().union(*(
-            relation.jumps for relation in self.relations))
+            relation.jumps for relation in self._located))
         self.initial = ClockedSnapshot(self.model, self.bank, self.identity)
         self.pose()
 
@@ -2470,7 +2591,8 @@ class Clocked:
 
     @property
     def state(self):
-        return {name: value for name, value in sorted(self.bank.items())}
+        return {name: value for name, value in sorted(self.bank.items())
+                if name not in self._memory}
 
     @property
     def time(self):
@@ -2511,6 +2633,10 @@ class Clocked:
         ``time-without-running``, design section 6).
         """
         bank = self.bank if bank is None else bank
+        for motor in self._motors:
+            # What each rate has carried, from the memory and the clock:
+            # the one value of a motor's part the bank does not hold.
+            motor.record.law.carried = motor.carried.evaluate(bank)
         visit = None
         if self.clock:
             seconds = bank[CLOCK_NAME]
@@ -2784,6 +2910,38 @@ class Clocked:
 
     def reset(self):
         self.restore(self.initial)
+
+    def kept(self):
+        """What a run changes, kept so that `put_back` can return the
+        machine to it: the bank, the signals on their way and every
+        signal's outcome so far, the signals replaced and not yet
+        reported, and the records."""
+        signals = list(self._signals.values()) + self._replaced
+        rings = (None if self._ring is None
+                 else (tuple(self._ring), tuple(self._stops)))
+        return (dict(self.bank), dict(self._signals), list(self._replaced),
+                [(signal, signal.status, signal.reached)
+                 for signal in signals], rings)
+
+    def put_back(self, kept):
+        """The machine as `kept` found it, posed again: a run refused
+        after pieces of it had stood changes nothing."""
+        bank, signals, replaced, outcomes, rings = kept
+        with clocked_marking(self.marks):
+            # The pose the bank had when it was kept, judged as it was
+            # judged then: by this simulation, over its own constraints.
+            self.pose(bank)
+        self.bank = bank
+        self._signals = signals
+        self._replaced = replaced
+        for signal, status, reached in outcomes:
+            signal.status = status
+            signal.reached = reached
+        if rings is not None:
+            self._ring.clear()
+            self._ring.extend(rings[0])
+            self._stops.clear()
+            self._stops.extend(rings[1])
 
     ##############################################
     # A request
@@ -3076,15 +3234,20 @@ class Clocked:
                   if name not in inputs and signal.ends == signal.began}
         for input_id, _declaration, _origin, _target, seconds in sent:
             (timed if seconds > 0 else sudden).add(input_id)
-        if self.clock:
+        if self.clock or CLOCK_NAME in self._read:
             timed.add(CLOCK_NAME)
         asked = ', '.join(f"signal('{input_id}', ...)" for input_id in
                           sorted(inputs))
+        self._refuse_gliding_rates(timed - {CLOCK_NAME}, inputs, asked)
         for moving, clocked in ((timed, True), (sudden, False)):
             if len(moving) < 2 or not inputs & moving:
                 continue
-            for relation, reads in zip(self.relations, self._reads):
+            for relation, reads in zip(self._located, self._reads):
                 names = reads & moving
+                if not clocked:
+                    # A motor's rate carries nothing while the clock
+                    # stands.
+                    names = names - relation.rated
                 if len(names) < 2 or not names & inputs:
                     continue
                 listed = ', '.join(sorted(names))
@@ -3099,12 +3262,13 @@ class Clocked:
                 if relation.joint(names) is None:
                     raise ClockedError(
                         f'{relation.described}: its event level '
-                        f'{_text(relation.level)} reads {listed}, and curves '
-                        f'when they move together. An event is SOLVED and '
-                        f'never searched, so a level read by names that move '
-                        f'together must be straight in them together. '
-                        f'{asked} is refused and nothing changed: let the '
-                        f'other signal arrive first.')
+                        f'{_text(relation.shown)} reads {listed}, and curves '
+                        f'when they move together.{_through(relation, names)} '
+                        f'An event is SOLVED and never searched, so a level '
+                        f'read by names that move together must be straight '
+                        f'in them together, or of degree two. {asked} is '
+                        f'refused and nothing changed: let the other signal '
+                        f'arrive first.')
             for bounded in self.bounds:
                 names = frozenset(bounded.plans) & moving
                 if len(names) < 2 or not names & inputs:
@@ -3125,6 +3289,33 @@ class Clocked:
                         f'argument does. A stop is SOLVED and never '
                         f'searched. {asked} is refused and nothing changed: '
                         f'let the other signal arrive first.')
+
+    def _refuse_gliding_rates(self, gliding, inputs, asked):
+        """Refuse a signal that would make a motor's rate glide other
+        than straight: what a rate carries between two captures is the
+        trapezoid, exact only while the rate is straight in time, and
+        signals move their inputs on straight lines, so the rate must be
+        straight in every input of it that glides."""
+        for motor in self._motors:
+            names = motor.reads & gliding
+            if not names or not names & inputs:
+                continue
+            skeleton = as_node(motor.skeleton)
+            if _shape_of(_standing_except_all(skeleton, names)) in (
+                    'constant', 'affine'):
+                continue
+            listed = ', '.join(sorted(names))
+            if len(names) > 1 and _degree(skeleton, names) == 2:
+                why = (f'multiplies {listed}, which would glide together, '
+                       f'so it curves in time')
+            else:
+                why = f'curves as {listed} glide{"s" if len(names) == 1 else ""}'
+            raise ClockedError(
+                f'{motor.described}: its rate {_text(skeleton)}, of the '
+                f'sources {", ".join(motor.sources)}, {why}, and what a rate '
+                f'carries is exact only while it is straight in time. '
+                f'{asked} is refused and nothing changed: let the other '
+                f'signal arrive first, or switch the input in zero time.')
 
     def run(self, seconds):
         """Let `seconds` of machine time pass, as ONE request over a
@@ -3157,20 +3348,31 @@ class Clocked:
                 f'earlier instant to stand there again.')
         return seconds
 
-    def run_to(self, end, asked):
+    def run_to(self, end, asked, fired=None):
         """Run from the instant the machine stands at to the instant
-        `end`, as ONE request; `asked` is how a refusal names the run."""
+        `end`, as ONE request; `asked` is how a refusal names the run.
+
+        `fired` counts the events of each relation, by identity, and is
+        given by a caller running ONE run in consecutive pieces, so the
+        maximum is judged over the whole of it."""
         _enter()
         if _COUNTS is not None:
             _count('requests')
         origin = self.bank[CLOCK_NAME]
         signals = dict(self._signals)
         levels = [_Level(bounded, self.bank) for bounded in self.bounds]
-        pieces, stops, halted = self._path(levels, signals, origin, end)
+        pieces, stops, halted, stopping, early = self._path(
+            levels, signals, origin, end)
         working = dict(self.bank)
         commits = []
-        fired = {}
-        for first, last, moving in pieces:
+        fired = {} if fired is None else fired
+        if self._motors:
+            # A motor whose rate reads an input a signal starts to carry
+            # here is captured here, where the rate's course changes.
+            self._capture(working, working, origin, inputs=early | {
+                input_id for input_id, signal in signals.items()
+                if signal.began == origin})
+        for (first, last, moving), ending in zip(pieces, stopping):
             point = dict(first)
             working.update(point)
             while point != last:
@@ -3206,6 +3408,8 @@ class Clocked:
                     for relation in firing:
                         fired[id(relation)] = fired.get(id(relation), 0) + 1
                         if fired[id(relation)] > _MAX_CROSSINGS:
+                            if relation.motor is not None:
+                                raise _chattering(relation, asked)
                             raise _too_many_in_a_run(relation, asked)
                         written = relation.commit(at_event, name, landing)
                         for identifier in written:
@@ -3217,19 +3421,36 @@ class Clocked:
                         staged.update(written)
                     working.update(landed)
                     working.update(staged)
-                    if _COUNTS is not None:
-                        _count('events')
-                    commits.append(Commit(
-                        [relation.described for relation in firing], None,
-                        None, dict(staged), time=landed[CLOCK_NAME],
-                        signals={input_id: landed[input_id]
-                                 for input_id in moving}))
+                    if self._motors:
+                        # A motor whose rate switched here, or reads a
+                        # state written here: what it carried read
+                        # before the event, its rate after.
+                        switched = {relation.motor for relation in firing
+                                    if relation.motor is not None}
+                        self._capture(at_event, working, landed[CLOCK_NAME],
+                                      written=staged, switched=switched)
+                    events = [relation for relation in firing
+                              if relation.motor is None]
+                    if events:
+                        if _COUNTS is not None:
+                            _count('events')
+                        commits.append(Commit(
+                            [relation.described for relation in events],
+                            None, None, dict(staged),
+                            time=landed[CLOCK_NAME],
+                            signals={input_id: landed[input_id]
+                                     for input_id in moving}))
                     # The path resumes from every name's own landing,
                     # so no event fired at this instant can fire again.
                     resume = dict(landed)
                 point = resume
                 working.update(point)
             working.update(last)
+            if ending and self._motors:
+                # A signal arrived or was halted where the piece ends:
+                # the motors whose rates read its input are captured.
+                self._capture(working, working, last[CLOCK_NAME],
+                              inputs=ending)
         self._judged(levels, working, asked)
         self._posed(working, marked=True)
         # The run stands: what became of each signal is written now, and
@@ -3253,6 +3474,20 @@ class Clocked:
             self._stops.extend(stops)
         return Run(origin, working[CLOCK_NAME], commits, stops, outcomes)
 
+    def _capture(self, before, after, instant, inputs=(), written=(),
+                 switched=()):
+        """Capture into `after`, at `instant`, every motor whose rate's
+        course changes there: whose rate reads an input of `inputs`, a
+        signal on which starts, arrives or is halted there; whose rate or
+        switches read a state of `written`, which an event wrote there;
+        or which `switched` there. What each carried is read from
+        `before`, its branches and its rate from `after`."""
+        hit = [motor for motor in self._motors
+               if motor in switched or not motor.reads.isdisjoint(inputs)
+               or not (motor.reads | motor.switches).isdisjoint(written)]
+        if hit:
+            after.update(_captured(hit, before, after, instant))
+
     def _path(self, levels, signals, origin, end):
         """A run's path as straight pieces `(first, last, moving)`: the
         point each starts at and the one it ends at, every input with a
@@ -3261,8 +3496,10 @@ class Clocked:
         duration has been carried, where a signal arrives and where a
         stop halts one. Every stop is located here, ONCE, over the bank
         as the run found it and before the first event, exactly as a
-        request clips its path. Returns the pieces, the stops met and the
-        inputs halted, each where it was halted."""
+        request clips its path. Returns the pieces, the stops met, the
+        inputs halted, each where it was halted, the inputs that stop
+        moving where each piece ends, and those that stop where the run
+        starts."""
         motions = dict(signals)
         point = {CLOCK_NAME: origin}
         for input_id in motions:
@@ -3270,16 +3507,30 @@ class Clocked:
         pieces = []
         stops = []
         halted = {}
+        stopping = []
+        early = set()
+
+        def stopped(before, count):
+            # The inputs that stopped moving where the last piece ends --
+            # or, where no piece was added, where the previous one ended.
+            gone = before - set(motions)
+            stopping.extend(set() for _ in range(len(pieces) - count))
+            if not gone:
+                return
+            (stopping[-1] if stopping else early).update(gone)
+
         sudden = [signal for signal in motions.values()
                   if signal.ends == signal.began]
         if sudden:
             target = dict(point)
             for signal in sudden:
                 target[signal.input] = signal.target
+            before, count = set(motions), len(pieces)
             point = self._piece(levels, point, target, motions, pieces,
                                 stops, halted)
             for signal in sudden:
                 motions.pop(signal.input, None)
+            stopped(before, count)
         instant = origin
         while instant < end:
             boundary = end
@@ -3292,13 +3543,15 @@ class Clocked:
                     signal = motions.get(input_id)
                     target[input_id] = (point[input_id] if signal is None
                                         else signal.at(boundary))
+            before, count = set(motions), len(pieces)
             point = self._piece(levels, point, target, motions, pieces,
                                 stops, halted)
             instant = point[CLOCK_NAME]
             for input_id, signal in list(motions.items()):
                 if signal.ends <= instant:
                     del motions[input_id]
-        return pieces, stops, halted
+            stopped(before, count)
+        return pieces, stops, halted, stopping, early
 
     def _piece(self, levels, point, target, motions, pieces, stops,
                halted):
@@ -3404,7 +3657,7 @@ class Clocked:
             return []
         earliest = None
         landings = {}
-        for relation in self.relations:
+        for relation in self._located:
             if _COUNTS is not None:
                 _count('relations_examined')
             found = self._locate(relation, bank, first, point, end, moving)
@@ -3419,7 +3672,7 @@ class Clocked:
             return []
         instant = earliest[2][CLOCK_NAME]
         groups = {}
-        for relation in self.relations:
+        for relation in self._located:
             found = landings.get(id(relation))
             if found is None:
                 continue
@@ -3438,6 +3691,10 @@ class Clocked:
         name its level reads, or along every moving name it reads and
         landed in the clock."""
         names = [name for name in moving if name in relation.jumps]
+        if relation.rated and CLOCK_NAME not in moving:
+            # Read only through a motor's rate: while the clock stands
+            # nothing it carries changes.
+            names = [name for name in names if name not in relation.rated]
         if not names:
             return None
         if len(names) > 1:
@@ -3578,6 +3835,349 @@ class Clocked:
             f"driver by its qualified id -- a joint coordinate's value "
             f'comes from the pose the drivers and the states produce, '
             f'never from a request; declared: {known}.')
+
+
+##############################################
+# Motors: parts a `rate=` relation moves
+
+#: The prefix the ids of the memory a motor keeps are minted under.
+_MEMORY = '_rate'
+
+
+def _memory_prefix(taken):
+    """`_MEMORY`, lengthened by a leading underscore for as long as some
+    id of `taken` starts with it: no id minted under it can then be one
+    the machine declares."""
+    prefix = _MEMORY
+    while any(name.startswith(prefix) for name in taken):
+        prefix = '_' + prefix
+    return prefix
+
+
+def _replaced_nodes(root, mapping):
+    """`root` with the NODES of `mapping`, by identity, replaced by the
+    subtrees they map to."""
+    replaced = {}
+    for node in postorder([root]):
+        if node in mapping:
+            replaced[node] = mapping[node]
+        elif node.children:
+            children = tuple(replaced.get(child, child)
+                             for child in node.children)
+            if children != node.children:
+                replaced[node] = ExpressionNode(node.kind, node.op, children,
+                                                node.text)
+    return replaced.get(root, root)
+
+
+class _Motor:
+    """One `rate=` relation, compiled against one tree.
+
+    The rate law is applied once to a symbol per source; each of its
+    jump nodes is a BRANCH the simulation keeps, so between two
+    captures the rate is the SKELETON, its jumps standing. The memory,
+    kept in the bank under ids minted here: what the rate has carried,
+    the instant of the last capture, the rate then, and one branch per
+    jump. Between two captures the part stands at
+
+        position + carried + (time - since) * (rate_then + rate_now) / 2
+
+    which is exact while the rate is straight in what glides: signals
+    move their inputs on straight lines, so such a rate is straight in
+    time, and what it carries is the trapezoid.
+    """
+
+    def __init__(self, record, target, sources, prefix, position,
+                 unreadable):
+        self.record = record
+        self.target = target
+        self.sources = sources
+        self.described = record.described()
+        self.carried_id = f'{prefix}_carried'
+        self.since_id = f'{prefix}_since'
+        self.rate_id = f'{prefix}_rate'
+        self.prefix = prefix
+        #: The position the relation states, as an expression over its
+        #: sources, or None; and why it is not one, where it is not.
+        self.position = position
+        self.unreadable = unreadable
+        self.branch_ids = ()
+        self.jumps = ()
+        self.written = ()
+        self.skeleton = None
+        self.reads = frozenset()
+        self.switches = frozenset()
+        self.carried = None
+        self.closed = None
+        self.closed_value = None
+
+    def __repr__(self):
+        return f'<motor {self.described}>'
+
+    @property
+    def memory(self):
+        return (self.carried_id, self.since_id, self.rate_id) \
+            + self.branch_ids
+
+    def readable(self, refuse):
+        """Refuse, through an event's `refuse`, a part whose position an
+        event cannot be located on: a position law that is not an
+        expression, or a rate curved in one of its inputs."""
+        if self.unreadable is not None:
+            refuse(f"it reads '{self.target}', which {self.described} "
+                   f'moves, and {self.unreadable}')
+        skeleton = as_node(self.skeleton)
+        for name in sorted(self.reads):
+            if _shape_of(_standing_except(skeleton, name)) is None:
+                refuse(f"it reads '{self.target}', which {self.described} "
+                       f'moves at the rate {_text(skeleton)}, and that rate '
+                       f"curves as '{name}' moves: "
+                       f'{_curving(skeleton, name)}. An event is SOLVED and '
+                       f'never searched, so where it reads a motor\'s part '
+                       f'the rate must be straight in every input it reads.')
+
+
+def _compiled_motors(root, drivers, states, taken):
+    """Every motor of `root`'s tree, compiled, in tree order, with every
+    refusal the tree can state."""
+    from machinome.node.assembly import _rest_children
+
+    from .program import _qualified
+
+    records = []
+
+    def visit(node):
+        if getattr(node, '_states', None) is None:
+            return
+        records.extend(record for record in node.__dict__.get('_relations', ())
+                       if record.relation.rate is not None)
+        for child in _rest_children(node):
+            visit(child)
+
+    visit(root)
+    if not records:
+        return ()
+    prefix = _memory_prefix(taken)
+    motors = []
+    for index, record in enumerate(records):
+        def refuse(detail, record=record):
+            raise ClockedError(f'{record.described()}: {detail}')
+
+        target, qualified = _qualified(root, record.driven_ends[0])
+        if not qualified:
+            refuse(f'the part it moves, {target}, has no qualified id in '
+                   f'this tree, so the memory of its rate cannot be kept.')
+        sources = []
+        for end in record.rate_ends:
+            identifier, _qualified_id = _qualified(root, end)
+            if (identifier not in drivers and identifier not in states
+                    and identifier != target):
+                refuse(f"its rate reads '{identifier}', which is neither a "
+                       f'declared input, a declared state nor the part it '
+                       f'moves. A rate reads what the machine banks, and '
+                       f'the part it moves; a part another relation moves '
+                       f'is read through the inputs that move it.')
+            sources.append(identifier)
+        position = None
+        unreadable = None
+        law = record.law.position
+        if law is not None:
+            pose = [symbol(identifier) for identifier in sources
+                    if identifier != target]
+            try:
+                returned = law.forward(*pose)
+            except Exception as failure:
+                returned = None
+                unreadable = (f'its position law {law!r} cannot be applied '
+                              f'to symbols ({type(failure).__name__}: '
+                              f'{failure})')
+            if returned is not None:
+                if isinstance(returned, (int, float)) \
+                        and not isinstance(returned, bool):
+                    position = _num(returned)
+                elif symbolic(returned) is None:
+                    unreadable = (f'its position law returned '
+                                  f'{returned!r}, which is not an '
+                                  f'expression over its sources')
+                else:
+                    position = as_node(returned)
+        motor = _Motor(record, target, tuple(sources),
+                       f'{prefix}{index}', position, unreadable)
+        _compile_rate(motor, refuse)
+        motors.append(motor)
+    return tuple(motors)
+
+
+def _compile_rate(motor, refuse):
+    """The rate law of `motor`, applied once to a symbol per source:
+    its skeleton, its branches and what it reads."""
+    try:
+        returned = motor.record.rate_law(
+            *[symbol(identifier) for identifier in motor.sources])
+    except Exception as failure:
+        refuse(f'its rate law {motor.record.rate_law!r} cannot be applied '
+               f'to symbols ({type(failure).__name__}: {failure}). A rate '
+               f'law is an expression over its sources: write it with '
+               f'machinome.math, whose primitives are symbolic.')
+    if isinstance(returned, bool):
+        refuse(f'its rate law returned {returned!r}, which is neither a '
+               f'number nor an expression.')
+    if isinstance(returned, (int, float)):
+        returned = _num(returned)
+    root, jumps = checked_expression(returned, refuse, 'a rate law')
+    for jump in jumps:
+        if jump.op == '%':
+            refuse(f'its rate law takes a remainder, '
+                   f'{_text(jump)}, which is not a switch: a rate switches '
+                   f'at a floor, a ceil, a sign or a comparison.')
+        inside = set(postorder([jump])) - {jump}
+        if any(other in inside for other in jumps):
+            refuse(f'its rate law switches inside a switch, at '
+                   f'{_text(jump)}: state one switch over the other\'s '
+                   f'inputs.')
+    motor.branch_ids = tuple(f'{motor.prefix}_b{k}'
+                             for k in range(len(jumps)))
+    skeleton = _replaced_nodes(root, {
+        jump: _free(name) for jump, name in zip(jumps, motor.branch_ids)})
+    reads = free_names(skeleton) - set(motor.branch_ids)
+    if motor.target in reads:
+        refuse(f"its rate reads the part it moves, '{motor.target}', "
+               f'outside a switch: {_text(skeleton)}. A part whose rate '
+               f'grows with where it stands has no closed form between two '
+               f'captures; a rate reads its own part only to switch, at a '
+               f'comparison, a floor, a ceil or a sign.')
+    motor.skeleton = GraphValue(skeleton)
+    motor.reads = frozenset(reads)
+    motor.written = tuple((jump.op, _argument_graph(jump, {}), _text(jump))
+                          for jump in jumps)
+    motor.switches = frozenset().union(
+        *(free_names(argument) for _op, argument, _ in motor.written)) \
+        - {motor.target}
+    carried = _binop('+', _free(motor.carried_id), _binop('/', _binop(
+        '*', _binop('-', _free(CLOCK_NAME), _free(motor.since_id)),
+        _binop('+', _free(motor.rate_id), skeleton)), _num(2.0)))
+    motor.carried = GraphValue(carried)
+    motor.closed = (carried if motor.position is None
+                    else _binop('+', motor.position, carried))
+    motor.closed_value = GraphValue(motor.closed)
+    # Each switch over where the part stands, which it may read.
+    motor.jumps = tuple(
+        _Jump(primitive, '$j0', GraphValue(_substituted(
+            as_node(argument), {motor.target: motor.closed})), 'affine')
+        for primitive, argument, _written in motor.written)
+
+
+def _captured(motors, before, after, instant):
+    """The memory of `motors` captured at `instant`: what each rate has
+    carried, read from the bank `before`; its branches and its rate,
+    read from the bank `after`."""
+    written = {}
+    for motor in motors:
+        written[motor.carried_id] = motor.carried.evaluate(before)
+        written[motor.since_id] = instant
+    values = dict(after)
+    values.update(written)
+    for motor in motors:
+        for name, jump in zip(motor.branch_ids, motor.jumps):
+            branch = _branch_of(jump, jump.argument.evaluate(values))
+            values[name] = branch
+            written[name] = branch
+    for motor in motors:
+        written[motor.rate_id] = motor.skeleton.evaluate(values)
+    return written
+
+
+class _Capture(Committing):
+    """The simulation's own relation on one switch of a motor's rate law:
+    located as an event is, firing where the switch changes branch
+    EITHER way, writing nothing. Where it fires the motor is captured;
+    it is not an event and is not reported."""
+
+    either = True
+
+    def __init__(self, motor, index, primitive, level, read_ids, jumps):
+        self.motor = motor
+        self.index = index
+        self.record = None
+        self.source_ids = ()
+        self.target_ids = ()
+        self.targets = ()
+        self.primitive = primitive
+        self.level = level
+        self.jumps = jumps
+        self.at = None
+        self.law = None
+        self.law_graphs = ()
+        self.written = motor.written[index][2]
+        self.shown = motor.written[index][1]
+        self.described = (f'{motor.described}, its rate switching at '
+                          f'{self.written}')
+        self.joints = {}
+        self.coordinate = motor.target
+        self.read_ids = read_ids
+        self.parts = {}
+        self.rated = frozenset()
+        self.stated_by = None
+
+    def __repr__(self):
+        return f'<capture {self.described}>'
+
+    def commit(self, bank, input_id, landing):
+        return {}
+
+
+def _captures_of(motors, drivers):
+    """Every switch of every motor's rate law, as the simulation's own
+    relation a run locates it by."""
+    found = []
+    for motor in motors:
+        for index, jump in enumerate(motor.jumps):
+            level = as_node(jump.argument)
+            read_ids = tuple(sorted(free_names(level)))
+            jumps = {}
+            for identifier in read_ids:
+                if identifier not in drivers and identifier != CLOCK_NAME:
+                    continue
+                shape = _shape_of(_standing_except(level, identifier))
+                if shape is None:
+                    raise ClockedError(
+                        f'{motor.described}: its rate switches at '
+                        f'{motor.written[index][2]}, '
+                        f"which curves as '{identifier}' moves: "
+                        f'{_curving(level, identifier)}. A switch is SOLVED '
+                        f'and never searched, so it must be straight in '
+                        f'what moves.')
+                jumps[identifier] = _Jump(jump.primitive, '$j0',
+                                          GraphValue(level), shape)
+            if not jumps:
+                # A switch over states alone changes only at an event,
+                # where the motor is captured anyway.
+                continue
+            capture = _Capture(motor, index, jump.primitive, level, read_ids,
+                               jumps)
+            argument = motor.written[index][1]
+            _level, capture.rated = _rated(
+                argument, {motor.target: motor}
+                if motor.target in free_names(argument) else {}, drivers)
+            found.append(capture)
+    return tuple(found)
+
+
+def _chattering(capture, asked):
+    """A rate that would switch more often in one run than any relation
+    may fire -- what a part driven against a stop that retreats more
+    slowly than it advances does, meeting the stop again at every
+    representable instant."""
+    return TooManyEvents(
+        f'{asked}: the rate of {capture.motor.described} would switch '
+        f'more than {_MAX_CROSSINGS} times at {capture.written}, and '
+        f'{_MAX_CROSSINGS} is the most one relation is admitted on one run. '
+        f'A part driven against a stop that retreats more slowly than it '
+        f'advances switches so, meeting the stop again at every '
+        f'representable instant, and such a part is not carried: let the '
+        f'stop retreat at least as fast as the part advances, or switch '
+        f'the motor off first. The run committed nothing: the bank and the '
+        f'tree stand as they were.')
 
 
 ##############################################

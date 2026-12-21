@@ -47,6 +47,7 @@ needs it, exactly as `Joint` reaches the operations. Importing this
 module pulls no CAD backend and no B-rep stack.
 """
 
+import math
 from dataclasses import dataclass
 
 from machinome.motion.ports import (CLOCK_NAME, BoundPort, Port,
@@ -267,8 +268,8 @@ class CoordinateRef:
     ##############################################
     # The verb
 
-    def drives(self, other, ratio=None, offset=None, law=None):
-        return relate(self, other, ratio, offset, law)
+    def drives(self, other, ratio=None, offset=None, law=None, rate=None):
+        return relate(self, other, ratio, offset, law, rate=rate)
 
     def constrain(self, *, range):
         """Add an installed limit without redeclaring a descendant joint."""
@@ -891,8 +892,8 @@ class Coordinates:
     def __rand__(self, other):
         return refuse_left_operand(self, other)
 
-    def drives(self, other, ratio=None, offset=None, law=None):
-        return relate(self, other, ratio, offset, law)
+    def drives(self, other, ratio=None, offset=None, law=None, rate=None):
+        return relate(self, other, ratio, offset, law, rate=rate)
 
     def commits(self, targets, at=None, law=None, **rejected):
         return commit(self, targets, at=at, law=law, **rejected)
@@ -1691,6 +1692,16 @@ class Relation:
     #: end -- the READ of that end -- or None for every other relation.
     #: Set by `relate`, where the shape is recognized.
     self_read = None
+    #: The `rate=` a motor's relation was given -- a number or a law
+    #: factory -- and None for every other relation. Set by `relate`.
+    rate = None
+    #: Which member of a motor's source group names its own driven part,
+    #: which only the rate reads, or None.
+    rate_read = None
+    #: Whether a motor's relation also states where its part stands
+    #: (`law=`, `ratio=` or `offset=`), what the rate carries being
+    #: added to that position.
+    positioned = False
 
     def __init__(self, driver, driven, ratio, offset, law):
         self.driver = driver
@@ -1751,6 +1762,8 @@ class Relation:
         (design.md sections 3 and 5)."""
         from machinome.parameters import evaluate
 
+        if self.rate is not None:
+            return [_motor_record(self, instance)]
         if (getattr(self.callable_law, '_machinome_follow', False)
                 and _is_broadcast(self.driven)):
             raise ValueError(
@@ -2199,6 +2212,11 @@ def _check_commitment_ends(commitment):
                 f"time = Time.elapsed() to state an event on the clock.")
         if _state_named(ref) is not None or isinstance(ref, DriverRef):
             continue
+        if _moved_by_a_motor(ref):
+            # A part a `rate=` relation of this body moves: where it
+            # stands is a closed form over the bank and the clock, which
+            # an event is located on as on any input.
+            continue
         raise TypeError(
             f"{commitment.described()}: the source '{ref.described()}' is "
             f"neither a Driver nor a State. A committing relation reads "
@@ -2392,9 +2410,16 @@ def where(node):
 ##############################################
 # Stating a relation
 
-def relate(driver, driven, ratio=None, offset=None, law=None):
+def relate(driver, driven, ratio=None, offset=None, law=None, rate=None):
     """`driver.drives(driven, ...)`: the one verb, recorded on the class
-    body that is executing."""
+    body that is executing.
+
+    `rate=` makes the relation a MOTOR: its driven part goes at a rate
+    while its sources say so -- a number of the part's units a second
+    for each unit of its one source, or a law factory over several --
+    and stands at the position `law=` or `ratio=` gives, if either is
+    stated, plus what the rate has carried.
+    """
     from machinome.node.declarative import record_relation
 
     if law is not None and (ratio is not None or offset is not None):
@@ -2405,6 +2430,9 @@ def relate(driver, driven, ratio=None, offset=None, law=None):
             'the law, or drop law=.')
     driver_ref = coordinate_ref(driver, 'driver')
     driven_ref = coordinate_ref(driven, 'driven')
+    if rate is not None:
+        return _relate_motor(driver_ref, driven_ref, ratio, offset, law,
+                             rate, record_relation)
     several = len(_end_refs(driver_ref)) > 1 or len(_end_refs(driven_ref)) > 1
     read = _self_read_index(driver_ref, driven_ref) if several else None
     for index, member in enumerate(_end_refs(driver_ref)):
@@ -2435,6 +2463,160 @@ def relate(driver, driven, ratio=None, offset=None, law=None):
     relation.self_read = read
     record_relation(relation)
     return relation
+
+
+##############################################
+# A motor: a relation with `rate=`
+
+def _relate_motor(driver_ref, driven_ref, ratio, offset, law, rate,
+                  record_relation):
+    """`drives(..., rate=...)`, with every refusal the class body alone
+    can state made at the line that wrote it."""
+    sources = _end_refs(driver_ref)
+    given = (getattr(rate, '__name__', None) or repr(rate)
+             if callable(rate) else repr(rate))
+    written = f'{driver_ref.described()}.drives({driven_ref.described()}, ' \
+        f'rate={given})'
+    if not callable(rate) and (isinstance(rate, bool)
+                               or not isinstance(rate, (int, float))
+                               or not math.isfinite(rate)):
+        raise TypeError(
+            f'{written}: rate={rate!r} is neither a number nor a law '
+            f'factory. A rate is a finite number of the part\'s units a '
+            f'second for each unit of its one source, or, with several '
+            f'sources, a law factory rate(sources, target) returning a '
+            f'callable over the sources\' values.')
+    driven_refs = _end_refs(driven_ref)
+    if len(driven_refs) != 1 or _is_broadcast(driven_ref):
+        raise TypeError(
+            f'{written}: a rate moves ONE part, and '
+            f'{driven_ref.described()} names '
+            f'{"a repeated child" if _is_broadcast(driven_ref) else "several coordinates"}. '
+            f'State one motor per part, or drive the others from the '
+            f"motor's part with ratio= or law=.")
+    if not callable(rate) and len(sources) != 1:
+        raise TypeError(
+            f'{written}: a number given as rate= reads ONE source, '
+            f'the part going that many of its units a second for each '
+            f'unit of it, and {driver_ref.described()} names '
+            f'{len(sources)}. With several sources the rate is a law '
+            f'factory, rate=speed with speed(sources, target) returning '
+            f'a callable over their values, as law= takes one.')
+    several = len(sources) > 1
+    read = _self_read_index(driver_ref, driven_ref) if several else None
+    positioned = law is not None or ratio is not None or offset is not None
+    if read is not None and positioned:
+        raise TypeError(
+            f'{written}: its sources name its own part, '
+            f'{driven_ref.described()}, and it states a position with '
+            f'{"law=" if law is not None else "ratio= or offset="}. Only its '
+            f'rate may read the part it moves: a position law reading '
+            f'the coordinate it drives is a history, which a machine '
+            f'states with a State and commits. Drop the position, or '
+            f'state it on a relation of its own sources.')
+    if several and positioned and law is None:
+        raise TypeError(
+            f'{written}: a position stated beside a rate of several '
+            f'sources is a law=, an affine ratio= and offset= relating '
+            f'one value to one value.')
+    for index, member in enumerate(sources):
+        if index == read:
+            continue
+        member.check('driver')
+    driven_ref.check('driven')
+    if not several and _names_one_coordinate(driver_ref, driven_ref):
+        raise _refuse_one_source_driving_itself(driver_ref, driven_ref)
+    relation = Relation(driver_ref, driven_ref, ratio, offset, law)
+    relation.rate = rate
+    relation.rate_read = read
+    relation.positioned = positioned
+    record_relation(relation)
+    return relation
+
+
+class MotorLaw:
+    """The law a motor's part is posed by: the position its relation
+    states, if any, plus what the rate has carried.
+
+    What the rate has carried is not a law of the sources: it is what
+    the simulation keeps, set here before every pose, so the part stands
+    where the run has carried it. Outside a simulation nothing has been
+    carried and the part stands at its position.
+    """
+
+    invertible = False
+
+    def __init__(self, position):
+        self.position = position
+        self.carried = 0.0
+
+    def forward(self, *values):
+        if self.position is None:
+            return self.carried
+        value = self.position.forward(*values)
+        return value if _is_zero(self.carried) else value + self.carried
+
+    def __repr__(self):
+        return f'<motor law, position {self.position!r}>'
+
+
+def _motor_record(relation, instance):
+    """One instance's record of a motor: posed from every source but
+    the part itself, which only the rate reads, by a `MotorLaw`; the rate
+    law, called once here with the realized owners as a law factory is,
+    and every source it reads kept beside it."""
+    from machinome.parameters import evaluate
+
+    driver_ends = _resolve_ends(relation.driver, instance)
+    driven_ends = _resolve_ends(relation.driven, instance)
+    pose_ends = tuple(end for index, end in enumerate(driver_ends)
+                      if index != relation.rate_read)
+    position = None
+    if relation.callable_law is not None:
+        position = as_law(relation.callable_law(
+            _law_argument(pose_ends), _law_argument(driven_ends)),
+            relation.described())
+    elif relation.positioned:
+        values = instance.__dict__.get('_parameters', {})
+        position = Affine(
+            1 if relation.ratio is None
+            else evaluate(relation.ratio, values),
+            0 if relation.offset is None
+            else evaluate(relation.offset, values))
+    if callable(relation.rate):
+        function = relation.rate(_law_argument(driver_ends),
+                                 _law_argument(driven_ends))
+        if not callable(function):
+            raise CouplingError(
+                f'{relation.described()}: the rate= factory '
+                f'{relation.rate!r} returned {function!r}, which is not '
+                f'callable. A rate law factory is called ONCE, at '
+                f'realization, with the realized owners, and returns a '
+                f"callable over the sources' values giving the part's "
+                f'rate in its units a second.')
+    else:
+        factor = relation.rate
+
+        def function(value, factor=factor):
+            return factor * value
+    record = RelationRecord(relation, pose_ends, driven_ends,
+                            MotorLaw(position))
+    record.rate_ends = driver_ends
+    record.rate_law = function
+    return record
+
+
+def _moved_by_a_motor(ref):
+    """Whether a `rate=` relation of the executing class body moves the
+    coordinate `ref` names."""
+    from machinome.node.declarative import _RELATIONS_KEY, executing_body
+
+    namespace = executing_body()
+    if namespace is None or not isinstance(ref, (PathRef, OwnRef)):
+        return False
+    return any(getattr(relation, 'rate', None) is not None
+               and relation.driven == ref
+               for relation in namespace.get(_RELATIONS_KEY, ()))
 
 
 def coordinate_ref(value, role='end'):

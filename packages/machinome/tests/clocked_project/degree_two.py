@@ -10,7 +10,10 @@ together, multiplied.
 - `Product` places a slide at `a * b / 10` and ranges it to `50`: its
   bound's level is of degree two while both are signalled;
 - `Cubic` counts `floor(a * b * time)`: of degree two while one input
-  moves with the clock, and of degree three when both do.
+  moves with the clock, and of degree three when both do;
+- `SteppedProduct` places a slide at `10 * floor(a * b / 100)` and ranges
+  it to `50`: its bound's level jumps, and the jump's argument is of
+  degree two while both inputs are signalled.
 
 Every expected value in the tests is computed by hand.
 """
@@ -94,3 +97,22 @@ class Cubic(AssemblyNode):
     (a & b & time & hits).commits(hits, at=cubic, law=bumped_cubic)
 
     a.drives(dial.turn)
+
+
+def stepped_product(sources, target):
+    return lambda a, b: 10 * floor(a * b / 100)
+
+
+class SteppedProduct(AssemblyNode):
+    """A slide placed in steps of ten by the hundreds of the product of
+    two inputs, stopped at fifty; and the count of `a`'s thousands that
+    gives the machine its `State`."""
+
+    a = Driver(default=0.0)
+    b = Driver(default=0.0)
+    count = State(default=0, dtype=int)
+
+    slide = Slide(travel=Prismatic(axis=(1, 0, 0), range=(None, 50.0)))
+
+    (a & b).drives(slide.travel, law=stepped_product)
+    (a & count).commits(count, at=thousands, law=counted)

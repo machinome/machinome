@@ -816,3 +816,264 @@ By the session that ordered the work, before the commit.
   (`operand` from 1 to 4 over two seconds reads 2.5 after one, and a
   stroke then committed the digit 2).
 - The tutorial's companion stays red until task 6.1 (see 1.21).
+
+## 1.22 One run, however it is split
+
+Red, new `test_machine_schedule.WholeRunTest`, 2 tests, on the joint
+fixture with the crank signalled through 1200 teeth over two seconds:
+with a cadence every half second (four pieces of 300) the run is refused
+as it is with none; with `record=50`, a first run of two teeth, and
+actions at 1.1 s and 2.9 s, the run is refused in its second piece (1140
+teeth counted) after the action at 1.1 was called, and the bank, the
+clock, the snapshot, the rings, the dial's pose and the actions still due
+stand as before the call, twice over; a run of 0.2 s after it reaches the
+action at 1.1 again and reports the crank's signal `active`.
+
+    pytest tests/test_machine_schedule.py -q -k WholeRun
+    E       AssertionError: TooManyEvents not raised
+    E       AssertionError: {..., 'crank': 2232.000000000002, ..., 'time': 1.1} != {..., 'crank': 72.0, ..., 'time': 1.0}
+    E       AssertionError: Lists differ: [1.1] != [1.1, 1.1]
+
+Implemented: `Clocked.run_to(end, asked, fired)` takes the count of
+events per relation from its caller; `Sim._run_clocked` gives one count
+to every piece, keeps the machine (`Clocked.kept`: the bank, the signals
+on their way, every signal's status and where it stood, the signals
+replaced and not yet reported, the rings) and the actions registered,
+and on a refusal of a piece, or of a signal an `at(t).signal` sends
+inside the run, puts them back (`Clocked.put_back`, the kept bank posed
+again under the simulation's own marking). An exception from a called
+function (`at(t).run(fn)`, a cadence) still leaves the machine at the
+instant it was called, as 1.16 built it. The rate memory of phase 2 is
+bank, so it is put back with it.
+
+New `test_machine_degree_two.BoundJumpTest` (fixture `SteppedProduct`,
+a slide at `10 * floor(a * b / 100)` ranged to 50): with `a` on its way,
+`signal('b', ...)` is refused naming the bound, `a, b` and the jump,
+nothing changed. It passed when first run: `Bounded.together` built the
+refusal in 1.12; no red exists for it.
+
+Simulation suite: 846 passed, 745 subtests; `TODAY` and `RECORDS`
+unchanged.
+
+## Phase 2: `rate=` and the memory kept at signal instants
+
+The fixtures of the rate spike's `rate_machines.py` are ported to
+`tests/clocked_project/motors.py`, every machine with no time base and
+no read of the clock (a `State` each, the engine taking only such trees
+until phase 3): `SwitchMotor`, `motor_class(rate)`, `FastMotor` (90
+degrees a second and its whole turns), `Engine` (`R = 600`, turns and
+sparks), `ReversibleEngine`, `Astrarium`, `MarbleCrank`, `Train` (a
+motor, a gear by `ratio=-0.5` from its part, a pendulum
+`30 * sin(2 * angle)` of its angle), and the refused `ProductRate`,
+`SineRate`, `SineRateUnread`, `RangedMotor`, `Cam` (`floor(abs(angle -
+180) / 90)`), `CubicPart` (`floor(angle * gain / 1000)`). The spike's
+`reference.py` is the helper at the head of the closed forms in
+`tests/test_machine_rate.py` (`trace`, `value_at`, `crossings`,
+`multiples`, `root_fraction`, exact rationals).
+
+**Order of work, stated plainly.** 2.1's tests were written first and
+seen red. The engine of 2.2 to 2.5 was then written before their tests;
+each of those tests was afterwards run against the engine with the
+motors switched off (`_compiled_motors` returning nothing, a scratch
+edit undone at once), which is the engine before this phase, and failed
+there for the reasons below. 2.6's red was shown the same way, with its
+own rule switched off.
+
+## 2.1 `rate=` on `drives`
+
+Red, new `tests/test_machine_rate.py`, `WordsTest` (and the fixtures
+module, which states the three forms):
+
+    pytest tests/test_machine_rate.py -q
+    E   TypeError: DriverDeclaration.drives() got an unexpected keyword argument 'rate'
+
+Implemented in `motion/couplings.py`: `relate(..., rate=)`,
+`CoordinateRef.drives` and `Coordinates.drives` (and the driver's own
+`drives` in `node/qualified.py`, which `enabled.drives(...)` is) pass
+`rate=` on; `_relate_motor` makes the refusals where the class body
+writes them, `TypeError` naming what was written: a rate that is neither
+a finite number nor a law factory; a rate moving several coordinates or
+a repeated child ("a rate moves ONE part"); a number with several
+sources (naming them, "a law factory"); a position (`law=`, `ratio=` or
+`offset=`) on a relation whose sources name its own part ("Only its rate
+may read the part it moves"); `ratio=` beside a rate of several sources.
+A motor's record (`_motor_record`) poses its part by `MotorLaw`, the
+position its relation states plus what the rate has carried, from every
+source but the part itself; the rate law factory is called once at
+realization with the realized owners. A committing relation of the same
+class body may name a part a motor of that body moves as a source
+(`_moved_by_a_motor`). `WordsTest`, 5 tests, green.
+
+## 2.2 The memory, the captures, the chain, the pose
+
+`simulation/clocked.py`: `_compiled_motors` compiles every motor of the
+tree (`_Motor`): its part's qualified id, its sources (drivers, states,
+the part itself), its position as an expression, its rate law applied
+once to symbols, each jump of it a branch kept as memory, the skeleton,
+what it reads, its switches, and the closed form `position + carried +
+(time - since) * (rate_then + rate_now) / 2` as one graph over the bank.
+The memory lives in the bank under ids minted under the prefix `_rate`
+(lengthened by a leading underscore while a declared id starts with
+it): `_rate<n>_carried`, `_since`, `_rate`, `_b<k>`. It is not in
+`sim.state` (`Clocked.state` leaves it out), `state=` refuses it, a
+snapshot carries it. Every motor is captured at construction.
+`Clocked.pose` sets each motor's `MotorLaw.carried` from the bank
+before the tree is posed, so a part driven from a motor's part (a gear
+by `ratio=`, a pendulum by a law of its angle) is posed through its own
+relation.
+
+Captures (`Clocked._capture`, `_captured`): at a run's start, the motors
+whose rate reads an input a signal starts to carry there; where a piece
+ends, those whose rate reads an input whose signal arrived or was halted
+there (`_path` now returns, per piece, the inputs that stop moving at
+its end); at an event, those whose rate or switches read a state the
+event wrote, what was carried read before the event and the rate after;
+and where a switch of the rate law changes branch. A switch is the
+simulation's own relation (`_Capture`), located as an event is, firing
+on a change of branch either way, writing nothing, never reported nor
+counted as an event, but counted against the maximum of a run.
+
+Tests, `test_machine_rate.py`: `MotorTest` (the switched motor; the
+engine switched; a glide in one run; split across runs; the key off
+during a glide; through zero rate; the marble crank), `ChainTest` (the
+rotor, the gear and the pendulum after 0.5, 1.75 and 4.75 s),
+`MemoryTest` (the memory not in `sim.state`, carried by a snapshot, a
+restore putting the part back, a replay from the restore arriving where
+the first did; `state=` refusing a memory id). Every position at every
+scripted instant equals the closed form rounded once, bit for bit.
+
+Red, against the engine with the motors switched off:
+
+    pytest tests/test_machine_rate.py -q
+    E   AssertionError: 0.0 != 60.0           (and 120.0, 45.0, 157.5, 427.5)
+    E   ClockedError: (crankshaft.turn, turns) commits turns: its source 'crankshaft.turn' is neither a declared driver nor a declared state of this tree.   (7)
+    14 failed, 7 passed
+
+## 2.3 Events reading a motor's part
+
+A committing relation reading a motor's part is compiled over the
+part's closed form (`_through_motors`): its level reads the bank ids
+that form reads (`read_ids`), the clock among them whatever the root's
+time base, and `rated` names the inputs it reads only through a rate,
+which cannot move it while the clock stands. Its law is called with the
+part's value at the event. Located by the solver of phase 1: affine in
+the clock while the rate stands, of degree two while it glides.
+
+`test_machine_rate.EventTest`, 6 tests, every event in order and within
+`1e-14` of the exact root, every checked position bit-identical: a turn
+counter on the switched motor (5 turns); turns and sparks of the engine
+switched (46 events); turns and sparks while the throttle glides (9
+events over the script, quadratic solves counted); the backward counter
+through zero rate at `0.6127`, `1.3873`, `2.0` (rounded to four places
+from the exact roots); `law=` and `rate=` together standing at `720.0`,
+`900.0`, `315.0` with their turns at `8/7` s and `4` s; the astrarium's
+`halts` at `10.0` and `25.333333333333336` (`76/3`, one double past the
+nearest). The astrarium's positions stand `0, -2, -1, -1, -1` doubles
+from the closed form at its five checks: the weight releases the shaft
+at 20 s on the first instant the switch's level reads released, one
+double late, as the spike recorded ("the astrarium 1 to 2 ulps"); the
+test pins those numbers. `ScenarioTest`, 4 tests, the requirement's
+scenarios: 360 from `360 * key * throttle` switched; exactly 360 from
+the throttle gliding 0 to 1 over two seconds; 30 then 60 from a position
+and `10 * running`; two commits at `4.0` and `8.0`.
+
+Red, against the engine with the motors switched off: 11 failed
+(`ClockedError ... is neither a declared driver nor a declared state`,
+and `0.0 != ...`).
+
+## 2.4 A motor nothing reads costs nothing
+
+`test_machine_cost.MotorTest`: `motor_class(6)` and `motor_class(6000)`,
+switched on and `run(0)`, then one run of 10 s, one of 1000 s, 60 runs
+and 6000 runs of `1/60`: the counters read `requests` and `poses` equal
+to the runs and every other counter zero (no relation examined, no
+`next_event` call, no level evaluation, no solve), and the shaft stands
+at `float(Fraction(rate) * Fraction(sim.time))`, bit for bit. Red,
+against the engine with the motors switched off: `0.0 != 60.0`,
+`0.0 != 599.9999999999736`, ... (8 subtests). Milliseconds, counters
+off, recorded and not asserted (this VM): 0.070 to 0.081 ms a run at
+either rate, whatever the length of the run, the pose included (the
+spike: about 0.06 ms a request).
+
+## 2.5 Refused by name, nothing changed
+
+`test_machine_rate.RefusalTest`, 7 tests:
+
+- `Sim(SineRate())` refused, `ClockedError`: the counter reads
+  `crankshaft.turn`, which `throttle drives crankshaft.turn` moves at
+  `600.0 * sin(throttle)`, curving as `throttle` moves
+  (`_Motor.readable`, at construction).
+- `Sim(RangedMotor())` refused: the slide's high bound reads a part a
+  motor moves; a stop halts signals and never the clock (`_Chains._law`).
+  Kept until the count of task 3.4 is brought to the pilot.
+- `Cam`, the throttle signalled over a second: refused when sent, naming
+  `abs((crankshaft.turn - 180))`, the part and the motor; switched in
+  zero time it is admitted (1200.0 after a second).
+- `ProductRate`, `key` gliding, then `throttle` signalled with a
+  duration: refused naming the motor, its rate `((600.0 * key) *
+  throttle)`, `key, throttle` and "multiplies"
+  (`Clocked._refuse_gliding_rates`).
+- `SineRateUnread`, the throttle signalled over a second: refused, "curves
+  as throttle glides"; switched in zero time, admitted, and the part at
+  `600 * sin(2)` after a second.
+- `CubicPart`, the throttle and then `gain` gliding: refused when `gain`
+  is sent (degree three), naming the level, the part and the motor.
+- `Astrarium` held at 20 s, the wind signalled 0 to 2 over 4 s (half a
+  degree a second against the shaft's one): the run refused,
+  `TooManyEvents`, naming `(enabled, wind, shaft.turn) drives shaft.turn`
+  and `((shaft.turn - wind) < 10)`, "retreats more slowly"; the bank, the
+  snapshot and the shaft as before.
+
+In each refusal of a signal the bank is unchanged and a run after it
+reports only the signals already on their way. Red, against the engine
+with the motors switched off: every one failed (`ClockedError ... is
+neither a declared driver nor a declared state`, `ClockedError not
+raised`, the message not naming the motor).
+
+## 2.6 Zero duration on an input only a rate reads
+
+`test_machine_signals.ZeroDurationTest`, 3 new tests: `SwitchMotor`
+switched on in zero time after two seconds stands at 0.0 after `run(0)`
+and at 6.0 a second later, and switched off holds at 6.0; `Engine`'s
+`key` and `throttle` both switched in zero time at once, a counter
+reading the crankshaft, are admitted and the crankshaft stands at 600.0
+two seconds later with one turn counted; `MarbleCrank`'s `angle`, which
+the motor's position reads, is still refused in zero time.
+
+Red, with the rule that an input read only through a rate cannot move a
+level while the clock stands switched off (`_locate` and
+`_refuse_moving_together`):
+
+    pytest tests/test_machine_signals.py -q -k ZeroDuration
+    E   ClockedError: (crankshaft.turn, turns) commits turns: its event level reads key, throttle, which signals of zero duration would move together before the clock starts, ...
+    1 failed, 6 passed
+
+The part does not leap by construction: a motor whose rate reads the
+input is captured where the signal starts, so on the piece of zero
+duration `time - since` is zero.
+
+## After 2.6
+
+Simulation suite (with `tests/test_mate_existing_joint.py`): **882
+passed, 857 subtests**. `tests/test_running_*.py`: 514 passed, 684
+subtests, unchanged by `couplings.py`. `TODAY` and `RECORDS` of
+`tests/test_machine_cost.py` unchanged.
+
+## Review of tasks 1.22 and 2.1 to 2.6 (21 December 2026)
+
+By the session that ordered the work, before the commit.
+
+- Rerun: the simulation suite **882 passed, 857 subtests passed**;
+  `tests/test_running_*.py` **514 passed, 684 subtests passed**. Only
+  `packages/machinome/` changed.
+- The engine for 2.2 to 2.5 was written before its tests, each test then
+  shown failing with the motors switched off; recorded above by the
+  builder. Accepted as shown, not as the order the tasks ask for.
+- Accepted as built and written into the design (section 9, "As built")
+  and the spec ("A motor is a relation with `rate=`"): a rate reads its own
+  part only to switch; the four refusals at construction; switches counted
+  toward a run's maximum; an event names a motor's part only where the
+  motor is stated earlier in the same class body.
+- For task 2.9: the car's events and its motor are stated in one class
+  body (`pobeda-car-1955/simulation/car.py`), so that last limit should not
+  bind there; if it does, it is reported and not worked around.

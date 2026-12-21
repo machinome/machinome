@@ -1190,7 +1190,12 @@ a second; that callable SHALL be an expression over its sources, inspected
 as every law the machine compiles is. With `law=` or `ratio=` on the same
 relation the part SHALL stand at the position that law gives plus what the
 rate has carried. A rate law MAY read the driven part itself among its
-sources; a position law SHALL NOT.
+sources, and SHALL read it only to SWITCH — inside a comparison, a `floor`,
+a `ceil` or a `sign`; a position law SHALL NOT read it. A rate law SHALL
+read declared inputs, declared states and its own part, and nothing else.
+A committing relation MAY name among its sources a part a `rate=` relation
+stated earlier in the same class body moves, and SHALL then read where the
+part stands at the event.
 
 Between two captures the part SHALL stand at
 `position + carried + (time - since) * (rate_then + rate_now) / 2`, which is
@@ -1208,15 +1213,19 @@ A part a `rate=` relation moves that no event and no bound reads SHALL cost
 a run nothing but its pose.
 
 Refused at simulation construction, with `MachineError`, by name: a rate law
-curved in a source where an event reads the part; and a bound whose level
-reads the part. Refused when the signal that would cause it is sent, by
+curved in a source where an event reads the part; a bound whose level
+reads the part; a rate law that reads its own part outside a switch; a
+rate law that reads a part another relation moves; a rate law that takes a
+remainder; and a switch of a rate law written inside another switch. Refused when the signal that would cause it is sent, by
 name, naming the rate relation and its sources, and changing nothing: a rate
 that multiplies two sources gliding together; a rate curved in a gliding
 source; and a part whose rate glides multiplied, in a level, by a gliding
 input. A run in which a rate law reading its own driven part would switch
 the rate at ever closer instants — the part driven against a stop that
 retreats more slowly than it advances — SHALL be refused by name, naming the
-rate relation and the level, and changing nothing.
+rate relation and the level, and changing nothing: the refusal SHALL be
+`TooManyEvents`, made when one switch of a rate law changes branch more
+than one thousand times in one run, whatever the cause.
 
 #### Scenario: A rate of several sources
 

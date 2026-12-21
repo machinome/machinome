@@ -192,7 +192,7 @@ How to read these tasks:
   `docs/tutorial/counter/test_c09_clocked.py` calls `sim.move` and
   `sim.trigger` and is included word for word by the page that explains
   them; the page and its companion are rewritten together there.
-- [ ] 1.22 Found at the phase's review, done before phase 2 starts. Red,
+- [x] 1.22 Found at the phase's review, done before phase 2 starts. Red,
   `tests/test_machine_schedule.py`: (a) the maximum of events is judged
   over the whole `sim.run`, whatever is scheduled inside it: the joint
   fixture's 1200 teeth in one run with a cadence inside are refused as
@@ -210,13 +210,13 @@ How to read these tasks:
 
 ## 2. `rate=`, the memory kept at signal instants, `Play`
 
-- [ ] 2.1 Red, new `tests/test_machine_rate.py`: `enabled.drives(shaft.turn,
+- [x] 2.1 Red, new `tests/test_machine_rate.py`: `enabled.drives(shaft.turn,
   rate=6)`, `(key & throttle).drives(crankshaft.turn, rate=factory)` and
   `(angle & running).drives(crank.turn, law=..., rate=...)` are accepted;
   a numeric rate with several sources, a rate driving several coordinates,
   and a position law reading its own driven end are refused by name.
   Implement `rate=` in `motion/couplings.py` (`relate`, both `drives`).
-- [ ] 2.2 Red: positions at scripted instants bit-identical to closed forms
+- [x] 2.2 Red: positions at scripted instants bit-identical to closed forms
   computed with `fractions.Fraction` (port the rate spike's
   `rate_machines.py` and `reference.py` as fixtures under
   `tests/clocked_project/` and a helper in the test): the switched motor,
@@ -229,16 +229,16 @@ How to read these tasks:
   (ruling 8). Implement the memory per `rate=` relation in the bank under
   minted ids (design section 8), the captures, the chain through a rate
   part, and the pose expression of section 9.
-- [ ] 2.3 Red: events reading a rate part (a turn counter `floor(a/360)`,
+- [x] 2.3 Red: events reading a rate part (a turn counter `floor(a/360)`,
   `a - 360*turns >= 180`, a backward counter, the astrarium's
   `angle - wind >= 10`) found at the closed-form instants; through zero rate
   0.6127, 1.3873, 2.0; `law=` and `rate=` together give 720, 900 and 315
   and their turn events at 8/7 s and 4 s.
-- [ ] 2.4 Red then green, `tests/test_machine_cost.py`: a motor nothing reads
+- [x] 2.4 Red then green, `tests/test_machine_cost.py`: a motor nothing reads
   does 0 `next_event` calls, 0 level evaluations and 0 solves at rates 6 and
   6000 over one run of 10 s or 1000 s and over 60 or 6000 runs; the final
   position bit-exact.
-- [ ] 2.5 Red: refused by name, nothing changed: a rate curved in a source
+- [x] 2.5 Red: refused by name, nothing changed: a rate curved in a source
   when an event reads the part; a bound whose level reads a rate part
   (kept until the count of task 3.4 is brought to the pilot, design "Open
   Questions", item 1); a
@@ -246,7 +246,7 @@ How to read these tasks:
   together; `R*sin(throttle)` with the throttle gliding; a part running
   against a stop that retreats more slowly than it advances (known point
   1: refused by name, naming the rate relation and the level).
-- [ ] 2.6 Red, `tests/test_machine_signals.py`: a zero-duration signal on
+- [x] 2.6 Red, `tests/test_machine_signals.py`: a zero-duration signal on
   an input only a rate law reads is admitted, and the part's position does
   not leap.
 - [ ] 2.7 Red, new `tests/test_machine_play.py`: `Play(low, high)` on the

@@ -376,6 +376,20 @@ crank; a position and a rate on one relation (720, 900 and 315 against the
 closed form); events reading such a part found by the square root of
 section 6 (turns at 8/7 s and 4 s; through zero rate 0.6127, 1.3873, 2.0).
 
+As built (21 December 2026). A rate reads declared inputs, declared states
+and its own part, and its own part only to switch (inside a comparison, a
+`floor`, a `ceil` or a `sign`): read outside one, the part has no closed
+form between two captures, and it is refused at construction, as are a rate
+reading a part another relation moves, a remainder in a rate law and a
+switch inside a switch. Each switch of a rate law is located as an event is
+and fires either way; it is not reported, and it counts toward the maximum
+of a run, which is how the part driven against a slower stop is refused. An
+event names a motor's part among its sources only where the motor is stated
+earlier in the same class body; a part after the motor (a gear) is read by
+writing the level over the motor's part. On the stepped and mechanistic
+paths a motor's part stands still until every tree is on the engine
+(phase 3).
+
 **A motor nothing reads costs nothing:** 0 `next_event` calls, 0 level
 evaluations, 0 solves at rates 6 and 6000, over one request of 10 s or
 1000 s and over 60 or 6000 frames, about 0.06 ms a request, the final

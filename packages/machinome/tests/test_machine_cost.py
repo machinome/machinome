@@ -384,3 +384,32 @@ class SignalledTest(BaseNodeTest):
                     sim.run(10.0)
                 self.assertEqual(counts, dict(
                     dict.fromkeys(COUNTERS, 0), requests=1, poses=1))
+
+
+class MotorTest(BaseNodeTest):
+    """A motor nothing reads costs a run nothing but its pose, however
+    fast it turns and however the time is cut, and its part stands
+    exactly where its rate has carried it."""
+
+    def test_a_motor_nothing_reads_costs_nothing(self):
+        from fractions import Fraction
+
+        from .clocked_project.motors import motor_class
+
+        for rate in (6.0, 6000.0):
+            model = motor_class(rate)
+            for runs, seconds in ((1, 10.0), (1, 1000.0), (60, 1 / 60),
+                                  (6000, 1 / 60)):
+                with self.subTest(rate=rate, runs=runs, seconds=seconds):
+                    sim = Sim(model())
+                    sim.signal('current', to=1, duration=0)
+                    sim.run(0)
+                    with _counting() as counts:
+                        for _ in range(runs):
+                            sim.run(seconds)
+                    self.assertEqual(counts, dict(
+                        dict.fromkeys(COUNTERS, 0), requests=runs,
+                        poses=runs))
+                    self.assertEqual(
+                        sim.node.shaft.turn.value,
+                        float(Fraction(rate) * Fraction(sim.time)))

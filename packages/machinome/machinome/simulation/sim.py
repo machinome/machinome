@@ -117,8 +117,12 @@ class _At:
         is registered."""
         self._sim._clocked_only('at().signal()').checked(
             name, to=to, by=by, duration=duration)
-        self._add(lambda sim: sim.signal(name, to=to, by=by,
-                                         duration=duration))
+
+        def send(sim):
+            sim.signal(name, to=to, by=by, duration=duration)
+
+        send.sends = True
+        self._add(send)
 
     def run(self, fn):
         """Call `fn(sim)` at this instant, after the machine has been
@@ -702,38 +706,68 @@ class Sim:
         posed at each before what is due there is called -- actions
         first, then cadences -- and the consecutive runs reported as
         one. Splitting a run at an instant is the same as two runs, so
-        it changes no event."""
+        it changes no event.
+
+        It is still ONE run: the events of each relation are counted
+        over all of it, and where the machine refuses any of it -- a
+        piece, or a signal sent at an instant inside it -- the bank, the
+        signals on their way, the records, the pose and the actions
+        still to come are put back as they stood before the call, so
+        the same run can be made again. What a called function did
+        outside the machine is its own; an exception it raises leaves
+        the machine at the instant it was called."""
         clocked = self._clocked
         clocked.checked_seconds(seconds)
         asked = f'the run sim.run({seconds!r})'
         start = clocked.time
         end = start + seconds
-        self._fire(start)
-        runs = []
-        instant = start
-        while True:
-            boundary = min([due for due in self._at if instant < due < end]
-                           + [due for due in (slot.next_after(instant)
-                                              for slot in self._every)
-                              if due < end] + [end])
-            runs.append(clocked.run_to(boundary, asked))
-            instant = clocked.time
-            self._fire(instant)
-            if instant > start:
-                # A cadence is called at the instants a run passes, so a
-                # run of zero seconds calls none.
-                for slot in self._every:
-                    if slot.due(instant):
-                        slot.run()
-            if instant >= end:
-                break
+        kept = clocked.kept()
+        scheduled = {due: list(actions) for due, actions in self._at.items()}
+        fired = {}
+        refusing = []
+        try:
+            self._fire(start, refusing)
+            runs = []
+            instant = start
+            while True:
+                boundary = min(
+                    [due for due in self._at if instant < due < end]
+                    + [due for due in (slot.next_after(instant)
+                                       for slot in self._every)
+                       if due < end] + [end])
+                refusing.append(True)
+                runs.append(clocked.run_to(boundary, asked, fired))
+                refusing.pop()
+                instant = clocked.time
+                self._fire(instant, refusing)
+                if instant > start:
+                    # A cadence is called at the instants a run passes,
+                    # so a run of zero seconds calls none.
+                    for slot in self._every:
+                        if slot.due(instant):
+                            slot.run()
+                if instant >= end:
+                    break
+        except BaseException:
+            if refusing:
+                clocked.put_back(kept)
+                self._at = scheduled
+            raise
         from .clocked import _merged
 
         return _merged(runs)
 
-    def _fire(self, tick):
+    def _fire(self, tick, refusing=None):
+        """Call the actions due at `tick`. A signal an action of
+        `at(t).signal` sends is the machine's own: while it is being
+        sent, `refusing` says so, and its refusal is the run's."""
         for action in self._at.pop(tick, []):
+            sends = refusing is not None and getattr(action, 'sends', False)
+            if sends:
+                refusing.append(True)
             action(self)
+            if sends:
+                refusing.pop()
 
     def _ticks(self, value, what):
         value = finite_seconds(value, what)
