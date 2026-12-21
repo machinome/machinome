@@ -1255,6 +1255,11 @@ ruling 15, keeps its counts in item 2.
    `machinome develop` without the viewer then shows of a motor; the
    builder records the choice in phase 4, and brings it to the pilot if a
    maker would see less than today.
+   **Settled on 21 December 2026**, by his statement: "supporting openscad
+   for only static things is good for me". The SCAD text is static: the
+   machine at rest, or at the instant a snapshot's `--time` ran it to,
+   posed before the text is written. OpenSCAD's own animation plays
+   nothing; motion is seen in the browser viewer.
 5. **The films of machines positioned from the old timeline** (known
    point 3) keep a time mode that distinguishes a loop from a take; the
    plan leaves it until he chooses. The films' companion lays out three
