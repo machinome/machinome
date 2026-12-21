@@ -304,7 +304,7 @@ version 17). This is the framework's task 4.6.
   transport or readout of elapsed time is built, and nothing on the panel
   stops time; the drawn transitions are gone. Implement, and delete
   `clocked/drawing.ts` and its tests.
-- [ ] 4.10 **Show the pilot the slider.** On the floor's port, on a scratch
+- [x] 4.10 **Show the pilot the slider.** On the floor's port, on a scratch
   copy of a real model with a ranged input (the Enigma's case, or the
   Curta's selectors), a working page in which dragging the slider sends a
   signal by his idea of 20 December 2026: "The slider issue, I have an
@@ -314,6 +314,14 @@ version 17). This is the framework's task 4.6.
   page: each move of the hand sends a signal to where the thumb is, over
   the time the hand took, converted to machine seconds by the timescale.
   Record what he says here. Nothing of the panel's drag is built before.
+  Shown on 21 December 2026 on the floor's port, on a scratch copy of the
+  OpenMANIPULATOR-X (five ranged inputs; the Curta and the Enigma are not
+  yet on the one model), the drag built as a proposal outside the branch
+  to the note's reading: each move of the hand one signal to where the
+  thumb is, over the time the hand took, in the machine's seconds; the
+  thumb the hand's while held; a thumb that jumped (a click on the track,
+  a key) one signal over the input's own pace. His answer: "slider is
+  great".
 - [ ] 4.11 On his answer to 4.10 only: red, `src/follow-the-slider.test.ts`
   and `tests/test_follow_the_slider.py` rewritten to what he approved, then
   the panel's drag built.

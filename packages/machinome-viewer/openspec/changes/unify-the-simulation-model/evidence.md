@@ -3723,3 +3723,41 @@ second; and a small host is covered whole by the panel, a blocked gesture
 naming no stop.
 
 Task 4.19 stays unticked until the slider's tests (4.11) are green.
+
+## 4.10 The slider shown to the pilot (21 December 2026)
+
+Shown on the floor's port from an export, made on the bench, of a scratch
+copy of the OpenMANIPULATOR-X project (version 17; five ranged inputs,
+five instructions; its app line removed in the scratch copy so that the
+viewer's own panel shows). The drag was built as a proposal over
+`5592a59e`, in the widget's `viewer.ts` alone, kept as a patch in the
+workspace (`workflow/ongoing/unified-simulation-model-build/slider_proposal.patch`)
+and never committed; the bench's source and bundle were put back as
+committed once the export was made.
+
+What the proposal does:
+
+- each `input` event of the thumb while a hand holds it sends one signal
+  `to` where the thumb is, its duration the wall seconds since the hand's
+  last move times `speed()`, never under a sixtieth of a second times the
+  speed;
+- from pointer down to release the frames do not write the thumb;
+  released, it shows where the input stands;
+- the first move after the hand takes hold, a click on the track and a
+  key send one signal over the input's own pace, as a typed value.
+
+Checked with a real pointer in a headless Chromium, software rendering:
+dragged right over forty moves, the `shoulder` input read 0.43, 8.00,
+14.88, 21.00, 27.22, 34.21, 40.15, 49.36, 56.25, 63.10 degrees against the
+thumb's 1.71, 8.57, 15.45, 22.30, 29.18, 36.06, 42.91, 49.79, 56.67, 63.52,
+and stood on the thumb (68.6883) after release; a click on the track far
+from the thumb carried the input there in a fifth of a second; no error
+on the page.
+
+**The pilot's answer, 21 December 2026: "slider is great".** Task 4.11
+builds this, red first.
+
+Seen on the page and left to 4.11: the line under the input reports the
+last small signal's travel ("moved 2.321025 deg"), each move of the hand
+being its own signal; what a drag reports when it ends is to be the whole
+travel of the drag.
