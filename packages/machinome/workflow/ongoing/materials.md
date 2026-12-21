@@ -547,8 +547,8 @@ versions add more. An input fed by a texture or another node is a
 different size of work (coordinates on the mesh, images travelling with
 the document, node graphs) and the car has none.
 
-**The scope drawn for him, 21 December 2026, not approved when this was
-written.** He asked for it with two criteria: "only what has counterpart
+**The scope drawn for him, 21 December 2026, and accepted by him the same
+day: "accept".** He asked for it with two criteria: "only what has counterpart
 in three makes sense. only what is simple to implement beyond the
 empirical evidence makes sense. draw me a scope." The agent's drawing:
 
@@ -589,3 +589,17 @@ empirical evidence makes sense. draw me a scope." The agent's drawing:
 - *Not in*: textures and node graphs, the Volume and Displacement
   sockets, several materials on one object, and the car's own migration,
   whose repository is being edited by someone else.
+
+His acceptance ratifies the five parameter names on `SurfaceMaterial` and
+`Material` keeping its four. The coat's roughness and the sheen are in by
+his own criterion, "only what is simple to implement beyond the empirical
+evidence makes sense", which is his exception to the rule that a feature
+needs a project's evidence; the car's evidence is the reading itself and
+the coat's weight. Everything else in the drawing is the agent's, accepted
+as drawn and open to the cycle's delegated review.
+
+The cycle runs on the bench `WTs/materials`, branch `materials`, brought
+forward to main, by the campaign's method: an Opus agent proposes and
+another applies, the orchestrating agent reviews both and makes the
+commits. Integration into main and any push stay the pilot's order. The
+agents' briefs are in the workspace, `workflow/ongoing/materials-build/`.
