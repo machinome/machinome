@@ -411,7 +411,7 @@ How to read these tasks:
       two apart is the builder's to find and to show red first; where no
       clean way exists the task stops and returns to the pilot. The
       messages no longer say "Split it into shorter runs".
-- [ ] 3.16 Red: a machine whose time is not running, signalled a thousand
+- [x] 3.16 Red: a machine whose time is not running, signalled a thousand
       times on one input with no run between, keeps no more replaced
       signals than it has inputs. Stopped by its first builder where the
       listing would change (evidence, "3.16"): today the run after such a

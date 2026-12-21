@@ -152,6 +152,59 @@ class ReplacementTest(BaseNodeTest):
         self.assertEqual(sim.state['crank'], 180.0)
 
 
+class StormTest(BaseNodeTest):
+    """A machine whose time is not running, sent signal after signal on
+    one input -- a page whose machine is stopped, its slider dragged --
+    keeps the signal on its way and no more than one replaced signal per
+    input: the one a run has listed. A signal sent and replaced with no
+    run between is listed by no run."""
+
+    def outcomes(self, ran):
+        return [(one.input, one.status, one.admitted) for one in ran.signals]
+
+    def storm(self, sim):
+        for index in range(1000):
+            sim.signal('crank', to=float(index), duration=2)
+
+    def test_a_thousand_signals_keep_no_more_than_an_input_each(self):
+        sim = Sim(Counter())
+        sim.signal('crank', by=360, duration=2)
+        sim.run(1)
+        self.storm(sim)
+        self.assertLessEqual(len(sim._machine._replaced),
+                             len(sim._machine.drivers))
+        # The first, which the run before saw on its way, from 0 to 180;
+        # the last, from 180 to 999 over two seconds, half way.
+        self.assertEqual(self.outcomes(sim.run(1)),
+                         [('crank', 'cancelled', 180.0),
+                          ('crank', 'active', 409.5)])
+
+    def test_with_nothing_on_its_way_before_a_run_lists_the_last(self):
+        sim = Sim(Counter())
+        self.storm(sim)
+        self.assertLessEqual(len(sim._machine._replaced),
+                             len(sim._machine.drivers))
+        self.assertEqual(self.outcomes(sim.run(1)),
+                         [('crank', 'active', 499.5)])
+
+    def test_a_signal_a_run_of_zero_seconds_listed_is_listed_cancelled(self):
+        sim = Sim(Counter())
+        sim.signal('crank', by=360, duration=2)
+        self.assertEqual(self.outcomes(sim.run(0)),
+                         [('crank', 'active', 0.0)])
+        sim.signal('crank', by=90)
+        self.assertEqual(self.outcomes(sim.run(1)),
+                         [('crank', 'cancelled', 0.0),
+                          ('crank', 'completed', 90.0)])
+
+    def test_a_signal_a_restore_ends_before_any_run_is_listed_by_none(self):
+        sim = Sim(Counter())
+        saved = sim.snapshot()
+        sim.signal('crank', by=360, duration=2)
+        sim.restore(saved)
+        self.assertEqual(self.outcomes(sim.run(1)), [])
+
+
 class OutcomeTest(BaseNodeTest):
     """What a run says of each signal: its travel since it was sent, in
     the input's design units, and one of four words."""

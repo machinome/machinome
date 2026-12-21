@@ -755,11 +755,6 @@
           "signals": [
             {
               "input": "crank",
-              "admitted": 0,
-              "status": "cancelled"
-            },
-            {
-              "input": "crank",
               "admitted": 1080.0,
               "status": "completed"
             }

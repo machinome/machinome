@@ -2341,7 +2341,7 @@ class _Signal:
     """
 
     __slots__ = ('input', 'origin', 'began', 'target', 'ends', 'scale',
-                 'status', 'reached')
+                 'status', 'reached', 'listed')
 
     def __init__(self, input_id, origin, began, target, ends, scale):
         self.input = input_id
@@ -2354,6 +2354,9 @@ class _Signal:
         #: Where the input stood when the signal stopped being on its
         #: way, and `None` while it is.
         self.reached = None
+        #: Whether a run has listed it on its way: only such a signal,
+        #: replaced, is listed `cancelled` by the next run.
+        self.listed = False
 
     def at(self, instant):
         if instant >= self.ends:
@@ -2584,11 +2587,14 @@ class Machine:
         #: lists them beside the inputs.
         self.instructions = instructions
         self.instruction_names = tuple(sorted(instructions))
-        #: Every signal on its way, by input, in the order sent; and
-        #: every one a later signal replaced since the last run, which
-        #: that run reports.
+        #: Every signal on its way, by input, in the order sent; and, by
+        #: input, the one a run listed on its way and that was replaced,
+        #: or ended by a restore, since: the next run lists it
+        #: `cancelled`. A signal sent and replaced with no run between is
+        #: listed by no run and not kept, so however many signals a
+        #: stopped machine is sent, it keeps no more than two per input.
         self._signals = {}
-        self._replaced = []
+        self._replaced = {}
         #: Every input a part's position reads, derived the first time a
         #: signal of zero duration asks (`_placed`).
         self._positions = None
@@ -2941,12 +2947,14 @@ class Machine:
                                       restored[CLOCK_NAME]))
         self._posed(restored)
         # The pose took the snapshot: every signal on its way ends where
-        # its input stood, and the next run reports it `cancelled`; the
-        # records begin again. A refused pose raised above and left the
-        # signals and the records as they were.
+        # its input stood, and the next run reports it `cancelled` if a
+        # run listed it on its way; the records begin again. A refused
+        # pose raised above and left the signals and the records as they
+        # were.
         for input_id, signal in self._signals.items():
             signal.ended('cancelled', standing[input_id])
-            self._replaced.append(signal)
+            if signal.listed:
+                self._replaced[input_id] = signal
         self._signals = {}
         if self._ring is not None:
             self._ring.clear()
@@ -2958,13 +2966,13 @@ class Machine:
     def kept(self):
         """What a run changes, kept so that `put_back` can return the
         machine to it: the bank, the signals on their way and every
-        signal's outcome so far, the signals replaced and not yet
-        reported, and the records."""
-        signals = list(self._signals.values()) + self._replaced
+        signal's outcome so far and whether a run has listed it, the
+        signals replaced and not yet reported, and the records."""
+        signals = [*self._signals.values(), *self._replaced.values()]
         rings = (None if self._ring is None
                  else (tuple(self._ring), tuple(self._stops)))
-        return (dict(self.bank), dict(self._signals), list(self._replaced),
-                [(signal, signal.status, signal.reached)
+        return (dict(self.bank), dict(self._signals), dict(self._replaced),
+                [(signal, signal.status, signal.reached, signal.listed)
                  for signal in signals], rings)
 
     def put_back(self, kept):
@@ -2978,9 +2986,10 @@ class Machine:
         self.bank = bank
         self._signals = signals
         self._replaced = replaced
-        for signal, status, reached in outcomes:
+        for signal, status, reached, listed in outcomes:
             signal.status = status
             signal.reached = reached
+            signal.listed = listed
         if rings is not None:
             self._ring.clear()
             self._ring.extend(rings[0])
@@ -3017,7 +3026,8 @@ class Machine:
             replaced = self._signals.pop(identifier, None)
             if replaced is not None:
                 replaced.ended('cancelled', origin)
-                self._replaced.append(replaced)
+                if replaced.listed:
+                    self._replaced[identifier] = replaced
             self._signals[identifier] = _Signal(
                 identifier, origin, now, target, now + seconds,
                 getattr(declaration, 'scale', None))
@@ -3382,11 +3392,12 @@ class Machine:
         # The run stands: what became of each signal is written now, and
         # not before, so a refused run leaves every signal on its way.
         outcomes = []
-        for signal in self._replaced:
+        for signal in self._replaced.values():
             outcomes.append(_Outcome(signal.input, signal.admitted(working),
                                      signal.status, signal))
-        self._replaced = []
+        self._replaced = {}
         for input_id, signal in signals.items():
+            signal.listed = True
             if input_id in halted:
                 signal.ended('blocked', halted[input_id])
                 del self._signals[input_id]

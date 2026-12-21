@@ -3382,3 +3382,100 @@ its coordinates as the engine does; it counts the row and not the run
 (the builder's list in "3.15"); and a signal's promise on a page whose
 machine is stopped is answered `cancelled` when the signal is replaced,
 since no run will list it.
+
+## 3.16, built
+
+**Red**, `StormTest` in `tests/test_machine_signals.py` (the first
+builder's test, with the listing the review decided), run by
+`pytest tests/test_machine_signals.py -q -k StormTest` before the engine
+was touched: **3 failed, 1 passed**.
+
+- `test_a_thousand_signals_keep_no_more_than_an_input_each` (one signal
+  listed by a run, then a thousand on the crank, then a run that must list
+  `('crank', 'cancelled', 180.0)` and `('crank', 'active', 409.5)`):
+  `AssertionError: 1000 not less than or equal to 1`.
+- `test_with_nothing_on_its_way_before_a_run_lists_the_last` (the storm
+  alone, then a run that must list `('crank', 'active', 499.5)` alone):
+  `AssertionError: 999 not less than or equal to 1`.
+- `test_a_signal_a_restore_ends_before_any_run_is_listed_by_none` (a
+  signal sent and ended by a restore, no run between):
+  `Lists differ: [('crank', 'cancelled', 0)] != []`.
+- `test_a_signal_a_run_of_zero_seconds_listed_is_listed_cancelled`
+  passes before and after: it guards the rule against reading "listed by
+  a run" as "time passed while it was on its way" (a run of zero seconds
+  lists the signal `active` at 0, and the next run lists it `cancelled`
+  at 0).
+
+**Built**, in `machinome/simulation/executor.py`: a `_Signal` carries
+`listed`, set when a run (`run_to`, a run of zero seconds and each piece
+of a run split at a scheduled instant included) lists it on its way.
+`Machine._replaced` is a dict by input in place of a list: a signal
+replaced by `signal()` (a scheduled one inside a run included), or ended
+by `restore`/`reset`, is kept there only if it is `listed`, and is
+otherwise dropped; the next run lists the kept one `cancelled` and empties
+the dict. `kept()` carries `listed` with each signal's outcome and
+`put_back` restores it, so a refused run's pieces mark nothing and what it
+puts back is the bounded dict it took. Green: `tests/test_machine_signals.py`
+**46 passed, 32 subtests**.
+
+What a run lists now, by a scratch script
+(`.../scratchpad/p316/inside.py`):
+
+- a signal on its way replaced at a scheduled instant inside the run is
+  listed by it as before: `[('crank', 'cancelled', 90.0), ('crank',
+  'active', 5.0)]`;
+- two signals scheduled at the same instant inside a run on one input:
+  the first, sent and replaced at that instant with no piece of the run
+  between, is listed by no run (before: a third entry `('crank',
+  'cancelled', 0.0)`): `[('crank', 'cancelled', 90.0), ('crank',
+  'active', 10.0)]`;
+- the first builder's `restore` during a storm of five, after a run that
+  listed the first signal: the run after lists one entry, `('crank',
+  'cancelled', 180.0)`, where it listed six; nothing is kept after it.
+
+**Tests rewritten**: none. No test of the suite asserted an entry for a
+signal sent and replaced, or ended by a restore, with no run between; the
+"storm of five" was the first builder's scratch script, not a test.
+
+**The corpus** changes in one place, and the generator was run again
+(`tools/generate_machine_corpus.py`): the Counter's last step (`run 0.0`)
+listed `('crank', 'cancelled', 0)` for the signal of zero duration by
+400000 that the refused `run 1.0` never listed, replaced by the signal by
+1080; under the rule it is listed by no run. `diff` of the corpus before
+and after is those five lines (`758,762d757`) and nothing else. "A signal
+replaced on its way" is still covered, by the Joint's script (`cancelled`
+with 18.0 admitted). Before regenerating, the corpus replay failed there
+alone: `AssertionError: 1 != 2 : Counter step 13 {'run': 0.0}`.
+
+The simulation suite, by the command at the head of `tasks.md`: **995
+passed, 1133 subtests** (991 / 1133 at the start: +4 tests of
+`StormTest`). `tests/test_machine_cost.py`: 6 passed, 26 subtests, every
+counter as recorded.
+
+The whole framework suite, once, in the background (14 min 22 s,
+`.../scratchpad/p316/whole.txt`): **4 failed, 5024 passed, 71 skipped,
+14097 subtests passed**, the four the expected ones:
+`test_model_app.py::ExportTest::test_e2_a_missing_app_fails_the_export_naming_the_class_and_file`,
+`test_snapshot.py::SnapshotIntegrationTest::test_load_and_prepare_for_the_web_viewer_writes_no_root_scad`
+and the tutorial's two (`test_every_chapter_builds`,
+`test_every_companion_test_passes`). 5024 = 5020 + the four of
+`StormTest`.
+
+For the viewer's runtime (phase 4): it keeps, per input, the signal on its
+way and at most one replaced signal, the one a run listed; a signal sent
+and replaced (or ended by a restore or reset) with no run between is
+answered `cancelled` at once and never listed, and a run of zero seconds
+counts as a run that lists.
+
+## Review of task 3.16 (21 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree
+(the index untouched). Run again: the simulation suite, **995 passed, 1133
+subtests**. The whole suite is the builder's run of the final tree, read
+from its output: 4 failed, 5024 passed, 71 skipped, the four the expected
+ones. Accepted as built. The corpus's one change is the Counter's last
+step, which no longer lists a signal no run saw on its way. A listing that
+changes inside a run, named by the builder and accepted as the rule's
+consequence: of two signals scheduled at one instant on one input, the
+first is listed by no run. With this the corrections after phase 3's end
+are done; phase 4 is next.
