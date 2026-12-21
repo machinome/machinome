@@ -433,14 +433,16 @@ describe('the look a part shows (Decision 5)', () => {
   });
 
   it('chooses the off look for a finite zero and refuses a non-finite condition', () => {
+    // No coat and no sheen (OpenSpec `draw-a-coat-and-a-sheen`).
+    const NONE = { coat: 0, coatRoughness: 0.03, sheen: 0, sheenRoughness: 0.5, sheenColor: '#ffffff' };
     const choice = { when: 'switch', on: CHROME, off: GLASS };
     const table = bindingTable({ drivers: {}, bindings: [] } as unknown as Manifest, '/m.json');
     const scope = (value: number) => clockedScope({ switch: value }, 0, table);
-    expect(C.resolveLook(choice, scope(0), 'knob')).toEqual({ color: '#eef3f2', metalness: 0, roughness: 0.5, transmission: 1 });
-    expect(C.resolveLook(choice, scope(-2), 'knob')).toEqual({ color: '#e1e5de', metalness: 1, roughness: 0.05, transmission: 0 });
-    expect(C.initialLook(choice)).toEqual({ color: '#eef3f2', metalness: 0, roughness: 0.5, transmission: 1 });
-    expect(C.initialLook(GLASS)).toEqual({ color: '#eef3f2', metalness: 0, roughness: 0.5, transmission: 1 });
-    expect(C.initialLook('#112233')).toEqual({ color: '#112233', metalness: 0.1, roughness: 0.6, transmission: 0 });
+    expect(C.resolveLook(choice, scope(0), 'knob')).toEqual({ color: '#eef3f2', metalness: 0, roughness: 0.5, transmission: 1, ...NONE });
+    expect(C.resolveLook(choice, scope(-2), 'knob')).toEqual({ color: '#e1e5de', metalness: 1, roughness: 0.05, transmission: 0, ...NONE });
+    expect(C.initialLook(choice)).toEqual({ color: '#eef3f2', metalness: 0, roughness: 0.5, transmission: 1, ...NONE });
+    expect(C.initialLook(GLASS)).toEqual({ color: '#eef3f2', metalness: 0, roughness: 0.5, transmission: 1, ...NONE });
+    expect(C.initialLook('#112233')).toEqual({ color: '#112233', metalness: 0.1, roughness: 0.6, transmission: 0, ...NONE });
     expect(C.initialLook(null)).toBeNull();
     expect(() => C.resolveLook({ when: 'sqrt(-1 - switch)', on: CHROME, off: GLASS }, scope(0), 'knob'))
       .toThrow(/knob.*color/);

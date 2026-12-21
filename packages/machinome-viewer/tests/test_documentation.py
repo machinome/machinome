@@ -54,8 +54,8 @@ def test_the_pages_are_in_the_manual():
 
 
 def test_model_color_is_an_unreleased_source_capability():
-    assert widget()['machinomeViewerApi'] == 35
-    assert widget()['machinomeDocumentVersions'] == list(range(1, 17))
+    assert widget()['machinomeViewerApi'] == 36
+    assert widget()['machinomeDocumentVersions'] == list(range(1, 18))
     entry = (ROOT / 'CHANGELOG.md').read_text().split('## Unreleased\n')[1].split('\n## ')[0]
     assert 'Viewer API 30' in entry
     assert 'document versions 1 through 14' in entry
@@ -142,8 +142,8 @@ def test_release_facts_stay_separate_from_current_source_capability():
     assert conf_value('viewer_api') == '29'
     assert conf_value('document_versions') == '1 to 13'
     assert conf_value('source_viewer_api') == str(widget()['machinomeViewerApi'])
-    assert conf_value('source_viewer_api') == '35'
-    assert conf_value('source_document_versions') == '1 to 16'
+    assert conf_value('source_viewer_api') == '36'
+    assert conf_value('source_document_versions') == '1 to 17'
     assert conf_value('viewer_version') == widget()['version']
 
 

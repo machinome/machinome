@@ -196,8 +196,17 @@ describe('API_VERSION', () => {
   // a metalness, a roughness and what the part lets through -- is read and
   // each part drawn in its look, and a look in a document declaring less is
   // refused. Not additive: the document list moves with it, as at 34.
-  it('declares a part drawn in its look as API 35', () => {
-    expect(API_VERSION).toBe(35);
+  it('declares a part drawn in its look as API 35 or later', () => {
+    expect(API_VERSION).toBeGreaterThanOrEqual(35);
+  });
+
+  // API 36 (OpenSpec `draw-a-coat-and-a-sheen`, design Decision 6): a
+  // version 17 document, whose looks may carry a coat and a sheen, is read
+  // and a part with either drawn on three.js's physical material, and a
+  // coat or a sheen in a document declaring less is refused. Not additive:
+  // the document list moves with it, as at 35.
+  it('declares a coat and a sheen as API 36', () => {
+    expect(API_VERSION).toBe(36);
   });
 });
 
@@ -205,7 +214,7 @@ describe('DOCUMENT_VERSIONS', () => {
   it('is declared in package.json, where a Python caller can read it', () => {
     expect(Array.isArray(pkg.machinomeDocumentVersions)).toBe(true);
     expect(pkg.machinomeDocumentVersions)
-      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
   });
 
   it('is the list the package declares, not a second copy', () => {

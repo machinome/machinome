@@ -33,7 +33,7 @@ import { BindingTable, EMPTY_BINDINGS } from './bindings';
 import { expressionGeneration, NodeId, prepare, withExpressions } from './expressions';
 import { ManifestFlexible } from './types';
 import { MaterialKind, MaterialPresentation, releaseMaterial } from './presentation';
-import { Look, lookParameters, MaterialLook } from './color';
+import { Look, lookMaterial, MaterialLook } from './color';
 
 /** Every `tech` this package can evaluate. A document naming another one
  * is refused rather than rendered wrong -- the posture the loader
@@ -429,12 +429,16 @@ function parameterList(flexible: ManifestFlexible): [string, string][] {
 // shaded as those are, a kind of their own (OpenSpec
 // `share-one-material-per-appearance`, design Decision 1), in the part's
 // look, see-through by the same rule (OpenSpec
-// `draw-a-part-in-its-material`, design Decisions 1 and 2).
+// `draw-a-part-in-its-material`, design Decisions 1 and 2), on the
+// physical material for a coat or a sheen by the rigid kind's own choice
+// (OpenSpec `draw-a-coat-and-a-sheen`, design Decision 2).
 function materialForFlexible(look: MaterialLook | null): THREE.Material {
   if (look === null) {
     return new THREE.MeshNormalMaterial({ flatShading: true });
   }
-  return new THREE.MeshStandardMaterial({ ...lookParameters(look), flatShading: true });
+  const material = lookMaterial(look);
+  material.flatShading = true;
+  return material;
 }
 
 /** A flexible part's kind of material (OpenSpec

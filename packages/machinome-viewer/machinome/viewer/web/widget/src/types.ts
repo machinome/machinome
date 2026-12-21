@@ -56,13 +56,20 @@ export interface ManifestMarking {
 
 /** A look a document of version 16 publishes under `color` (OpenSpec
  * `draw-a-part-in-its-material`): the producer's own combination of a
- * part's material and surface, in Blender's names. Exactly these four
- * keys, a six-digit hex colour and numbers from 0 to 1. */
+ * part's material and surface, in Blender's names. These four keys, a
+ * six-digit hex colour and numbers from 0 to 1; from version 17 also a
+ * coat's two keys, a sheen's three, or both (OpenSpec
+ * `draw-a-coat-and-a-sheen`). */
 export interface ManifestLook {
   base_color: string;
   metallic: number;
   roughness: number;
   transmission_weight: number;
+  coat_weight?: number;
+  coat_roughness?: number;
+  sheen_weight?: number;
+  sheen_roughness?: number;
+  sheen_tint?: string;
 }
 
 /** One side of a choice: a `#rrggbb` string, or from version 16 a look. */

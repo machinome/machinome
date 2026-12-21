@@ -12,18 +12,19 @@
 // here, and points at the one material of its APPEARANCE -- the kind of
 // material and the part's look: its colour, metalness, roughness and
 // transmission (OpenSpec `draw-a-part-in-its-material`, design Decision
-// 3) -- and of the LOOK the overlays standing on it call for. Two things
-// depart from the declared look: the hover lift of a declared control's
-// part, and a host's highlight. Both are OVERLAYS on this owner, which
-// computes a look's values from the appearance's plain material and the
-// overlays standing -- never from the values a mesh shows now -- and
-// points the mesh at the material of that look, made from the plain one
-// on first use. A see-through plain material carries its own
-// transparency, opacity and depth, so every overlay acts on it at its
-// own opacity and a ghost keeps the lesser of the two. Looks chosen by
-// state point a mesh at the appearance of its new look, keeping its
-// place in the order of drawing; replacing a mesh's material gives it a
-// new place.
+// 3), its coat and its sheen (OpenSpec `draw-a-coat-and-a-sheen`,
+// design Decision 1) -- and of the LOOK the overlays standing on it
+// call for. Two things depart from the declared look: the hover lift of
+// a declared control's part, and a host's highlight. Both are OVERLAYS
+// on this owner, which computes a look's values from the appearance's
+// plain material and the overlays standing -- never from the values a
+// mesh shows now -- and points the mesh at the material of that look,
+// made from the plain one on first use. A see-through plain material
+// carries its own transparency, opacity and depth, so every overlay
+// acts on it at its own opacity and a ghost keeps the lesser of the
+// two. Looks chosen by state point a mesh at the appearance of its new
+// look, keeping its place in the order of drawing; replacing a mesh's
+// material gives it a new place.
 //
 // No material is written after it is handed to a mesh: a hover, a
 // highlight, a put-back and a chosen colour point meshes at other
@@ -38,7 +39,7 @@
 import * as THREE from 'three';
 import { PictureRevision } from './picture';
 import type { AssemblyPath } from './tree';
-import { PLAIN_METALNESS, PLAIN_ROUGHNESS } from './color';
+import { materialCoatAndSheen, NO_COAT_OR_SHEEN, PLAIN_METALNESS, PLAIN_ROUGHNESS } from './color';
 import type { Look, MaterialLook } from './color';
 
 /** What happens to the parts a highlight does not name. */
@@ -132,16 +133,22 @@ export type Appearing = Look | string | THREE.Color;
 
 /** The look of `value` as a kind takes it. A colour is read by three.js,
  * from `from` when given: a colour it cannot read then keeps `from`'s, as
- * the shipped owner's rebase kept its recorded colour. */
+ * the shipped owner's rebase kept its recorded colour. A colour alone has
+ * no coat and no sheen; a look carries its own, its tint read as its base
+ * colour is. */
 function materialLook(value: Appearing, from?: THREE.Color): MaterialLook {
   const read = (color: string | THREE.Color) =>
     from === undefined ? new THREE.Color(color) : from.clone().set(color);
   if (typeof value === 'string' || value instanceof THREE.Color) {
-    return { color: read(value), metalness: PLAIN_METALNESS, roughness: PLAIN_ROUGHNESS, transmission: 0 };
+    return {
+      color: read(value), metalness: PLAIN_METALNESS, roughness: PLAIN_ROUGHNESS, transmission: 0,
+      ...materialCoatAndSheen(NO_COAT_OR_SHEEN),
+    };
   }
   return {
     color: read(value.color), metalness: value.metalness,
     roughness: value.roughness, transmission: value.transmission,
+    ...materialCoatAndSheen(value),
   };
 }
 
@@ -173,12 +180,15 @@ function colourKey(color: THREE.Color | null): string {
 }
 
 /** An appearance's look: its colour, metalness, roughness and
- * transmission, each written as a colour's components are, so that parts
- * of one look share a material and two looks share none. */
+ * transmission, its coat's weight and roughness and its sheen's weight,
+ * roughness and tint, each written as a colour's components are, so that
+ * parts of one look share a material and two looks share none: a coated
+ * and an uncoated look of one colour are two appearances. */
 function lookKey(look: MaterialLook | null): string {
   return look === null ? 'none'
     : `${colourKey(look.color)}|${number(look.metalness)}|${number(look.roughness)}`
-      + `|${number(look.transmission)}`;
+      + `|${number(look.transmission)}|${number(look.coat)}|${number(look.coatRoughness)}`
+      + `|${number(look.sheen)}|${number(look.sheenRoughness)}|${colourKey(look.sheenColor)}`;
 }
 
 /** The values a look writes, as `present` wrote them (ADR-076). */

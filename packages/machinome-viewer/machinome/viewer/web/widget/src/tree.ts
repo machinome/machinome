@@ -23,8 +23,8 @@ import {
   admitGeometry, GeometryBatch, GeometryOwner, ReadingKind, Share,
 } from './geometry-admission';
 import {
-  initialLook, isChoice, Look, lookParameters, MaterialLook, PLAIN_METALNESS, PLAIN_ROUGHNESS,
-  resolveLook, sameLook,
+  initialLook, isChoice, Look, lookMaterial, MaterialLook, materialCoatAndSheen, NO_COAT_OR_SHEEN,
+  PLAIN_METALNESS, PLAIN_ROUGHNESS, resolveLook, sameLook,
 } from './color';
 import { MaterialKind, MaterialPresentation, releaseMaterial } from './presentation';
 
@@ -104,14 +104,16 @@ export function assemblyPathKey(path: AssemblyPath): string {
 }
 
 /** A part's material in its look (OpenSpec `draw-a-part-in-its-material`,
- * design Decisions 1 and 2): the normal material for no look; otherwise a
- * standard material in the look's colour, metalness and roughness, drawn
- * as plain see-through when the look lets light through. */
+ * design Decisions 1 and 2): the normal material for no look; otherwise
+ * the look's material, `lookMaterial`, in the look's colour, metalness and
+ * roughness, drawn as plain see-through when the look lets light through,
+ * and on the physical material when it has a coat or a sheen (OpenSpec
+ * `draw-a-coat-and-a-sheen`, design Decision 2). */
 export function materialForLook(look: MaterialLook | null): THREE.Material {
   if (look === null) {
     return new THREE.MeshNormalMaterial();
   }
-  return new THREE.MeshStandardMaterial(lookParameters(look));
+  return lookMaterial(look);
 }
 
 /** A colour's material: the plain look of the colour, at metalness 0.1
@@ -120,7 +122,7 @@ export function materialForLook(look: MaterialLook | null): THREE.Material {
 export function materialForColor(color: string | THREE.Color | null): THREE.Material {
   return materialForLook(color === null ? null : {
     color: new THREE.Color(color), metalness: PLAIN_METALNESS,
-    roughness: PLAIN_ROUGHNESS, transmission: 0,
+    roughness: PLAIN_ROUGHNESS, transmission: 0, ...materialCoatAndSheen(NO_COAT_OR_SHEEN),
   });
 }
 

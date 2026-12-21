@@ -62,11 +62,13 @@ class BundleLookupTest(TestCase):
         # API 34 reads a version 15 document, the conditional
         # (`read-a-conditional`). API 35 reads a version 16 document,
         # whose parts publish their looks (`draw-a-part-in-its-material`).
-        self.assertEqual(bundle.api_version(), 35)
+        # API 36 reads a version 17 document, whose looks may carry a coat
+        # and a sheen (`draw-a-coat-and-a-sheen`).
+        self.assertEqual(bundle.api_version(), 36)
 
     def test_declares_the_document_versions_this_build_reads(self):
         self.assertEqual(bundle.document_versions(),
-                         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
+                         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])
 
     def test_the_released_floor_does_not_move_with_the_build(self):
         # `RELEASED_DOCUMENT_VERSIONS` is what a viewer that PREDATES
@@ -84,7 +86,7 @@ class BundleLookupTest(TestCase):
         self.assertEqual(described['documentVersions'],
                          bundle.document_versions())
         self.assertEqual(described['documentVersions'],
-                         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
+                         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])
         self.assertEqual(described['apiVersion'], bundle.api_version())
 
     def test_paths_and_remedy_share_one_source(self):
