@@ -48,7 +48,7 @@ from machinome.expression_graph import (ExpressionNode, GraphValue, as_node,
                                         free_names, postorder, symbol,
                                         symbolic)
 from machinome.motion.couplings import CouplingError
-from machinome.motion.ports import CLOCK_NAME, clocked_marking
+from machinome.motion.ports import CLOCK_NAME, RunBinder, clocked_marking
 from machinome.node.qualified import (driver_id, drive_tree, instance_path)
 from machinome.units.label import _published
 
@@ -1348,7 +1348,7 @@ class _Chains:
     never stop is a mistake in the model (design section 3).
     """
 
-    def __init__(self, root, bank, coordinates):
+    def __init__(self, root, bank, coordinates, plays=()):
         from machinome.motion.joints import declared_joints
         from machinome.motion.ports import get_coordinate
 
@@ -1356,6 +1356,10 @@ class _Chains:
 
         self.root = root
         self.bank = bank
+        #: Every play of the tree by its record: a follower is composed
+        #: through the play's formula over its source's chain and the
+        #: memory the play keeps in the bank.
+        self.plays = {id(play.record): play for play in plays}
         self.slots = {}
         self.joints = {}
         for identifier, (node, name) in coordinates.items():
@@ -1435,7 +1439,12 @@ class _Chains:
                    f'requests, so there is no value to break the cycle '
                    f'with.')
         binder = getattr(slot, 'binder', None)
-        if binder is None:
+        entry = self.determined.get(key)
+        # A play's follower is the play's, whatever bound it where the
+        # machine was built: its rest value is the play's memory.
+        held = (entry is not None and entry[0] == 'law'
+                and id(entry[2]) in self.plays)
+        if binder is None and not held:
             if getattr(slot, '_value', None) is None:
                 # NOTHING determines it -- no relation, no wiring, no
                 # derived formula and no author code -- so it is a
@@ -1453,7 +1462,6 @@ class _Chains:
                    f'so nothing can follow it along a request path. State '
                    f'the relation that moves '
                    f"'{_slot_name(self.root, slot)}', or drop the range.")
-        entry = self.determined.get(key)
         if entry is None:
             refuse(f'{what} is bound by {binder!r}, for which the rest '
                    f'render recorded no chain, so the bank cannot reach '
@@ -1485,6 +1493,10 @@ class _Chains:
                    f'there would be no signal for this stop to halt. Drop '
                    f'the range, or state the stop in the motor\'s rate '
                    f'law, which may read the part it moves.')
+        play = self.plays.get(id(record))
+        if play is not None:
+            return _substituted(play.shape, {_SOURCE: self._of_end(
+                record.driver_ends[0], refuse, what, seen)})
         if record.relation.self_read is not None:
             refuse(f'{what} is driven by {described}, whose law READS the '
                    f'coordinate it drives. A retained read is a HISTORY, '
@@ -1980,10 +1992,14 @@ class _Level:
 ##############################################
 # Compiling the bounds of a clocked tree
 
-def compile_bounds(root, drivers, states):
+def compile_bounds(root, drivers, states, plays=()):
     """Every declared bound of `root`'s tree, compiled into a constraint
     level over the bank -- and the coordinates the clocked simulation
     therefore judges itself.
+
+    `plays` are the tree's compiled plays: a coordinate a play chain
+    reaches is composed through each play's formula, over the memory it
+    keeps in the bank.
 
     Returns `(constraints, marks)`, `marks` being the `(id(node), joint
     name)` identities design section 10 holds for the duration of one
@@ -2000,7 +2016,8 @@ def compile_bounds(root, drivers, states):
         # A clocked tree with no ranged joint compiles nothing and pays
         # nothing: the request is cycle 1's request, field for field.
         return (), frozenset()
-    chains = _Chains(root, set(inputs), coordinates)
+    chains = _Chains(root, set(inputs) | {play.held_id for play in plays},
+                     coordinates, plays)
     found = []
     marks = set()
     for identifier, low, high, unit in spans:
@@ -2489,8 +2506,13 @@ class Clocked:
         #: Every motor of the tree: a part a `rate=` relation moves, and
         #: the memory this simulation keeps for it in the bank under ids
         #: it minted, which no declared id can be.
-        self._motors = _compiled_motors(node, drivers, states,
-                                        declared | {_own_name(declared)})
+        taken = declared | {_own_name(declared)}
+        self._motors = _compiled_motors(node, drivers, states, taken)
+        #: Every play of the tree, in the order of its chain: a follower
+        #: held where its source last changed course, which this
+        #: simulation poses itself from the source and the memory.
+        self._plays = _compiled_plays(node, drivers, taken | {
+            name for motor in self._motors for name in motor.memory})
         self.relations = compile_clocked(node, drivers, states, instructions,
                                          clock=self.clock,
                                          motors=self._motors)
@@ -2498,7 +2520,8 @@ class Clocked:
         # constraint level over the bank, and the coordinates this
         # simulation therefore judges itself during a request (OpenSpec
         # change ``a-bound-stops-the-request``, design sections 2 and 10).
-        self.bounds, self.marks = compile_bounds(node, drivers, states)
+        self.bounds, self.marks = compile_bounds(node, drivers, states,
+                                                 self._plays)
         self.bank = {identifier: declaration.default
                      for identifier, declaration in drivers.items()}
         self.bank.update({identifier: declaration.default
@@ -2515,7 +2538,10 @@ class Clocked:
         #: snapshot carries them, and never in `state`, which is what
         #: the model declares and the clock.
         self._memory = frozenset(name for motor in self._motors
-                                 for name in motor.memory)
+                                 for name in motor.memory) | frozenset(
+            play.held_id for play in self._plays)
+        #: Whether anything keeps memory a run captures.
+        self._memorised = bool(self._motors or self._plays)
         #: The free name every published bound reads its own
         #: coordinate's start-of-request value under. `$own` cannot
         #: travel -- the document's expression language admits exactly
@@ -2525,6 +2551,8 @@ class Clocked:
         self.own = _own_name(set(self.bank))
         for name in sorted(self._memory):
             self.bank[name] = 0.0
+        # Each play holds its follower where the rest render left it.
+        self.bank.update(_rest_held(self._plays))
         #: A digest over the canonical listing `described` writes: a
         #: bank taken against one machine is refused against another.
         self.identity = hashlib.sha256(
@@ -2545,6 +2573,14 @@ class Clocked:
                     f'session is opened over the bank, by qualified id; '
                     f'declared: {known}.')
             self.bank[identifier] = value
+        # A follower outside what its source admits where the machine
+        # starts is refused, never carried into the interval.
+        _admitted(self._plays, self.bank)
+        if self._plays:
+            # The followers are this simulation's to pose from now on;
+            # the next simulation over this tree releases them first.
+            node.__dict__['_held_slots'] = [
+                play.record.driven_ends[0].slot for play in self._plays]
         if self._motors:
             # Every motor captured where the machine starts: nothing
             # carried yet, the rate its inputs give it there.
@@ -2637,6 +2673,11 @@ class Clocked:
             # What each rate has carried, from the memory and the clock:
             # the one value of a motor's part the bank does not hold.
             motor.record.law.carried = motor.carried.evaluate(bank)
+        for play in self._plays:
+            # Each follower where its play holds it, bound before any
+            # simulate() runs, in the order of the chain.
+            play.record.driven_ends[0].bind(play.value.evaluate(bank),
+                                            _HELD_BINDER)
         visit = None
         if self.clock:
             seconds = bank[CLOCK_NAME]
@@ -2895,7 +2936,18 @@ class Clocked:
                 f'it was taken from: its drivers, its states and its '
                 f'relations are what its bank means.')
         standing = self.bank
-        self._posed(dict(snapshot.values))
+        restored = dict(snapshot.values)
+        # A snapshot carries no signal, so whatever glided when it was
+        # taken stands from here on: a motor whose rate there is not the
+        # rate it was captured with was gliding, and is captured where
+        # the glide ends. Its part stands where it stood.
+        gliding = [motor for motor in self._motors
+                   if motor.skeleton.evaluate(restored)
+                   != restored[motor.rate_id]]
+        if gliding:
+            restored.update(_captured(gliding, restored, restored,
+                                      restored[CLOCK_NAME]))
+        self._posed(restored)
         # The pose took the snapshot: every signal on its way ends where
         # its input stood, and the next run reports it `cancelled`; the
         # records begin again. A refused pose raised above and left the
@@ -3152,7 +3204,12 @@ class Clocked:
         the first time it is asked, from the symbolic pose the build path
         renders."""
         if self._positions is None:
-            self._positions = _position_reads(self.node)
+            found = _position_reads(self.node)
+            for play in self._plays:
+                # The follower of a play the input's chain carries: posed
+                # by this simulation, and not read off the build path.
+                found.setdefault(play.origin, play.part)
+            self._positions = found
         return self._positions
 
     def _named(self, name, path, instruction, to, by, duration):
@@ -3293,7 +3350,8 @@ class Clocked:
     def _refuse_gliding_rates(self, gliding, inputs, asked):
         """Refuse a signal that would make a motor's rate glide other
         than straight: what a rate carries between two captures is the
-        trapezoid, exact only while the rate is straight in time, and
+        trapezoid, which is right to the last bit only while the rate is
+        straight in time, and
         signals move their inputs on straight lines, so the rate must be
         straight in every input of it that glides."""
         for motor in self._motors:
@@ -3313,7 +3371,8 @@ class Clocked:
             raise ClockedError(
                 f'{motor.described}: its rate {_text(skeleton)}, of the '
                 f'sources {", ".join(motor.sources)}, {why}, and what a rate '
-                f'carries is exact only while it is straight in time. '
+                f'carries is the trapezoid, right only while the rate is '
+                f'straight in time. '
                 f'{asked} is refused and nothing changed: let the other '
                 f'signal arrive first, or switch the input in zero time.')
 
@@ -3366,9 +3425,10 @@ class Clocked:
         working = dict(self.bank)
         commits = []
         fired = {} if fired is None else fired
-        if self._motors:
+        if self._memorised:
             # A motor whose rate reads an input a signal starts to carry
-            # here is captured here, where the rate's course changes.
+            # here is captured here, where the rate's course changes, and
+            # so is a play whose chain that input starts.
             self._capture(working, working, origin, inputs=early | {
                 input_id for input_id, signal in signals.items()
                 if signal.began == origin})
@@ -3421,7 +3481,7 @@ class Clocked:
                         staged.update(written)
                     working.update(landed)
                     working.update(staged)
-                    if self._motors:
+                    if self._memorised:
                         # A motor whose rate switched here, or reads a
                         # state written here: what it carried read
                         # before the event, its rate after.
@@ -3446,9 +3506,10 @@ class Clocked:
                 point = resume
                 working.update(point)
             working.update(last)
-            if ending and self._motors:
+            if ending and self._memorised:
                 # A signal arrived or was halted where the piece ends:
-                # the motors whose rates read its input are captured.
+                # the motors whose rates read its input are captured, and
+                # the plays whose chain it starts.
                 self._capture(working, working, last[CLOCK_NAME],
                               inputs=ending)
         self._judged(levels, working, asked)
@@ -3481,12 +3542,20 @@ class Clocked:
         signal on which starts, arrives or is halted there; whose rate or
         switches read a state of `written`, which an event wrote there;
         or which `switched` there. What each carried is read from
-        `before`, its branches and its rate from `after`."""
+        `before`, its branches and its rate from `after`. Every play
+        whose chain an input of `inputs` starts is held there, where its
+        follower stands in `before`."""
         hit = [motor for motor in self._motors
                if motor in switched or not motor.reads.isdisjoint(inputs)
                or not (motor.reads | motor.switches).isdisjoint(written)]
         if hit:
             after.update(_captured(hit, before, after, instant))
+        # A play is held where its follower stands, read from `before`:
+        # its source changes course only where a signal on the chain's
+        # input starts, arrives or is halted.
+        held = {play.held_id: play.value.evaluate(before)
+                for play in self._plays if play.origin in inputs}
+        after.update(held)
 
     def _path(self, levels, signals, origin, end):
         """A run's path as straight pieces `(first, last, moving)`: the
@@ -3844,11 +3913,11 @@ class Clocked:
 _MEMORY = '_rate'
 
 
-def _memory_prefix(taken):
-    """`_MEMORY`, lengthened by a leading underscore for as long as some
-    id of `taken` starts with it: no id minted under it can then be one
-    the machine declares."""
-    prefix = _MEMORY
+def _memory_prefix(taken, base=_MEMORY):
+    """`base`, `_MEMORY` unless told, lengthened by a leading underscore
+    for as long as some id of `taken` starts with it: no id minted under
+    it can then be one the machine declares."""
+    prefix = base
     while any(name.startswith(prefix) for name in taken):
         prefix = '_' + prefix
     return prefix
@@ -4178,6 +4247,240 @@ def _chattering(capture, asked):
         f'stop retreat at least as fast as the part advances, or switch '
         f'the motor off first. The run committed nothing: the bank and the '
         f'tree stand as they were.')
+
+
+##############################################
+# Plays: a follower held where its source last changed course
+
+#: The prefix the ids of the memory a play keeps are minted under.
+_HELD = '_play'
+
+#: The free name a play's formula reads its source under, before the
+#: source's own chain is put in its place.
+_SOURCE = '$source'
+
+
+class _HeldBinder(RunBinder):
+    """What binds a play's follower while the engine poses the tree: the
+    engine itself, from the play's source and its memory, before any
+    `simulate()` runs, so a rest-default guard finds the follower bound
+    and the play's relation is solved by the engine rather than by the
+    enumeration."""
+
+    def described(self):
+        return "the simulation's memory of where a Play holds its follower"
+
+    def __repr__(self):
+        return '<the memory of a Play>'
+
+
+_HELD_BINDER = _HeldBinder()
+
+
+class _Play:
+    """One `Play(low, high)` relation, compiled against one tree.
+
+    Between two captures a signal moves the chain's input one way, and
+    so moves every follower of the chain one way, and the follower
+    stands at
+
+        max(source - high, min(held, source - low))
+
+    `held` being where it stood at the last capture: memory the
+    simulation keeps in the bank under an id it minted."""
+
+    def __init__(self, record, source, follower, part, held_id):
+        self.record = record
+        self.described = record.described()
+        self.source = source
+        self.follower = follower
+        self.part = part
+        self.held_id = held_id
+        self.low = record.law.low
+        self.high = record.law.high
+        #: The formula over the free name `_SOURCE` and the memory.
+        self.shape = as_node(_play_max(
+            symbol(_SOURCE) - self.high,
+            _play_min(symbol(held_id), symbol(_SOURCE) - self.low)))
+        #: The input the chain starts from, and the play the source is
+        #: the follower of, if any: set once the chain is ordered.
+        self.origin = None
+        self.after = None
+        #: The follower over the bank: the formula, its source composed
+        #: down the chain to the input, as a graph and as a value.
+        self.value_node = None
+        self.value = None
+
+    def __repr__(self):
+        return f'<play {self.described}>'
+
+
+def _play_max(left, right):
+    from machinome.math import max as maximum
+
+    return maximum(left, right)
+
+
+def _play_min(left, right):
+    from machinome.math import min as minimum
+
+    return minimum(left, right)
+
+
+def _compiled_plays(root, drivers, taken):
+    """Every play of `root`'s tree, compiled and ordered along its chain
+    from the input, with every refusal the tree can state: a source that
+    is neither a declared input nor the follower of another play, a
+    chain reaching a follower from itself, one source of two plays, a
+    follower another relation drives too, and a follower the rest render
+    left unbound."""
+    from machinome.node.assembly import _rest_children
+    from machinome.node.qualified import DriverIdError
+
+    from .program import _qualified
+
+    records = []
+    others = []
+
+    def visit(node):
+        if getattr(node, '_states', None) is None:
+            return
+        for record in node.__dict__.get('_relations', ()):
+            (records if getattr(record.law, '_machinome_play', False)
+             else others).append(record)
+        for child in _rest_children(node):
+            visit(child)
+
+    visit(root)
+    if not records:
+        return ()
+    prefix = _memory_prefix(taken, _HELD)
+    plays = []
+    for index, record in enumerate(records):
+        def refuse(detail, record=record):
+            raise ClockedError(f'{record.described()}: {detail}')
+
+        follower, qualified = _qualified(root, record.driven_ends[0])
+        if not qualified:
+            refuse(f'its follower, {follower}, has no qualified id in this '
+                   f'tree, so where it is held cannot be kept.')
+        source, _qualified_id = _qualified(root, record.driver_ends[0])
+        node = record.driven_ends[0].node
+        try:
+            part = '.'.join(instance_path(node, root))
+        except DriverIdError:
+            part = ''
+        play = _Play(record, source, follower,
+                     part or type(root).__name__, f'{prefix}{index}_held')
+        slot = record.driven_ends[0].slot
+        for other in others + records:
+            if other is record:
+                continue
+            if any(end.slot is slot for end in other.driven_ends):
+                refuse(f"its follower '{follower}' is driven by "
+                       f'{other.described()} too. A play is the one writer '
+                       f'of its follower: the follower stands where the '
+                       f'play holds it, and nothing else may move it.')
+        plays.append(play)
+    by_follower = {play.follower: play for play in plays}
+    sources = {}
+    for play in plays:
+        sources.setdefault(play.source, []).append(play)
+    for source, outgoing in sources.items():
+        if len(outgoing) > 1:
+            listed = ', '.join(play.described for play in outgoing)
+            raise ClockedError(
+                f"'{source}' is the source of two plays, {listed}. A chain "
+                f'of plays is one line from an input: each coordinate is '
+                f'the source of at most one play, and a part that several '
+                f'wheels follow is followed through the chain.')
+    for play in plays:
+        seen = [play]
+        current = play
+        while current.source not in drivers:
+            before = by_follower.get(current.source)
+            if before is None:
+                raise ClockedError(
+                    f"{current.described}: its source '{current.source}' "
+                    f'is neither a declared input nor the follower of '
+                    f'another play. A play holds its follower where its '
+                    f'source last changed course, so its source moves one '
+                    f'way while a signal carries it: an input, or the '
+                    f'follower of a play an input carries. A part an '
+                    f'ordinary relation, a wiring or a formula moves can '
+                    f'turn back along one signal.')
+            if before in seen:
+                raise ClockedError(
+                    f"{play.described}: its chain of plays reaches "
+                    f"'{before.follower}' from itself, so no input carries "
+                    f'it. A chain of plays starts at a declared input.')
+            seen.append(before)
+            current = before
+        play.origin = current.source
+        play.after = by_follower.get(play.source)
+    ordered = []
+
+    def place(play):
+        if play in ordered:
+            return
+        if play.after is not None:
+            place(play.after)
+        source = (_free(play.source) if play.after is None
+                  else play.after.value_node)
+        play.value_node = _substituted(play.shape, {_SOURCE: source})
+        play.value = GraphValue(play.value_node)
+        ordered.append(play)
+
+    for play in plays:
+        place(play)
+    return tuple(ordered)
+
+
+def _rest_held(plays):
+    """`{held id: value}`: where each play's follower stands as the rest
+    render left it, refused by name where it left none."""
+    found = {}
+    for play in plays:
+        value = getattr(play.record.driven_ends[0].slot, '_value', None)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ClockedError(
+                f"{play.described}: its follower '{play.follower}' has no "
+                f'value where the machine is built. A play holds its '
+                f'follower where it stands, so the follower needs a value '
+                f'to start from: bind it in simulate() under a guard that '
+                f'finds it unbound.')
+        found[play.held_id] = float(value)
+    return found
+
+
+def _admitted(plays, bank):
+    """Refuse a bank in which a play's follower stands outside the
+    interval its source admits: a play never moves its follower to where
+    it could not have been carried."""
+    for play in plays:
+        source = (bank[play.source] if play.after is None
+                  else play.after.value.evaluate(bank))
+        held = bank[play.held_id]
+        lower, upper = source - play.high, source - play.low
+        if not lower <= held <= upper:
+            raise ClockedError(
+                f"{play.described}: its source '{play.source}' stands at "
+                f"{source!r} and its follower '{play.follower}' at "
+                f'{held!r}, outside the interval [{lower!r}, {upper!r}] '
+                f'the play admits there. A play never moves its follower '
+                f'to where it could not have been carried: start the '
+                f'follower inside it, or the source.')
+
+
+def release_followers(root):
+    """Unbind every play follower a previous simulation over `root`
+    posed itself, so the rest render that follows poses the tree as no
+    simulation had touched it."""
+    for slot in root.__dict__.pop('_held_slots', ()):
+        if isinstance(getattr(slot, 'binder', None), _HeldBinder):
+            slot._value = None
+            slot.binder = None
+            slot._enum_marker = None
 
 
 ##############################################

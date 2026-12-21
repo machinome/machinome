@@ -90,7 +90,7 @@ class CorpusReplayTest(BaseNodeTest):
                 def made():
                     return sim.run(step['run'])
 
-            before = dict(sim.state)
+            before = sim.snapshot().values
             refused = expected.get('refused')
             if refused is not None:
                 with self.assertRaises(Exception) as caught:
@@ -101,7 +101,7 @@ class CorpusReplayTest(BaseNodeTest):
                     self.assertIn(name, str(caught.exception), where)
                 # A refused signal or run commits NOTHING: the bank after
                 # it is the bank before it.
-                self.assertEqual(sim.state, before, where)
+                self.assertEqual(sim.snapshot().values, before, where)
             else:
                 result = made()
                 if 'run' in step:
@@ -114,7 +114,9 @@ class CorpusReplayTest(BaseNodeTest):
             sim.reset()
         else:
             self.fail(f'unknown script step {step!r}')
-        bank = sim.state
+        # The whole bank, the memory the engine keeps for its motors and
+        # its plays included: what a replay poses their parts from.
+        bank = sim.snapshot().values
         self.assertEqual(sorted(bank), sorted(expected['bank']), where)
         for identifier, value in expected['bank'].items():
             self.exactly(bank[identifier], value, f'{where} {identifier}')
@@ -435,12 +437,14 @@ class SignalInventoryTest(TestCase):
 
     def test_a_zero_duration_signal_admitted_and_refused(self):
         self.assertIn('a zero-duration signal admitted',
-                      self.missing('Counter'))
+                      self.missing('Counter', 'SwitchMotor',
+                                   'ReversibleEngine', 'MarbleCrank'))
         self.assertIn('a zero-duration signal refused', self.missing('Teeth'))
 
     def test_a_run_of_zero_seconds(self):
         self.assertIn('a run of zero seconds',
-                      self.missing('Joint', 'Counter', 'Regulator'))
+                      self.missing('Joint', 'Counter', 'Regulator',
+                                   'SwitchMotor'))
 
     def test_a_level_of_degree_two(self):
         self.assertIn('a level of degree two',
@@ -449,6 +453,58 @@ class SignalInventoryTest(TestCase):
     def test_a_level_of_degree_three_refused(self):
         self.assertIn('a level of degree three refused when signalled',
                       self.missing('Cubic'))
+
+
+class MemoryInventoryTest(TestCase):
+    """The corpus of the memory the engine keeps: a corpus missing a
+    motor nothing reads, a motor an event reads, a rate gliding through
+    zero, a position and a rate on one relation, or a chain of plays is
+    refused, each with the machines that carry it removed."""
+
+    def missing(self, *names):
+        from tools.generate_clocked_corpus import uncovered_features
+
+        return uncovered_features([entry for entry in corpus()['machines']
+                                   if entry['name'] not in names])
+
+    def test_a_motor_nothing_reads(self):
+        self.assertIn('a motor nothing reads', self.missing('SwitchMotor'))
+
+    def test_a_motor_an_event_reads(self):
+        self.assertIn('a motor an event reads',
+                      self.missing('FastMotor', 'ReversibleEngine',
+                                   'MarbleCrank'))
+
+    def test_a_rate_gliding_through_zero(self):
+        self.assertIn('a rate gliding through zero',
+                      self.missing('ReversibleEngine'))
+
+    def test_a_position_and_a_rate_on_one_relation(self):
+        self.assertIn('a position and a rate on one relation',
+                      self.missing('MarbleCrank'))
+
+    def test_a_chain_of_plays(self):
+        self.assertIn('a chain of plays', self.missing('BoundedTrain'))
+
+    def test_a_stop_through_a_chain_of_plays(self):
+        self.assertIn('a signal halted through a chain of plays',
+                      self.missing('BoundedTrain'))
+
+    def test_a_bank_carries_the_memory(self):
+        """A recorded bank is the whole bank a snapshot carries, the
+        memory included, so a replay can pose a motor's part and a
+        play's follower from it."""
+        found = {entry['name']: entry for entry in corpus()['machines']}
+        for name in ('SwitchMotor', 'BoundedTrain'):
+            with self.subTest(machine=name):
+                entry = found[name]
+                declared = (set(entry['document']['drivers'])
+                            | set(entry['document']['states']) | {'time'})
+                memory = set(entry['requests'][-1]['bank']) - declared
+                self.assertTrue(memory)
+                self.assertGreater(len({
+                    tuple(step['bank'][key] for key in sorted(memory))
+                    for step in entry['requests']}), 1)
 
 
 class NonFiniteGuardTest(TestCase):

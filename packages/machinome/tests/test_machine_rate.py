@@ -402,6 +402,31 @@ class MemoryTest(BaseNodeTest):
         sim.run(2)
         self.assertEqual(sim.node.crankshaft.turn.value, later)
 
+    def test_a_glide_ends_where_a_snapshot_taken_during_it_is_restored(self):
+        """The current glides from 1 to 0 over half a second; a snapshot
+        a quarter of a second in, restored, leaves the current at 0.5 with
+        no signal on its way, and the shaft goes on at 3 degrees a second
+        from where it stood: 15 + (6 + 3) / 2 / 4 = 16.125, then 3 a
+        second. The same in a new simulation the snapshot is restored
+        into."""
+        sim = Sim(motors.SwitchMotor())
+        switched(sim, 'current', 1)
+        sim.run(2.5)
+        sim.signal('current', to=0, duration=0.5)
+        sim.run(0.25)
+        snapshot = sim.snapshot()
+        sim.run(1)
+        other = Sim(motors.SwitchMotor())
+        for restored in (sim, other):
+            with self.subTest(simulation='same' if restored is sim
+                              else 'new'):
+                restored.restore(snapshot)
+                self.assertEqual(restored.node.shaft.turn.value, 16.125)
+                restored.run(1)
+                self.assertEqual(restored.node.shaft.turn.value, 19.125)
+                restored.run(1)
+                self.assertEqual(restored.node.shaft.turn.value, 22.125)
+
     def test_a_state_names_no_memory(self):
         sim = Sim(motors.Engine())
         memory = sorted(set(sim.snapshot().values) - set(sim.state))

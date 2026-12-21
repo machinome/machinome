@@ -249,7 +249,7 @@ How to read these tasks:
 - [x] 2.6 Red, `tests/test_machine_signals.py`: a zero-duration signal on
   an input only a rate law reads is admitted, and the part's position does
   not leap.
-- [ ] 2.7 Red, new `tests/test_machine_play.py`: `Play(low, high)` on the
+- [x] 2.7 Red, new `tests/test_machine_play.py`: `Play(low, high)` on the
   one engine: the follower is `max(source - high, min(held, source - low))`
   between captures (design section 10, which keeps `source - follower`
   between `low` and `high`); it is collected at a flank and released on reversal; a
@@ -259,7 +259,7 @@ How to read these tasks:
   Where the inputs move one way per signal, the outcomes equal those of
   `tests/test_running_play.py` on the same fixture. Implement the held
   memory and its captures.
-- [ ] 2.8 The corpus gains a motor read and unread, a rate gliding through
+- [x] 2.8 The corpus gains a motor read and unread, a rate gliding through
   zero, a position and a rate on one relation, a play chain; regenerated,
   handed to the viewer's companion.
 - [ ] 2.9 On scratch copies: the three machines of 1.20 again, no `rate=`
@@ -268,7 +268,7 @@ How to read these tasks:
   default, one run from rest to 60 s: record the events of its busiest
   relation against the cap of 1000 (design "Open Questions", item 3), and
   bring the result to the pilot with the phase's report.
-- [ ] 2.10 Phase end.
+- [x] 2.10 Phase end.
 - [ ] 2.11 **Gate.** Stop. Report phases 1 and 2 to the pilot and wait for
   his clearance before any project's model is touched. His words,
   20 December 2026: "Get my clearance before working on the models and

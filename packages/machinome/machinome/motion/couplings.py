@@ -1272,6 +1272,23 @@ def _under_running_root(record):
     return base is not None and base.mode == 'running'
 
 
+def _play_under_the_engine(record):
+    """Whether `record` is a `Play` in a tree the event engine takes: one
+    that declares a `State` and no running time base. The engine poses
+    the follower itself, from the play's source and the value it held
+    where that source last changed course."""
+    if not getattr(record.law, '_machinome_play', False):
+        return False
+    from machinome.motion.ports import declared_time
+    from machinome.node.assembly import top_of
+    from machinome.simulation.enumeration import tree_declares_states
+
+    root = top_of(record.driven_ends[0].node)
+    base = declared_time(type(root))
+    return ((base is None or base.mode != 'running')
+            and tree_declares_states(root))
+
+
 def _the_one_joint(declaration, written):
     """The one joint of a child declaration's class, or the refusal that
     names what it does declare."""
@@ -3217,8 +3234,14 @@ def _step_relation(record, claimed, bound):
         # coordinate it drives"). Recorded solved FORWARD -- the one
         # direction a relation of several ends has -- so the enumeration
         # leaves it alone. Under any other time base it is left unsolved
-        # and `_refuse` names it at the close of the enumeration.
-        if record.direction is not None or not _under_running_root(record):
+        # and `_refuse` names it at the close of the enumeration -- but a
+        # PLAY in a tree with a `State`, whose follower the event engine
+        # poses from the source and the memory it keeps, and which binds
+        # nothing at rest either.
+        if record.direction is not None:
+            return False
+        if not (_under_running_root(record)
+                or _play_under_the_engine(record)):
             return False
         record.direction = 'forward'
         return True

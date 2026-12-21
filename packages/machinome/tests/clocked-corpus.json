@@ -10087,6 +10087,1309 @@
           ]
         }
       ]
+    },
+    {
+      "name": "SwitchMotor",
+      "document": {
+        "format": "machinome-export",
+        "version": 8,
+        "drivers": {
+          "current": {
+            "default": 0.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {
+          "presses": {
+            "default": 0,
+            "range": null,
+            "unit": null,
+            "dtype": "int",
+            "scale": null
+          }
+        },
+        "instructions": {},
+        "clocked": {
+          "identity": "b59ad12724c477202c4f17b26a0c91fae51f6fb45b578f1aa09f72a50328e797",
+          "clock": null,
+          "own": "_own",
+          "commits": [
+            {
+              "sources": [
+                "current",
+                "presses"
+              ],
+              "targets": [
+                "presses"
+              ],
+              "at": {
+                "primitive": "floor",
+                "level": "(current + 0.5)"
+              },
+              "law": [
+                "(presses + 1)"
+              ],
+              "shapes": {
+                "current": "affine"
+              },
+              "description": "(current, presses) commits presses",
+              "stated_by": "SwitchMotor"
+            }
+          ],
+          "bounds": [],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          }
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "current",
+            "to": 1.0,
+            "duration": 0
+          }
+        },
+        {
+          "run": 0.0
+        },
+        {
+          "run": 2.5
+        },
+        {
+          "signal": {
+            "name": "current",
+            "to": 0.0,
+            "duration": 0.5
+          }
+        },
+        {
+          "run": 0.25
+        },
+        {
+          "snapshot": "e"
+        },
+        {
+          "run": 1.0
+        },
+        {
+          "restore": "e"
+        },
+        {
+          "run": 1.0
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "current": 0.0,
+            "presses": 0,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 6.0,
+            "_rate0_since": 0.0,
+            "current": 1.0,
+            "presses": 1,
+            "time": 0.0
+          },
+          "origin": 0.0,
+          "end": 0.0,
+          "commits": [
+            {
+              "relations": [
+                "(current, presses) commits presses"
+              ],
+              "time": 0.0,
+              "signals": {
+                "current": 0.49999999999999994
+              },
+              "targets": {
+                "presses": 1
+              }
+            }
+          ],
+          "stops": [],
+          "signals": [
+            {
+              "input": "current",
+              "admitted": 1.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 6.0,
+            "_rate0_since": 0.0,
+            "current": 1.0,
+            "presses": 1,
+            "time": 2.5
+          },
+          "origin": 0.0,
+          "end": 2.5,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 6.0,
+            "_rate0_since": 0.0,
+            "current": 1.0,
+            "presses": 1,
+            "time": 2.5
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 15.0,
+            "_rate0_rate": 6.0,
+            "_rate0_since": 2.5,
+            "current": 0.5,
+            "presses": 1,
+            "time": 2.75
+          },
+          "origin": 2.5,
+          "end": 2.75,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "current",
+              "admitted": -0.5,
+              "status": "active"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 15.0,
+            "_rate0_rate": 6.0,
+            "_rate0_since": 2.5,
+            "current": 0.5,
+            "presses": 1,
+            "time": 2.75
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 16.5,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 3.0,
+            "current": 0.0,
+            "presses": 1,
+            "time": 3.75
+          },
+          "origin": 2.75,
+          "end": 3.75,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "current",
+              "admitted": -1.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 16.125,
+            "_rate0_rate": 3.0,
+            "_rate0_since": 2.75,
+            "current": 0.5,
+            "presses": 1,
+            "time": 2.75
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 16.125,
+            "_rate0_rate": 3.0,
+            "_rate0_since": 2.75,
+            "current": 0.5,
+            "presses": 1,
+            "time": 3.75
+          },
+          "origin": 2.75,
+          "end": 3.75,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        }
+      ]
+    },
+    {
+      "name": "FastMotor",
+      "document": {
+        "format": "machinome-export",
+        "version": 8,
+        "drivers": {
+          "enabled": {
+            "default": 0.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {
+          "turns": {
+            "default": 0,
+            "range": null,
+            "unit": null,
+            "dtype": "int",
+            "scale": null
+          }
+        },
+        "instructions": {},
+        "clocked": {
+          "identity": "82136e2c4c44fb070d8355fb43ff48a2162cb716264a3adb9ca7071a3ebd84c5",
+          "clock": null,
+          "own": "_own",
+          "commits": [
+            {
+              "sources": [
+                "shaft.turn",
+                "turns"
+              ],
+              "targets": [
+                "turns"
+              ],
+              "at": {
+                "primitive": "floor",
+                "level": "((_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (90.0 * enabled))) / 2.0)) / 360)"
+              },
+              "law": [
+                "(turns + 1)"
+              ],
+              "shapes": {
+                "enabled": "affine",
+                "time": "affine"
+              },
+              "description": "(shaft.turn, turns) commits turns",
+              "stated_by": "FastMotor"
+            }
+          ],
+          "bounds": [],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          }
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "enabled",
+            "to": 1.0
+          }
+        },
+        {
+          "run": 1.0
+        },
+        {
+          "run": 8.0
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "enabled": 0.0,
+            "time": 0.0,
+            "turns": 0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 45.0,
+            "_rate0_rate": 90.0,
+            "_rate0_since": 1.0,
+            "enabled": 1.0,
+            "time": 1.0,
+            "turns": 0
+          },
+          "origin": 0.0,
+          "end": 1.0,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "enabled",
+              "admitted": 1.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 45.0,
+            "_rate0_rate": 90.0,
+            "_rate0_since": 1.0,
+            "enabled": 1.0,
+            "time": 9.0,
+            "turns": 2
+          },
+          "origin": 1.0,
+          "end": 9.0,
+          "commits": [
+            {
+              "relations": [
+                "(shaft.turn, turns) commits turns"
+              ],
+              "time": 4.5,
+              "signals": {},
+              "targets": {
+                "turns": 1
+              }
+            },
+            {
+              "relations": [
+                "(shaft.turn, turns) commits turns"
+              ],
+              "time": 8.5,
+              "signals": {},
+              "targets": {
+                "turns": 2
+              }
+            }
+          ],
+          "stops": [],
+          "signals": []
+        }
+      ]
+    },
+    {
+      "name": "ReversibleEngine",
+      "document": {
+        "format": "machinome-export",
+        "version": 8,
+        "drivers": {
+          "key": {
+            "default": 0.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          },
+          "throttle": {
+            "default": 1.0,
+            "range": [
+              -2,
+              2
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {
+          "backs": {
+            "default": 0,
+            "range": null,
+            "unit": null,
+            "dtype": "int",
+            "scale": null
+          },
+          "turns": {
+            "default": 0,
+            "range": null,
+            "unit": null,
+            "dtype": "int",
+            "scale": null
+          }
+        },
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(600.0 * key)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(_b1 * throttle)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_rate0_rate + _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b0 * _b3)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_b4 / 2.0)"
+          },
+          {
+            "name": "_b6",
+            "expression": "(_rate0_carried + _b5)"
+          }
+        ],
+        "clocked": {
+          "identity": "5eb69ead84fbd546e2deb33201e416bcda24d0bad99b72ecc120af7284e6f8a0",
+          "clock": null,
+          "own": "_own",
+          "commits": [
+            {
+              "sources": [
+                "crankshaft.turn",
+                "turns"
+              ],
+              "targets": [
+                "turns"
+              ],
+              "at": {
+                "primitive": "floor",
+                "level": "(_b6 / 360)"
+              },
+              "law": [
+                "(turns + 1)"
+              ],
+              "shapes": {
+                "key": "affine",
+                "throttle": "affine",
+                "time": "affine"
+              },
+              "description": "(crankshaft.turn, turns) commits turns",
+              "stated_by": "ReversibleEngine"
+            },
+            {
+              "sources": [
+                "crankshaft.turn",
+                "backs"
+              ],
+              "targets": [
+                "backs"
+              ],
+              "at": {
+                "primitive": "floor",
+                "level": "((-_b6) / 360)"
+              },
+              "law": [
+                "(backs + 1)"
+              ],
+              "shapes": {
+                "key": "affine",
+                "throttle": "affine",
+                "time": "affine"
+              },
+              "description": "(crankshaft.turn, backs) commits backs",
+              "stated_by": "ReversibleEngine"
+            }
+          ],
+          "bounds": [],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          }
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "key",
+            "to": 1.0,
+            "duration": 0
+          }
+        },
+        {
+          "run": 1.0
+        },
+        {
+          "signal": {
+            "name": "throttle",
+            "to": -1.0,
+            "duration": 2.0
+          }
+        },
+        {
+          "run": 2.0
+        },
+        {
+          "run": 1.0
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "backs": 0,
+            "key": 0.0,
+            "throttle": 1.0,
+            "time": 0.0,
+            "turns": 0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 600.0,
+            "_rate0_since": 0.0,
+            "backs": 0,
+            "key": 1.0,
+            "throttle": 1.0,
+            "time": 1.0,
+            "turns": 1
+          },
+          "origin": 0.0,
+          "end": 1.0,
+          "commits": [
+            {
+              "relations": [
+                "(crankshaft.turn, turns) commits turns"
+              ],
+              "time": 0.6,
+              "signals": {},
+              "targets": {
+                "turns": 1
+              }
+            }
+          ],
+          "stops": [],
+          "signals": [
+            {
+              "input": "key",
+              "admitted": 1.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 600.0,
+            "_rate0_since": 0.0,
+            "backs": 0,
+            "key": 1.0,
+            "throttle": 1.0,
+            "time": 1.0,
+            "turns": 1
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 600.0,
+            "_rate0_rate": -600.0,
+            "_rate0_since": 3.0,
+            "backs": 1,
+            "key": 1.0,
+            "throttle": -1.0,
+            "time": 3.0,
+            "turns": 2
+          },
+          "origin": 1.0,
+          "end": 3.0,
+          "commits": [
+            {
+              "relations": [
+                "(crankshaft.turn, turns) commits turns"
+              ],
+              "time": 1.2254033307585166,
+              "signals": {
+                "throttle": 0.7745966692414834
+              },
+              "targets": {
+                "turns": 2
+              }
+            },
+            {
+              "relations": [
+                "(crankshaft.turn, backs) commits backs"
+              ],
+              "time": 2.7745966692414834,
+              "signals": {
+                "throttle": -0.7745966692414834
+              },
+              "targets": {
+                "backs": 1
+              }
+            }
+          ],
+          "stops": [],
+          "signals": [
+            {
+              "input": "throttle",
+              "admitted": -2.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 600.0,
+            "_rate0_rate": -600.0,
+            "_rate0_since": 3.0,
+            "backs": 3,
+            "key": 1.0,
+            "throttle": -1.0,
+            "time": 4.0,
+            "turns": 2
+          },
+          "origin": 3.0,
+          "end": 4.0,
+          "commits": [
+            {
+              "relations": [
+                "(crankshaft.turn, backs) commits backs"
+              ],
+              "time": 3.4000000000000004,
+              "signals": {},
+              "targets": {
+                "backs": 2
+              }
+            },
+            {
+              "relations": [
+                "(crankshaft.turn, backs) commits backs"
+              ],
+              "time": 4.0,
+              "signals": {},
+              "targets": {
+                "backs": 3
+              }
+            }
+          ],
+          "stops": [],
+          "signals": []
+        }
+      ]
+    },
+    {
+      "name": "MarbleCrank",
+      "document": {
+        "format": "machinome-export",
+        "version": 8,
+        "drivers": {
+          "angle": {
+            "default": 0.0,
+            "range": null,
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          },
+          "running": {
+            "default": 0.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {
+          "turns": {
+            "default": 0,
+            "range": null,
+            "unit": null,
+            "dtype": "int",
+            "scale": null
+          }
+        },
+        "instructions": {},
+        "clocked": {
+          "identity": "360a9094aeba632387a79424dde34259456c3b95fe4b28c54b8c45e3f458b3ed",
+          "clock": null,
+          "own": "_own",
+          "commits": [
+            {
+              "sources": [
+                "crank.turn",
+                "turns"
+              ],
+              "targets": [
+                "turns"
+              ],
+              "at": {
+                "primitive": "floor",
+                "level": "((angle + (_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (45 * _rate0_b0))) / 2.0))) / 360)"
+              },
+              "law": [
+                "(turns + 1)"
+              ],
+              "shapes": {
+                "angle": "affine",
+                "time": "affine"
+              },
+              "description": "(crank.turn, turns) commits turns",
+              "stated_by": "MarbleCrank"
+            }
+          ],
+          "bounds": [],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          }
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "running",
+            "to": 1.0,
+            "duration": 0
+          }
+        },
+        {
+          "run": 4.0
+        },
+        {
+          "signal": {
+            "name": "angle",
+            "by": 200.0,
+            "duration": 2.0
+          }
+        },
+        {
+          "run": 2.0
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "_rate0_b0": 0.0,
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "angle": 0.0,
+            "running": 0.0,
+            "time": 0.0,
+            "turns": 0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_b0": 1.0,
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 45.0,
+            "_rate0_since": 0.0,
+            "angle": 0.0,
+            "running": 1.0,
+            "time": 4.0,
+            "turns": 0
+          },
+          "origin": 0.0,
+          "end": 4.0,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "running",
+              "admitted": 1.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_b0": 1.0,
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 45.0,
+            "_rate0_since": 0.0,
+            "angle": 0.0,
+            "running": 1.0,
+            "time": 4.0,
+            "turns": 0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_b0": 1.0,
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 45.0,
+            "_rate0_since": 0.0,
+            "angle": 200.0,
+            "running": 1.0,
+            "time": 6.0,
+            "turns": 1
+          },
+          "origin": 4.0,
+          "end": 6.0,
+          "commits": [
+            {
+              "relations": [
+                "(crank.turn, turns) commits turns"
+              ],
+              "time": 5.241379310344827,
+              "signals": {
+                "angle": 124.13793103448273
+              },
+              "targets": {
+                "turns": 1
+              }
+            }
+          ],
+          "stops": [],
+          "signals": [
+            {
+              "input": "angle",
+              "admitted": 200.0,
+              "status": "completed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BoundedTrain",
+      "document": {
+        "format": "machinome-export",
+        "version": 8,
+        "drivers": {
+          "button": {
+            "default": 0.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          },
+          "x": {
+            "default": 0.0,
+            "range": null,
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {
+          "presses": {
+            "default": 0,
+            "range": null,
+            "unit": null,
+            "dtype": "int",
+            "scale": null
+          }
+        },
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(x - 10.0)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(x - -10.0)"
+          },
+          {
+            "name": "_b2",
+            "expression": "min(_play0_held, _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "max(_b0, _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b3 - 10.0)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_b3 - -10.0)"
+          },
+          {
+            "name": "_b6",
+            "expression": "min(_play1_held, _b5)"
+          },
+          {
+            "name": "_b7",
+            "expression": "max(_b4, _b6)"
+          }
+        ],
+        "clocked": {
+          "identity": "6fb797cc1b6ede37228757fae8cbe5a4bdb4357895442a9998d4c284e43fd796",
+          "clock": null,
+          "own": "_own",
+          "commits": [
+            {
+              "sources": [
+                "button",
+                "presses"
+              ],
+              "targets": [
+                "presses"
+              ],
+              "at": {
+                "primitive": "floor",
+                "level": "(button + 0.5)"
+              },
+              "law": [
+                "(presses + 1)"
+              ],
+              "shapes": {
+                "button": "affine"
+              },
+              "description": "(button, presses) commits presses",
+              "stated_by": "BoundedTrain"
+            }
+          ],
+          "bounds": [
+            {
+              "coordinate": "z.turn",
+              "side": "low",
+              "unit": "deg",
+              "value": "_b7",
+              "bound": -20.0,
+              "plan": null,
+              "shapes": {
+                "x": {
+                  "level": "kinked",
+                  "jumps": []
+                }
+              },
+              "node": "Stopped",
+              "joint": "turn",
+              "description": "the low bound of 'z.turn'"
+            },
+            {
+              "coordinate": "z.turn",
+              "side": "high",
+              "unit": "deg",
+              "value": "_b7",
+              "bound": 20.0,
+              "plan": null,
+              "shapes": {
+                "x": {
+                  "level": "kinked",
+                  "jumps": []
+                }
+              },
+              "node": "Stopped",
+              "joint": "turn",
+              "description": "the high bound of 'z.turn'"
+            }
+          ],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          }
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "x",
+            "to": 100.0
+          }
+        },
+        {
+          "run": 1.0
+        },
+        {
+          "signal": {
+            "name": "x",
+            "to": 25.0
+          }
+        },
+        {
+          "run": 1.0
+        },
+        {
+          "signal": {
+            "name": "x",
+            "to": -100.0
+          }
+        },
+        {
+          "run": 1.0
+        },
+        {
+          "signal": {
+            "name": "x",
+            "by": 30.0,
+            "duration": 2.0
+          }
+        },
+        {
+          "run": 1.0
+        },
+        {
+          "snapshot": "f"
+        },
+        {
+          "run": 1.0
+        },
+        {
+          "restore": "f"
+        },
+        {
+          "reset": true
+        },
+        {
+          "signal": {
+            "name": "x",
+            "to": 15.0
+          }
+        },
+        {
+          "run": 1.0
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "_play0_held": 0.0,
+            "_play1_held": 0.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 0.0,
+            "x": 0.0
+          }
+        },
+        {
+          "bank": {
+            "_play0_held": 30.0,
+            "_play1_held": 20.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 1.0,
+            "x": 40.0
+          },
+          "origin": 0.0,
+          "end": 1.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "z.turn",
+              "side": "high",
+              "bound": 20.0,
+              "value": 20.0,
+              "time": 0.4,
+              "signals": {
+                "x": 40.0
+              }
+            }
+          ],
+          "signals": [
+            {
+              "input": "x",
+              "admitted": 40.0,
+              "status": "blocked"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_play0_held": 30.0,
+            "_play1_held": 20.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 1.0,
+            "x": 40.0
+          }
+        },
+        {
+          "bank": {
+            "_play0_held": 30.0,
+            "_play1_held": 20.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 2.0,
+            "x": 25.0
+          },
+          "origin": 1.0,
+          "end": 2.0,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "x",
+              "admitted": -15.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_play0_held": 30.0,
+            "_play1_held": 20.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 2.0,
+            "x": 25.0
+          }
+        },
+        {
+          "bank": {
+            "_play0_held": -30.0,
+            "_play1_held": -20.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 3.0,
+            "x": -40.0
+          },
+          "origin": 2.0,
+          "end": 3.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "z.turn",
+              "side": "low",
+              "bound": -20.0,
+              "value": -20.0,
+              "time": 2.52,
+              "signals": {
+                "x": -40.0
+              }
+            }
+          ],
+          "signals": [
+            {
+              "input": "x",
+              "admitted": -65.0,
+              "status": "blocked"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_play0_held": -30.0,
+            "_play1_held": -20.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 3.0,
+            "x": -40.0
+          }
+        },
+        {
+          "bank": {
+            "_play0_held": -30.0,
+            "_play1_held": -20.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 4.0,
+            "x": -25.0
+          },
+          "origin": 3.0,
+          "end": 4.0,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "x",
+              "admitted": 15.0,
+              "status": "active"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_play0_held": -30.0,
+            "_play1_held": -20.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 4.0,
+            "x": -25.0
+          }
+        },
+        {
+          "bank": {
+            "_play0_held": -20.0,
+            "_play1_held": -20.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 5.0,
+            "x": -10.0
+          },
+          "origin": 4.0,
+          "end": 5.0,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "x",
+              "admitted": 30.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_play0_held": -30.0,
+            "_play1_held": -20.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 4.0,
+            "x": -25.0
+          }
+        },
+        {
+          "bank": {
+            "_play0_held": 0.0,
+            "_play1_held": 0.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 0.0,
+            "x": 0.0
+          }
+        },
+        {
+          "bank": {
+            "_play0_held": 0.0,
+            "_play1_held": 0.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 0.0,
+            "x": 0.0
+          }
+        },
+        {
+          "bank": {
+            "_play0_held": 5.0,
+            "_play1_held": 0.0,
+            "button": 0.0,
+            "presses": 0,
+            "time": 1.0,
+            "x": 15.0
+          },
+          "origin": 0.0,
+          "end": 1.0,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "x",
+              "admitted": 15.0,
+              "status": "completed"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

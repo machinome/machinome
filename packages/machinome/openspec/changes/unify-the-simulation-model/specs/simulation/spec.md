@@ -1207,7 +1207,10 @@ replaced, ends or is halted, when an event writes a state the rate reads,
 and when a jump of the rate law changes branch. A capture SHALL break the
 run's path and SHALL NOT be an event nor be reported. That memory SHALL NOT
 be listed in `sim.state`, SHALL be carried by `sim.snapshot()`, and the
-part's position SHALL be read from the part.
+part's position SHALL be read from the part. Restoring a snapshot taken while a
+rate glided SHALL end the glide there, as it ends the signal that made it:
+the part SHALL stand where it stood in the snapshot and SHALL go on at the
+rate its inputs give there.
 
 A part a `rate=` relation moves that no event and no bound reads SHALL cost
 a run nothing but its pose.

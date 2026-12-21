@@ -191,6 +191,13 @@ class Sim:
         self._tick = 0
         self._run = None
         self._clocked = None
+        if clocked:
+            # A previous simulation over this tree posed the followers of
+            # its plays itself: they are released before the first walk
+            # below, so the rest render poses them as no simulation had.
+            from .clocked import release_followers
+
+            release_followers(node)
         base = declared_time(type(node))
         if base is not None and base.mode == 'running':
             # ONE simulation owns a tree at a time, and the NEWEST takes

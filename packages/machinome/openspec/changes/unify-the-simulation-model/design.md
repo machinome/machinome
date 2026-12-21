@@ -332,6 +332,13 @@ Snapshots carry the bank and not the signals on their way: `restore` and
 private clock and motions survived both). *Not taken:* carrying signals in
 a snapshot, which would change its shape for every caller.
 
+As built (21 December 2026): a snapshot taken while a rate glides holds the
+rate the glide started from. Restoring it ends the glide, so the motor is
+captured at the restored instant with the rate its inputs give there; the
+part stands where it stood, bit for bit, and the motor's memory then
+differs from the snapshot's (found by a test: restored as taken, a switched
+motor reached 20.625 where the closed form gives 19.125).
+
 ### 9. `rate=`: a part that goes at a rate while a signal is on
 
 Ratified 20 December 2026 ("ratified"), alone, as a law of several sources,

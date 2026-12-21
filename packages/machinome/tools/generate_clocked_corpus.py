@@ -73,6 +73,7 @@ from machinome.core.serializer import (  # noqa: E402
     serialize_node, symbolic_document,
 )
 from machinome.expression_graph import GraphValue, postorder  # noqa: E402
+from machinome.motion.ports import CLOCK_NAME  # noqa: E402
 from machinome.simulation import Sim  # noqa: E402
 from machinome.simulation.enumeration import (  # noqa: E402
     bind_declared_defaults,
@@ -83,7 +84,7 @@ from machinome.simulation.enumeration import (  # noqa: E402
 MODULES = ('calculator', 'clearing', 'counter', 'decorative', 'degree_two',
            'freeze', 'gate', 'joint', 'landing_order', 'lock', 'endpoint',
            'outside', 'pawl', 'pendulum', 'register', 'teeth', 'ties',
-           'units')
+           'units', 'motors', 'plays')
 
 #: The keys of a published document the CLOCKED executor is answerable
 #: for. `root`, `pieces` and `animation` are left out on purpose: the
@@ -153,6 +154,12 @@ REQUIRED = (
     'a run of zero seconds',
     'a level of degree two',
     'a level of degree three refused when signalled',
+    'a motor nothing reads',
+    'a motor an event reads',
+    'a rate gliding through zero',
+    'a position and a rate on one relation',
+    'a chain of plays',
+    'a signal halted through a chain of plays',
 )
 
 
@@ -438,6 +445,59 @@ CORPUS = (
         {'signal': {'name': 'b', 'to': 2.0, 'duration': 2.0}},
         {'run': 2.0},
     ]},
+    # A motor nothing reads: switched on in zero time, run, switched off
+    # over half a second, its rate gliding down; a snapshot taken and
+    # restored mid-way carries what the rate had carried.
+    {'name': 'SwitchMotor', 'script': [
+        {'signal': {'name': 'current', 'to': 1.0, 'duration': 0}},
+        {'run': 0.0},
+        {'run': 2.5},
+        {'signal': {'name': 'current', 'to': 0.0, 'duration': 0.5}},
+        {'run': 0.25},
+        {'snapshot': 'e'},
+        {'run': 1.0},
+        {'restore': 'e'},
+        {'run': 1.0},
+    ]},
+    # A motor an event reads: switched on over a second, its whole turns
+    # counted, the first while its rate glides.
+    {'name': 'FastMotor', 'script': [
+        {'signal': {'name': 'enabled', 'to': 1.0}}, {'run': 1.0},
+        {'run': 8.0},
+    ]},
+    # A rate gliding through zero: the throttle carried from 1 to -1 with
+    # the key on, the crankshaft turning back, its turns counted either
+    # way.
+    {'name': 'ReversibleEngine', 'script': [
+        {'signal': {'name': 'key', 'to': 1.0, 'duration': 0}},
+        {'run': 1.0},
+        {'signal': {'name': 'throttle', 'to': -1.0, 'duration': 2.0}},
+        {'run': 2.0},
+        {'run': 1.0},
+    ]},
+    # A position and a rate on one relation: the crank at its angle plus
+    # what the motor has carried, the angle signalled while it runs.
+    {'name': 'MarbleCrank', 'script': [
+        {'signal': {'name': 'running', 'to': 1.0, 'duration': 0}},
+        {'run': 4.0},
+        {'signal': {'name': 'angle', 'by': 200.0, 'duration': 2.0}},
+        {'run': 2.0},
+    ]},
+    # A chain of two plays with a stop on the second follower: the input
+    # halted through both clearances, released back into them, halted at
+    # the other side, and a signal on its way across a snapshot.
+    {'name': 'BoundedTrain', 'script': [
+        {'signal': {'name': 'x', 'to': 100.0}}, {'run': 1.0},
+        {'signal': {'name': 'x', 'to': 25.0}}, {'run': 1.0},
+        {'signal': {'name': 'x', 'to': -100.0}}, {'run': 1.0},
+        {'signal': {'name': 'x', 'by': 30.0, 'duration': 2.0}},
+        {'run': 1.0},
+        {'snapshot': 'f'},
+        {'run': 1.0},
+        {'restore': 'f'},
+        {'reset': True},
+        {'signal': {'name': 'x', 'to': 15.0}}, {'run': 1.0},
+    ]},
 )
 
 #: Corpus machines kept outside the clocked fixtures, by class name and
@@ -498,6 +558,9 @@ def apply_step(sim, step, snapshots):
     -- its two instants, its commits, its stops and where each signal got
     to -- and the bank after it.
 
+    Every bank recorded is the whole bank, the engine's memory included
+    (`banked`).
+
     A step the machine REFUSED is recorded as the refusal's KIND and the
     qualified names its message must name, with the bank AFTER it --
     which is the bank before it, a refused signal or run committing
@@ -526,13 +589,13 @@ def apply_step(sim, step, snapshots):
             named.extend(sorted(
                 coordinate for coordinate in _coordinates(failure)
                 if coordinate not in named))
-            return {'bank': dict(sim.state),
+            return {'bank': banked(sim),
                     'refused': {'kind': type(failure).__name__,
                                 'names': named}}
         if 'signal' in step:
-            return {'bank': dict(sim.state)}
+            return {'bank': banked(sim)}
         return {
-            'bank': dict(sim.state),
+            'bank': banked(sim),
             'origin': result.origin,
             'end': result.end,
             # Every input with a signal on its way is read at each event
@@ -558,7 +621,15 @@ def apply_step(sim, step, snapshots):
         sim.reset()
     else:
         raise SystemExit(f'unknown script step {step!r}')
-    return {'bank': dict(sim.state)}
+    return {'bank': banked(sim)}
+
+
+def banked(sim):
+    """The whole bank a snapshot carries, by id in sorted order: every
+    driver, every state and the clock, and the memory the engine keeps
+    for its motors and its plays, which `sim.state` does not list and a
+    replay needs to pose a motor's part or a play's follower."""
+    return dict(sorted(sim.snapshot().values.items()))
 
 
 def _coordinates(failure):
@@ -847,6 +918,33 @@ def uncovered_features(machines):
         cubic = any(len(commit['shapes']) > 2
                     for commit in clocked['commits'])
 
+        # The memory the engine keeps, read off the recorded banks: every
+        # id the document declares no driver, state or clock for. A motor
+        # or a play is exercised where it changes.
+        motors, plays = _memory_of(entry)
+        declared = set(document['drivers']) | set(states) | {CLOCK_NAME}
+        memory = sorted({key for step in entry['requests']
+                         for key in step['bank']} - declared)
+        remembered = len({tuple(step['bank'].get(key) for key in memory)
+                          for step in entry['requests']}) > 1
+        read_parts = {source for commit in clocked['commits']
+                      for source in commit['sources']}
+        rated = set()
+        for target, reads, positioned in motors:
+            rated.update(reads)
+            if remembered and target not in read_parts:
+                seen.add('a motor nothing reads')
+            if remembered and positioned:
+                seen.add('a position and a rate on one relation')
+        motor_readers = {commit['description'] for commit in clocked['commits']
+                         if set(commit['sources'])
+                         & {target for target, _reads, _p in motors}}
+        followers = {follower for _source, follower in plays}
+        chained = {follower for source, follower in plays
+                   if source in followers}
+        if remembered and chained:
+            seen.add('a chain of plays')
+
         banks = [_initial(document)]
         outside = False
         for script_step, step in zip(entry['script'], entry['requests']):
@@ -906,7 +1004,17 @@ def uncovered_features(machines):
             moving = {one['input'] for one in going}
             if clock is not None and step['end'] > step['origin']:
                 moving.add(clock)
+            for one in going:
+                if (one['input'] in rated
+                        and before.get(one['input'], 0.0)
+                        * step['bank'][one['input']] < 0):
+                    seen.add('a rate gliding through zero')
+            for stop in step['stops']:
+                if stop['coordinate'] in chained and stop['signals']:
+                    seen.add('a signal halted through a chain of plays')
             commits = step['commits']
+            if any(one['relations'][0] in motor_readers for one in commits):
+                seen.add('a motor an event reads')
             for one in commits:
                 index, commit = by_description.get(
                     one['relations'][0], (None, None))
@@ -1056,6 +1164,28 @@ def _lands_on_a_half(clocked, states, bindings):
                     and float(root.children[1].text) == 2.0):
                 found.add(target)
     return found
+
+
+def _memory_of(entry):
+    """The motors and the plays this machine's class states:
+    `[(part, inputs its rate reads, whether it states a position)]` and
+    `[(source, follower)]`, by the names its relations are written with,
+    which for a relation the root states are the qualified ids.
+
+    Asked of the fixture's own class, as `_through_a_port` asks: the
+    document does not publish rates and plays yet."""
+    from machinome.motion.couplings import _end_refs, declared_relations
+
+    motors, plays = [], []
+    for relation in declared_relations(machine_class(entry['name'])):
+        sources = [ref.described() for ref in _end_refs(relation.driver)]
+        driven = relation.driven.described()
+        if getattr(relation, 'rate', None) is not None:
+            motors.append((driven, frozenset(sources) - {driven},
+                           bool(getattr(relation, 'positioned', False))))
+        elif getattr(relation.callable_law, '_machinome_play', False):
+            plays.append((sources[0], driven))
+    return motors, plays
 
 
 def _through_a_port(entry):

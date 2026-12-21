@@ -1077,3 +1077,283 @@ By the session that ordered the work, before the commit.
 - For task 2.9: the car's events and its motor are stated in one class
   body (`pobeda-car-1955/simulation/car.py`), so that last limit should not
   bind there; if it does, it is reported and not worked around.
+
+## 2.7 `Play` on the engine
+
+New fixtures `tests/clocked_project/plays.py`, every machine with a
+`State` (a button counting its presses, which no play reads):
+`PlayTrain` (the shape of `tests/test_running_play.py`'s, `x` carrying
+`y` carrying `z`, ten degrees either way), `BoundedTrain` (the same, `z`
+stopped at 20 degrees either way), `wheel_pack(...)` (the vault lock's
+wheel pack, `Locks/Vault_with_combination_lock`, `simulation/vault.py`
+and `kinematics.py`: the dial carrying `wheel3`, `wheel2`, `wheel1` with
+the contacts computed as the vault computes them, a cam the dial turns,
+a pointer at `-2` times the last wheel, a motor input nothing in the
+chain reads, optional ranges on the last wheel or the pointer),
+`Measured` (`Play(-329, 3)`), and the refused `OrdinarySource`,
+`Branched`, `Cycle`, `Ambiguous`, `InvalidRest`. Each keeps the running
+fixtures' rest-default guard in `simulate()`.
+
+Red, new `tests/test_machine_play.py`, 21 tests:
+
+    pytest tests/test_machine_play.py -q
+    E   machinome.motion.couplings.CouplingError: (x, y.turn) drives y.turn, stated by PlayTrain: it reads y.turn, the coordinate it drives, and a relation that reads its own driven end states INCREMENTS ... which only a run integrates. Declare time = Time.running() on the root ...
+    21 failed
+
+Built:
+
+- `motion/couplings.py`: a play in a tree with a `State` and no running
+  time base binds nothing at rest, as under a running root
+  (`_play_under_the_engine`); everywhere else the refusal stands, so a
+  play on the stepped path is refused as before.
+- `simulation/clocked.py`: `_compiled_plays` finds every play of the
+  tree, refuses by name a source that is neither a declared input nor
+  the follower of another play, a chain reaching a follower from itself,
+  one source of two plays and a follower another relation drives too,
+  and orders the plays along their chain. Each keeps `held` under an id
+  minted with `_memory_prefix(taken, '_play')` (`_play<n>_held`), in
+  `self._memory`: not in `sim.state`, refused by `state=`, carried by a
+  snapshot. `held` starts where the rest render left the follower (a
+  follower left unbound is refused, the running engine's own rule), and
+  a start outside `[source - high, source - low]` is refused, `state=`
+  included. The follower is `max(source - high, min(held, source - low))`,
+  composed down the chain into one graph over the bank. The pose binds
+  each follower from it before anything renders, as the running engine
+  binds its retained coordinates (`_HeldBinder`, a `RunBinder`), so a
+  rest-default guard finds it bound and the enumeration leaves the play
+  to the engine; `Sim` releases the followers a previous simulation over
+  the same tree posed (`release_followers`). `Clocked._capture` holds
+  every play whose chain an input of `inputs` starts, where its follower
+  stands: at a run's start, where a piece ends with the signal arriving
+  or halted, and at the instants `sim.at` splits a run at. A bound
+  composes a follower through the play's formula over its source's chain
+  and the held id (`_Chains`), so a stop through the chain halts the
+  signal on the chain's input and no other. The inputs a play chain
+  places a part from are positions read (`_placed`), so a signal of zero
+  duration on one is refused.
+
+Green: 22 passed (with `test_a_new_simulation_over_the_same_tree_starts_at_rest`
+added after), 118 subtests. With the captures switched off (each play's
+input made unmatchable, a scratch patch): 85 failures over 11 tests
+(the flank and the reversal, the chain against the running engine, the
+recollected clearance, the memory). Without the release, a second `Sim`
+over a posed tree is refused for a follower outside its interval.
+
+What was compared with the running engine, on one-way signals of one
+second each (`dt=1`, one tick a move): `PlayTrain` against
+`test_running_play.PlayTrain` over `by` 100, -5, -30, 47.5, and the
+wheel pack against `test_running_play_review.machine()` over the
+review's seeded path of 40 targets; every follower, the dial, the cam
+and the independent motor bit for bit, and every signal's status.
+`by` 100 then -5 gives `x, y, z` = 100, 90, 80 then 95, 90, 80, as the
+running test asserts. The review's stops scenario (the motor by 7 and
+the dial to 100 together, the last wheel ranged to 20) gives the dial
+`blocked` at 50 with the motor `completed`, the wheels 40, 30, 20, and
+the same admitted travel as the running engine; pushed again `blocked`
+at zero travel; `-9` completes with no stop and the last wheel at 20;
+`-100` blocked at -50 with -40, -30, -20. The spec's scenarios: the
+pickup through 3 to 1590 and back to 1580 holds 1587 exactly; backward
+across the 332 degrees of clearance the wheel stands at 1587 until the
+dial passes 1258 and then at `dial + 329`, 1329 at 1000; two gaps of ten
+with the second stopped at 20 halt `x` at 40 with 30 and 20; split
+signals equal one; a snapshot restored and replayed, in the same
+simulation and a new one, gives the same bank; a refused run (its
+judgement made to raise) leaves bank, memory, wheels and records as
+they were.
+
+Differences found, none in a play's follower:
+
+- The vault's contacts as the vault computes them
+  (`end - 360 + 0.02`, `start - 0.02`) are not the review test's
+  decimals (`-328.77881080000003` for `-328.7788108`), so the comparison
+  with the running engine uses the running fixture's contacts.
+- The pointer, an ordinary relation after the chain (`ratio=-2`), is
+  posed by the engine as exactly `-2` times the last wheel; the running
+  engine adds up its increments tick by tick and stands a few ulps away
+  at 37 of the 40 targets (`-2782.9495292` where the engine's is
+  `-2782.9495291999997`); the engine's equals `-2 * wheel1` at all 40.
+  The test pins the engine's pointer to `-2 * wheel1`.
+- The design's "between two captures a signal moves its input one way"
+  held in every case met: a source that is another play's output moves
+  one way while its own source does, and a signal replaced inside a run
+  (`sim.at(1.0).signal(...)`) starts a new piece with its capture
+  (`test_a_reversal_sent_inside_a_run`: `x` to 100 then back to 50, `y`
+  60 and `z` 70).
+
+Not built, not asked: an event reading a follower (a committing
+relation's sources are drivers, states and motors' parts; a follower is
+refused there as before), and the play's lines in `described()` (task
+4.2), so two wheel packs differing only in their contacts share an
+identity unless a bound reads the chain.
+
+### Found on the way: a motor restored from a snapshot taken during a glide
+
+A snapshot carries no signal. Restored, a snapshot taken while a
+motor's rate glided left the motor's memory as captured at the glide's
+start, so the part went on at the trapezoid of the glide rather than at
+the rate where the input now stands. `SwitchMotor`: the current from 1
+to 0 over half a second, a snapshot a quarter of a second in, restored,
+one second on: 20.625 where the closed form is 19.125 (16.125, then 3
+degrees a second), in the same simulation and in a new one. Red, new
+`test_machine_rate.MemoryTest.test_a_glide_ends_where_a_snapshot_taken_during_it_is_restored`:
+
+    E   AssertionError: 20.625 != 19.125      (2 subtests)
+
+Fixed in `Clocked.restore`, by design section 8's rule that a motor is
+captured where a signal on its source ends: a motor whose rate at the
+restored bank is not the rate it was captured with was gliding, and is
+captured at the restored instant. Its part stands bit for bit where it
+stood (16.125). The memory after such a restore is therefore not the
+snapshot's memory: `sim.snapshot()` after it differs from the snapshot
+restored in the motor's memory ids, never in a declared value or a
+part's position. A motor that was not gliding, and every machine with
+no motor, restore exactly as before.
+
+## 2.8 The corpus
+
+Red, new `test_clocked_corpus.MemoryInventoryTest`, 7 tests, each
+removing the machines that carry one feature:
+
+    pytest tests/test_clocked_corpus.py -q -k MemoryInventory
+    E   AssertionError: 'a motor nothing reads' not found in []
+    E   AssertionError: 'a motor an event reads' not found in []
+    E   AssertionError: 'a rate gliding through zero' not found in []
+    E   AssertionError: 'a position and a rate on one relation' not found in []
+    E   AssertionError: 'a chain of plays' not found in []
+    E   AssertionError: 'a signal halted through a chain of plays' not found in []
+    E   KeyError: 'SwitchMotor' / 'BoundedTrain'   (a bank carrying the memory)
+
+`tools/generate_clocked_corpus.py`: six features in `REQUIRED`; the
+modules `motors` and `plays`; five machines: `SwitchMotor` (unread,
+switched in zero time, a glide off, a snapshot restored during the
+glide), `FastMotor` (its turns counted, the first while the rate
+glides), `ReversibleEngine` (the throttle from 1 to -1 with the key on,
+turns and backs), `MarbleCrank` (a position and a rate, the angle
+signalled while it runs), `BoundedTrain` (halted at 40 through both
+clearances, released to 25, halted at -40, a signal across a snapshot,
+a reset). Every recorded bank is now the whole bank a snapshot carries,
+sorted (`banked`), so a replay can pose a motor's part and a play's
+follower; for a machine with no memory it is `sim.state`, and the 38
+machines already recorded are byte for byte as they were (the file
+gains 1303 lines and loses none). The document does not publish rates
+and plays yet (phase 4), so what a machine states is read off its class
+(`_memory_of`, as `_through_a_port` reads its ports) and what it does
+off the recorded memory: an id of a recorded bank the document declares
+no driver, state or clock for. 43 machines, 233 steps, 266,539 bytes.
+
+`CorpusReplayTest.apply` compares the whole bank (`sim.snapshot().values`)
+where it compared `sim.state`. Two inventories of 1.19 name the new
+machines among those carrying their feature: `a zero-duration signal
+admitted` (`SwitchMotor`, `ReversibleEngine`, `MarbleCrank`) and `a run
+of zero seconds` (`SwitchMotor`); `a motor an event reads` names
+`MarbleCrank` with the two engines. The corpus test file: 55 passed,
+343 subtests.
+
+Handed to the viewer's companion: `tests/clocked-corpus.json` as it now
+stands. Its banks carry `_rate<n>_*` and `_play<n>_held` ids the viewer
+has no document entry for until phase 4; nothing under
+`packages/machinome-viewer/` was touched or run.
+
+## 2.9 The three machines again; the car with `rate=`
+
+The scripts of 1.20 run again, unchanged, on the same scratch copies,
+one at a time, with this bench's venv (outputs beside the first ones:
+`.../scratchpad/machines/curta2.txt`, `car2.txt`, `enigma2.txt`). Every
+counter of every column equals 1.20's: the Curta 243 / 238 / 57,357
+(and every other row), the car 450 / 9 / 2,255 and 260 / 1,969 with the
+motor in motion, the Enigma 301 / 40 / 3,631; every event, value and
+state the same, the rows identical.
+
+The car with its motor as `rate=`, on a further scratch copy
+(`.../scratchpad/car_rate_copy`, the diff in
+`.../scratchpad/machines/car_rate.diff`). The motor the car makes by hand
+is the starter's: the page advances the driver `battery` while the
+switch is closed, and the states `motor_base` and `extra_base` keep
+where the starter and the hand pickup stood when the switch made or
+broke. Rewritten with the ratified words and nothing else:
+
+- `closed.drives(powertrain.starter.motor.shaft.spin, rate=-STARTER)`
+  after the switch's two commits, `STARTER = 75 * 129 / 9` degrees a
+  second (the crank at 75 a second, the page's own speed and 1.20's);
+  it replaces `(battery & motor_base & closed).drives(...,
+  law=-(m + b * c))`;
+- `battery` and `motor_base` are gone; the switch's commits read
+  `press & pickup & extra_base` and write `(closed, extra_base)`;
+- the crank and the four commits that read the crank (the clutch's two
+  and the gear's engagement and withdrawal) read the starter shaft in
+  place of `battery & motor_base`, and `crank_angle` in
+  `powertrain/gearbox/engagement.py` takes it (`-s * 9 / 129 + x + e * c
+  + running`), `engage` and `withdraw` with it.
+
+Construction is refused, by the limit of design section 9 (the second
+refusal at construction) and "Open Questions", item 1:
+
+    ClockedError: Powertrain.Engine.Crank: joint 'spin' -- the coordinate 'Powertrain.Engine.Crank.spin' -- declares a low bound, and the coordinate 'Powertrain.Engine.Crank.spin' is moved by closed drives powertrain.starter.motor.shaft.spin, stated by PobedaCar, a motor. A stop halts the signals its level reads and never the clock, and a motor's part goes on with the clock: there would be no signal for this stop to halt. ...
+
+The range is the car's brake freeze of the crank,
+`pobeda-car-1955/simulation/car.py` lines 390 to 392 of the copy at
+`03d8ce36`:
+
+    powertrain.engine.shaft.spin.constrain(
+        range=drum_stop((brake, hand, detached, slope, on_road), crank_free)
+    )
+
+`drum_stop` (`running/braking/stops.py`, line 13) states both sides as
+`Bound`s reading the own coordinate; collected instead of raised (a
+diagnostic, nothing run with it), they are the only two of the car's 34
+bound levels the motor stops: 32 compile. With the hand-made motor this
+stop halted the page's `battery` signal ("Drive held by brakes" in
+`app/useStarter.tsx`); with the starter as a motor there is no signal
+for it to halt. The rewrite stops there: no events or states were
+recorded against the hand-made motor's, and the run from rest to 60 s
+with the motor on by default was not made. Read off the model and not
+measured: no event level of the car reads the starter shaft or the crank
+(they read `press`, `clutch_pedal`, `shift` and `select`), and the rate
+`-STARTER * closed` has no switch, so such a run would fire no event and
+no switch of the rate law.
+
+## 2.10 Phase end
+
+The simulation suite (`tests/test_clocked_*.py tests/test_simulation_*.py
+tests/test_controls.py tests/test_couplings.py tests/test_state_*.py
+tests/test_machine_*.py tests/test_mate_existing_joint.py`): **912
+passed, 1030 subtests passed** (882 before: 22 in
+`test_machine_play.py`, one in `test_machine_rate.py`, seven in
+`test_clocked_corpus.py`). `tests/test_machine_cost.py`: 7 passed, `TODAY`,
+`RECORDS` and the motor's zeros as recorded. `tests/test_running_*.py`:
+**514 passed, 684 subtests passed**, unchanged.
+
+The whole framework suite, once, in the background (19 min 20 s;
+`.../scratchpad/whole-phase2.txt`): **5 failed, 5684 passed, 71
+skipped, 15069 subtests passed**. Four are the known ones: the two of a
+viewer bundle the bench has not got
+(`test_model_app.ExportTest.test_e2_...`,
+`test_snapshot.SnapshotIntegrationTest.test_load_and_prepare_for_the_web_viewer_writes_no_root_scad`),
+the manual's status page
+(`test_profile_documentation...test_released_status_changelog_and_history`)
+and `test_tutorial_counter` (task 6.1). The three
+`test_material_declaration.StepTest` tests passed. The fifth was this
+phase's: `test_core_names_no_split_words` flagged the adjective of the
+split twice in `Clocked._refuse_gliding_rates` (its docstring and its
+message, written in task 2.5, committed in `34fb8192`). Both reworded,
+the behaviour and the refusal unchanged; the gate and
+`test_machine_rate.py` pass (44 passed), and the simulation suite again
+912 passed, 1030 subtests. The whole suite was not run a second time.
+
+## Review of tasks 2.7 to 2.10 (21 December 2026)
+
+By the session that ordered the work, before the commit.
+
+- Rerun: the simulation suite **912 passed, 1030 subtests passed**;
+  `tests/test_running_*.py` **514 passed, 684 subtests passed**;
+  `tests/test_core_names_no_split_words.py` passes after the rewording.
+  Only `packages/machinome/` changed.
+- Accepted as built and written into the design (section 8, "As built")
+  and the spec: restoring a snapshot taken while a rate glided ends the
+  glide there.
+- Task 2.9 stays unticked. The car with its starter as `rate=` meets the
+  refusal of design "Open Questions", item 1, on its own model: the
+  brake's freeze of the crank is a range on a part after the motor. A
+  further probe on the scratch copy states that freeze in the motor's
+  rate law, which is what the refusal's message says to write; its result
+  is recorded below when it is in, and the treatment is the pilot's.
