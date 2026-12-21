@@ -190,7 +190,12 @@ written into the specs of this change.
    `time` (an instant of the loop), `autoplay`, `animation` (the timeline's
    bar), and `run` (`dt`, `record`, `autostart`, `nudge`, `jog`). The plan
    names none of them. Smallest: each refused naming what to write, as the
-   page members are, and `speed` kept.
+   page members are, and `speed` kept. **Ruled on 21 December 2026
+   ("accept"):** `animation`, `autoplay`, `time` and `run: {dt, record,
+   autostart}` are each refused at mount, by name, saying what to write;
+   `speed` stays; a page that calls `machine().stop()` as soon as the
+   document is loaded gets the machine at rest, at time zero, no frame
+   having moved it. `run: {nudge, jog}` go with item 4.
 4. What the panel's nudge and jog ask for once a request is a signal over a
    duration, and whether the panel shows the machine's clock on every
    machine.
