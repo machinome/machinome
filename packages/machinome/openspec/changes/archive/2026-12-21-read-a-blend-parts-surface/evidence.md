@@ -717,3 +717,358 @@ The 4.9 MB of the first export stay in the bench's history unless the pilot
 has that commit rewritten or the branch squashed when it is integrated;
 the campaign never amends a commit on its own.
 
+
+## Part B
+
+Applier B2, 21 December 2026, on the bench clean at `2f0a1fb8`: the
+framework's groups 7 to 9 and the viewer's picture (c) and group 5. Nothing
+is committed, nothing installed, nothing written under `projects/`; the
+car's repository's `git status --short` was read before and after every run
+that opened its files.
+
+### 8.3 The car's copy
+
+`evidence/car_copy.py`, adapted from the last cycle's, record
+`evidence/car-copy.json`, run log
+`tests/_build_materials_evidence/c5/car-copy.log`. The copy is under the
+ignored `tests/_build_materials_evidence/c5/car/`, the build directory under
+`c5/car-build/` (made fresh by the script), the body at
+`c5/car-copy/viewer.json`.
+
+- **The car's source had not moved:** head `1fb509f`, as the design read
+  it. The one edit, `Panel.__init__`'s two lines `if color is not None:` /
+  `self.color = color` in `body/skins.py`, was found exactly once and
+  removed in the copy; no other edit.
+- **Prepared:** 227 `BlenderNode` parts over 220 distinct models, each
+  `_prepare()`d, Blender running once for the copied master: **11.67 s**
+  for the 227, in a fresh build directory, this machine's CPU. This is the
+  first build of those parts, so it is an **upper bound** of what the one
+  rebuild after this change costs the car (its STLs written again and its
+  227 surfaces kept, Blender run once), not a measurement of that rebuild.
+  Loading the copy took 13.47 s before it; the whole child 27.15 s, 28.15 s
+  from outside.
+- **Published:** version **17**, clocked, 4897 nodes, body SHA-256
+  `fe10262dab1a…`. Its 4043 model references are equal, path for path, to
+  the car's `_build/pobeda_car/viewer.json` (version 14, SHA-256
+  `9c46a1eaa1a4…`, read only, unchanged by the run).
+- **226 parts show their file's surface**, a `SurfaceMaterial` whose name is
+  the kept file's, no colour assigned. The one that does not is the dome
+  lamp's lens (`Diffuser`, `cabin/dome`), whose class's own `color` property
+  takes the file's place; its kept surface is `Ivory plastic`. By surface,
+  each with the one look every part of it publishes:
+
+  | surface | parts | published look |
+  | --- | --- | --- |
+  | Baltic blue | 25 | `#5288a4`, metallic 0.15, roughness 0.27, coat 0.5 (roughness 0.03) |
+  | Binding | 8 | `#7c4f35`, 0, 0.62 |
+  | Chrome | 84 | `#e0e5e6`, metallic 1, roughness 0.14 |
+  | Enamel | 9 | `#be221b`, 0.08, 0.25, coat 0.5 (0.03) |
+  | Floor felt | 8 | `#88654d`, 0, 0.95 |
+  | Glass | 11 | `#a3c4cc`, 0, 0.09, transmission 0.91 |
+  | Ivory plastic | 6 | `#e9ce92`, 0, 0.32, coat 0.18 (0.03) |
+  | Return | 16 | `#3c5963`, 0, 0.4 (a material without nodes) |
+  | Rubber | 8 | `#26282b`, 0, 0.65 |
+  | Shadow | 3 | `#2e3333`, 0.18, 0.53 |
+  | Silvered mirror | 1 | `#e7edeb`, 1, 0.035 |
+  | Textovinite | 34 | `#af764b`, 0, 0.49 |
+  | Woven cloth | 13 | `#e1caa4`, 0, 0.88 |
+
+  Thirteen surfaces, the plan's counts with Ivory plastic at 6 rather than
+  7, the lens being the seventh. No surface carries a sheen: the car's
+  woven cloth has none in its file.
+- **Reports:** none. No warning was logged under `node.blender` while
+  preparing or publishing, and every kept file holds an empty `reports`.
+- **Other warnings** in the child: 874 `FutureWarning`s (the car's colour
+  strings and `color_when`, as the last cycle counted), 15
+  `ResourceWarning`s and 4 `DeprecationWarning`s; each is in the record by
+  file and line.
+- `git status --short` of `engines-reconstruction` was the same six
+  untracked entries before and after.
+
+Nothing departed from the design's expectation.
+
+### 7.1 The manual
+
+Under `skills/write-the-manual/SKILL.md`, each change folded into the page
+that owns its subject; no page added, no section named after the change.
+
+- `docs/howto/materials.rst`: the introduction names the coat and the sheen
+  and the Blender part; "Make the materials" gains the five parameters with
+  the car's lacquer (`LACQUERED`, coat 0.5) and a velvet (sheen 1) as the
+  examples, their table of meanings and defaults, and that a `Material`
+  takes none of them; "What a part shows" says a surface's coat and sheen
+  are its finish and a material alone has neither; "What the viewer and
+  OpenSCAD draw" says what the browser viewer draws of them in the words
+  the pictures support, formats 16 and 17 through `|source_viewer_api|`,
+  that a document without them is published as before, and that OpenSCAD
+  writes neither; a new section, "A Blender part's surface" (label
+  `blend-surface`), with "What is read", "What is not read, and is said"
+  and "What takes the file's place".
+- `docs/howto/imported-parts.rst`: the Blender section's last paragraph no
+  longer says the node does not read materials (that sentence became
+  false), and one paragraph points to `blend-surface`.
+- `docs/concepts/publishing.rst`: the row of version 17, the keys of a
+  coat and a sheen, 17 above 16 in the gates, "Reading 14 to 17".
+- `docs/reference/viewer/compatibility.rst`: API 36 reads format 17, and
+  the row of 17.
+- `docs/reference/api.rst`: unchanged; the three classes are `autoclass`
+  entries, and the built page carries the five parameters from
+  `SurfaceMaterial`'s docstring.
+- `docs/conf.py`: `source_viewer_api = '36'`, `source_document_versions =
+  '1 to 17'`.
+- `docs/project/status.rst`: the coat, the sheen and the Blender part's
+  surface are unreleased; format 17; "All four formats".
+- `docs/project/upgrading.rst`, its part for the current source: a Blender
+  part with no colour written in Python now shows its file's material, and
+  `color = None` in its class body keeps it as it was; every Blender part
+  built before is read by Blender once more on its next build, which needs
+  Blender; nothing is deprecated by this change.
+- `docs/project/changelog.rst` and `HISTORY.rst`: one bullet each under
+  `Unreleased`, above the materials bullet. They name the changes and
+  ADR-211 as the earlier bullets do; neither file links an archived path.
+- No README touched: the framework's and the Blender node package's
+  README say nothing this change made false (the node package's README
+  was read: it says what the package is and installs).
+
+Run: `tests/test_docs_structure.py tests/test_docs_exports.py
+tests/test_release_records.py`: **92 passed, 7016 subtests passed**. The
+strict build, `python -m sphinx -b html -n -W --keep-going -E docs
+docs/_build/html`, on the workspace's `.venv/bin/python` (the bench's venv
+has no `sphinx_rtd_theme`, as the last cycle recorded), log
+`tests/_build_materials_evidence/c5/docs-build.log`: **build succeeded**,
+no warning. In the built HTML the imported-parts page links
+`materials.html#blend-surface`, the materials, compatibility and status
+pages read "API 36", and the API page carries `coat_weight`.
+
+### 7.2 The studio
+
+`tests/test_state_color_contract.py` gains
+`test_a_coat_a_sheen_and_a_blender_part_s_surface`: the phrases
+`coat_weight`, `coat_roughness`, `sheen_weight`, `sheen_roughness`,
+`sheen_tint`, `document 17`, `API 36`, `shows the material its object
+has`, `takes the file's place` and ``logger `node.blender` ``. Red on the
+unchanged skill (log `c5/studio/contract-red.log`): **10 failed, 6 passed,
+11 subtests passed**, each `AssertionError: '<phrase>' not found in
+'---\nname: machinome-api…'`. The first draft's last phrase was
+`node.blender`, which passed on the unchanged skill (its import line
+`machinome.node.blender` holds it); it became ``logger `node.blender` ``
+and the run above is the second, every phrase red.
+
+The skill (`shop-skills/machinome-api/SKILL.md`): `SurfaceMaterial`'s
+signature with the five; their meaning, ranges and defaults, the lacquer
+as the example, and `Material` taking none; the finish the surface's,
+coat and sheen included; the keys of a coat and a sheen in document 17,
+which viewer API 36 reads, what the viewer draws, OpenSCAD drawing
+neither; a paragraph on a `BlenderNode` part's surface (what is read,
+what is kept, what takes the file's place, what is said on the logger
+`node.blender`, the one rebuild); the `BlenderNode` bullet no longer lists
+materials as not read. Green (log `c5/studio/contract-green.log`): **6
+passed, 21 subtests passed**. One bullet in the studio's `CHANGELOG.md`.
+
+The viewer's records written with them: one bullet in its `CHANGELOG.md`
+under `Unreleased` (viewer API 36, versions 1 through 17); its
+`workflow/warts.md` sentence on the three red cases of
+`tests/test_widget_e2e.py` now reads "expects API 31 and reads 36". Its
+documentation and version-pin tests, `tests/test_documentation.py
+tests/test_bundle.py tests/test_cli.py`, `TMPDIR` at its default: **33
+passed, 3 subtests passed**;
+`test_release_facts_stay_separate_from_current_source_capability`, red at
+`'35' == '36'` in Applier B1's gate, **passes** now that `docs/conf.py`
+says API 36 and versions 1 to 17.
+
+### 8.1 The gate
+
+- **The framework's whole suite**, once, in the background, 13:52:54 to
+  14:11:51 UTC against a deadline of 40 minutes, `pytest tests -q -p
+  no:randomly -rfs --ignore=tests/_build_materials_evidence`, log
+  `tests/_build_materials_evidence/c5/suite.log`: **2 failed, 5665 passed,
+  35 skipped, 19133 subtests passed in 1133.71 s (18 min 54 s)**. No run
+  died of "Too many open files"; nothing was rerun.
+  - Against Part A's 2 failed, 5661 passed, 35 skipped: + 4 passed, the
+    reviewer's four tests; nothing else moved. Against the base on `main`
+    (2 failed, 5568 passed, 35 skipped): + 97 passed, the change's tests.
+  - The two failures are the base's:
+    `test_layers.py::PageTest::test_x1_the_exported_page_shows_one_layer_through_its_own_app`
+    (`playwright._impl._errors.TimeoutError: Page.wait_for_selector:
+    Timeout 90000ms exceeded.`) and
+    `test_profile_documentation.py::ProfileDocumentationTest::test_released_status_changelog_and_history`
+    (`AssertionError: 'current source' unexpectedly found in ".. _status:
+    …"`). The second reads the status page's "Current source after this
+    release" section, which was there before this change.
+  - The 35 skips, each the base's reason: 26 `test_bent_sheet.py`
+    (build123d 0.10.0 on OCP 7.8.1.1 lacks the sheet-metal operations), 4
+    FreeCAD (`MACHINOME_FREECAD_ROOT is not set`), 2 `test_step_assembly.py`
+    (`Internal-Cycloidal-Actuator vendor STEP not present`), 1
+    `test_connectivity.py` (networkx not installed), 1
+    `test_jscad_integration.py` (jscad CLI not installed), 1
+    `test_web_viewer_capture.py` (`MACHINOME_WEB_SNAPSHOT_E2E` not set). No
+    Blender test was skipped.
+  - The docs tests pinning `source_viewer_api` and the document versions,
+    which design Decision 11 expected red once the records were written,
+    were moved with the records and are green in this run.
+- **The studio's suite**, `pytest tests -q -p no:randomly -rfs` from
+  `packages/machinome-studio`, log `c5/studio/suite.log`: **21 failed, 471
+  passed, 29 skipped, 441 subtests passed in 239 s**. The 21 are the 21
+  this bench gives, its frontend not built and never built here:
+  - 18 of `tests/test_floor_api.py::FloorAPITest`, each `AssertionError:
+    condition did not become true: <urlopen error [Errno 111] Connection
+    refused>`: the floor server does not start;
+  - 2 of `tests/test_model_watcher.py::ArtifactRouteTest`
+    (`test_republished_artifacts_must_revalidate`,
+    `test_route_serves_a_stable_artifact_during_another_republication`),
+    `RuntimeError: Directory '…/machinome/studio/static/assets' does not
+    exist`;
+  - 1 `tests/test_orchestrator.py::OrchestratorShutdownAcceptanceTest::test_one_sigint_closes_with_a_live_sse_client`,
+    `AssertionError: orchestrator did not open`.
+
+  The skips: 23 of `tests/test_shop_lifecycle_e2e.py`
+  (`MACHINOME_STUDIO_E2E=1` not set), 5 of
+  `tests/test_third_party_notices.py` ("the surface is not built: npm run
+  build in the frontend"), 1 of `tests/test_project_preparation.py`
+  ("development workspace machinome installation is unavailable").
+  `tests/test_state_color_contract.py` passed with its new test.
+- **The viewer**: only what these edits touch, `tests/test_documentation.py
+  tests/test_bundle.py tests/test_cli.py`, 33 passed (7.2 above).
+
+### 8.2 The catalogue
+
+`evidence/catalogue_bodies.py after`, record `evidence/catalogue-after.json`,
+log `tests/_build_materials_evidence/c5/catalogue-after.log`, outputs under
+`c5/catalogue-after/`; 15 minutes per model, the longest 13.08 s of wall
+time. Read only on the projects: `git status --short` of each of the three
+repositories the same before and after, and no file under any of them
+modified during the run (the record's `modified_during_run`, empty).
+
+| repository | model | version | body SHA-256, base | after | seconds, base / after | warnings, base / after |
+| --- | --- | --- | --- | --- | --- | --- |
+| engines-reconstruction | pobeda | 4 | `60795934bacd…` | equal | 3.74 / 4.01 | 81 / 81 |
+| engines-reconstruction | pobeda_car | 14 | `05c545d1713c…` | equal | 12.75 / 12.36 | 901 / 901 |
+| engines-reconstruction | r51 | 4 | `85d83191b769…` | equal | 3.71 / 3.51 | 82 / 82 |
+| engines-reconstruction | dd671 | 4 | `58a1e35752e9…` | equal | 4.29 / 3.88 | 90 / 90 |
+| engines-reconstruction | rx7 | 4 | `7ca0c9168019…` | equal | 3.86 / 3.68 | 58 / 58 |
+| engines-reconstruction | otto | 4 | `edc53782b816…` | equal | 2.95 / 2.60 | 45 / 45 |
+| engines-reconstruction | antoinette | 14 | `66f37a4c0498…` | equal | 4.10 / 4.13 | 115 / 115 |
+| engines-reconstruction | bis | 14 | `456efbab770c…` | equal | 6.87 / 6.68 | 211 / 211 |
+| printing-presses-reconstruction | gutenberg-1450 | 14 | `32d0c637ad42…` | equal | 4.11 / 3.55 | 125 / 125 |
+| printing-presses-reconstruction | moxon-1683 | 14 | `44589a9a90d9…` | equal | 3.17 / 3.11 | 27 / 27 |
+| printing-presses-reconstruction | adams-1830 | 14 | `b66e61f23b34…` | equal | 3.38 / 3.24 | 12 / 12 |
+| printing-presses-reconstruction | chandler-price-1923 | 14 | `38253e32fe4e…` | equal | 3.81 / 3.14 | 30 / 30 |
+| printing-presses-reconstruction | chandler-price-1950 | 14 | `52804427fefd…` | equal | 4.18 / 4.17 | 34 / 34 |
+| printing-presses-reconstruction | vandercook-1950 | 14 | `ed9cd3e0b3f6…` | equal | 4.56 / 4.50 | 30 / 30 |
+| enigma-i | (its one model) | — | does not load | does not load | — | 253 / 253 |
+
+Every body is byte-identical to `evidence/catalogue-base.json`, version
+for version, and every model's warnings are the base's, message for
+message and count for count. The car's repository did not move between
+the two runs (head `1fb509f`, the same six untracked entries), so its
+body is compared directly and `serializer_identity.py` was not needed.
+`enigma-i` fails as on the base: `AttributeError: module 'build123d' has no
+attribute 'SheetMetalParameters'`. The seconds are single runs on a shared
+machine, not a timing comparison.
+
+**`scripts/load-projects`** (the workspace's, run, not edited), once over
+the whole catalogue against the bench (`2f0a1fb8` with this part's
+uncommitted records): `load-projects --bench <bench>/packages/machinome
+--python <bench>/.venv/bin/python --json
+tests/_build_materials_evidence/c5/load-after.json`, `TMPDIR` under
+`c5/load-after-tmp/`, the script's deadline of 120 s a model; log
+`c5/load-after.log`; 14:18:10 to 14:44:53 UTC against a deadline of 60
+minutes. **75 repositories, 191 rows: 162 ok, 0 expected, 23 unexpected,
+1 timeout, 5 no-model; 5 skipped** by the script's own rules.
+
+Compared row by row with the last cycle's "after"
+(`tests/_build_materials_evidence/load-after.json` on this bench: 161 ok,
+23 unexpected, 2 timeout, 5 no-model), the same 191 rows by repository
+and model: every row has the same outcome and, where it failed, the same
+failing line, except **one row that moved**:
+
+| repository | model | last cycle's after | now | on the base | failing line |
+| --- | --- | --- | --- | --- | --- |
+| 3DPrintedClocks | wall_clock_42 | timeout (120.17 s) | ok (107.95 s) | ok (108.73 s) | none: same on the base |
+
+It was loaded again against the clean base worktree
+`machinome/WTs/materials-base` (`2f426ae3`, nothing changed in it, `git
+status --short` empty after): `load-projects --bench
+<materials-base>/packages/machinome --python <bench>/.venv/bin/python
+--only '^3DPrintedClocks$' --json c5/load-base-rows.json`, `TMPDIR` under
+`c5/load-base-rows-tmp/`, log `c5/load-base-rows.log`; 14:45:26 to
+15:02:38 UTC. **49 rows: 47 ok, 1 unexpected, 1 timeout**, every one of
+the 49 with the same outcome and failing line as on the bench: the clock
+loads in about 108 s on both, against the script's 120 s deadline, so the
+row moved with the machine's load, not with this change. The other
+timeout, `mantel_clock_46_moon_mini`, timed out in both cycles and on the
+base.
+
+`git status --short` of all 96 repositories under `projects/` (a script,
+`c5/load-status.sh`, read only) was the same before and after each of
+the two loads (`c5/load-status-before.txt`, `-after.txt`,
+`c5/load-base-status-before.txt`, `-after.txt`). Repositories already dirty
+before the runs were found so and are not this work's.
+
+### 9.1 The records of the decision
+
+- `docs/adrs/NODE/ADR-211-a-blender-part-shows-the-surface-its-object-has-in-the-file-and-a-surface-may-have-a-coat-and-a-sheen.md`,
+  as design Decision 10 describes, covering Decisions 1 to 6 and 9: the
+  status says accepted at the implementation's review by the orchestrating
+  agent under the pilot's order of the campaign, an agent's review, the
+  pilot's three sentences of 21 December 2026 quoted as his and everything
+  else as agents' decisions; what was measured (the planted faults and
+  what caught them, the fixtures' and the catalogue's byte identity, the
+  load, the pixel identity of the car's build and of the last cycle's
+  fixture, the car's master read in full, the stray face indices, the
+  seconds, the car's copy); the limits as consequences; the alternatives
+  the design rejected. Its line in `docs/adrs/README.md` after ADR-210. It
+  cites ADR-207, ADR-210, ADR-163, ADR-166 and the viewer's ADR-076; its
+  links point at the archived paths, and every relative link of it was
+  checked to resolve.
+- `docs/architecture.md`: the paragraph on the look gains the five
+  parameters; the leaf adapters' paragraph gains the Blender part's kept
+  surface, its `color` and its `source_recipe`; a paragraph after the look
+  gate gives version 17; the Blender node type's row of the package table
+  names `materials` and ADR-211.
+- The viewer's ADR-094 (its task 5.2) is in that package's record.
+
+### 9.2 Sync and archive
+
+`openspec validate read-a-blend-parts-surface --strict` (from
+`packages/machinome`) and `openspec validate draw-a-coat-and-a-sheen
+--strict` (from `packages/machinome-viewer`): both valid. Then
+`openspec archive read-a-blend-parts-surface -y`: it warned of one
+incomplete task, 8.5, the reviewer's, which this part does not tick, and
+applied the deltas: `blend-import` + 4 added, ~ 1 modified; `export` + 1,
+~ 1; `materials` ~ 3; `user-documentation` ~ 1; archived as
+`2026-12-21-read-a-blend-parts-surface`. `openspec archive
+draw-a-coat-and-a-sheen -y`: `viewer-package` + 2 added, ~ 1 modified;
+archived as `2026-12-21-draw-a-coat-and-a-sheen`. Then `openspec validate
+--all --strict` in each package: **59 passed, 0 failed** (the framework's
+specs, no change left open) and **21 passed, 0 failed** (the viewer's 18
+specs and three changes of other work left open there). The ADRs' links
+point at the archived paths.
+
+### Departures and decisions in Part B
+
+- `evidence/car_copy.py` finds the Blender parts by a first serialization
+  whose document is discarded, then prepares each part with `_prepare()`
+  (a private member of the core, used by an evidence script, as the design
+  says); its record gives each part's kept file as well as what the
+  published document shows. Its build directory is made fresh on every run.
+- The studio contract test's last phrase was first `node.blender`, which
+  passed on the unchanged skill; it was tightened to ``logger
+  `node.blender` `` and shown red before the skill was written (7.2).
+- The manual's page on imported parts said the node reads "not its
+  materials or colour", which this change made false; the clause was
+  removed beside the pointer the design asked for. The studio skill's
+  `BlenderNode` bullet said the same and was corrected the same way.
+- The upgrading note says how to keep a Blender part as it was: `color =
+  None` in its class body, which gives it no look of its own, so it shows
+  its assembly's look or none, as before.
+- The changelog bullets (the framework's `HISTORY.rst` and
+  `docs/project/changelog.rst`, the viewer's and the studio's
+  `CHANGELOG.md`) name the changes by name as the bullets before them do;
+  none of the four files links an archived path, so none was added.
+- The evidence scripts locate the package by `parents[4]`, true at
+  `openspec/changes/<change>/evidence/` and one level short once archived;
+  rerun from the archive, they need the path corrected.
+- Not done: task 8.5, the reviewer's. Nothing was committed, installed or
+  written under `projects/`; nothing was changed in
+  `machinome/WTs/materials-base`.

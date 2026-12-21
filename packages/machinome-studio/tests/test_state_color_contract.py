@@ -42,6 +42,17 @@ class StateColorContractTest(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, self.text)
 
+    def test_a_coat_a_sheen_and_a_blender_part_s_surface(self):
+        # `read-a-blend-parts-surface`: the skill teaches a surface's coat
+        # and sheen, the format and viewer that read them, and the surface
+        # a Blender part shows from its file.
+        for phrase in ('coat_weight', 'coat_roughness', 'sheen_weight',
+                       'sheen_roughness', 'sheen_tint', 'document 17',
+                       'API 36', 'shows the material its object has',
+                       'takes the file\'s place', 'logger `node.blender`'):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.text)
+
     def test_a_colour_string_and_the_old_path_are_named_only_as_deprecated(self):
         # A marking's `color='#FFFFFF'` keyword stays a string; a node's
         # `color = '#…'` and `when` over two strings are deprecated, and so

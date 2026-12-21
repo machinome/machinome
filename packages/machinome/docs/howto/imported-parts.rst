@@ -237,9 +237,15 @@ A mesh, as an STL is
 
 A ``BlenderNode`` is a mesh: it has no B-rep geometry, and a fusion
 holding one is a mesh fusion, as for an STL. The node reads one mesh
-object: not its materials or colour, not a curve, text or other object
-that is not a mesh, not several objects as one part, and not another
-animation frame or shape key than the file's own.
+object: not a curve, text or other object that is not a mesh, not several
+objects as one part, and not another animation frame or shape key than the
+file's own.
+
+The same run of Blender reads the object's material, and the part shows it
+with nothing written in Python: its colour, metal, roughness, glass, coat
+and sheen. What is read, what the build says when the file holds what a
+part cannot show, and how a colour written in Python takes the file's
+place are in :ref:`blend-surface`.
 
 .. _step-import:
 

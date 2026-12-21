@@ -9,8 +9,10 @@ inside of a machine is seen through, a knob of chromed steel, a panel of
 painted steel, a window under a tinted film. Its **material** is its mass,
 and its **surface** is a coating on it, a different kind; both come from
 ``machinome.material``, and both are described by the four look parameters
-of Blender's Principled BSDF. This page makes them, declares them on parts,
-chooses a look by state, and says what the browser viewer and OpenSCAD draw.
+of Blender's Principled BSDF, to which a surface adds a clear coat and a
+sheen. This page makes them, declares them on parts, chooses a look by
+state, says what the browser viewer and OpenSCAD draw, and what a part read
+from a Blender file shows.
 
 Make the materials
 ==================
@@ -60,8 +62,46 @@ defaults of Blender's Principled BSDF:
      - From 0, opaque, to 1, letting all light through.
      - 0
 
-``Color('#8b3a1a')`` is a surface with only a colour, drawn as a colour has
-always been drawn, at metallic 0.1 and roughness 0.6, and opaque. Every
+A ``SurfaceMaterial`` takes five more, by the names, ranges and defaults of
+the Principled BSDF's coat and sheen in Blender 4.0, and a ``Material``
+takes none of them. A **coat** is a clear glossy layer over the surface, the
+lacquer over a car's paint; a **sheen** is a soft rim of light at grazing
+angles, as on velvet or woven cloth:
+
+.. code-block:: python
+
+   LACQUERED = SurfaceMaterial('lacquered paint', base_color='#5288a4',
+                               metallic=0.15, roughness=0.27, coat_weight=0.5)
+   VELVET = SurfaceMaterial('velvet', base_color='#e1caa4', roughness=0.88,
+                            sheen_weight=1)
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 58 20
+
+   * - Parameter
+     - Meaning
+     - Default
+   * - ``coat_weight``
+     - How much clear coat lies over the surface, from 0, none, to 1.
+     - 0
+   * - ``coat_roughness``
+     - The coat's own roughness, from 0, a mirror, to 1.
+     - 0.03
+   * - ``sheen_weight``
+     - How much sheen, from 0, none, to 1.
+     - 0
+   * - ``sheen_roughness``
+     - The sheen's roughness, from 0 to 1.
+     - 0.5
+   * - ``sheen_tint``
+     - The sheen's colour, ``'#rrggbb'`` in sRGB.
+     - ``'#ffffff'``
+
+A coat's roughness, or a sheen's roughness and tint, matters only where its
+weight is above 0. ``Color('#8b3a1a')`` is a surface with only a colour,
+drawn as a colour has always been drawn, at metallic 0.1 and roughness 0.6,
+opaque, with no coat and no sheen. Every
 parameter is checked where the object is made: a colour that is not six
 hexadecimal digits after ``#``, a number outside 0 to 1, a ``bool``, an empty
 name or a density that is not finite and positive is refused with
@@ -147,16 +187,18 @@ A part's look is its surface over its material:
 
 - **A material alone** shows the material's look: glass alone is seen
   through.
-- **A surface alone** shows the surface's look.
+- **A surface alone** shows the surface's look, its coat and sheen
+  included.
 - **Both**: what passes through is the product of what each lets through,
   the material's colour shows through the surface by what the surface lets
   through and the material itself does not, and the finish is the
-  surface's. Paint or a ``Color`` over any material looks exactly like the
-  paint, so a ``Color`` on a pane of glass makes it opaque, as paint on
-  glass would. ``FilmedPane`` lets through 0.3 and has the film's colour,
-  since clear glass has none to show; the same film over steel lets nothing
-  through, and its colour is 0.7 of the film's and 0.3 of the steel's,
-  mixed in linear light.
+  surface's, its coat and sheen included. Paint or a ``Color`` over any
+  material looks exactly like the paint, so a ``Color`` on a pane of glass
+  makes it opaque, as paint on glass would. ``FilmedPane`` lets through 0.3
+  and has the film's colour, since clear glass has none to show; the same
+  film over steel lets nothing through, and its colour is 0.7 of the film's
+  and 0.3 of the steel's, mixed in linear light. A material alone has no
+  coat and no sheen.
 - **Neither**: the part shows the look of the nearest assembly above it
   that has one, whole, as a colour has always been inherited, or is drawn
   colourless when none has. A pane with its own glass under a painted
@@ -224,11 +266,121 @@ behind a pane is seen through it. Plain see-through is not real glass:
 - a press or a hover on a control seen through a pane lands on the pane,
   as it does on any part in front of a control.
 
+A part with a coat or a sheen is drawn with three.js's own clear coat and
+sheen over the same colour, metalness, roughness and transmission. The
+sheen is plain to see: velvet at a sheen weight of 1 is paler, with a light
+rim where it turns from the eye. The coat adds a crisper highlight, and is
+faint under the viewer's plain surroundings: a lacquered paint and the same
+paint without its coat look nearly alike from most views. Hovering,
+highlighting, dimming and ghosting act on such a part as on any other, and
+leave its coat and sheen as they are, so a dimmed lacquered part keeps its
+gloss.
+
 A part whose look is a plain colour is drawn exactly as before. A document
-that publishes any other look is format 16, which viewer API
-|source_viewer_api| reads (:doc:`/concepts/publishing`).
+that publishes any other look is format 16, and one that publishes a coat
+or a sheen is format 17; viewer API |source_viewer_api| reads both
+(:doc:`/concepts/publishing`). A document without a coat or a sheen is
+published exactly as it was before coats and sheens existed.
 
 OpenSCAD draws a look's colour, and an alpha of ``1 − 0.9 ×
 transmission_weight`` for what passes through; its preview shows the alpha,
-and its full render draws no colour, as before. Metalness and roughness have
-no counterpart in OpenSCAD and are not written.
+and its full render draws no colour, as before. Metalness, roughness, a
+coat and a sheen have no counterpart in OpenSCAD and are not written: a
+lacquered part's SCAD is the SCAD of the same part without its lacquer.
+
+.. _blend-surface:
+
+A Blender part's surface
+========================
+
+A part read from a Blender file (:ref:`blend-import`) shows the material
+its object has in the file, with nothing written in Python: the colour,
+metal, roughness, glass, coat and sheen its author gave it there, as a
+``SurfaceMaterial`` named as the material is in Blender. The same run of
+Blender that reads the mesh reads the material, and the build keeps it
+beside the mesh, so a build that runs no Blender still shows it. A part
+never built shows nothing from its file.
+
+What is read
+------------
+
+The object's material is the one its material slots hold as Blender
+evaluates the object, with its modifiers applied; a slot linked to the
+object gives the object's material. It is read when it is:
+
+- a material using nodes whose Surface, on the output Blender's real-time
+  renderer draws, is fed by a Principled BSDF, through reroutes if any. Its
+  Base Color, Metallic, Roughness, Transmission Weight, Coat Weight, Coat
+  Roughness, Sheen Weight, Sheen Roughness and Sheen Tint become the
+  surface's nine parameters, each a plain value typed in Blender. A colour
+  is converted from Blender's linear values to ``'#rrggbb'`` by the sRGB
+  curve the rest of machinome uses, and a number is rounded to six
+  significant digits, so Blender's 0.27000001 is 0.27;
+- or a material without nodes, whose display colour, metallic and
+  roughness become the surface's, the rest at their defaults.
+
+An object with no material, or only empty slots, shows nothing from its
+file, and nothing is said.
+
+What is not read, and is said
+-----------------------------
+
+Whatever else a file holds, the part is built. Where the file holds what a
+surface cannot carry, the build says so as a warning on the logger
+``node.blender``, naming the part, the object and the file:
+
+- **Another input of the Principled BSDF**, set away from Blender's default
+  or fed by a node, an emission, an IOR, a bump on the Normal: the nine are
+  read, the part shows the material without that input, and the build
+  names it, with the node feeding it.
+- **A texture or a node on one of the nine**, a Base Color fed by an image
+  or a noise: there is no plain value to read, so the part shows nothing
+  from its file, and the build names the input and the node.
+- **Another shader** on the Surface, a Mix Shader or an Emission, or
+  nothing there, a muted link, a muted Principled BSDF, or no output for
+  the real-time renderer: nothing is read, and the build says which.
+- **Several materials in the slots**, a material beside an empty slot
+  included: nothing is read, and the build names them. An object whose
+  second slot no face uses is refused its surface too, since the slots are
+  read and not the faces: remove the slots it does not draw with, or give
+  them all one material. A boolean modifier whose materials are set to
+  Transfer adds its cutter's material to the object it cuts.
+- **A Principled BSDF lacking one of the nine inputs** by its Blender 4.0
+  name, as an older Blender's does: nothing is read, and the build names
+  the inputs and Blender's version.
+- **A value a surface refuses**, a coat weight above 1 set through
+  Blender's Python: nothing is read, and the build gives the refusal.
+- **A material Blender could not read**: nothing is read for the parts that
+  hold it, the build says why, and the other materials of the file are
+  read.
+
+The warning is said on every build that shows the file's surface, whether
+or not Blender ran in it, once per part, so a part opened tomorrow on an
+unchanged file still says why it shows what it shows. It is not said when
+Python takes the file's place.
+
+What takes the file's place
+---------------------------
+
+Anything written in Python about the part's surface is its surface instead
+of the file's:
+
+- a ``color`` written in the class body, a ``Color``, a ``SurfaceMaterial``
+  or a colour string;
+- a ``color`` computed by a property, a surface chosen by ``when``
+  included;
+- a colour assigned to the part's ``color``, as ``self.color =
+  Color('#e1e5de')`` in an ``__init__``;
+- a ``SurfaceMaterial`` declared on the class under any name.
+
+``color = None`` in the class body gives the part no surface at all, so it
+shows its assembly's look, or none, as any part without a look. Assigning
+``None`` to the part's ``color`` is no declaration, and the file's surface
+stays. A ``Material`` declared on the class lies beneath whichever surface
+the part shows, as for any part, and what passes through is the product of
+both: the file's glass over a declared opaque material lets nothing
+through.
+
+A part showing its file's surface has a look of its own, so an assembly's
+look does not reach it: a painted assembly paints those of its Blender
+parts whose objects have no material, and not the others.

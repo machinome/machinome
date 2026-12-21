@@ -5,6 +5,33 @@ History
 Unreleased
 ----------
 
+* **A Blender part's surface, and a coat and a sheen**: a ``BlenderNode``
+  part shows the material its object has in the file with nothing written
+  in Python: the one material its evaluated slots hold, a Principled BSDF
+  of plain values on the Surface of the output Blender's real-time
+  renderer takes, its Base Color, Metallic, Roughness, Transmission Weight,
+  Coat Weight, Coat Roughness, Sheen Weight, Sheen Roughness and Sheen
+  Tint, or a material without nodes, read as a ``SurfaceMaterial`` named as
+  in Blender. A ``color`` or a surface written in Python takes its place,
+  and a declared ``Material`` lies beneath it; an assembly's look no longer
+  reaches a Blender part whose object has a material. What the surface
+  cannot carry (the other inputs, one of the nine fed by a node, another
+  shader, several materials in the slots, a material Blender could not
+  read) is logged as a warning under ``node.blender`` on every build that
+  shows the file's surface, and refuses nothing. The reading is kept beside
+  the mesh as ``<basepath>.surface.json``, and the node type declares a
+  ``source_recipe``, so every Blender part built before is read once more
+  on its next build, its STL written again with the same bytes, which needs
+  Blender. ``SurfaceMaterial`` takes ``coat_weight``, ``coat_roughness``,
+  ``sheen_weight``, ``sheen_roughness`` and ``sheen_tint``, by Blender
+  4.0's names, ranges and defaults; ``Material`` takes none of them. A look
+  with a coat carries ``coat_weight`` and ``coat_roughness``, and one with
+  a sheen ``sheen_weight``, ``sheen_roughness`` and ``sheen_tint``, in a
+  document of version 17, which viewer API 36 reads; OpenSCAD draws
+  neither; a document without a coat or a sheen keeps its version and its
+  bytes (``read-a-blend-parts-surface``, ``draw-a-coat-and-a-sheen``,
+  ADR-211).
+
 * **A part's material and surface**: ``Material``, ``SurfaceMaterial`` and
   ``Color``, imported from ``machinome.material``. A part class declares
   one ``Material``, its mass, and one ``SurfaceMaterial``, a coating on it,

@@ -27,7 +27,10 @@ conditional requires format 15, and a conditional live color format 14.
 the ``Color`` helper, and the deprecations of a colour written as a string
 and of the ``machinome.production.material`` import path, are unreleased
 too; a document that publishes a look other than a plain colour requires
-format 16. All three formats are read by viewer API |source_viewer_api|.
+format 16. The coat and the sheen of a ``SurfaceMaterial``, and a Blender
+part showing its file's material, are unreleased as well; a document that
+publishes a coat or a sheen requires format 17. All four formats are read
+by viewer API |source_viewer_api|.
 The source reader supports |source_document_versions|, while the released
 viewer facts above remain those of |release|. No package publication is
 implied.

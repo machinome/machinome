@@ -5,6 +5,19 @@ it carries release together and share one version.
 
 ## Unreleased
 
+- The viewer draws a part's coat and sheen. It reads a document of version
+  17, in which a look may also carry a coat, `coat_weight` and
+  `coat_roughness`, a sheen, `sheen_weight`, `sheen_roughness` and
+  `sheen_tint`, or both, and draws such a part on three.js's physical
+  material with its clear coat and sheen, the sheen's colour always the
+  look's tint, white by default. Every part without a coat or a sheen is
+  drawn on the standard material exactly as before. Hovering,
+  highlighting, dimming and ghosting act on such a part as on any part,
+  leaving its coat and sheen as they are; a look chosen by state switches
+  between a coated and an uncoated look on the same body. A coat or a
+  sheen in a document declaring less than 17, or a malformed one, is
+  refused by name before anything is drawn. Viewer API 36; document
+  versions 1 through 17 (`draw-a-coat-and-a-sheen`, ADR-094).
 - The viewer draws each part in its material. It reads a document of
   version 16, in which a node's `color` may be a look, `{base_color,
   metallic, roughness, transmission_weight}`, alone or as a side of

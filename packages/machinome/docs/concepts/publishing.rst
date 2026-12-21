@@ -100,21 +100,30 @@ emits the lowest its content needs:
    * - 16
      - A node's look published as ``{base_color, metallic, roughness,
        transmission_weight}``, alone or as a side of ``{when, on, off}``.
+   * - 17
+     - A look that also carries a coat, ``coat_weight`` and
+       ``coat_roughness``, a sheen, ``sheen_weight``, ``sheen_roughness`` and
+       ``sheen_tint``, or both.
 
 A node's ``color`` carries its look (:doc:`/howto/materials`): ``null`` when
 it has none, the ``#rrggbb`` string when the look is a plain colour, however
 it was declared, the look object of four keys for any other look, and
 ``{when, on, off}`` for a look chosen by state, either side a string or a
-look object. A document that publishes a look object declares 16, and
-otherwise one whose expressions hold the conditional ``machinome.math.when``
-publishes declares 15, and otherwise one containing a symbolic color choice
+look object. A look with a coat, a coat weight above 0, carries
+``coat_weight`` and ``coat_roughness`` beside its four keys, and one with a
+sheen, a sheen weight above 0, carries ``sheen_weight``, ``sheen_roughness``
+and ``sheen_tint``; a look with neither carries its four keys alone. A
+document that publishes a coat or a sheen declares 17, otherwise one that
+publishes a look object declares 16, otherwise one whose expressions hold
+the conditional ``machinome.math.when`` publishes declares 15, and
+otherwise one containing a symbolic color choice
 declares 14, ahead of all other version rules. Each remains posed when
 neither execution payload is present, clocked when it carries ``clocked``,
 and running when it carries ``program``; the two payloads together are
 invalid. The condition shares placement's expression scope and bindings.
 Numeric snapshots containing only resolved hex colors keep their earlier
 schema, and a ``when`` whose condition is a plain number publishes only the
-value it chose. Reading 14, 15 and 16 requires viewer API |source_viewer_api|,
+value it chose. Reading 14 to 17 requires viewer API |source_viewer_api|,
 whose source reader supports |source_document_versions|
 (:doc:`/project/status`).
 

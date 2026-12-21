@@ -6,6 +6,12 @@ that release's section.
 
 ## Unreleased
 
+- The API skill the agents read teaches a surface's coat and sheen,
+  `coat_weight`, `coat_roughness`, `sheen_weight`, `sheen_roughness` and
+  `sheen_tint`, format 17 and viewer API 36, and the surface a
+  `BlenderNode` part shows from its file with nothing written: what is
+  read, what takes the file's place, and what the build says on the logger
+  `node.blender` when a file holds what a part cannot show.
 - The API skill the agents read teaches a part's material and surface:
   `Material`, `SurfaceMaterial` and `Color` from `machinome.material`,
   declared on a part class, the look a part shows, a look chosen by state

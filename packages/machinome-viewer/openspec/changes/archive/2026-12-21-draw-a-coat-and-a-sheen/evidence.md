@@ -451,10 +451,12 @@ The car's build was mounted from a temporary directory of links to its
 entries; its `viewer.json` hashed `9c46a1eaa1a448f065a066de49200cf25d0082df729f2821a37589c21abd6307`
 before and after, the hash the last cycle recorded: the build has not moved.
 
-### (c) The car's copy with its file's surfaces: owed
+### (c) The car's copy with its file's surfaces
 
-The framework's task 8.3 has not made the copy. To take it, with the
-change's bundle in `dist/`:
+Owed by Applier B1, taken by Applier B2 once the framework's task 8.3 made
+the copy (its record is the framework change's `evidence/car-copy.json`:
+version 17, 226 parts showing their file's surface, no report). The way it
+was to be taken, with the change's bundle in `dist/`:
 
 ```
 env -C /home/asa/devel/machinome/machinome/WTs/materials/packages/machinome-viewer \
@@ -471,8 +473,73 @@ linked as `__coat-copy.json`), takes `car-copy-default.png` and
 `car-copy-windscreen.png` and, in the same run, `car-default.png` and
 `car-windscreen.png` of the build, under `c5/pictures/<bundle's first 12
 hex>/`. The copy's model paths must be the build's (`models/…` relative to
-the build's directory). Skipped in this work: `MACHINOME_COAT_CAR_COPY
-names no published body`.
+the build's directory). Skipped in Applier B1's work:
+`MACHINOME_COAT_CAR_COPY names no published body`.
+
+**Taken** with that command, `MACHINOME_COAT_CAR_COPY` naming
+`/home/asa/devel/machinome/machinome/WTs/materials/packages/machinome/tests/_build_materials_evidence/c5/car-copy/viewer.json`
+(log `c5/logs/pictures-c.log`): **1 passed** in 179 s, the bundle
+`46bcd3e88896…` in `dist/`. The car's `viewer.json` hashed `9c46a1ea…`
+after the run, as before, and `git status --short` of
+`engines-reconstruction` was the same before and after. Mount, software
+rendering: the copy 4118 ms, the build 3965 ms; median frames: the copy
+53.7 ms (default view) and 30.5 ms (windscreen), the build 30.6 and
+26.9 ms. The pictures, 960 × 540, under
+`/home/asa/devel/machinome/machinome/WTs/materials/packages/machinome-viewer/tests/_build_materials_evidence/c5/pictures/46bcd3e88896/`:
+
+- `car-copy-default.png` and `car-default.png`, the default view; for the
+  eye, the car cropped and enlarged 2.5 times from each,
+  `zoom-car-copy-default.png` and `zoom-car-default.png` (made from the two
+  pictures with PIL, nothing else changed). 48 766 of 518 400 pixels
+  differ, largest 155.
+- `car-copy-windscreen.png` and `car-windscreen.png`, through the
+  windscreen. 398 981 pixels differ, largest 161.
+
+Looked at, each, the copy against the existing build:
+
+- **The paint.** The build's blue is one flat matt tone. The copy's is a
+  deeper blue with lighter, glossier gradients where the roof, the rear
+  deck and the wings turn toward the light, and a small bright glint on
+  the roof's rear edge in the windscreen view. That is the file's paint:
+  roughness 0.27 and metallic 0.15 where the build's colour is drawn at 0.6
+  and 0.1, and a coat of 0.5. The pictures do not tell the coat's share of
+  that gloss from the lower roughness's: nothing in them reads as a
+  separate clear layer, a crisper highlight over a softer one, as the
+  scratch model's lacquered panel showed it in one view of (a). The
+  lacquer is not seen as such.
+- **The chrome.** The build's bumpers, hubcaps and trim are a pale,
+  near-white matt; the copy's are darker grey polished metal with bright
+  edges, the hubcaps dark at their centres: the file's chrome at metallic
+  1 and roughness 0.14, mirroring the viewer's surroundings, which are
+  dark at the sides, as ADR-093 recorded for the last cycle's chrome. It
+  reads as polished dark metal more than as bright chrome.
+- **The glass and what is seen through it.** The build's windows are
+  opaque dark slate panes. Through the copy's side windows, rear window and
+  windscreen the cabin is seen: the bench seat in cream with its vertical
+  pleats, the brown armrests and door pulls, the door cards and their
+  pale handles, the ivory steering wheel and its boss, a lever on the
+  floor, the dark rectangle of the interior mirror at the top. The glass
+  itself is hardly seen, a faint veil, as plain see-through draws a
+  transmission of 0.91; the windscreen's divider bar stands before it and
+  the door pillars are seen through it.
+- **The rubber.** The windscreen's and rear window's gaskets are black in
+  both, a little darker in the copy (`#26282b` at roughness 0.65 against
+  the build's own dark colour); the tyres are dark in both.
+- **The cloth.** The seat's woven cloth (`#e1caa4`, roughness 0.88, no
+  sheen in the file) is a soft cream, its pleats shaded, matt, with no
+  rim of light: the car's file gives its cloth no sheen, so none is drawn.
+- **The lacquer on the paint**, as above: the copy's paint is glossier than
+  the build's, but the coat is not seen apart from the paint's own
+  roughness. In this viewer's plain surroundings the coat is faint, as the
+  scratch model measured (a mean of 2.02 levels of 255 for the lacquered
+  panel against its twin).
+- **Otherwise** the two are the same car from the same view: the same
+  meshes in the same places; the wipers, drawn in the same grey in both,
+  and every part that is not a Blender part keep their Python colours.
+
+What the design asked to be described is there except the lacquer, which
+the pictures do not show apart from the paint's gloss. Reported, not
+explained away.
 
 ### The project
 
@@ -612,3 +679,67 @@ viewer shades a rigid part flat, so a glint is one facet.
 
 Picture (c) is owed to the records agent, as planned.
 
+
+## Records and archive (group 5, Applier B2)
+
+Applier B2, 21 December 2026, after picture (c) above (task 4.3, now
+ticked).
+
+- **5.1** One bullet in `CHANGELOG.md` under `Unreleased`, above the
+  materials bullet: the coat and the sheen on three.js's physical
+  material, every other part on the standard one, the overlays and the
+  choice by state, the refusals, viewer API 36 and document versions 1
+  through 17 (`draw-a-coat-and-a-sheen`, ADR-094). The sentence of
+  `workflow/warts.md` on the three red cases of `tests/test_widget_e2e.py`
+  now reads "expects API 31 and reads 36"; nothing else of it changed.
+  The framework's `docs/conf.py` now says API 36 and versions 1 to 17, and
+  `tests/test_documentation.py tests/test_bundle.py tests/test_cli.py`,
+  `TMPDIR` at its default: **33 passed, 3 subtests passed**;
+  `test_release_facts_stay_separate_from_current_source_capability`, red
+  at `'35' == '36'` in the gate above, **passed**.
+- **5.2** `workflow/adrs/EXPORT/ADR-094-a-coat-or-a-sheen-is-drawn-on-threejs-physical-material-and-every-other-look-on-the-standard-one.md`,
+  with its line in `workflow/adrs/README.md` after ADR-093. It builds on
+  ADR-076, ADR-092 and ADR-093 and cites the framework's ADR-211; its
+  status says accepted at the implementation's review by the orchestrating
+  agent under the pilot's order, an agent's review, the scope the pilot
+  accepted quoted as his and every other decision as agents'. Every
+  relative link was checked to resolve.
+- **5.3** `openspec validate draw-a-coat-and-a-sheen --strict`: valid.
+  Archived with the framework's change, `openspec archive
+  draw-a-coat-and-a-sheen -y`: `viewer-package` + 2 added, ~ 1 modified,
+  archived as `2026-12-21-draw-a-coat-and-a-sheen`; `openspec validate
+  --all --strict`: 21 passed, 0 failed.
+
+**Said to the orchestrating agent, not changed:** the synced requirement's
+scenario "A lacquered panel beside its uncoated twin" says "the lacquered
+panel's highlight is crisper and its pixels differ from its twin's". The
+pictures support the second clause and, for the first, only one view of
+the scratch model's many (`showroom-cloth.png`); the test holds that the
+pixels differ, not that the highlight is crisper. The delta was synced as
+ratified.
+
+**After the archive**, `tests/test_licence.py tests/test_documentation.py`:
+1 failed, 22 passed. `test_licence.py::LicenceTest::test_every_header_states_the_grant`
+reads every file git tracks and fails `FileNotFoundError` on
+`openspec/changes/draw-a-coat-and-a-sheen/.openspec.yaml`: the archive
+moved the tracked files and the move is not committed. It reads the
+index, not the change; it passes once the closing commit records the move.
+
+## Review of the records (the orchestrating agent, 21 December 2026)
+
+The changelog bullet, the wart's sentence, ADR-094 and its index line were
+read against the source and the pictures; the four pictures of the car's
+copy and of its build were looked at and shown to the pilot. The applier's
+reading of them stands, the chrome reading as dark polished metal and the
+lacquer not seen apart from the paint's lower roughness included.
+
+**Changed at this review**, an agent's decision: the scenario "A lacquered
+panel beside its uncoated twin" said the panel's highlight "is crisper",
+which no test holds and one picture of many shows. It now says what
+`test_a_lacquered_panel_differs_from_its_twin` holds, that the panel
+differs from its twin, on average, by more than one look drawn at two
+places does, in the baseline spec and in this change's delta alike.
+
+`tests/test_licence.py`, red after the archive only because the move was
+not yet in git's index, is run again with the closing commit's files
+staged; the framework change's proposal records the whole review.

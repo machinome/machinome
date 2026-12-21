@@ -108,7 +108,8 @@ def several(n, names):
             f'slots hold {n} materials ({names}), and a part\'s surface is '
             'read from an object whose slots hold one material. Remove the '
             'slots it does not draw with, or give them all the same '
-            "material; a boolean modifier adds its cutter's.")
+            'material; a boolean modifier whose materials are set to '
+            "Transfer adds its cutter's.")
 
 
 def shader(material, what):

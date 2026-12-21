@@ -219,8 +219,9 @@ Leaves make one part each; internal nodes combine parts.
   directory to rebuild against a new Blender). The file's Python never
   runs, and a file carrying Python Blender did not run (a script run on
   load, a driver whose expression needs Python) is refused. It is a mesh,
-  never exact. Not read: materials, non-mesh objects, several objects as
-  one part, other frames or shape keys.
+  never exact. Not read: non-mesh objects, several objects as one part,
+  other frames or shape keys. The part shows the material its object has
+  in the file with nothing written (see "Materials and surfaces").
 - `StepNode`: `step_source` is a STEP file, relative to the module (an
   absolute path resolves to itself); the file need not be committed.
   `part` names the product as the file carries it. A file with exactly
@@ -1633,13 +1634,22 @@ SurfaceMaterial, Color`. `Material(name, *, density_kg_m3=None,
 base_color='#e7e7e7', metallic=0.0, roughness=0.5,
 transmission_weight=0.0)` is a part's mass; `SurfaceMaterial(name, *,
 base_color='#e7e7e7', metallic=0.0, roughness=0.5,
-transmission_weight=0.0)` a coating on it, a different kind with no
-density; `Color('#RRGGBB')` a surface with only a colour, at metallic 0.1,
-roughness 0.6, opaque. The four look parameters are Blender's Principled
+transmission_weight=0.0, coat_weight=0.0, coat_roughness=0.03,
+sheen_weight=0.0, sheen_roughness=0.5, sheen_tint='#ffffff')` a coating on
+it, a different kind with no density; `Color('#RRGGBB')` a surface with
+only a colour, at metallic 0.1, roughness 0.6, opaque, no coat and no
+sheen. The four look parameters are Blender's Principled
 BSDF's, by name, meaning, range (0 to 1) and default; `base_color` is sRGB
 hex and, where light passes, the tint of that light (clear glass is near
 white: `Material('glass', base_color='#eef3f2', transmission_weight=1)`).
-Every parameter is checked where the object is made (`ValueError`). A part
+A surface's five further parameters are the Principled BSDF's coat and
+sheen in Blender 4.0, by name, range (0 to 1, the tint sRGB hex) and
+default: `coat_weight` and `coat_roughness`, a clear glossy layer, the
+lacquer over a paint (`SurfaceMaterial('lacquered paint',
+base_color='#5288a4', metallic=0.15, roughness=0.27, coat_weight=0.5)`);
+`sheen_weight`, `sheen_roughness` and `sheen_tint`, a soft rim of light,
+as on cloth. A `Material` takes none of them (`TypeError`). Every
+parameter is checked where the object is made (`ValueError`). A part
 class declares one `Material` and one `SurfaceMaterial` in its class body
 under names you choose (`material = GLASS`, `surface = PAINT`), or its
 surface as `color = Color('#5288a4')`; they are found by type through bases
@@ -1656,7 +1666,8 @@ path `machinome.production.material` gives the same class and is
 deprecated: it warns with a `FutureWarning` at the importing line. The
 look: the surface over the material, what passes through the product of
 what each lets through, the material's colour showing through by what the
-surface lets through and the material does not, the finish the surface's;
+surface lets through and the material does not, the finish the surface's,
+its coat and sheen included (a material alone has neither);
 paint or a `Color` over any material looks like the paint (a `Color` on
 glass makes it opaque), and a part that declares neither takes its nearest
 ancestor's whole look or is colourless. A look that is not a plain colour
@@ -1665,7 +1676,43 @@ in document 16, which viewer API 35 reads; a part that lets light through
 is drawn as plain see-through at an opacity of `1 − 0.9 ×
 transmission_weight`: nothing behind it is tinted, a highlight on clear
 glass is faint, and a press on a control seen through a pane lands on the
-pane. OpenSCAD draws the colour and an alpha only.
+pane. A look with a coat (a `coat_weight` above 0) adds `coat_weight` and
+`coat_roughness` to those keys, one with a sheen (a `sheen_weight` above
+0) `sheen_weight`, `sheen_roughness` and `sheen_tint`, in document 17,
+which viewer API 36 reads, drawing them with three.js's clear coat and
+sheen: the sheen is plain to see, the coat a crisper highlight that is
+faint under the viewer's plain surroundings; a document without a coat or
+a sheen is published as before. OpenSCAD draws the colour and an alpha
+only, no coat and no sheen.
+
+A `BlenderNode` part shows the material its object has in the file, with
+nothing written in Python, as a `SurfaceMaterial` named as in Blender: the
+one material its evaluated object's slots hold (one or more slots all
+holding it), when it is a Principled BSDF on the Surface of the output
+Blender's real-time renderer takes (through reroutes), its Base Color,
+Metallic, Roughness, Transmission Weight, Coat Weight, Coat Roughness,
+Sheen Weight, Sheen Roughness and Sheen Tint each a plain value, or a
+material without nodes (its display colour, metallic and roughness).
+Colours are converted from Blender's linear values by the sRGB curve,
+numbers rounded to six significant digits. What is read is kept beside
+the mesh and shown by every later build; a part never built shows none.
+A `color` written in the class body (`None` included: no surface, so the
+part takes its assembly's look), a `color` property or a `when` choice, a
+colour assigned to the part's `color`, or a `SurfaceMaterial` declared
+under any name takes the file's place; assigning `None` does not. A
+declared `Material` lies beneath the file's surface by the rule above. An
+assembly's look does not reach a Blender part whose object has a
+material. What a part's surface cannot carry refuses nothing and is said
+as a warning on the logger `node.blender`, on every build that shows the
+file's surface: another input set away from Blender's default or fed by a
+node (the nine are read without it); one of the nine fed by a texture or
+a node, another shader or none on the Surface, a muted link or node,
+slots holding several materials or a material beside an empty slot (a
+second slot no face uses included: remove it), a Principled BSDF lacking
+one of the nine inputs, a value the surface refuses, or a material
+Blender could not read (each: no surface from the file). Every Blender
+part built before this behaviour is read by Blender once more on its next
+build, which then needs Blender.
 
 A color chosen by state is `when(condition, something, otherwise)` over two
 `Color`s or other surfaces (`from machinome.math import when`, below). A

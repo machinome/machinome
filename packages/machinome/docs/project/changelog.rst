@@ -8,6 +8,24 @@ Changelog
 Unreleased
 ----------
 
+* **A Blender part's surface, and a coat and a sheen**: a part read from a
+  Blender file shows the material its object has there with nothing
+  written in Python, a Principled BSDF of plain values or a material
+  without nodes read as a ``SurfaceMaterial`` named as in Blender; a
+  ``color`` or a surface written in Python takes its place, and a declared
+  ``Material`` lies beneath it. What a part's surface cannot carry, from an
+  emission to a texture or several materials in its slots, is said as a
+  warning and refuses nothing (:ref:`blend-surface`). Every Blender part
+  built before is read by Blender once more on its next build
+  (:doc:`upgrading`). A ``SurfaceMaterial`` takes ``coat_weight``,
+  ``coat_roughness``, ``sheen_weight``, ``sheen_roughness`` and
+  ``sheen_tint``, by Blender's names and defaults: a lacquer's clear coat
+  and a cloth's sheen, which a ``Material`` does not take. A look with a
+  coat or a sheen is published in a document of version 17, which viewer
+  API 36 reads, drawing it with three.js's clear coat and sheen; OpenSCAD
+  draws neither, and a document without a coat or a sheen is published as
+  before (:doc:`/howto/materials`).
+
 * **A part's material and surface**: ``Material``, ``SurfaceMaterial`` and
   ``Color``, imported from ``machinome.material``. A part class declares
   one ``Material``, its mass, and one ``SurfaceMaterial``, a coating on it,

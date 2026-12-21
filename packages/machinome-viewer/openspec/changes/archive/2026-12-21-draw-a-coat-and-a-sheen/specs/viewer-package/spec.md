@@ -24,8 +24,9 @@ part shows.
 
 - **WHEN** the framework's scratch model's lacquered panel (coat weight 0.5) and
   its uncoated twin are drawn
-- **THEN** the lacquered panel's highlight is crisper and its pixels differ from
-  its twin's, while the twin is drawn as a part without a coat always was
+- **THEN** the lacquered panel's pixels differ from its twin's, on average, by
+  more than those of one look drawn at two places do, while the twin is drawn as
+  a part without a coat always was
 
 #### Scenario: A cloth's sheen is white by default
 

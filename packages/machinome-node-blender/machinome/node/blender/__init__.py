@@ -173,7 +173,8 @@ def _surface_of(slots, materials, principled, version):
             f'slots hold {len(held)} materials ({names}), and a part\'s '
             'surface is read from an object whose slots hold one material. '
             'Remove the slots it does not draw with, or give them all the '
-            "same material; a boolean modifier adds its cutter's."]
+            'same material; a boolean modifier whose materials are set to '
+            "Transfer adds its cutter's."]
     name = held[0]
     material = materials.get(name)
     if material is None or 'error' in material:

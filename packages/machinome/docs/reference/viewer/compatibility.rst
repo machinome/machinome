@@ -73,7 +73,13 @@ format 16, in which a node's ``color`` may be a look,
 side of ``{when, on, off}``: the viewer draws its colour, metalness and
 roughness, and a part that lets light through as plain see-through
 (:doc:`/howto/materials`). A document declaring less than 16 that holds a
-look is refused, and older readers refuse format 16.
+look is refused, and older readers refuse format 16. API 36 reads format
+17, in which a look may also carry a coat, ``coat_weight`` and
+``coat_roughness``, a sheen, ``sheen_weight``, ``sheen_roughness`` and
+``sheen_tint``, or both: the viewer draws such a part with three.js's clear
+coat and sheen, and every other part as before. A document declaring less
+than 17 that holds a coat or a sheen is refused, and older readers refuse
+format 17.
 :doc:`/project/status` records publication state.
 
 Document capabilities
@@ -119,6 +125,8 @@ Document capabilities
    * - 16
      - A node's look: base colour, metalness, roughness and transmission,
        alone or chosen by state.
+   * - 17
+     - A look's coat and sheen, beside its four.
 
 A profile-contact call requires its producer-supplied version-13 table
 and returns a numeric contact flag. It does not add a browser-host operation

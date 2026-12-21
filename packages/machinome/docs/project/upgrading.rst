@@ -65,6 +65,17 @@ working, publishes the same document as before and warns with a
    mass; the :ref:`API reference <api-reference>` says what its records
    show of a material.
 
+A part read from a Blender file now shows the material its object has in
+the file (:ref:`blend-surface`). A ``BlenderNode`` part given a colour in
+Python looks as it did; one given none, which was drawn in its assembly's
+colour or colourless, now shows its file's material. To keep it as it was,
+write ``color = None`` in its class body: it then has no look of its own
+and shows its assembly's, or none, as before. Every Blender part built
+before this change is read by Blender once more on its next build, which
+writes its mesh again with the same bytes and keeps its material: that one
+build needs Blender, as any build of a changed ``.blend`` does. Nothing is
+deprecated by this change.
+
 .. _upgrading-0-8-to-0-9:
 
 Upgrading from Machinome 0.8 to 0.9

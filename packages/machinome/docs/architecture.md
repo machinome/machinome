@@ -267,7 +267,15 @@ by the consumer, as a colour is. A colour string under `color` means
 assigning line, `when` call, getter), remembered in module sets so no
 filter repeats it; a malformed one is refused where written. `when` chooses
 between two surfaces through the private table `machinome.material`
-registers into, and refuses a symbolic choice of two `Material`s.
+registers into, and refuses a symbolic choice of two `Material`s. A
+`SurfaceMaterial` also carries Blender 4.0's coat and sheen inputs,
+`coat_weight`, `coat_roughness`, `sheen_weight`, `sheen_roughness` and
+`sheen_tint` (`read-a-blend-parts-surface`, ADR-211), which a `Material`
+does not take; the look keeps them as five more fields of the private
+`_Look`, taken from the surface whenever there is one and left at their
+defaults for a material alone. A look with a coat or a sheen is never a
+plain colour, and OpenSCAD's `_colorize` writes neither: a choice between
+two looks asks whether each side's finish alone is a plain colour's.
 
 The public surface is split by concern above the node package, so an
 import line says what each name is for: build parameters come from
@@ -347,7 +355,15 @@ document's own kernel writing its artifacts), and `BlenderNode`
 evaluated by Blender itself, an external program found as `blender` on
 `PATH` and run in the background only when the artifact is stale, its
 arrays placed, converted to millimetres and published by the node as a
-mesh, under `StlNode`'s watertight gate and `adjust` hook, ADR-207). Every node exposes a derived
+mesh, under `StlNode`'s watertight gate and `adjust` hook, ADR-207; the
+same run reads the object's material, and the part shows it as its own
+`color`, the STEP node's route, unless Python written on the part takes its
+place, ADR-211: what was read is kept beside the STL as
+`<basepath>.surface.json`, published just before it in `materialize`,
+declared in `kept_artifacts()` and read whenever it is there, and the node
+type's `source_recipe` names the mesh and the surface, so a part built
+before it is prepared once more; the package reaches no private member of
+the core and converts colours by its own sRGB function). Every node exposes a derived
 read-only `brep` flag (ADR-044, named by ADR-180): the OCCT adapters have
 B-rep geometry, the other leaf adapters are mesh leaves, and an internal
 node is a B-rep only when every child is. B-rep geometry does not require
@@ -3298,6 +3314,17 @@ binding pass as a slot. Documents that publish no look object keep their
 version and bytes. The paired viewer (API 35) reads 16 and draws a
 see-through look at an opacity of `1 − 0.9 × transmission`.
 
+**A coat or a sheen is a content gate above the look** (ADR-211). A look
+whose `coat_weight` is above 0 adds `coat_weight` and `coat_roughness` to
+its object, one whose `sheen_weight` is above 0 adds `sheen_weight`,
+`sheen_roughness` and `sheen_tint`, in that order after the four; a weight
+of 0 publishes none of its layer's keys. A document holding such a look
+object, alone or as a side of a choice, declares
+`COAT_AND_SHEEN_DOCUMENT_VERSION = 17` ahead of the look gate, the
+execution kind still its payload's; every other document keeps its version
+and bytes. The paired viewer (API 36) reads 17 and draws such a part on
+three.js's physical material, every other on the standard one.
+
 **Version 8 is the CLOCKED rung** (ADR-128), read off the declaration by
 the same rule and DOMINATING every other: a tree in which anything
 declares a `State` publishes 8 whatever its content, because its pose
@@ -3802,7 +3829,7 @@ pure model closures without rejecting their pure declaration records.
 | OpenSCAD viewer, the distribution `machinome-viewer-openscad` | the repository's `packages/machinome-viewer-openscad/` (`machinome/viewer/openscad/__init__.py`: `OpenScadViewer` and the provider's operations) | `viewer-seam`, `web-snapshot`, `openscad-node`, `kernel-extras` | 046, 173, 183, 194 |
 | JSCAD and STL node types, the distributions `machinome-node-jscad` and `machinome-node-stl` | the repository's `packages/machinome-node-<x>/` (`machinome/node/<x>.py`) | `node-model`, `kernel-extras`, `stl-import` | 169, 181, 183 |
 | FreeCAD node type, the distribution `machinome-node-freecad` | the repository's `packages/machinome-node-freecad/` (`machinome/node/freecad/`: `__init__.py`, `adapter.py` `FreeCADAssemblyNode` and `FreeCADJoint`, `runtime.py` the runtime and its worker process, `worker.py` the script FreeCAD's Python runs) | `native-freecad-assembly`, `kernel-extras`, `node-model` | 004, 183, 184, 185 |
-| Blender node type, the distribution `machinome-node-blender` | the repository's `packages/machinome-node-blender/` (`machinome/node/blender/`: `__init__.py` `BlenderNode`, `worker.py` the script Blender's Python runs) | `blend-import`, `kernel-extras`, `node-model` | 054, 055, 155, 183, 207 |
+| Blender node type, the distribution `machinome-node-blender` | the repository's `packages/machinome-node-blender/` (`machinome/node/blender/`: `__init__.py` `BlenderNode`, `worker.py` the script Blender's Python runs) | `blend-import`, `kernel-extras`, `node-model`, `materials` | 054, 055, 155, 183, 207, 211 |
 | Build parameters | `machinome/parameters.py`, `node/declarative.py` | `declarative-nodes` | 061–065, 082 |
 | Kinematics | `node/operations.py`, `node/assembly.py`, `motion/ports.py`, `math.py`, `expression_graph.py` | `kinematics`, `motion-expression-sharing` | 008, 022, 023, 028, 087, 088, 101, 104, 127, 170 |
 | Motion | `machinome/motion/` (`mates.py` among them) | `ports`, `joints`, `couplings`, `mates` | 056, 072, 087, 088, 089, 096, 097, 098, 100, 105, 121, 122, 125, 126, 127, 147, 148, 150, 151, 152 |
