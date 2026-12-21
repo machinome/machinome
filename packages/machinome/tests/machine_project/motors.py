@@ -383,3 +383,45 @@ class CubicPart(AssemblyNode):
 
     (key & throttle).drives(crankshaft.turn, rate=engine_speed)
     (crankshaft.turn & gain & hits).commits(hits, at=tuned, law=one_more)
+
+
+##############################################
+# A long run, and machines that never settle
+
+#: Sixty turns a second.
+SIXTY = 360.0 * 60
+
+
+class SixtyHertz(AssemblyNode):
+    """A shaft turning sixty times a second from the moment the machine
+    is built, and the whole turns it has made."""
+
+    on = Driver(default=1.0, range=(0, 1))
+    turns = State(default=0, dtype=int)
+
+    shaft = Dial()
+
+    on.drives(shaft.turn, rate=SIXTY)
+    (shaft.turn & turns).commits(turns, at=whole_turns, law=turn_counted)
+
+
+#: Degrees a second on an even turn of the shaft; an odd turn goes at
+#: half that.
+QUICK = 72000.0
+
+
+def alternating(sources, target):
+    """`QUICK` on an even turn and half of it on an odd one: the rate
+    switches at every whole turn of the part it moves."""
+    return lambda on, angle: on * (
+        QUICK - QUICK / 2 * (floor(angle / 360) - 2 * floor(angle / 720)))
+
+
+class Alternating(AssemblyNode):
+    """A rate law of its own part that switches at every turn."""
+
+    on = Driver(default=1.0, range=(0, 1))
+
+    shaft = Dial()
+
+    (on & shaft.turn).drives(shaft.turn, rate=alternating)

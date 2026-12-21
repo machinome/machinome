@@ -35,7 +35,6 @@ from machinome.node.assembly import AssemblyNode
 from machinome.node.frames import Frame
 from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver, Sim, State
-from machinome.simulation.solving import TooManyEvents
 from machinome.units.label import Label
 
 from .base import BaseNodeTest
@@ -272,17 +271,20 @@ class ClassificationTest(BaseNodeTest):
             self.assertEqual(entry.plans, {})
             self.assertFalse(entry.moves_with('crank'))
 
-    def test_too_many_crossings_is_re_raised_as_the_machine_refusal(self):
+    def test_a_path_past_more_surfaces_than_the_maximum_is_admitted(self):
+        """Ruling 20: a signal carrying the crank past some 16,000 teeth
+        of the bound over a second is not refused for their number; the
+        slide meets its bound at the first tooth's edge, and the crank's
+        signal is halted there."""
         sim = Sim(Chattering(), state={'feed': 20.0})
         sim.signal('crank', by=100000.0)
-        with self.assertRaises(TooManyEvents) as caught:
-            sim.run(1)
-        message = str(caught.exception)
-        self.assertIn("'crank'", message)
-        self.assertIn("the high bound of 'slide.travel'", message)
-        self.assertIn('1000', message)
-        self.assertIn('committed nothing', message)
-        self.assertEqual(sim.state['crank'], 0.0)
+        ran = sim.run(1)
+        self.assertEqual([(stop.coordinate, stop.side, stop.bound)
+                          for stop in ran.stops],
+                         [('slide.travel', 'high', 54.0)])
+        self.assertEqual([(entry.input, entry.status)
+                          for entry in ran.signals], [('crank', 'blocked')])
+        self.assertEqual(sim.state['crank'], math.nextafter(1.0, 0.0))
 
 
 class ClipTest(BaseNodeTest):

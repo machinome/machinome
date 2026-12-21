@@ -308,8 +308,8 @@ class Sim:
         runs reported as one. Splitting a run at an instant is the same
         as two runs, so it changes no event.
 
-        It is still ONE run: the events of each relation are counted
-        over all of it, and where the machine refuses any of it -- a
+        It is still ONE run: a relation firing again and again with no
+        time passing between is judged over all of it, and where the machine refuses any of it -- a
         piece, or a signal sent at an instant inside it -- the bank, the
         signals on their way, the records, the pose and the actions
         still to come are put back as they stood before the call, so

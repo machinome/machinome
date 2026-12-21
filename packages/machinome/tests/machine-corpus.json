@@ -380,7 +380,8 @@
         {
           "signal": {
             "name": "crank",
-            "by": 400000.0
+            "by": 400000.0,
+            "duration": 0
           }
         },
         {

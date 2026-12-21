@@ -25,7 +25,6 @@ Task 5 of the change `declare-the-state`. The originating project is
 import math
 
 from machinome.simulation import Sim
-from machinome.simulation.solving import TooManyEvents
 from machinome.math import floor, min as sym_min
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
@@ -258,37 +257,30 @@ class Stopping(AssemblyNode):
 
 
 class CrossingMaximumTest(BaseNodeTest):
-    """Task 5.11: the bound is over the events ACTUALLY LOCATED."""
+    """Ruling 20: as many events as a run's time holds, and the guard
+    against a machine that never settles judged over the events
+    ACTUALLY LOCATED, one by one."""
 
-    def test_more_events_than_the_maximum_are_refused(self):
+    def test_more_events_than_the_maximum_over_a_second_are_admitted(self):
         sim = Sim(Endless())
-        with self.assertRaises(TooManyEvents) as caught:
-            moved(sim, 'crank', by=360.0 * 1001)
-        message = str(caught.exception)
-        self.assertIn('crank', message)
-        self.assertIn('1000', message)
-        self.assertIn('Split it into shorter runs', message)
-        # Nothing was committed.
-        self.assertEqual(sim.state['value'], 0)
-        self.assertEqual(sim.state['crank'], 0.0)
+        request = moved(sim, 'crank', by=360.0 * 1001)
+        self.assertEqual(len(request.commits), 1001)
+        self.assertEqual(sim.state['value'], 1001)
+        self.assertEqual(sim.state['crank'], 360.0 * 1001)
 
-    def test_the_maximum_is_judged_over_the_events_of_a_run(self):
+    def test_events_over_two_pieces_are_admitted_every_one(self):
         """The joint fixture's teeth, 1200 of them in one run, 600 on each
-        of the two pieces the lever's arrival breaks it into: no piece
-        crosses more than the maximum, the run does."""
+        of the two pieces the lever's arrival breaks it into."""
         from .machine_project.joint import Joint
 
         sim = Sim(Joint())
         sim.signal('crank', by=36.0 * 1200, duration=2)
         sim.signal('lever', to=1.0, duration=1)
-        before = sim.state
-        with self.assertRaises(TooManyEvents) as caught:
-            sim.run(2)
-        message = str(caught.exception)
-        self.assertIn('teeth', message)
-        self.assertIn('1000', message)
-        self.assertIn('committed nothing', message)
-        self.assertEqual(sim.state, before)
+        ran = sim.run(2)
+        self.assertEqual(sum('read' in commit.targets
+                             for commit in ran.commits), 1200)
+        self.assertEqual(sim.state['teeth'], 1200)
+        self.assertEqual(sim.state['crank'], 36.0 * 1200)
 
     def test_a_level_that_stops_crossing_is_admitted(self):
         sim = Sim(Stopping())

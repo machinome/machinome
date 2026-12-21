@@ -884,3 +884,52 @@ class ScenarioTest(BaseNodeTest):
         self.assertEqual([(commit.time, commit.targets)
                           for commit in ran.commits],
                          [(4.0, {'turns': 1}), (8.0, {'turns': 2})])
+
+
+##############################################
+# A run is never refused for being long (ruling 20)
+
+class LongRunTest(BaseNodeTest):
+    """A motor's events and a rate's switches are as many as the time a
+    run covers honestly holds, and none is refused for their number;
+    a part against a stop that retreats more slowly than it advances,
+    which switches with no time passing between, still is."""
+
+    def test_a_minute_of_a_motor_turning_sixty_times_a_second(self):
+        sim = Sim(motors.SixtyHertz())
+        ran = sim.run(60)
+        self.assertEqual(len(ran.commits), 3600)
+        self.assertEqual(sim.state['turns'], 3600)
+        self.assertEqual(sim.node.shaft.turn.value, motors.SIXTY * 60)
+        # Each turn lands at the representable instant nearest its exact
+        # one on the far side, k / 60 seconds.
+        for index, commit in enumerate(ran.commits, start=1):
+            exact = float(F(index, 60))
+            self.assertLessEqual(abs(commit.time - exact),
+                                 2 * math.ulp(exact))
+            self.assertEqual(commit.targets, {'turns': index})
+        self.assertEqual(ran.commits[-1].time, 60.0)
+
+    def test_a_rate_that_switches_at_every_turn_over_a_long_run(self):
+        # An even turn takes 360 / QUICK seconds and an odd one twice
+        # that, so ten seconds hold 666 pairs of turns, one more turn and
+        # half of the next: 1333 switches at a whole turn and 666 at a
+        # whole pair, 1999 in all.
+        sim = Sim(motors.Alternating())
+        sim.run(10)
+        self.assertAlmostEqual(sim.node.shaft.turn.value,
+                               666 * 720 + 360 + 180, places=6)
+
+    def test_a_part_against_a_slower_stop_says_what_it_does(self):
+        sim = Sim(motors.Astrarium())
+        sim.run(20)
+        state = sim.state
+        sim.signal('wind', to=2, duration=4)
+        with self.assertRaises(TooManyEvents) as caught:
+            sim.run(4)
+        message = str(caught.exception)
+        self.assertIn('retreats more slowly', message)
+        self.assertIn('no time passing', message)
+        self.assertNotIn('shorter runs', message)
+        self.assertNotIn('on one run', message)
+        self.assertEqual(sim.state, state)

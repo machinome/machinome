@@ -386,7 +386,7 @@ How to read these tasks:
   construction time, test time; record in `evidence.md`.
 - [x] 3.13 Phase end, with the whole suite.
 
-- [ ] 3.14 Found by 3.12 on the abacus: a joint on a repeated or list-held
+- [x] 3.14 Found by 3.12 on the abacus: a joint on a repeated or list-held
       child, or under a node whose name is not an identifier, refuses the
       whole simulation at construction (`qualified_coordinates` qualifies
       every joint coordinate through `driver_id`), where the stepped `Sim`
@@ -401,7 +401,7 @@ How to read these tasks:
       as today, and so does a law that reads such a child's coordinate.
       Then the abacus's scratch copy, rewritten as 3.12 wrote it and with
       its columns' names left as they are, against today's positions.
-- [ ] 3.15 Ruling 20, red first in `tests/test_machine_rate.py` and
+- [x] 3.15 Ruling 20, red first in `tests/test_machine_rate.py` and
       `tests/test_machine_time.py`: a run is never refused for being long
       (a motor turning sixty times a second with an event each turn, run
       for a minute, commits its 3600 events), and a machine that never
@@ -413,8 +413,20 @@ How to read these tasks:
       messages no longer say "Split it into shorter runs".
 - [ ] 3.16 Red: a machine whose time is not running, signalled a thousand
       times on one input with no run between, keeps no more replaced
-      signals than it has inputs; what a run returns in `signals` is as
-      today. Then the simulation suite and the whole suite again.
+      signals than it has inputs. Stopped by its first builder where the
+      listing would change (evidence, "3.16"): today the run after such a
+      storm lists a thousand and one entries. Decided at the review, by
+      the spec's own sentence (a run lists the signals on their way during
+      it): the machine keeps, for each input, the signal on its way and no
+      more than one replaced signal, the one a run has listed and that was
+      replaced, or ended by a restore or a reset, since; the next run lists
+      that one `cancelled`, once. A signal sent and replaced with no run
+      between is listed by no run. So the run after the storm lists two
+      entries for the input (the one the run before saw on its way,
+      `cancelled` with what it had admitted, and the last, on its way),
+      or one where nothing was on its way before. What a refused run puts
+      back is bounded the same way. Then the simulation suite and the
+      whole suite again.
 
 ## 4. The one document, with the viewer's companion
 

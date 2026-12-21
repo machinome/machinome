@@ -2972,3 +2972,413 @@ simulation suite's files as they are.
 
 The measurement's scripts and outputs were in the scratchpad only; they
 are copied to the workspace folder named above.
+
+## 3.14 A joint on a repeated or list-held child
+
+**Red.** New `tests/test_machine_repeated.py` on the fixture
+`tests/machine_project/repeated.py`, shaped as the abacus is: a root
+`Soroban` with three ranged drivers; a `Columns` node (named `Columns`)
+holding two columns in a list under the names `Column 2` and `Column 1`,
+fed in the root's own `simulate()` as the abacus feeds its columns; each
+column holding four beads by `.repeat()` (`earth_beads-0` ... `-3`), each
+bead a prismatic `travel`, one relation fanned over them from the
+column's port (`earth.drives(earth_beads.travel, law=earth_lift)`, the
+abacus's law shape over `clamp01`); a third column on an attribute under
+the name `Column 9`, fed by `earth_9.drives(ninth.earth)`, whose beads are
+ranged 0 to 5 mm (a stop), and the beads of `Column 1` ranged the same
+way (reached through the root's code: judged, ruling 13). `TwinSoroban`
+is the same machine with every part on an attribute of its own. The
+abacus declares no control, so the fixture has none.
+
+    env -C .../packages/machinome bash -c ".venv/bin/python -m pytest tests/test_machine_repeated.py -q"
+    7 failed, 2 passed
+
+Every test that builds the soroban failed at construction with the
+refusal 3.12 met:
+
+    DriverIdError: cannot qualify driver 'travel' through node segment 'Column 2': ...
+
+and the motor's refusal named the part by its class, not its path:
+
+    AssertionError: 'Gate 1.plate.lift' not found in 'on drives gate.plate.lift: the part it moves, Plate.lift, has no qualified id in this tree, ...'
+
+The two that passed red are refusals that stay as they were (a driver
+on a repeated child, a state on a list-held child).
+
+**Implemented.** `qualified_coordinates` (`solving.py`) keys the engine's
+table of joint coordinates by the part's path of linked names and the
+joint's, joined by dots, with no segment rule: `Column 9.earth_beads-3.travel`,
+`Columns.Column 1.earth_beads-0.travel`. The key labels a stop, a bound,
+a judged range and a control's coordinate; it is never a free name of an
+expression. `driver_id` is unchanged, and everything still qualified
+through it keeps its refusal: a driver or a state on such a child
+(`drive_tree`), a bound's `reads=` of such a coordinate
+(`_qualified_reads`), a motor's part and a play's follower (their memory
+is published under the part's id). The refusals' messages name such an
+end by its path where they named it `<ClassName>.<name>`
+(`solving._named`, used by `_qualified` and `executor._slot_name`): a
+bound's read is refused as `reads 'Gate 1.plate.lift', which the run
+does not bank`, a motor as `the part it moves, Gate 1.plate.lift, has no
+qualified id`.
+
+**Green.** `tests/test_machine_repeated.py`: 9 passed, 8 subtests. What
+they show: the soroban is built (8 bounds, on `Column 9.earth_beads-0..3.travel`;
+4 judged ranges, on `Columns.Column 1.earth_beads-0..3.travel`); signals
+`earth_2` to 2.5, `earth_1` to 0.5, `earth_9` to 0.5 and a run of 1 s
+give every bead's travel, every bead's serialized placement, the bank and
+every signal's entry exactly as the twin does; `earth_9` to 4 is halted at
+`Column 9.earth_beads-3.travel` high 5.0 at the twin's instant (the twin's
+stop is `ninth.bead_3.travel`), `blocked`, while `earth_2` completes;
+`earth_1` to 4 is refused at the pose,
+`Columns.Column 1.earth_beads-0: joint 'travel' declares the range 0.0 to 5.0 mm, and 7.0 is outside it, above its high bound`,
+with the bank and the snapshot unchanged; every free name of every
+published bound's `value` and `bound` is in `published_names()` (the
+bank and the own-name). Still refused, each by name: `Driver` on a
+repeated child (`DriverIdError`, `'push'`, `'rods-0'`), `State` on a
+list-held child (`'count'`, `'Tally 1'`), a `Bound` reading
+`Gate 1.plate.lift`, a motor moving it.
+
+`tests/test_machine_cost.py`: 6 passed, 26 subtests, the counters as
+recorded. The simulation suite: **985 passed, 1133 subtests** (976 / 1125
++ the 9 tests and 8 subtests of the new file). Also run, for the messages
+`_named` now words: `tests/test_ancestor_constraints.py`,
+`tests/test_joints.py`, `tests/test_direct_part_motion_review.py`,
+228 passed.
+
+Where a published expression would have to name such a coordinate: a
+motor's part (its id is a free name of the rates, and of an event that
+reads the part) and a play's follower (the held memory is keyed by it).
+Both stay refused at construction by name, as before; neither occurs in
+the abacus. Nothing else of the block names a coordinate in an
+expression: a bound's chain and bound read only the bank (shown above),
+a control publishes its coordinate as a label, and `commits` read drivers
+and states.
+
+**The abacus.** The scratch copies of 3.12
+(`.../scratchpad/p312/{today,bench}/abacus`) were still there. On the
+bench copy the columns' names were put back as the project has them
+(`Column {n}`; the copy is now the project's `abacus.py`, byte for
+byte), the rewrite of 3.12 kept (`dt` dropped, `trigger` written
+`signal`). Measured with 3.12's `measure.py` and with a script
+(`.../scratchpad/p314/positions.py`) that runs the project's scenario
+(`Show 1 234 567` at 0, `Clear` at 1.5, runs of 1.5 and 1.5, a cadence of
+0.5) and records every bead's travel at each cadence instant, at 1.5 s
+and at the end, today's side on the workspace's environment (framework
+main) and the bench's on its own:
+
+| | today | one engine |
+| --- | --- | --- |
+| `Sim(...)` built in | 0.81 s (`measure.py`), 1.21 s (`positions.py`) | 0.65 s, 0.60 s |
+| its scenario | 90 ms, 95 ms | 8 ms, 7 ms |
+| poses of its scenario | 60 | 6 |
+| cadence calls | 6 | 6 |
+| final state | every driver 0 at 3.0 s | the same |
+| bead travels at 0.5, 1.0, 1.5, 2.0, 2.5, 3.0 s | | equal, all 35 beads at every instant |
+
+The project's test module was not run on either side: it checks
+`assertNoSolidInterference` over the CadQuery assembly at six instants
+and in `test_assembly_integrity`, with several more CadQuery checks, the
+kind 3.12 measured at about 35 minutes on the actuator.
+
+## 3.15 Ruling 20: a run is never refused for being long
+
+**Red.** New `LongRunTest` in `tests/test_machine_rate.py` (fixtures
+`motors.SixtyHertz`, `motors.Alternating`, and the astrarium) and in
+`tests/test_machine_time.py` (the solver's `Endless`, and the new
+`machine_project/refiring.py`):
+
+    env -C .../packages/machinome bash -c ".venv/bin/python -m pytest tests/test_machine_time.py tests/test_machine_rate.py -q -k LongRun"
+    6 failed
+
+- a minute of a shaft turning sixty times a second, an event each turn:
+  `TooManyEvents: moving 'time' by 60.0 would cross 3599 surfaces of the committing relation (shaft.turn, turns) commits turns, and 1000 is the most one relation is admitted on one run. ... Split it into shorter runs.`
+  (refused before a single event, by the cap on the surfaces one
+  location enumerates over a piece);
+- a rate of its own part switching at every turn, ten seconds:
+  `TooManyEvents: moving 'time' by 10.0 would cross 1999 surfaces of the committing relation (on, shaft.turn) drives shaft.turn, its rate switching at floor((shaft.turn / 360)), ...`;
+- a crank signalled 1001 turns over one second:
+  `TooManyEvents: moving 'crank' by 360360.0 would cross 1001 surfaces ... Split it into shorter runs.`;
+- the relation that fires again as soon as it has fired
+  (`crank > mark`, writing `mark = crank`): refused, but as
+  `would commit more than 1000 events ... Split it into shorter runs.`,
+  which does not say what the machine does;
+- a signal of zero duration carrying the crank across 1001 surfaces:
+  refused, the message saying to split the run, not to give a duration;
+- the astrarium wound slowly: refused as
+  `... would switch more than 1000 times at ((shaft.turn - wind) < 10), and 1000 is the most one relation is admitted on one run. ...`,
+  with no word of time not passing.
+
+**How the engine tells a long run from a machine that never settles.**
+It no longer counts a relation's events over a run. It counts, per
+relation (a rate's switch included), the events it fires IN A ROW WITH
+NO TIME PASSING BETWEEN THEM: an event at the same instant as that
+relation's previous one, or landed in the same name at the same value or
+at the next representable value beyond it, extends the row; any other
+event of it starts the row again at one (`_settling`,
+`_no_time_between`). More than `_MAX_CROSSINGS` (1000, unchanged) in a
+row refuses the run, nothing committed. The row is kept over the pieces
+of one run split at scheduled instants. Measured on the astrarium wound
+slowly: its 1000 switches before the refusal are each exactly one ulp of
+the clock after the one before (`3.552713678800501e-15` at 20 s, every
+gap), so the rule is exact in floats and needs no tolerance; the
+relation of `machine_project/refiring.py` fires at the next representable
+value of the crank each time.
+
+The other half: locating the next event no longer enumerates every
+surface of the rest of a piece (which made a minute of a 60 Hz motor
+3599 surfaces in one call, refused before any event). `_located` takes
+the first crossings in path order, at least `_FIRST` (8), with whether
+any lie beyond (`solving._first_surfaces`, `JumpPlan._solved(first=)`,
+`_quadratic_crossings(first)`); `next_event` and `next_event_joint` look
+for the event among them and, only where none of them is the event and
+more lie beyond, among eight times as many. Each crossing is solved by
+the same arithmetic as among all of them, so what is found is unchanged;
+a kinked level still solves every stretch between its kinks (the counters
+`solves` and `level_evaluations` stay as recorded) and keeps the
+crossings only up to the first stretch not taken whole. The cap on the
+surfaces one level crosses along a piece stays only where the piece has
+no duration (`Bounded.clip(timed=)`, `JumpPlan.cuts(most=)`): a bound's
+partition of a piece along which time passes is never capped.
+
+A signal of zero duration carrying an input across more than a thousand
+surfaces of one relation: **kept refused** (`_never_settles`, its first
+branch), with a message saying to give the signal a duration
+(`sim.signal('crank', ..., duration=...)`). Its events are all at one
+instant, which is exactly what the guard is for; admitting them would
+count a piece of no duration differently from every other place where no
+time passes, and a zero-duration signal across a million surfaces would
+be a million events at one instant.
+
+**Green.** The six of `LongRunTest` pass: the minute of the 60 Hz motor
+commits 3600 events, each turn `k` at the representable instant nearest
+`k / 60` on its far side (within 2 ulps; the third is
+`0.049999999999999996`, where `floor(21600 t / 360)` first reads 3), the
+last at 60.0, `turns` 3600, the shaft at 1296000.0, in 0.27 s; the
+alternating rate switches 1999 times in 10 s (1333 at a whole turn, 666 at a whole pair) and stands at 480060
+(`assertAlmostEqual`, 6 places), 0.20 s; the crank signalled 1001 turns
+over a second commits 1001; the refiring relation, the zero-duration
+signal and the astrarium are refused, each by a message saying what the
+machine does, none saying to split the run, the bank and the snapshot
+unchanged.
+
+Measured (`.../scratchpad/p314/long.py`, under `tracemalloc`): the 60 Hz
+motor run for 60 s, 3600 events, 0.88 s, peak 1.5 MiB; for 600 s, 36000
+events, 9.9 s, peak 15 MiB; one `next_event` call and one solve per
+event, about ten level evaluations per event (the far-side landing),
+one pose. Linear in the events, and the memory is the `Run`'s own
+commits.
+
+What grows with a run, besides what it returns: `fired` holds one entry
+per relation; `_located` holds at most the first crossings asked for;
+the pieces of a run are one per signal arrival, halt or stop; a bound's
+partition of one piece with duration holds every surface its level
+crosses on that piece while the piece is clipped (transient, never
+kept); and `Sim.run` keeps one `Run` per scheduled instant inside the
+run until it merges them at the end (grows with the `every` and `at`
+instants of the run, not with its events; not changed here).
+
+**Tests rewritten to the new rule** (each asserted the refusal of a run
+for the count of its events or surfaces, which ruling 20 removes):
+
+- `test_machine_solver.CrossingMaximumTest.test_more_events_than_the_maximum_are_refused`
+  becomes `test_more_events_than_the_maximum_over_a_second_are_admitted`
+  (1001 events committed);
+- `test_machine_solver.CrossingMaximumTest.test_the_maximum_is_judged_over_the_events_of_a_run`
+  becomes `test_events_over_two_pieces_are_admitted_every_one` (1200
+  teeth);
+- `test_machine_schedule.WholeRunTest.test_the_maximum_of_events_is_judged_over_the_whole_run`
+  becomes `test_a_long_run_split_at_its_instants_commits_what_it_holds`
+  (1200 teeth with a cadence, the same commits as four runs of half a
+  second);
+- `test_machine_schedule.WholeRunTest.test_a_refusal_after_a_scheduled_instant_changes_nothing`
+  keeps its subject on a runaway (`refiring.ArmedRefiring`, which starts
+  firing again and again at 72 degrees, 2.24 s) in place of the 1200
+  teeth;
+- `test_machine_clock.EventsOnTheClockTest.test_a_request_crossing_the_maximum_is_refused`
+  becomes `test_a_run_of_more_releases_than_the_maximum_is_admitted`
+  (1001 releases in 1001 s);
+- `test_machine_bounds.ClassificationTest.test_too_many_crossings_is_re_raised_as_the_machine_refusal`
+  becomes `test_a_path_past_more_surfaces_than_the_maximum_is_admitted`
+  (the crank halted at the first tooth's edge, `nextafter(1.0, 0.0)`,
+  blocked; the partition of its 100000 degrees, some 33000 cuts, takes
+  0.34 s); the `Chattering` fixture's docstring says so.
+
+**The corpus.** The Counter's run refused for the count
+(`crank by 400000.0` over one second, 1111 events) is now admitted, which
+would leave the corpus without the feature "a run refused for exceeding
+the event maximum" (the generator refuses to write it so). The script's
+signal is given `'duration': 0`: 1111 events at one instant, refused.
+Regenerated with `tools/generate_machine_corpus.py`; `diff` against the
+committed `tests/machine-corpus.json` is the script line alone,
+`"by": 400000.0` gaining `"duration": 0`. Every recorded bank, refusal
+kind and named name is unchanged (the zero-duration message is worded
+without the bank name `time`, so the names a refusal must mention stay
+`crank`, `tens`, `units`).
+
+For the viewer's companion, what its runtime must do the same way (the
+viewer is not edited here): (1) drop the count of a relation's events
+over a run and the cap on the surfaces one event location enumerates
+(`jumps.ts` `span > limits.maxCrossings`, `found.length >
+limits.maxCrossings`, the run's `taken > maxCrossings`); (2) keep, per
+relation and per rate switch, the instant, the name landed in and the
+landing of its last event and how many it has fired in a row: an event
+at the same instant, or landed in the same name at the same value or at
+the next representable value beyond it, extends the row, anything else
+starts it at one; a row over `limits.max_crossings` refuses the run,
+nothing committed; the row carries over a run split at scheduled
+instants and starts afresh with each run; (3) cap a bound's partition
+only on a piece of no duration (signals of zero duration at the standing
+clock), at `max_crossings` surfaces of one level; (4) replay the corpus's
+Counter step as a refusal of a zero-duration signal, naming `crank`.
+`limits.max_crossings` keeps its key and its value, 1000; what it bounds
+is the row, not the run.
+
+The simulation suite: **991 passed, 1133 subtests** (985 after 3.14, +6
+of `LongRunTest`; the six rewritten counted once).
+`tests/test_machine_cost.py`: 6 passed, 26 subtests, every counter as
+recorded.
+
+**Where the evidence differs from the change's text** (not edited here):
+`specs/simulation/spec.md` still requires a run refused when "one
+committing relation's located events in it exceed one thousand" (the
+requirement and its scenario "Too many events of one relation are
+refused") and a rate refused "when one switch of a rate law changes
+branch more than one thousand times in one run, whatever the cause";
+`specs/export/spec.md` defines `max_crossings` as a constant of the
+locator without saying what it bounds; `design.md` section 1 ("a
+`TooManyEvents` cap of `_MAX_CROSSINGS` events of one relation") and
+section 9 ("it counts toward the maximum of a run").
+
+## 3.16 The signals replaced on a machine whose time is not running
+
+**Red**, written in `tests/test_machine_signals.py` and run:
+
+```python
+class StormTest(BaseNodeTest):
+    def stormed(self):
+        sim = Sim(Counter())
+        sim.signal('crank', by=360, duration=2)
+        sim.run(1)
+        for index in range(1000):
+            sim.signal('crank', to=float(index), duration=2)
+        return sim
+
+    def test_a_thousand_signals_keep_no_more_than_an_input_each(self):
+        sim = self.stormed()
+        self.assertLessEqual(len(sim._machine._replaced),
+                             len(sim._machine.drivers))
+```
+
+    AssertionError: 1000 not less than or equal to 1
+
+**What a run lists today** after that storm (one run of 1 s;
+`.../scratchpad/p314/storm.py`): `Run.signals` has **1001 entries**, in
+order: `('crank', 'cancelled', 180.0)` (the signal on its way before the
+storm, which the run before reported `active` at 180.0), then **999
+entries `('crank', 'cancelled', 0.0)`** (every signal of the storm but the
+last, each sent from where the crank stood and replaced before any time
+passed), then `('crank', 'active', 409.5)` (the last, to 999 over 2 s,
+half way). The run after lists `('crank', 'completed', 819.0)` alone.
+Snapshots carry the bank only (`{'crank': 180.0, 'units': 0, 'tens': 0,
+'time': 1.0}`, no signal); `kept()`, what a refused run puts back,
+carries the replaced list whole. A `restore` during a storm of five adds
+the five to the list as `cancelled` (the run after lists six entries).
+
+So bounding what is kept changes what a run returns (ruling 16), and
+**the task is stopped there**, its box left unticked, nothing changed in
+the engine, the test above taken back out of the suite so that the suite
+stays green. Ways forward, for the ordering session:
+
+1. **The smallest bounded record.** Keep, per input, only the first
+   signal replaced since the last run (the one a run saw on its way, or
+   the first sent after it) and the signal on its way. A run after the
+   storm then lists two entries for the crank:
+   `('crank', 'cancelled', 180.0)` and `('crank', 'active', 409.5)`; the
+   999 signals that never moved are not listed. Kept: at most one
+   replaced signal per input. Changes what `Run.signals` lists: a signal
+   sent and replaced before any run is never reported.
+2. **The same listing, bounded storage.** Every signal replaced with no
+   time passing since it was sent travelled nothing and is
+   `('<input>', 'cancelled', 0.0)`; keep, per input, the first replaced
+   signal and a count of such signals, and write the count's entries when
+   the run reports. `Run.signals` lists exactly what it lists today; the
+   machine keeps one entry and one number per input between runs, but
+   the run that follows still returns a list as long as the storm.
+
+## After 3.14 to 3.16
+
+The simulation suite, by the command at the head of `tasks.md`: **991
+passed, 1133 subtests** (976 / 1125 at the start: +9 tests and 8
+subtests of `test_machine_repeated.py`, +6 of `LongRunTest`; the six
+rewritten tests counted once). `tests/test_machine_cost.py`: 6 passed,
+26 subtests, every counter as recorded.
+
+The whole framework suite, once, in the background (15 min,
+`.../scratchpad/p314/whole.txt`): **4 failed, 5020 passed, 71 skipped,
+14097 subtests passed**, the four the expected ones: the two of a viewer
+bundle the bench has not got
+(`test_model_app.ExportTest.test_e2_...`,
+`test_snapshot.SnapshotIntegrationTest.test_load_and_prepare_for_the_web_viewer_writes_no_root_scad`)
+and the tutorial's two. (Begun before `_located` lost its unused
+parameter; the simulation suite was run again after it, with the result
+above.)
+
+3.16 is left unticked: its red stands in its section, and it waits on
+what a run lists after a storm of signals.
+
+## Review of tasks 3.14 to 3.16 (21 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree
+(the index untouched, every change inside `packages/machinome/`).
+
+Run again: the simulation suite, **991 passed, 1133 subtests**. The whole
+suite is the builder's run (4 failed, 5020 passed, the four expected); it
+is run again when 3.16 is built.
+
+**3.14** is accepted as built. The abacus runs with its columns named as
+the project names them and its beads repeated, the same travels as today
+at every instant measured, 6 poses where it posed 60. What stays refused
+by name is what a developer addresses: a driver or a state on such a
+child, a bound reading such a child's coordinate, and a part on such a
+child moved by a `rate=` relation or followed through a `Play`. The last
+two are new to every model (no model could state them before this
+change), so nothing that runs today loses them; recorded in design
+section 17, a project that needs one brings it as a finding. The wart of
+the repeated joint under a running root is closed by this for what it
+said; `workflow/warts.md` is edited in task 6.4.
+
+**3.15** is accepted as built. How the engine tells a long run from a
+machine that never settles is in its section above and now in the spec
+text and the design, which the builder rightly left alone: the
+`simulation` requirement and its scenario that refused a thousand events
+of one relation in a run are rewritten to ruling 20 (a row of events with
+no time passing between them; three scenarios in place of one), the
+rate's refusal the same way, `max_crossings` is said to bound the row in
+the `export` delta, and design section 1 and "Open Questions" item 3
+carry an "As built". The zero-duration signal across more than a
+thousand surfaces stays refused, saying to give it a duration: it was
+refused before this change too, and its events are all at one instant.
+The builder's report adds, and this review did not rerun it: the commits
+of a run split at scheduled instants equal those of the same runs made
+one after another (the spec's scenario, asserted by
+`test_a_long_run_split_at_its_instants_commits_what_it_holds`), and
+their instants can differ by one representable value from those of the
+run left whole. Nothing promises the latter.
+
+**3.16**, stopped by the builder as its assignment said. Decided here,
+not by the pilot, and told to him: the spec says a run lists the signals
+on their way during it, and he was told on 21 December that only a signal
+that was on its way during a run needs remembering, at most one for each
+input. So: for each input the machine keeps the signal on its way and no
+more than one replaced signal, the one a run has listed and that was
+replaced since, listed `cancelled` once by the next run; a signal sent
+and replaced with no run between is listed by no run. The run after the
+storm lists two entries where it listed a thousand and one. Written into
+task 3.16, the `simulation` delta (a sentence and a scenario) and design
+section 3; built by a fresh builder.
+
+For the viewer's companion (phase 4), from these three: the runtime keys
+its coordinates as the engine does; it counts the row and not the run
+(the builder's list in "3.15"); and a signal's promise on a page whose
+machine is stopped is answered `cancelled` when the signal is replaced,
+since no run will list it.

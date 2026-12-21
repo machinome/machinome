@@ -174,8 +174,8 @@ class Curved(AssemblyNode):
 
 
 class Chattering(AssemblyNode):
-    """A level whose jump surfaces a long request crosses past the
-    maximum: refused by the REQUEST, which commits nothing."""
+    """A level whose jump surfaces a long signal crosses by the
+    thousand, and whose stop is met at the first of them."""
 
     crank = Driver(default=0.0, unit=Label('deg'))
     feed = Driver(default=0.0, unit=Label('mm'))

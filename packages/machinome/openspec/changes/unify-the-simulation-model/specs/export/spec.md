@@ -50,7 +50,11 @@ republishing an unchanged model produces a byte-identical document.
   consumer cannot silently differ from the producer: `crossing_tolerance` —
   which the engine introduces no NEW use of but does REACH, when a kinked
   event level's crossings are merged and when a jumped constraint level's
-  cuts are folded — and `max_crossings`. The object SHALL NOT publish a
+  cuts are folded — and `max_crossings`, the most events one relation
+  may fire, or changes one switch of a rate law may make, in a row with no
+  time passing between them, and the most surfaces one level may cross on
+  a piece of a run along which no time passes; it bounds no run for its
+  length. The object SHALL NOT publish a
   subdivision count, a bisection count or an increment-agreement window: the
   engine never searches, never bisects and never compares two increments, and
   publishing them would state a contract this discipline has not got.

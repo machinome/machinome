@@ -201,7 +201,12 @@ travel the input has made since the signal was sent, across every run, in
 the input's DESIGN units and signed; its `status` SHALL be `active` when
 the signal is still on its way at the run's end, `completed` when the input
 stands at its target, `blocked` when a stop halted it, and `cancelled` when
-a later signal on its input replaced it. A halted signal SHALL NOT resume:
+a later signal on its input replaced it. A signal that a run has listed
+and that is replaced after that run SHALL be listed once more, `cancelled`,
+by the next run; a signal sent and replaced with no run between SHALL be
+listed by no run. The simulation SHALL keep, for each input, no more than
+the signal on its way and one replaced signal still to be listed, however
+many signals are sent between two runs. A halted signal SHALL NOT resume:
 no travel it did not make SHALL be remembered anywhere, and no later run
 SHALL continue it. A new signal on that input SHALL be accepted at once,
 and SHALL be halted again with `0` admitted if it pushes into the same
@@ -222,6 +227,16 @@ records.
 - **THEN** the run's `signals` reports the first signal `cancelled` with
   `180` admitted and the second `completed` with `-180` admitted, and the
   crank stands at `0`
+
+#### Scenario: Signals sent again and again between two runs
+
+- **WHEN** a crank is sent `sim.signal('crank', by=360, duration=2)`, the
+  machine is run for one second, the crank is then sent a thousand signals
+  one after another with no run between, and the machine is run again
+- **THEN** the second run's `signals` holds two entries for the crank, the
+  first signal `cancelled` with `180` admitted and the last of the thousand
+  on its way, and the simulation kept one replaced signal between the two
+  runs
 
 #### Scenario: A halted signal does not resume and reports its travel
 
@@ -601,12 +616,21 @@ every source is a state — SHALL be refused at simulation construction, by
 name, saying that its event level moves with no declared driver and with no
 part a `rate=` relation moves.
 
-A run SHALL be refused with `TooManyEvents`, which is a `MachineError`, when
-one committing relation's located events in it exceed one thousand. The
-judgement SHALL be made over the events ACTUALLY LOCATED, one by one, never
-over a count estimated from the travel and the surface spacing; the refusal
-SHALL name the relation as written, the count reached and the maximum, and
-the run SHALL commit nothing.
+A run SHALL NOT be refused for the time it covers, nor for the number of
+events that time holds. A run SHALL be refused with `TooManyEvents`, which
+is a `MachineError`, when one committing relation fires more than one
+thousand events IN A ROW WITH NO TIME PASSING BETWEEN THEM: each at the
+instant of the one before it, or landed in the same name at the same value
+or at the next representable value beyond it. Any other event of that
+relation SHALL start the row again, and the row SHALL be kept over a run
+split at scheduled instants. The judgement SHALL be made over the events
+ACTUALLY LOCATED, one by one, never over a count estimated from the travel
+and the surface spacing; the refusal SHALL name the relation as written and
+the maximum, SHALL say what the machine does, SHALL NOT say to split the
+run, and the run SHALL commit nothing. A signal of zero duration that
+carries an input across more than one thousand surfaces of one relation is
+such a row, its events all at one instant: it SHALL be refused naming the
+input, the refusal saying to give the signal a duration.
 
 Each entry of a run's `commits` SHALL name the relations that fired as
 written, the targets with their new values, the instant of the event and
@@ -759,12 +783,27 @@ that input alone.
   exact input and a count of one, and a run of zero seconds or a signal
   continuing toward zero fires no duplicate
 
-#### Scenario: Too many events of one relation are refused
+#### Scenario: A long run commits every event its time holds
 
-- **WHEN** one run would locate more than one thousand events of one
-  committing relation
-- **THEN** it is refused with `TooManyEvents`, caught as `MachineError`,
-  naming the relation, the count and the maximum, and nothing changes
+- **WHEN** a motor turns a shaft sixty times a second, a relation commits
+  at each turn, and the machine is run for a minute
+- **THEN** the run commits 3600 events and is not refused
+
+#### Scenario: A relation that fires again as soon as it has fired is refused
+
+- **WHEN** a committing relation's law sets the surface its level crosses
+  where it fired, so that the next representable value of its input fires
+  it again, and a run reaches it
+- **THEN** the run is refused with `TooManyEvents`, caught as
+  `MachineError`, naming the relation and saying that the machine never
+  settles, and nothing changes
+
+#### Scenario: A signal of zero duration across too many surfaces is refused
+
+- **WHEN** a signal of zero duration would carry an input across more than
+  one thousand surfaces of one committing relation
+- **THEN** the run is refused with `TooManyEvents`, naming the input and
+  saying to give the signal a duration, and nothing changes
 
 ### Requirement: A bound halts the signals its level reads, never the clock
 
@@ -1243,7 +1282,10 @@ the rate at ever closer instants — the part driven against a stop that
 retreats more slowly than it advances — SHALL be refused by name, naming the
 rate relation and the level, and changing nothing: the refusal SHALL be
 `TooManyEvents`, made when one switch of a rate law changes branch more
-than one thousand times in one run, whatever the cause.
+than one thousand times in a row with no time passing between the changes,
+each at the next representable instant after the one before. A rate law
+that switches more than one thousand times over a run whose time holds
+those switches SHALL NOT be refused for their number.
 
 #### Scenario: A rate of several sources
 

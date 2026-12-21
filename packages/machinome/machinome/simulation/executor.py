@@ -69,6 +69,13 @@ from .solving import MachineError, _refuse_a_jump_in_a_side
 _EVENT_CALLS = ('floor', 'ceil', 'sign')
 _EVENT_OPERATORS = ('<', '<=', '>', '>=', '==', '!=')
 
+#: How many crossings of a relation's level the next event is first
+#: looked for among, the first the path meets; where none of them is the
+#: event and more lie beyond, eight times as many. The answer is the
+#: same whatever the number: it only keeps locating the next event from
+#: costing more the longer the path.
+_FIRST = 8
+
 
 #: How many times the executor has been entered in this process.
 #: The guard behind "a stateless model pays nothing" is structural -- no
@@ -249,7 +256,19 @@ class Committing:
         steps = {identifier: 0.0 for identifier in self.read_ids}
         steps[input_id] = delta
         steps = _RequestSteps(steps, input_id, endpoint)
-        found = self._located(jump, standing, steps, input_id, delta)
+        first = _FIRST
+        while True:
+            found, complete = self._located(jump, standing, steps, first)
+            event = self._first_rising(jump, standing, steps, input_id,
+                                       start, delta, endpoint, found)
+            if event is not None or complete:
+                return event
+            first *= _FIRST
+
+    def _first_rising(self, jump, standing, steps, input_id, start, delta,
+                      endpoint, found):
+        """`next_event` over the crossings `found`, the first ones the
+        path meets, in path order."""
         if not found:
             return None
         edges = [0.0] + [where for where, _level in found] + [1.0]
@@ -359,8 +378,19 @@ class Committing:
             steps[name] = end[name] - point[name]
             final[name] = end[name]
         steps = _JointSteps(steps, final)
-        found = self._located(jump, standing, steps, ', '.join(sorted(names)),
-                              None)
+        count = _FIRST
+        while True:
+            found, complete = self._located(jump, standing, steps, count)
+            event = self._first_rising_joint(jump, standing, steps, first,
+                                             point, end, names, found)
+            if event is not None or complete:
+                return event
+            count *= _FIRST
+
+    def _first_rising_joint(self, jump, standing, steps, first, point, end,
+                            names, found):
+        """`next_event_joint` over the crossings `found`, the first ones
+        the piece meets, in path order."""
         if not found:
             return None
         start, stop = point[CLOCK_NAME], end[CLOCK_NAME]
@@ -406,9 +436,13 @@ class Committing:
                 return where, landing
         return None
 
-    def _located(self, jump, standing, steps, input_id, delta):
-        """Every crossing of this relation's level on the path, in path
-        order.
+    def _located(self, jump, standing, steps, first):
+        """The first crossings of this relation's level on the path, in
+        path order -- at least `first` of them where there are -- and
+        whether every crossing of the path is among them:
+        `(found, complete)`. Each is solved exactly as it is among all of
+        them, so how many lie beyond changes nothing that is found, and
+        locating the next event costs the same however long the path.
 
         BOTH ends are taken: a request that ends exactly ON a surface
         has reached it -- `move('crank', by=360)` with `at =
@@ -429,46 +463,48 @@ class Committing:
         """
         plan = JumpPlan(None, (jump,))
         inner = {}
-        try:
-            if jump.shape == 'kinked' and jump.kinks:
-                def at(fraction):
-                    return _along(standing, steps, fraction)
+        if jump.shape == 'kinked' and jump.kinks:
+            def at(fraction):
+                return _along(standing, steps, fraction)
 
-                breaks = jump.kinks.between(at, 0.0, 1.0)
-                edges = (0.0,) + breaks + (1.0,)
-                if _COUNTS is not None:
-                    _count('kink_cut_calls')
-                found = []
-                for low, high in zip(edges, edges[1:]):
-                    if _COUNTS is not None:
-                        _count('solves')
-                        _count('level_evaluations', 2)
-                    found.extend(plan._solved(
-                        jump, standing, steps, inner, low, high,
-                        self.described, self.coordinate, closed=True))
-                found = _deduplicated(found)
-            elif jump.shape == 'quadratic':
-                if _COUNTS is not None:
-                    _count('solves')
-                found = _quadratic_crossings(jump, standing, steps,
-                                             self.described, self.coordinate)
-            else:
+            breaks = jump.kinks.between(at, 0.0, 1.0)
+            edges = (0.0,) + breaks + (1.0,)
+            if _COUNTS is not None:
+                _count('kink_cut_calls')
+            found = []
+            complete = True
+            for low, high in zip(edges, edges[1:]):
                 if _COUNTS is not None:
                     _count('solves')
                     _count('level_evaluations', 2)
-                found = plan._solved(jump, standing, steps, inner, 0.0, 1.0,
-                                     self.described, self.coordinate,
-                                     closed=True)
-        except TooManyEvents as failure:
-            raise _too_many_events(self, input_id, delta,
-                                   getattr(failure, 'count', None)) from None
-        if len(found) > _MAX_CROSSINGS:
-            raise _too_many_events(self, input_id, delta, len(found))
+                some, whole = plan._solved(
+                    jump, standing, steps, inner, low, high,
+                    self.described, self.coordinate, closed=True,
+                    first=first)
+                if complete:
+                    # What lies past a stretch whose surfaces were not
+                    # all taken is not among the first.
+                    found.extend(some)
+                    complete = whole
+            found = _deduplicated(found)
+        elif jump.shape == 'quadratic':
+            if _COUNTS is not None:
+                _count('solves')
+            found, complete = _quadratic_crossings(
+                jump, standing, steps, self.described, self.coordinate,
+                first)
+        else:
+            if _COUNTS is not None:
+                _count('solves')
+                _count('level_evaluations', 2)
+            found, complete = plan._solved(
+                jump, standing, steps, inner, 0.0, 1.0, self.described,
+                self.coordinate, closed=True, first=first)
         found = sorted(found, key=lambda entry: entry[0])
         opening = self._level_at(jump, standing, steps, 0.0)
         if _on_surface(jump, opening) and not (found and found[0][0] == 0.0):
             found.insert(0, (0.0, opening))
-        return found
+        return found, complete
 
     def _level_at(self, jump, standing, steps, fraction):
         if _COUNTS is not None:
@@ -578,18 +614,6 @@ def _two_answers(identifier, first, second, input_id, landing):
         f'state may be written at several DIFFERENT events, and has one '
         f'answer at each: fold these two laws into one, or move one '
         f"event off the other's landing. The request committed nothing.")
-
-
-def _too_many_events(relation, input_id, delta, count):
-    reached = 'more than' if count is None else count
-    moving = (f"'{input_id}' by {delta!r}" if delta is not None
-              else f'{input_id} together')
-    return TooManyEvents(
-        f'moving {moving} would cross {reached} surfaces of the '
-        f'committing relation {relation.described}, and {_MAX_CROSSINGS} '
-        f'is the most one relation is admitted on one run. The run '
-        f'committed nothing: the bank and the tree stand as they were. '
-        f'Split it into shorter runs.')
 
 
 ##############################################
@@ -1076,31 +1100,35 @@ def _first_exceeding(c2, c1, c0, low, high):
     return None
 
 
-def _quadratic_crossings(jump, standing, steps, described, coordinate):
-    """Every surface a level of degree two meets on the piece, as
-    `(fraction, level)` in path order: `JumpPlan._solved`'s contract
-    with the left end exclusive and the right end inclusive, the piece
-    split at the parabola's vertex so each stretch is monotone and
-    holds each surface at most once."""
-    from .solving import _surfaces
+def _quadratic_crossings(jump, standing, steps, described, coordinate,
+                         first):
+    """The first surfaces a level of degree two meets on the piece, at
+    least `first` of them where there are, as `(fraction, level)` in
+    path order, and whether every surface of the piece is among them:
+    `JumpPlan._solved`'s contract with the left end exclusive and the
+    right end inclusive, the piece split at the parabola's vertex so
+    each stretch is monotone and holds each surface at most once."""
+    from .solving import _first_surfaces
 
     c0, c1, c2 = _coefficients(jump.argument, standing, steps)
     edges = _monotone(c2, c1, 0.0, 1.0)
     found = []
+    complete = True
     for low, high in zip(edges, edges[1:]):
         if _COUNTS is not None:
             _count('level_evaluations', 2)
         below = c0 + low * (c1 + low * c2)
         above = c0 + high * (c1 + high * c2)
-        if above == below:
+        if above == below or not complete:
             continue
-        for level in _surfaces(jump, below, above, described, coordinate,
-                               inclusive=True):
+        levels, complete = _first_surfaces(jump, below, above, described,
+                                           coordinate, True, first + 1)
+        for level in levels:
             if level == below:
                 continue
             found.append((_quadratic_root(c2, c1, c0 - level, low, high),
                           level))
-    return sorted(found, key=lambda entry: entry[0])
+    return sorted(found, key=lambda entry: entry[0]), complete
 
 
 ##############################################
@@ -1280,12 +1308,9 @@ def _substituted(root, mapping):
 
 
 def _slot_name(root, slot):
-    from machinome.node.qualified import DriverIdError
+    from .solving import _named
 
-    try:
-        return driver_id(instance_path(slot.node, root), slot.name)
-    except DriverIdError:
-        return f'{type(slot.node).__name__}.{slot.name}'
+    return _named(root, slot.node, slot.name)[0]
 
 
 class _Chains:
@@ -1721,7 +1746,7 @@ class Bounded:
     ##############################################
     # The clip
 
-    def clip(self, values, input_id, start, delta, threshold):
+    def clip(self, values, input_id, start, delta, threshold, timed=True):
         """The landing this constraint stops the path at, as
         `(fraction, landing)`, or `None` when it stops nothing.
 
@@ -1745,7 +1770,11 @@ class Bounded:
         steps = {name: 0.0 for name in walk}
         steps[input_id] = delta
         try:
-            cuts = plan.cuts(walk, steps, self.described, self.coordinate)
+            # Along a path time passes on, every surface is honest work;
+            # one of no duration crossing more than the maximum is a
+            # signal that wants a duration.
+            cuts = plan.cuts(walk, steps, self.described, self.coordinate,
+                             most=None if timed else _MAX_CROSSINGS)
         except TooManyEvents as failure:
             raise _too_many_stops(self, input_id, delta,
                                   getattr(failure, 'count', None)) from None
@@ -1846,11 +1875,9 @@ class Bounded:
             steps[name] = end[name] - first[name]
             final[name] = end[name]
         steps = _JointSteps(steps, final)
-        try:
-            cuts = plan.cuts(walk, steps, self.described, self.coordinate)
-        except TooManyEvents as failure:
-            raise _too_many_stops(self, ', '.join(sorted(names)), None,
-                                  getattr(failure, 'count', None)) from None
+        # The clock moves along a joint piece, so time passes on it.
+        cuts = plan.cuts(walk, steps, self.described, self.coordinate,
+                         most=None)
         crossed = None
         for left, right in zip(cuts, cuts[1:]):
             branches = plan._branches(
@@ -2156,25 +2183,70 @@ def _curved_in(graph, drivers, refuse):
     return None
 
 
-def _too_many_in_a_run(relation, asked):
+def _settling(fired, relation, instant, name, landing, asked, timeless):
+    """Count one event of `relation`, at `instant`, landed in `name` at
+    `landing`, and refuse the run where the relation has fired more than
+    `_MAX_CROSSINGS` times in a row with no time passing between.
+
+    No time passes between two events of one relation where the second
+    is at the instant of the first, or landed in the same name at the
+    same value or at the next representable one beyond it: the relation
+    fired again as soon as it could. Any other event of it starts the
+    count again, so however many events the time a run covers holds,
+    none is counted against it. What is kept is one entry per relation.
+    """
+    last = fired.get(id(relation))
+    if last is not None and _no_time_between(last, instant, name, landing):
+        row = last[3] + 1
+    else:
+        row = 1
+    fired[id(relation)] = (instant, name, landing, row)
+    if row > _MAX_CROSSINGS:
+        if relation.motor is not None:
+            raise _chattering(relation, asked)
+        raise _never_settles(relation, asked, name, timeless)
+
+
+def _no_time_between(last, instant, name, landing):
+    then, landed_in, there, _row = last
+    if instant == then:
+        return True
+    if landed_in != name:
+        return False
+    beyond = math.nextafter(there, math.copysign(math.inf, landing - there))
+    return landing == there or landing == beyond
+
+
+def _never_settles(relation, asked, name, timeless):
+    if timeless:
+        return TooManyEvents(
+            f"{asked}: a signal of zero duration carries '{name}' across "
+            f'more than {_MAX_CROSSINGS} surfaces of the committing '
+            f'relation {relation.described} at one instant, and an event '
+            f'at each would be more than {_MAX_CROSSINGS} events of one '
+            f'relation in a row with nothing between them. Give the signal '
+            f"a duration (sim.signal('{name}', ..., duration=...)), and its "
+            f'events are spread over it. The run committed nothing: the '
+            f'bank and the tree stand as they were.')
     return TooManyEvents(
-        f'{asked} would commit more than {_MAX_CROSSINGS} events of the '
-        f'committing relation {relation.described}, and {_MAX_CROSSINGS} '
-        f'is the most one relation is admitted on one run, counted over the '
-        f'events it locates. The run committed nothing: the bank and the '
-        f'tree stand as they were. Split it into shorter runs.')
+        f'{asked}: the committing relation {relation.described} fires '
+        f'again as soon as it has fired, more than {_MAX_CROSSINGS} times '
+        f'in a row with no time passing between them -- each event leaves '
+        f'its level on the near side of a surface the next representable '
+        f"value of '{name}' crosses -- so the machine never settles. A "
+        f'relation fires where its level crosses a surface, and its law '
+        f'must not set that surface where it fired. The run committed '
+        f'nothing: the bank and the tree stand as they were.')
 
 
 def _too_many_stops(bounded, input_id, delta, count):
     reached = 'more than' if count is None else count
-    moving = (f"'{input_id}' by {delta!r}" if delta is not None
-              else f'{input_id} together')
     return TooManyEvents(
-        f'moving {moving} would cross {reached} surfaces of '
-        f'{bounded.described}, and {_MAX_CROSSINGS} is the most one '
-        f'constraint is admitted on one run. The run committed nothing: '
-        f'the bank and the tree stand as they were. Split it into shorter '
-        f'runs.')
+        f"a signal of zero duration moving '{input_id}' by {delta!r} "
+        f'would cross {reached} surfaces of {bounded.described} at one '
+        f'instant, and {_MAX_CROSSINGS} is the most one level is admitted '
+        f'to cross at one instant. Give the signal a duration. The run '
+        f'committed nothing: the bank and the tree stand as they were.')
 
 
 def _commit_out_of_range(level, held, asked):
@@ -3203,9 +3275,11 @@ class Machine:
         """Run from the instant the machine stands at to the instant
         `end`, as ONE request; `asked` is how a refusal names the run.
 
-        `fired` counts the events of each relation, by identity, and is
-        given by a caller running ONE run in consecutive pieces, so the
-        maximum is judged over the whole of it."""
+        `fired` keeps, per relation by identity, where its last event
+        was and how many it has fired in a row with no time passing
+        between (`_settling`), and is given by a caller running ONE run
+        in consecutive pieces, so a machine that never settles is
+        judged over the whole of it."""
         _enter()
         if _COUNTS is not None:
             _count('requests')
@@ -3225,6 +3299,9 @@ class Machine:
                 input_id for input_id, signal in signals.items()
                 if signal.began == origin})
         for (first, last, moving), ending in zip(pieces, stopping):
+            # A piece of no duration: signals of zero duration carried
+            # at the standing clock.
+            timeless = first[CLOCK_NAME] == last[CLOCK_NAME]
             point = dict(first)
             working.update(point)
             while point != last:
@@ -3258,11 +3335,8 @@ class Machine:
                     staged = {}
                     writers = {}
                     for relation in firing:
-                        fired[id(relation)] = fired.get(id(relation), 0) + 1
-                        if fired[id(relation)] > _MAX_CROSSINGS:
-                            if relation.motor is not None:
-                                raise _chattering(relation, asked)
-                            raise _too_many_in_a_run(relation, asked)
+                        _settling(fired, relation, landed[CLOCK_NAME], name,
+                                  landing, asked, timeless)
                         written = relation.commit(at_event, name, landing)
                         for identifier in written:
                             first_writer = writers.get(identifier)
@@ -3464,7 +3538,9 @@ class Machine:
                 name, = names
                 reached = bounded.clip(values, name, point[name],
                                        target[name] - point[name],
-                                       level.threshold)
+                                       level.threshold,
+                                       timed=(target[CLOCK_NAME]
+                                              != point[CLOCK_NAME]))
                 if reached is None:
                     continue
                 fraction, landing = reached
@@ -3928,16 +4004,16 @@ def _captures_of(motors, drivers):
 
 
 def _chattering(capture, asked):
-    """A rate that would switch more often in one run than any relation
-    may fire -- what a part driven against a stop that retreats more
-    slowly than it advances does, meeting the stop again at every
-    representable instant."""
+    """A rate that switches again as soon as it has switched -- what a
+    part driven against a stop that retreats more slowly than it
+    advances does, meeting the stop again at every representable
+    instant."""
     return TooManyEvents(
         f'{asked}: the rate of {capture.motor.described} would switch '
-        f'more than {_MAX_CROSSINGS} times at {capture.written}, and '
-        f'{_MAX_CROSSINGS} is the most one relation is admitted on one run. '
-        f'A part driven against a stop that retreats more slowly than it '
-        f'advances switches so, meeting the stop again at every '
+        f'at {capture.written} more than {_MAX_CROSSINGS} times in a row '
+        f'with no time passing between them, so the machine never '
+        f'settles. A part driven against a stop that retreats more slowly '
+        f'than it advances switches so, meeting the stop again at every '
         f'representable instant, and such a part is not carried: let the '
         f'stop retreat at least as fast as the part advances, or switch '
         f'the motor off first. The run committed nothing: the bank and the '

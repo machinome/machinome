@@ -14,6 +14,7 @@ from machinome.simulation.solving import TooManyEvents
 
 from .base import BaseNodeTest
 from .machine_project.joint import Joint
+from .machine_project.refiring import ArmedRefiring
 from .machine_project.teeth import Teeth
 
 
@@ -119,36 +120,39 @@ class AtTest(BaseNodeTest):
 
 
 class WholeRunTest(BaseNodeTest):
-    """A run split at scheduled instants is still ONE run: the maximum of
-    events is judged over all of it, and a refusal anywhere in it leaves
-    the machine as it stood before the call."""
+    """A run split at scheduled instants is still ONE run: as many events
+    as its time holds, and a refusal anywhere in it leaves the machine as
+    it stood before the call."""
 
     TEETH = 36.0 * 1200
 
-    def test_the_maximum_of_events_is_judged_over_the_whole_run(self):
+    def test_a_long_run_split_at_its_instants_commits_what_it_holds(self):
         """1200 teeth in one run with a cadence every half second, 300 in
-        each of its four pieces: refused as the same run with none is."""
-        sim = Sim(Joint())
-        sim.signal('crank', by=self.TEETH, duration=2)
-        sim.every(0.5, lambda: None)
-        before = sim.state
-        with self.assertRaises(TooManyEvents) as caught:
-            sim.run(2)
-        message = str(caught.exception)
-        self.assertIn('teeth', message)
-        self.assertIn('1000', message)
-        self.assertIn('sim.run(2)', message)
-        self.assertEqual(sim.state, before)
+        each of its four pieces: admitted, every one, as the four runs of
+        half a second admit them (ruling 20)."""
+        cadenced, pieces = Sim(Joint()), Sim(Joint())
+        for sim in (cadenced, pieces):
+            sim.signal('crank', by=self.TEETH, duration=2)
+        cadenced.every(0.5, lambda: None)
+        ran = cadenced.run(2)
+        found = []
+        for _ in range(4):
+            found.extend(pieces.run(0.5).commits)
+        self.assertEqual(sum('read' in commit.targets
+                             for commit in ran.commits), 1200)
+        self.assertEqual(list(ran.commits), found)
+        self.assertEqual(cadenced.state, pieces.state)
 
     def test_a_refusal_after_a_scheduled_instant_changes_nothing(self):
-        """The teeth refused in the run's second piece, after an action at
-        1.1 s was called and before the one at 2.9 s: the bank, the clock, the signals on their way,
+        """A relation that fires again as soon as it has fired, met in the
+        run's second piece, after an action at 1.1 s was called and before
+        the one at 2.9 s: the bank, the clock, the signals on their way,
         the tree, the records and the actions still to come stand as they
         stood before the call, and the same run is refused again."""
-        sim = Sim(Joint(), record=50)
-        sim.signal('crank', by=72.0, duration=1)
+        sim = Sim(ArmedRefiring(), record=50)
+        sim.signal('crank', to=10.0, duration=1)
         sim.run(1)
-        sim.signal('crank', by=self.TEETH, duration=2)
+        sim.signal('crank', by=100.0, duration=2)
         seen = []
         sim.at(1.1).run(lambda s: seen.append(s.time))
         sim.at(2.9).run(lambda s: seen.append(s.time))
@@ -173,8 +177,8 @@ class WholeRunTest(BaseNodeTest):
         self.assertEqual(seen, [1.1, 1.1, 1.1])
         crank, = ran.signals
         self.assertEqual((crank.input, crank.status), ('crank', 'active'))
-        self.assertEqual(crank.admitted, (72.0 + self.TEETH * (
-            (1.0 + 0.2 - 1.0) / (3.0 - 1.0))) - 72.0)
+        self.assertEqual(crank.admitted, (10.0 + 100.0 * (
+            (1.0 + 0.2 - 1.0) / (3.0 - 1.0))) - 10.0)
 
 
 class SplitTest(BaseNodeTest):

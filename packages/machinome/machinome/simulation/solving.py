@@ -100,10 +100,13 @@ _BISECTION_ROUNDS = 64
 # travel).
 _WALK_STRIDES = 200
 
-# The per-graph per-tick bound on the partition. A thousand surfaces in
-# one tick is a dt that is not resolving the mechanism, and an unbounded
-# partition would be an unbounded per-tick cost inside a mode whose whole
-# promise is bounded memory.
+# The most events of one relation the engine takes in a row with no
+# time passing between them (design "Known and not solved", item 3): a
+# relation that fires again as soon as it has fired, or a rate that
+# switches again at the next representable instant, never settles, and
+# the run is refused there. Time that passes is never counted against
+# it. A path of no duration -- a signal of zero duration -- crossing
+# more surfaces than this of one level is refused by the same number.
 _MAX_CROSSINGS = 1000
 
 
@@ -119,9 +122,10 @@ class MachineError(CouplingError):
 
 
 class TooManyEvents(MachineError):
-    """One run would locate more events of one relation, or cross more
-    surfaces of one level, than the simulation admits. The run committed
-    nothing."""
+    """A run in which the machine never settles: one relation would fire
+    more times in a row than the simulation admits with no time passing
+    between, or a path of no duration would cross more surfaces of one
+    level. The run committed nothing."""
 
 
 class LandingInvariantError(RuntimeError):
@@ -150,6 +154,15 @@ def qualified_coordinates(root):
     because a joint may be declared on a leaf; only an assembly has
     children to descend into, exactly as `drive_tree`'s own walk has it.
 
+    The id is the part's path as a message prints it, and no segment
+    rule applies: a joint on a repeated child, a list-held child or a
+    node whose given name is not an identifier is named
+    `Column 7.earth_beads-0.travel`. It keys the engine's own tables and
+    labels a stop, a bound and a judged range; it is never a free name
+    of an expression, which reads only the bank. What IS read as a free
+    name -- a driver, a state, a motor's part, a play's follower, a
+    bound's read -- is qualified by `driver_id`, which keeps its refusal.
+
     Plain ports and derived coordinates are deliberately absent: they are
     calculations over the state, recomputed by the ordinary enumeration
     on every tick, and the run stores no calculation.
@@ -161,7 +174,7 @@ def qualified_coordinates(root):
     def visit(node, path):
         for joint in declared_joints(type(node)).values():
             for name in coordinates_of(joint):
-                found[driver_id(path, name)] = (node, name)
+                found['.'.join(path + (name,))] = (node, name)
         if getattr(node, '_states', None) is None:
             return
         for child in _rest_children(node):
@@ -284,7 +297,8 @@ class JumpPlan:
     ##############################################
     # The partition
 
-    def cuts(self, start, delta, described, coordinate, forced=None):
+    def cuts(self, start, delta, described, coordinate, forced=None,
+             most=_MAX_CROSSINGS):
         """The breakpoints this law's own jumps put on the tick's path.
 
         The partition the increment already builds, made reachable and
@@ -293,14 +307,19 @@ class JumpPlan:
         that is affine in `t` there -- which is what lets a stop on it be
         SOLVED piece by piece rather than searched (design.md section 2,
         case 2).
+
+        `most`, where given, refuses a path that crosses more surfaces
+        than that of one jump; `None` admits every one, for a path along
+        which time passes.
         """
         if not any(delta.values()):
             return (0.0, 1.0)
         return tuple(self._partition(start, delta, described, coordinate,
-                                     forced))
+                                     forced, most=most))
 
     def _partition(self, start, delta, described, coordinate,
-                   forced=None, paths=None, closed=False):
+                   forced=None, paths=None, closed=False,
+                   most=_MAX_CROSSINGS):
         """The tick's path, cut at every crossing of every jump surface.
 
         The jump nodes are taken in POSTORDER, so a node's level
@@ -333,28 +352,29 @@ class JumpPlan:
                 found.extend(self._crossings_of(
                     jump, start, delta, inner, left, right,
                     described, coordinate, paths, piece,
-                    closed=closed and right == 1.0))
-                if len(found) > _MAX_CROSSINGS:
+                    closed=closed and right == 1.0, most=most))
+                if most is not None and len(found) > most:
                     raise _too_many(described, coordinate, jump, len(found))
             if not found:
                 continue
             found = _deduplicated(found)
             cuts = _merged(cuts, [where for where, _level in found])
-            if len(cuts) - 2 > _MAX_CROSSINGS:
+            if most is not None and len(cuts) - 2 > most:
                 raise _too_many(described, coordinate, jump, len(cuts) - 2)
         return cuts
 
     def _crossings_of(self, jump, start, delta, inner, left, right,
                       described, coordinate, paths=None, piece=None,
-                      closed=False):
+                      closed=False, most=_MAX_CROSSINGS):
         """Where `jump` reaches one of its surfaces between two cuts."""
         if getattr(delta, 'curved', False):
             return self._searched(jump, start, delta, inner, left, right,
-                                  described, coordinate, paths, piece)
+                                  described, coordinate, paths, piece,
+                                  most=most)
         if jump.affine:
             return self._solved(jump, start, delta, inner, left, right,
                                 described, coordinate, closed=closed, paths=paths,
-                                piece=piece)
+                                piece=piece, most=most)
         if jump.shape == 'kinked':
             # A KINKED level is affine on each sub-interval between its
             # own kinks, so the piece is cut there -- recording nothing,
@@ -373,7 +393,7 @@ class JumpPlan:
                 # affine over the whole of it.
                 return self._solved(jump, start, delta, inner, left, right,
                                     described, coordinate, closed=closed, paths=paths,
-                                    piece=piece)
+                                    piece=piece, most=most)
             edges = (left,) + breaks + (right,)
             found = []
             for index, (low_t, high_t) in enumerate(zip(edges, edges[1:])):
@@ -389,14 +409,14 @@ class JumpPlan:
                 found.extend(self._solved(
                     jump, start, delta, inner, low_t, high_t, described,
                     coordinate, closed=closed or index < len(edges) - 2, paths=paths,
-                    piece=piece))
+                    piece=piece, most=most))
             return _deduplicated(found)
         return self._searched(jump, start, delta, inner, left, right,
-                              described, coordinate, paths, piece)
+                              described, coordinate, paths, piece, most=most)
 
     def _solved(self, jump, start, delta, inner, left, right,
                 described, coordinate, closed=False, paths=None,
-                piece=None):
+                piece=None, most=_MAX_CROSSINGS, first=None):
         """An AFFINE stretch of the level quantity: determined everywhere
         on it by its two endpoint values, so every surface between them
         is SOLVED -- all of them, which is what makes a crank that passes
@@ -407,24 +427,36 @@ class JumpPlan:
         exclusive either way: at the piece's own left end that surface is
         not one the piece crosses, and at an interior breakpoint it was
         reached by the sub-piece before.
+
+        `first`, where given, keeps only the surfaces the stretch meets
+        first, at least that many where there are, and says whether any
+        lies beyond them: `(found, complete)`. Each is solved exactly as
+        it is among all of them.
         """
         low = self._level_at(jump, start, delta, left, inner,
                              described, coordinate, paths, piece)
         high = self._level_at(jump, start, delta, right, inner,
                               described, coordinate, paths, piece)
         if high == low:
-            return []
+            return [] if first is None else ([], True)
+        if first is None:
+            levels = _surfaces(jump, low, high, described, coordinate,
+                               inclusive=closed, most=most)
+            complete = True
+        else:
+            levels, complete = _first_surfaces(
+                jump, low, high, described, coordinate, closed, first + 1)
         found = []
-        for level in _surfaces(jump, low, high, described, coordinate,
-                               inclusive=closed):
+        for level in levels:
             if closed and level == low:
                 continue
             found.append((left + (right - left)
                           * (level - low) / (high - low), level))
-        return found
+        return found if first is None else (found, complete)
 
     def _searched(self, jump, start, delta, inner, left, right,
-                  described, coordinate, paths=None, piece=None):
+                  described, coordinate, paths=None, piece=None,
+                  most=_MAX_CROSSINGS):
         """Anything else: sampled, bracketed and bisected."""
         width = (right - left) / _SUBDIVISIONS
         points = [left + width * step for step in range(_SUBDIVISIONS)]
@@ -436,7 +468,7 @@ class JumpPlan:
         for step in range(_SUBDIVISIONS):
             low, high = levels[step], levels[step + 1]
             for level in _surfaces(jump, low, high, described, coordinate,
-                                   inclusive=True):
+                                   inclusive=True, most=most):
                 if low == level:
                     # A sample that IS on the surface is the crossing;
                     # there is nothing to bisect, and taking it exactly
@@ -450,7 +482,7 @@ class JumpPlan:
                         jump, start, delta, inner, level, points[step],
                         points[step + 1], described, coordinate, paths,
                         piece), level))
-            if len(found) > _MAX_CROSSINGS:
+            if most is not None and len(found) > most:
                 break
         return found
 
@@ -512,8 +544,12 @@ def _branch_of(jump, level):
     return float(_COMPARISONS[primitive](level, 0.0))
 
 
-def _surfaces(jump, low, high, described, coordinate, inclusive):
-    """`jump`'s surfaces between two values of its level quantity."""
+def _surfaces(jump, low, high, described, coordinate, inclusive,
+              most=_MAX_CROSSINGS):
+    """`jump`'s surfaces between two values of its level quantity.
+
+    `most`, where given, refuses more than that many; `None` admits
+    every one."""
     if jump.primitive == 'sign' or jump.primitive in _COMPARISONS:
         first, last = (low, high) if low <= high else (high, low)
         if first < 0.0 < last or (inclusive and first <= 0.0 <= last):
@@ -523,16 +559,43 @@ def _surfaces(jump, low, high, described, coordinate, inclusive):
     if not math.isfinite(first) or not math.isfinite(last):
         raise _no_level(jump, described, coordinate)
     span = math.ceil(last) - math.floor(first) - 1
-    if span > _MAX_CROSSINGS:
+    if most is not None and span > most:
         raise _too_many(described, coordinate, jump, span)
+    return _whole_surfaces(jump, _wholes(first, last, inclusive))
+
+
+def _first_surfaces(jump, low, high, described, coordinate, inclusive,
+                    count):
+    """The `count` surfaces of `jump` a path from `low` toward `high`
+    meets first, and whether every surface between them is among them:
+    `(levels, complete)`. The same surfaces `_surfaces` finds, nearest
+    `low` first, so locating the next event costs the same however many
+    lie beyond it."""
+    if jump.primitive == 'sign' or jump.primitive in _COMPARISONS:
+        return _surfaces(jump, low, high, described, coordinate,
+                         inclusive), True
+    first, last = (low, high) if low <= high else (high, low)
+    if not math.isfinite(first) or not math.isfinite(last):
+        raise _no_level(jump, described, coordinate)
+    wholes = _wholes(first, last, inclusive)
+    if low > high:
+        wholes = wholes[::-1]
+    # One more than asked for, so a surface `%` drops cannot leave the
+    # count short.
+    taken = wholes[:count + 1]
+    return _whole_surfaces(jump, taken), len(taken) == len(wholes)
+
+
+def _wholes(first, last, inclusive):
+    """The whole numbers between `first` and `last`, ascending, as a
+    range: the ends included where `inclusive`."""
     if inclusive:
-        levels = [float(whole)
-                  for whole in range(math.floor(first), math.ceil(last) + 1)
-                  if first <= whole <= last]
-    else:
-        levels = [float(whole)
-                  for whole in range(math.floor(first) + 1, math.ceil(last))
-                  if first < whole < last]
+        return range(math.ceil(first), math.floor(last) + 1)
+    return range(math.floor(first) + 1, math.ceil(last))
+
+
+def _whole_surfaces(jump, wholes):
+    levels = [float(whole) for whole in wholes]
     if jump.primitive == '%':
         # `fmod` is `a - b * trunc(a / b)`, and `trunc` is zero on the
         # whole of (-1, 1): the operator is CONTINUOUS where `a / b`
@@ -1939,16 +2002,25 @@ def _units(root):
 def _qualified(root, end):
     """`end`'s qualified id and whether it IS one.
 
-    The `<ClassName>.<name>` fallback names the node in a refusal; it is
-    not unique across two instances of one class, which is why the flag
-    travels with it.
+    The fallback names the end in a refusal: its path of linked names
+    and its own, as a message prints a node, or `<ClassName>.<name>`
+    where the node is not linked under `root`. It is not an id, which is
+    why the flag travels with it.
     """
-    from machinome.node.qualified import DriverIdError
+    return _named(root, end.node, end.name)
 
+
+def _named(root, node, name):
+    """`name` on `node` as a qualified id and True, or as the refusal
+    that cannot qualify it names it and False."""
     try:
-        return driver_id(instance_path(end.node, root), end.name), True
+        path = instance_path(node, root)
     except DriverIdError:
-        return f'{type(end.node).__name__}.{end.name}', False
+        return f'{type(node).__name__}.{name}', False
+    try:
+        return driver_id(path, name), True
+    except DriverIdError:
+        return '.'.join(path + (name,)), False
 
 
 def checked_expression(value, refuse, kind='a running law'):

@@ -296,18 +296,14 @@ class EventsOnTheClockTest(BaseNodeTest):
         self.assertIn('sin', message)
         self.assertIn('SOLVED', message)
 
-    def test_a_request_crossing_the_maximum_is_refused(self):
+    def test_a_run_of_more_releases_than_the_maximum_is_admitted(self):
+        """Ruling 20: one release every second, so 1001 seconds hold 1001
+        events of one relation, each a second after the one before."""
         sim = Sim(Regulator())
-        with self.assertRaises(MachineError) as caught:
-            # BY HAND: one release every second, so 1001 seconds crosses
-            # one more surface than the framework admits on one run.
-            sim.run(1001.0)
-        message = str(caught.exception)
-        self.assertIn('1000', message)
-        self.assertIn('1001.0', message)
-        self.assertIn('Split it', message)
-        self.assertEqual(sim.state, {'count': 0, 'engaged': 1, 'gravity': 1.0,
-                                     'time': 0.0})
+        ran = sim.run(1001.0)
+        self.assertEqual(len(ran.commits), 1001)
+        self.assertEqual(sim.state['count'], 1001)
+        self.assertEqual(sim.time, 1001.0)
 
     def test_no_tolerance_is_introduced_on_the_clock(self):
         """Design section 5: a pendulum's release is AFFINE in time, so

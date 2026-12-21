@@ -178,10 +178,12 @@ CORPUS = (
         {'signal': {'name': 'press', 'to': 0.0}}, {'run': 1.0},
     ]},
     # Cycle 1's counter: three strokes with a carry, a FALLING step that
-    # fires nothing, a snapshot, a restore, a reset, a run that would
-    # cross more surfaces than one relation is admitted, a signal naming
-    # a state, refused, and a signal of zero duration on a crank no part
-    # is placed from, whose three strokes a run of zero seconds fires.
+    # fires nothing, a snapshot, a restore, a reset, a signal of zero
+    # duration carrying the crank across more surfaces than one relation
+    # fires in a row with no time passing between, refused, a signal
+    # naming a state, refused, and a signal of zero duration on a crank no
+    # part is placed from, whose three strokes a run of zero seconds
+    # fires.
     {'name': 'Counter', 'script': [
         {'signal': {'name': 'crank', 'by': 3700.0}}, {'run': 1.0},
         {'snapshot': 'a'},
@@ -189,7 +191,8 @@ CORPUS = (
         {'restore': 'a'},
         {'signal': {'name': 'crank', 'to': 4000.0}}, {'run': 1.0},
         {'reset': True},
-        {'signal': {'name': 'crank', 'by': 400000.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 400000.0, 'duration': 0}},
+        {'run': 1.0},
         {'signal': {'name': 'units', 'to': 3}},
         {'signal': {'name': 'crank', 'by': 1080.0, 'duration': 0}},
         {'run': 0.0},

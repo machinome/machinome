@@ -108,7 +108,9 @@ the bank); synchronous reads at an event; one event per identical landing
 float; atomicity (a refused run commits nothing, `_posed` re-poses the
 previous bank); one pose at the end of a run; the identity as a digest of
 `described()`; `published()` as the projection a document carries; the
-`TooManyEvents` cap of `_MAX_CROSSINGS` events of one relation.
+`TooManyEvents` cap of `_MAX_CROSSINGS` events of one relation (counted,
+since ruling 20, over the events one relation fires in a row with no time
+passing between them, never over a run: "Open Questions", item 3).
 
 What it gains, each in its own section below: the clock in every bank;
 signals; the run as one request over a path in time; landing in the one
@@ -192,6 +194,14 @@ and `status`. The result is a `Run` (ruling 3); `admitted` is the travel
 since the signal was sent, in the input's units, and `status` one of the
 four words of section 2 (ruling 4). `sim.commits` and `sim.stops` stay the
 bounded rings `record=` asks for, now filled by runs.
+
+What the machine keeps between runs for that list is bounded (task 3.16):
+for each input the signal on its way and no more than one replaced signal,
+the one a run has listed and that was replaced since, which the next run
+lists `cancelled` once. A signal sent and replaced with no run between is
+listed by no run. A page whose machine is stopped, its slider dragged,
+sends signals without end and no run; as first built the machine kept
+every one until the next run and that run listed them all.
 
 *Not taken:* one request per signal, run one after another. Two signals
 moving together would be taken as two motions in sequence, and an event
@@ -659,6 +669,22 @@ measured:
   refuses the run, which commits nothing; where the engine can follow the
   part, a range is a stop (section 11). Phase 3 counts the cases in the
   framework's fixtures and the catalogue, for the record.
+- a third, met by task 3.12 on the abacus and corrected by task 3.14: the
+  compile addressed every joint coordinate by a qualified id, whose
+  segments must be identifiers, so a joint on a repeated or list-held
+  child, or under a node given a name with a space, refused the whole
+  simulation, where a stepped `Sim` ran it. As built, the engine's table
+  of joint coordinates is keyed by the part's path of linked names with no
+  rule on its segments (`Column 9.earth_beads-3.travel`), which is also
+  the name a stop, a judged range and a refusal give it; a published
+  expression never names such a coordinate, a bound's position being
+  written over the bank. What a developer addresses by name keeps its
+  refusal: a `Driver` or a `State` declared on such a child, a `Bound`
+  that reads such a child's coordinate, and a part on such a child moved
+  by a `rate=` relation or followed through a `Play`, whose id is a free
+  name in what the document publishes. No model of the catalogue could
+  state the last two before this change; a project that needs one at its
+  migration brings it as a finding.
 
 ### 18. What is deleted, in what order
 
@@ -1252,6 +1278,25 @@ ruling 15, keeps its counts in item 2.
    the two apart is a task of its own, red first: a minute of a fast engine
    passes, a relation that fires again as soon as it has fired and the
    motor against a slower stop are refused.
+   **As built (task 3.15).** The engine keeps, per relation and per switch
+   of a rate law, the instant, the name landed in and the landing of its
+   last event, and how many it has fired in a row: an event at the same
+   instant, or landed in the same name at the same value or at the next
+   representable value beyond it, extends the row; any other starts it at
+   one; more than `_MAX_CROSSINGS` in a row refuses the run. The astrarium
+   wound slowly switches at exactly one representable instant after
+   another, so the rule needs no tolerance. Locating the next event takes
+   the first crossings in path order (eight, then eight times as many
+   where none of them is the event) in place of every surface of the rest
+   of the piece, with the same arithmetic for each, so a minute of a
+   60 Hz motor is 3600 events in 0.9 s and the cost of an event does not
+   grow with the run. A signal of zero duration across more than a
+   thousand surfaces of one relation stays refused, saying to give it a
+   duration: its events are all at one instant. `limits.max_crossings`
+   keeps its key and its value and bounds the row. Seen on the way: a run
+   split at scheduled instants gives the commits of the same runs made one
+   after another (section 12), whose instants may differ by one
+   representable value from those of the run left whole.
 4. **What the OpenSCAD text writes for the clock** (`openscad-node`,
    rulings 9 and 14). OpenSCAD's own `$t` runs 0..1; after the change a
    model reads no time and the clock appears only in a motor's position.
