@@ -260,7 +260,7 @@ test('the clocked take count is checked, previewed and rendered twice from the c
   const again=cli('render',file,'--viewer',viewer);
   assert.equal(again.code,0,again.out);
   assert.equal((await readJson(join(build,'rehearsal-manifest.json'))).cache.capturedFrames,0,'a second render captures nothing');
-  assert.equal(doc.model.timeMode,'take');
+  assert.ok(!Object.hasOwn(doc.model,'timeMode')&&!Object.hasOwn(doc.take,'kind'),'the document names no time mode and no kind');
   assert.deepEqual(calls,[]);
 });
 
@@ -557,18 +557,18 @@ test('the speech step refuses what the load refuses without a take, and requests
     await appendFile(join(dir,'models','seesaw.py'),'# changed after the commit\n');
     return 'Source differs from pinned model revision: models/seesaw.py';
   });
-  // The export publishes a running program.
-  await refusedBeforeTakes('running program','tour',async({dir})=>{
+  // The export publishes a program, as one made before the one form did.
+  await refusedBeforeTakes('program','tour',async({dir})=>{
     await editDocument(join(dir,'export','seesaw','manifest.json'),m=>{m.program={};});
-    return 'The export publishes a running program (its manifest has a program block); a running machine is not filmable';
+    return 'take: the export publishes no machine (its manifest has a program block): it was made before every model was exported as one machine; export the model again with machinome export';
   });
   // The take was recorded on another machine than the export publishes.
   await refusedBeforeTakes('identity differs','count',async({dir,document:doc})=>{
     const other='models.other:Counter';
-    await editDocument(join(dir,'export','counter','manifest.json'),m=>{m.clocked.identity=other;});
-    return `take.identity ${doc.take.identity} differs from the machine the export publishes, clocked.identity ${other}; the document was recorded against another machine`;
+    await editDocument(join(dir,'export','counter','manifest.json'),m=>{m.machine.identity=other;});
+    return `take.identity ${doc.take.identity} differs from the machine the export publishes, machine.identity ${other}; the document was recorded against another machine`;
   });
-  assert.deepEqual(outcomes,['revision differs','export missing','excerpt differs','running program','identity differs'].map(fault=>({fault,requested:0})),
+  assert.deepEqual(outcomes,['revision differs','export missing','excerpt differs','program','identity differs'].map(fault=>({fault,requested:0})),
     'no take is requested before a refusal of the load');
 });
 

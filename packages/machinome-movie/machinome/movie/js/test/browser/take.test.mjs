@@ -56,7 +56,7 @@ test('every view on the take is restored to its frame\'s bank, never given a loo
   assert.deepEqual(seen.takeReplay,{steps:3,matched:true});
 });
 
-test('window.film.transport reports the bank and the identity each frame on the take posed, the recorded bank at a mark, and null on a loop (take-transport)',async t=>{
+test('window.film.transport reports the bank and the identity each frame on the take posed, the recorded bank at a mark, on the counter and on the seesaw (take-transport)',async t=>{
   const {film,viewer,document:doc}=await theCount();
   const instants=[shotOf(film,'once').start,middle(film,'once'),shotOf(film,'nine').start];
   const seen=await browserSession(film,viewer,WIDTH,[],async({page,pose})=>{
@@ -71,15 +71,18 @@ test('window.film.transport reports the bank and the identity each frame on the 
   for(const {frame,reported} of seen.result)assert.deepEqual(reported,{identity:doc.take.identity,bank:frame});
   assert.deepEqual(seen.result.map(r=>r.reported.bank.units),[0,0,1]);
   assert.deepEqual(seen.result[2].reported.bank,doc.take.banks.one,'nine begins at the mark one');
-  // The tour films a loop: its views are posed by their time, through no transport.
-  const tour=await fixtureMovie(t,'tour'),loop=await loadEpisode(tour.file);
-  const first=filmShots(loop).find(({chapter,shot})=>Object.values(shot.places).some(k=>chapter.elements[k].kind==='view'));
+  // The tour films the seesaw's take: its views are posed through the
+  // transport too, which reports the seesaw's identity and the frame's bank.
+  const tour=await fixtureMovie(t,'tour'),rocked=await loadEpisode(tour.file);
+  const first=filmShots(rocked).find(({chapter,shot})=>Object.values(shot.places).some(k=>chapter.elements[k].kind==='view'));
   const key=`${first.chapter.id}.${Object.values(first.shot.places).find(k=>first.chapter.elements[k].kind==='view')}`;
-  const looped=await browserSession(loop,tour.viewer,WIDTH,[],async({page,pose})=>{
-    await pose(first.shot.start);
-    return {result:await page.evaluate(k=>window.film.transport(k),key)};
+  const seesaw=await browserSession(rocked,tour.viewer,WIDTH,[],async({page,pose})=>{
+    const f=await pose(first.shot.start);
+    return {result:{frame:f.elements[key].bank,reported:await page.evaluate(k=>{
+      const transport=window.film.transport(k);return transport&&{identity:transport.identity,bank:transport.bank()};},key)}};
   });
-  assert.equal(looped.result,null,`the view ${key} on the tour's loop has no transport`);
+  assert.deepEqual(seesaw.result.reported,{identity:tour.document.take.identity,bank:seesaw.result.frame},`the view ${key} on the tour's take`);
+  assert.deepEqual(seesaw.result.frame,tour.document.take.initial,'the tour begins at the take\'s initial bank');
 });
 
 test('posing one bank, then another, then the first gives identical pixels; a mark poses its recorded bank',async()=>{
@@ -108,9 +111,9 @@ test('a double whose machine follows no input, or one its bank does not hold, is
   const first=shotOf(film,'once').start,session=file=>browserSession(film,file,WIDTH,[],async({pose})=>{await pose(first);});
   const {follows:_,...still}=takeMachine(doc.take).machine;
   await assert.rejects(session(await double('follows-nothing.js',{machine:still})),
-    /the double's machine follows no input; name one of crank, tens, units in machine\.follows/);
+    /the double's machine follows no input; name one of crank, tens, time, units in machine\.follows/);
   await assert.rejects(session(await double('follows-crank-arm.js',{machine:{...still,follows:{input:'crank_arm',range:[0,360]}}})),
-    /the double's machine follows crank_arm, which its bank does not hold \(crank, tens, units\)/);
+    /the double's machine follows crank_arm, which its bank does not hold \(crank, tens, time, units\)/);
 });
 
 test('a viewer below API 29, without a machine, or with another machine is refused at mount, naming the view',async()=>{

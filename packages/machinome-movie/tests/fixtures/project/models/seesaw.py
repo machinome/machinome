@@ -1,7 +1,7 @@
 """A seesaw: the fixture machine of the Videomaker test suite."""
 from machinome.node.assembly import AssemblyNode
 from machinome.node.cadquery import CadQueryNode
-from machinome.motion.ports import Time
+from machinome.simulation import Driver
 
 class Block(CadQueryNode):
     """A box, which is all the geometry a fixture needs."""
@@ -22,7 +22,7 @@ class Seesaw(AssemblyNode):
     base = Block(name='Base')
     stand = Block(name='Stand')
     beam = Beam(name='Beam')
-    time = Time(loop=20)
+    rock = Driver(default=0.0, range=(0.0, 20.0))
 
     def render(self):
         # At rest: the base on the ground, the stand upright on it, and the
@@ -35,7 +35,7 @@ class Seesaw(AssemblyNode):
         self.beam.translate([0, 0, 55])
 
     def simulate(self):
-        # Through the 20 s loop the beam tips from -20 to 20 degrees and
-        # back: level and rising at 5 s, at the top at 10 s, level and
-        # falling at 15 s (the marks of the fixture take).
-        self.beam.rotate(20 - 4 * abs(self.time - 10), [0, 1, 0])
+        # As the seesaw rocks from 0 to 20 the beam tips from -20 to 20
+        # degrees and back: level and rising at 5, at the top at 10, level
+        # and falling at 15 (the marks of the fixture take).
+        self.beam.rotate(20 - 4 * abs(self.rock - 10), [0, 1, 0])

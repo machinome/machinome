@@ -11,7 +11,7 @@ import {rm,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {performance} from 'node:perf_hooks';
 import {browserSession} from '../support/stage.mjs';
-import {fixtureMovie} from '../support/fixture-movie.mjs';
+import {fixtureMovie,takeMachine} from '../support/fixture-movie.mjs';
 import {loadEpisode} from '../../src/episode.mjs';
 import {filmShots,reframeAt} from '../../src/timeline.mjs';
 import {ease} from '../../src/easing.mjs';
@@ -25,8 +25,11 @@ async function theTour(){
     const movie=await fixtureMovie({onTestFinished(){}},'tour');
     if(!process.env.KEEP_VIDEOMAKER_TEST)cleanup.push(movie.dir);
     const film=await loadEpisode(movie.file);
+    // The tour films the seesaw's take: a double draws it with the API a
+    // take requires and a machine answering the take's own requests.
     const double=async(name,options)=>{const file=join(movie.dir,name);
-      await writeFile(file,`// machinome-viewer double, viewer API ${options?.api??28}\n${viewerDouble({parts:'*',tintHighlight:true,...options})}`);return file;};
+      const o={parts:'*',tintHighlight:true,api:29,...takeMachine(movie.document.take),...options};
+      await writeFile(file,`// machinome-viewer double, viewer API ${o.api}\n${viewerDouble(o)}`);return file;};
     return {...movie,film,double};
   })();
 }

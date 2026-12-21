@@ -591,3 +591,373 @@ Read and run again before the commit, by the session that assigned it.
 The next builder takes 4.1 first, as the builder advised, then what 4.1
 frees: the rest of 2.1 (the 63 invalid documents made from `tour` and
 `minimal`), the ticks of 1.8, 2.1 and 2.5 with their tests off the list.
+
+## The seesaw's take (4.1), and what it frees (1.8, 2.1, 2.5)
+
+Built on the same bench, branch `unified-model`, from `e8117cdd` with the
+films' tree clean. Nothing was committed, pushed, published or installed;
+no git command that changes anything was run in the bench's repository
+(the pin script's commit is made in a temporary copy). Python on the
+bench's venv, Node with the bench's own `node_modules`, one test process at
+a time.
+
+### Where the suites stood before anything was changed
+
+Python (`python -m pytest tests -q -p no:cacheprovider`, from
+`packages/machinome-movie`):
+
+    151 passed, 71 skipped, 7 warnings in 23.41s
+
+Node (`npm test`, no bundle selected):
+
+    Test Files  23 passed (23)
+         Tests  214 passed | 16 skipped (230)
+
+The review's numbers. The waiting list holds 71 Python tests and two
+Python files for 4.1, 8 Node files for 4.1, 19 for 2.8 and 2 for 3.4.
+
+### 4.1, red
+
+1. Every test that evaluates `tour` or `minimal` fails at import, the
+   seesaw declaring `Time(loop=20)`. The command the pin script runs,
+   `python -m machinome.movie evaluate tests/fixtures/project tour` (and
+   `minimal`), on the unchanged project, exits 1:
+
+       TypeError: time = Time(loop=20) is not a word of machinome: a machine
+       does not loop, and a model reads no time. A part that moved with time
+       is a motor, on = Driver(default=1) and on.drives(<part>, rate=...);
+       what repeats is a law of the part the motor turns; a sequence with an
+       end is an Instruction.
+
+2. `tests/test_take.py::test_the_tour_films_the_seesaws_take_through_its_marks`
+   (new): the tour's document carries a take block whose steps are four of
+   5 s, its initial bank `{rock 0, time 0}`, its banks at `rise`, `top` and
+   `fall` `{rock 5, time 5}`, `{10, 10}`, `{15, 15}`, its marks `rise` 5,
+   `top` 10, `fall` 15 and its length 20. Run first on the unchanged
+   project, it failed on the same `Time(loop=20)` refusal at import; with
+   the seesaw's model written again (below) and `Playground` still on
+   `Loop`, it failed as the task states:
+
+       MovieError: Playground: a class declared on Loop films a loop of time,
+       which this build does not record; ... declare Playground on Take
+
+   then, `Playground` a `Take`, on the export made before the one form
+   (`the export ../../export/seesaw publishes no machine (its manifest has
+   no machine block) ... export the model again`), and passed once the
+   project was pinned again.
+
+### 4.1, the seesaw's take
+
+- `models/seesaw.py`: the line `time = Time(loop=20)` is
+  `rock = Driver(default=0.0, range=(0.0, 20.0))`, its import
+  `from machinome.simulation import Driver` in place of `Time`'s, and
+  `simulate()` tips the beam by the same law with the driver in place of
+  the time, `self.beam.rotate(20 - 4 * abs(self.rock - 10), [0, 1, 0])`,
+  the form the framework's own fixtures write (`when_project/model.py`,
+  `layer_export_project/car.py`: a driver read in `simulate()`). The tree,
+  its part names, the render and the line numbers are unchanged, so the
+  excerpt `declaration` (lines 22 to 24) and the cues that type through
+  line 24 and emphasise line 22 show the same text. The export proves the
+  law the same: the beam's operation was
+  `["r", "(20 - (4 * abs((($t * 20.0) - 10))))", [0, 1, 0]]` then
+  `["t", [0, 0, 55]]`, and is `["r", "(20 - (4 * abs((rock - 10))))",
+  [0, 1, 0]]` then the same translation; every other part's operations, the
+  one piece and its STL (`seesaw-Block-211d0bb8cf4f.stl`, byte for byte)
+  are unchanged.
+- `videos/takes.py`: `Playground` is a `Take` of the seesaw whose steps
+  are `Move(Seesaw.rock, to=5, over=5)`, `Mark("rise")`, `to=10`,
+  `Mark("top")`, `to=15`, `Mark("fall")`, `to=20`, each over 5 s (decision
+  9): the driver moves straight over each step, so the take's second `t`
+  stands the driver at `t` and the beam at `20 - 4 |t - 10|`, the tilt the
+  loop gave it at `t` seconds of its 20 (`$t` was `t / 20`). Its
+  `readiness` says "the beam tips on its pivot as the seesaw rocks" (it
+  said "through the loop"); its docstring names no loop. The
+  `pyproject.toml`'s comment calls the seesaw a seesaw ("a trivial posed
+  model" before).
+- `js/scripts/pin-fixture-project.mjs`: the seesaw exported at the
+  command's defaults (`--fps 30 --frames 600` are options `machinome
+  export` no longer has).
+- `node scripts/pin-fixture-project.mjs --python <bench venv python>
+  --machinome <bench venv machinome>`: the recipe commit is
+  `7baddaed7fa7759c9f08bb684c4b919c938acc40` (was `1acd63d1`); the seesaw's
+  manifest is version 17 with a `machine` block (identity `5bbcc5c2...`,
+  clock `time`, no commits, bounds, rates or plays) and the driver `rock`;
+  the counter's and `two_cranks`'s manifests changed only in their
+  `mtime`s and the revision, their identities unchanged.
+- The documents: `count.json` changed only in `model.sourceRevision`.
+  `tour.json` and `minimal.json` changed in `model` (no `timeMode`, the new
+  readiness and revision) and gained the take block; every chapter, shot,
+  cue, camera, layer, excerpt, still, stage and mark is unchanged.
+
+The resolved pins (`node scripts/pin-resolved.mjs minimal tour count`),
+read against the pins before:
+
+- `count`: `model.sourceRevision` alone.
+- `minimal`: `model` as its document's, and the take block. Its one shot's
+  start, end, model (0 to 2), places and until are unchanged.
+- `tour`: `model` and the take block as its document's, and two
+  `crossing` records, nothing else: every shot's start, end, places, cues
+  and model keys are as pinned. `holds` (model 8 to 10) runs on through
+  its 0.6 s dissolve into `source` to take time 10.62, past the mark
+  `top`, inside `step-3`; `rise` (keys to the mark `fall`, 15) runs on
+  through its 0.6 s dissolve into `rhythm` to 16.10, inside `step-4`. These
+  are the take's: `recordCrossings` reports a continuation past a mark for
+  every film since 2.5 (it read only takes before), and the tour's marks
+  are now a take's. A crossing is a report, written on the outgoing shot's
+  model and printed by `check`, which no frame reads (`movie.mjs`: it is
+  kept out of the modules whose hashes key the shot cache) and the frames
+  are the ones the loop gave: the take time a continuation poses is the
+  loop's, at the same rate. No frame, camera or part place moved.
+
+### 2.1, the invalid documents made from `tour` and `minimal`
+
+The right number is **63**: 77 files in `js/fixtures/invalid/`, 14 made
+from `count` or written as documents before this change (the seven
+`take-*` of 2.1, the six of 2.2 and the two `time-mode-*` of 2.3, of which
+`take-block-missing` is both), leave 63 made from `tour` (54) or `minimal`
+(9). The list held 62 because `unknown-format`, also made from
+`minimal`, kept passing: its format is read before the time mode, so it
+was refused for its own fault and never waited. All 63 are written again.
+
+Each fixture was compared with the document it was made from as committed
+before this build. Beyond its fault, all of them carried the same drift
+of older documents (an old `readiness` and revision, `spokenEnd` for
+`narrationEnd`, the question shot on `playbill` before it was a reframe,
+and so on), which no refusal names. Each is written again as the new
+`tour.json` or `minimal.json` (with the take block, without
+`model.timeMode`, `root` as before) with its one fault and nothing else,
+its `name` and `must_mention` unchanged. 59 faults are the one or two
+fields the fixture changed, applied at the same path; four needed the
+shape the fixture was written against:
+
+- `action-on-an-unplaced-element`: hook's second cue shows `title`, which
+  hook does not place (the fixture's own `chapters`, written whole, made
+  it look like `minimal`'s);
+- `module-not-typescript`: the four `stage.tsx` of the stage block are
+  `stage.py`;
+- `typing-a-completed-panel`: push begins with a cue typing `code`
+  through line 24 over 0.5 s, the panel source has already typed through;
+  push's cues follow it, so the refusal names `cues[0].actions[0]`;
+- `arrow-part-and-point`: push's arrow names a point beside its part; the
+  fixture was written before push emphasised `Block`, its arrow push's
+  second cue, so the emphasis is left out and the refusal names
+  `cues[1].actions[0]` as it must.
+
+`narration-end-not-true` and `reframe-without-a-shared-view` had their own
+stale revision, left out like the rest.
+
+Both runtimes refuse every one naming its words: Python,
+`tests/test_fixtures.py` 84 passed (the 62 off the list); Node,
+`test/movie-document.test.mjs` "every invalid fixture is refused by the
+static checks, naming every word it must" passed. Read through
+`check_document`, no refusal of the 63 names the take, the clock or a
+time mode.
+
+### Off the list: what each freed test needed
+
+The four groups that waited for 4.1 are off `waiting.json`. Run once
+they were off, before anything else was changed, the Python suite gave
+`2 failed, 270 passed, 62 skipped` and the Node suite `Test Files 8
+failed | 23 passed (31)`, `Tests 35 failed | 261 passed | 16 skipped
+(312)`. Each failure, and what was done:
+
+Python.
+
+- `tests/test_watch.py::test_the_command_line_evaluates_again_when_a_module_changes_and_stops_cleanly`,
+  run alone first under `timeout 120`: passed in 2.25 s, no child left.
+  It hung before only because the seesaw never evaluated.
+- `tests/test_evaluation.py::test_evaluation_opens_only_the_manifest_and_emphasised_excerpts`
+  (filmed the loop to prove that evaluation opens nothing but the
+  manifest and the excerpts an emphasis lights): written again on the
+  take. Recording the take constructs the framework's simulation, which
+  reads the project's `pyproject.toml` (and looks for one beside the
+  model); the test now allows those two, as the counter's twin
+  `tests/test_take.py::test_recording_reads_no_clock_randomness_network_or_cad`
+  already does, and holds the rest to exactly the manifest and the
+  excerpt as before.
+- `tests/test_evaluation.py::test_model_block_and_paths_relative_to_root`:
+  the readiness the take states.
+- `tests/test_repository.py::test_the_manuals_examples_are_the_fixtures_code`:
+  **on the list for task 5.2**, a new entry. It holds every line of the
+  framework manual's examples (`packages/machinome/docs/howto/declare-a-movie.rst`)
+  to the fixture project's code, and the manual shows the seesaw's take as
+  it was, `class Playground(Loop):` with `marks = {...}` and the loop's
+  readiness. The manual is outside this package and its movie pages are
+  revised in 5.2.
+
+Node.
+
+- **The waiting list now names single Node tests too.** Three files that
+  waited for 4.1 (`test/movie-document.test.mjs`,
+  `test/pipeline/live.test.mjs`, `test/pipeline/movie-pipeline.test.mjs`)
+  hold, beside the tests 4.1 frees, tests of a YAML episode that fail
+  because an episode has no take and that task 2.8 names for deletion or
+  rewriting. A file-level entry would have hidden the freed tests, so
+  `waiting.json` takes a Node test as `<file>::<full name>`, as it takes a
+  Python one: `vitest.config.mjs` leaves out of every project only the
+  files without `::`, and a setup file of every project,
+  `test/support/waiting.mjs`, skips a listed test in `beforeEach` with
+  `context.skip(<task and why>)`, which the memo reporter lists under its
+  note. The four YAML tests are a second group for 2.8. Proved on
+  `test/movie-document.test.mjs`: `21 passed | 1 skipped`, the converted
+  episode skipped with its task and reason.
+- **The double follows the seesaw.** The viewer double's machine placed
+  its part rects at the counter's `units` alone (`FOLLOWS`,
+  `test/support/fixture-movie.mjs`) and refused to mount the tour ("the
+  double's machine follows units, which its bank does not hold (rock,
+  time)"); it now follows the first of `units` (0 to 9) and `rock` (0 to
+  20) its take's bank holds, so a tour's part rect stands where the
+  loop's time placed it (`rock / 20` is the loop's normalized time).
+  Most failures of `browser/layout`, `reframe`, `stage`, `take` and the
+  pipeline's tour and minimal began there.
+- **The double draws its bank in its canvas's pixels.** It drew the bank
+  as the canvas's CSS `outline`, an attribute of the page. On the tour,
+  every pose at another instant changed that attribute, so the stage
+  repainted the page ("a frame of the view alone at another instant
+  requests no animation frame": 4 frames, not 0), and the outline's top
+  edge lay in the band "a set with no Chrome draws no masthead" reads as
+  the view's one flat colour (`191,90,253` beside `111,143,168`). Neither
+  happens with a real viewer, whose bank changes nothing of the page's
+  content. The double now fills a band along the bottom edge of its
+  canvas's own bitmap in the bank's colour: two banks are still two
+  pictures, and the page's content does not change with the bank.
+- **API 29 for every tour.** The doubles `test/browser/stage.test.mjs` and
+  `reframe.test.mjs` made for the tour declared API 28 and no machine; the
+  tour now films a take, which needs API 29 and a machine answering its
+  steps (the stage refused: "This movie needs Viewer API 29 for clocked
+  take, ...; the selected viewer declares API 28"). Each now declares 29
+  and carries `takeMachine` of the tour's take, a test's own options over
+  them. The stage's refusal of an API 27 double names `Viewer API 29 for
+  clocked take, highlight (shot source)` (it named API 28 and the
+  highlight). The reason `clocked take` and the number are task 3.5's.
+- `test/movie-document.test.mjs`: "movieViewerApi names every reason a
+  movie needs Viewer API 28" written again as "... needs the Viewer API
+  its take requires": the tour needs 29 for `clocked take` and its seven
+  other reasons, the minimal for `clocked take` alone, a move to a camera
+  with the mounted lens and up adds no reason, one to `side` adds `camera
+  up/field of view (shot whole)`; "the refusal the stage shows a movie on
+  an older viewer calls it a movie", the refusal names API 29 and
+  `clocked take` first. (The previous builder left this test to 3.5; it
+  is written here on today's API, and 3.5 changes its number and reason.)
+- `test/browser/take.test.mjs`: "window.film.transport reports ... and
+  null on a loop" written again on the seesaw's take: the tour's first
+  view is posed through the transport too, which reports the seesaw's
+  identity and the frame's bank, the take's initial bank at the tour's
+  start (decision 9 lists this test). "a double whose machine follows no
+  input ..." names the bank's ids with the clock, `crank, tens, time,
+  units` (2.5: a bank holds `time`).
+- `test/browser/stage.test.mjs`, besides the double: "a pose waits for
+  what can change the picture" compares the two instants of `holds` by
+  their bank and camera (it compared their loop time and camera; a view on
+  a take has no time); "a view that leaves frees its instance ..." leaves
+  out of each pose's calls the machine's restore of the frame's bank, as
+  it left out the camera's `setView` (the double records that restore as
+  `['restore', bank]`, beside a highlight's `['restore']`); "two views in
+  one shot ..." and "no order of frames ..." name the frame they build by
+  hand `invitation`, the shot its `tip.wide` is taken from (it was
+  `two-views`). The stage's check of a view on a take finds the frame's
+  shot to read its take time (`takeTimeOf`, `src/render.mjs`), and a
+  name no shot has failed there with `TypeError: Cannot read properties of
+  undefined (reading 'shot')`; named `rise`, the shot whose instant it is
+  posed at, the frame took rise's elements as well (`pose` keeps the
+  baseline's elements when the override's shot is the baseline's) and was
+  refused, "Element did not reach the stage: tip.heading in rise". At an
+  instant of rise, `invitation`'s take time is its first, 18 s, no mark,
+  so the check holds each view to its own bank only, as the test means.
+  **Finding for 3.5:** on a take, `takeTimeOf` throws a `TypeError` for a
+  frame whose shot is no shot of the film, where it could refuse by name;
+  only a test builds such a frame.
+- `test/pipeline/live.test.mjs`: the counter's outline without `kind`;
+  the tour's outline under `take`, with its length, marks and
+  `/take.json`, which serves the seesaw's take document verbatim (it was
+  `loop` with `kind loop`, and `/take.json` answered 404).
+- `test/pipeline/movie-pipeline.test.mjs`: "the clocked take count ..."
+  asserts the document names no time mode and no kind (it asserted
+  `timeMode` `take`); "the speech step refuses what the load refuses
+  without a take" refuses an export with a `program` block in the one
+  form's words (`take: the export publishes no machine (its manifest has
+  a program block): ... export the model again`) and a forged identity
+  under `machine.identity` (it named `clocked.identity`).
+- `test/browser/player.test.mjs`: **two tests on the list for 3.3**, a new
+  group. "the take surface poses the counter's take on the viewer alone"
+  fails because the outline's take entry has no `kind` since 2.5 and the
+  player still attaches the loop transport to an entry without one, so it
+  never reads `/take.json` (the previous builder recorded this in the
+  player's code); "on the tour: ... and the loop on the take surface"
+  passes its movie surface (dissolve, wipe, reframe, fade) and then waits
+  for `#take/loop` with `kind loop`, which the tour no longer has. Both
+  are task 3.3's tests and 3.5's player.
+
+### 1.8, 2.1, 2.5 and 4.1 ticked
+
+- **1.8**: the rewrites the previous builder made in
+  `tests/test_declarations.py` (`Elsewhere`, `Marked` on takes of the
+  counter) and `tests/test_evaluation.py` (the tour's model block without
+  `timeMode`, `Elsewhere`) now run and pass, both files collected again
+  (127 passed with `test_repository.py`); with them the evaluation's reads
+  written again on the take (above). No Python test of the loop is left.
+- **2.1**: the counter's export, `count.json` and its resolution made
+  again from the one commit; every document of `js/fixtures/invalid/`
+  written without `model.timeMode` and with a take block, the 63 from
+  `tour` and `minimal` included.
+- **2.5**: built in both runtimes by the previous builder; its time-mode
+  tests in the files that waited are written again or deleted (above). What
+  is left of the loop in tests belongs to other tasks: the YAML episode's
+  tests (2.8), the player's loop surface (3.3, 3.5) and the loop transport
+  (3.4, 3.5).
+- **4.1**: both reds green; every test of `tour` and `minimal` passes with
+  its shots unchanged, but the two player tests on the list for 3.3.
+
+### Where the suites stand at the end
+
+Python (`python -m pytest tests -q -p no:cacheprovider -rs`):
+
+    333 passed, 1 skipped, 8 warnings in 29.13s
+
+against `151 passed, 71 skipped` at the start of this part. The one skip
+is `tests/test_repository.py::test_the_manuals_examples_are_the_fixtures_code`,
+on the list for 5.2. No file is left uncollected.
+
+Node (`npm test`, no bundle selected):
+
+    Test Files  31 passed (31)
+         Tests  290 passed | 22 skipped (312)
+
+against 23 files, `214 passed | 16 skipped` at the start of this part (52
+files run whole before the first part). The run before it, cold (no memo
+hit: `vitest.config.mjs`, `test/support/` and the double changed), ran all
+290 and failed two (the hand-built frames, above); the last run passed 63
+slow tests from the memo, their inputs unchanged since they passed, and
+ran the rest. Skipped: 16 of the viewer layer (no bundle), 4 YAML tests
+(2.8) and 2 player tests (3.3). 21 files are on the list: 19 for 2.8 and
+2 for 3.4.
+
+The waiting list holds: 2.8, the 19 files of YAML episodes and the 4
+YAML tests in files that otherwise run; 3.3, the two player tests of the
+take surface; 3.4, `transport/take.test.ts` and
+`test/browser/transport.test.mjs`, unchanged; 5.2, the manual's examples
+test. Nothing waits for 4.1.
+
+## Review of the seesaw's take and what it frees (21 December 2026)
+
+Read and run again before the commit, by the session that assigned it.
+
+- **The Python suite, run again**: 333 passed, 1 skipped (the manual's
+  example, which waits for task 5.2), none failed (29 s). **The Node
+  suite, run again**: 31 files, 290 tests passed, 22 skipped. Both are
+  the builder's numbers.
+- **The seesaw** read in the fixture project: one `Driver` (`rock`, 0 to
+  20) in place of the time, the beam's angle the same formula of it, the
+  lines of the excerpt unmoved; `Playground` a `Take` of four moves of
+  five seconds with the marks `rise`, `top` and `fall` between them. The
+  builder's reading of the pins is accepted as recorded: the model block
+  and the take block changed, two crossing reports appeared in `tour`,
+  and no frame, camera or part moved.
+- **The waiting list** now holds what waits for the YAML form's removal
+  (the 19 files, and four single tests in files this part freed), the
+  transport (3.4), the player's take surface (3.3) and the manual's
+  example (5.2). Nothing waits for 4.1.
+- **Two things for the builder of group 3**, both the builder's findings:
+  `takeTimeOf` in `src/render.mjs` throws a plain error for a frame whose
+  shot is not in the film, where it could refuse by name; the player
+  still attaches the loop transport when the outline's take has no kind.

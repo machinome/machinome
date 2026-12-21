@@ -583,3 +583,22 @@ def test_the_replay_adds_each_steps_duration_to_the_clock_as_the_machine_does():
     forged = mutated(document, lambda d: d['take']['banks']['third'].update(time=3.6))
     with refused('take.banks.third', 'third', 'time'):
         checked(forged)
+
+
+##############################################
+# The seesaw's take, which the fixture movies tour and minimal film
+
+def test_the_tour_films_the_seesaws_take_through_its_marks():
+    # Imported here: the seesaw's take is the tour's and the minimal
+    # movie's, and the counter's tests above do not need it.
+    from videos.tour.movie import Tour
+
+    document = evaluate(Tour, name='tour')
+    assert document['marks'] == {'rise': 5, 'top': 10, 'fall': 15}
+    assert document['model']['expectedDurationSeconds'] == 20
+    take = document['take']
+    assert [(step['id'], step['at'], step['duration']) for step in take['steps']] == [
+        ('step-1', 0, 5), ('step-2', 5, 5), ('step-3', 10, 5), ('step-4', 15, 5)]
+    assert take['initial'] == {'rock': 0, 'time': 0}
+    assert take['banks'] == {'rise': {'rock': 5, 'time': 5}, 'top': {'rock': 10, 'time': 10},
+                             'fall': {'rock': 15, 'time': 15}}

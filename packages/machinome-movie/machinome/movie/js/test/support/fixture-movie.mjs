@@ -24,9 +24,12 @@ const readJson=async file=>JSON.parse(await readFile(file,'utf8'));
 const exists=file=>access(file).then(()=>true,()=>false);
 // The viewer double's machine for a take: its identity, its initial bank and
 // its steps as the requests the double answers. Its part rects follow the
-// counter's units, 0 to 9, the input whose drum the take turns.
-export const FOLLOWS={input:'units',range:[0,9]};
-export const takeMachine=take=>({machine:{identity:take.identity,initial:take.initial,requests:take.steps,follows:FOLLOWS}});
+// first of these its bank holds: the counter's units, 0 to 9, the input whose
+// drum the take turns, or the seesaw's rock, 0 to 20, which the take moves
+// with its own seconds.
+export const FOLLOWS=[{input:'units',range:[0,9]},{input:'rock',range:[0,20]}];
+export const takeMachine=take=>({machine:{identity:take.identity,initial:take.initial,requests:take.steps,
+  follows:FOLLOWS.find(f=>Object.hasOwn(take.initial,f.input))}});
 
 // A copy of the fixture project, committed as the recipe says. `t` (a vitest
 // context) removes it after the test unless KEEP_VIDEOMAKER_TEST is set.

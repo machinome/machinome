@@ -163,7 +163,7 @@ test('a session on the counter serves the outline, the frames, the take, the sta
   assert.deepEqual(o.shots.map(s=>[s.id,s.set,s.join]),[['once','frame',null],['nine','frame',null],['carry','split',{kind:'dissolve',duration:0.5}]]);
   assert.deepEqual(o.shots.map(s=>s.model),film.chapters[0].shots.map(s=>s.model));
   assert.deepEqual(o.cues.map(c=>[c.shot,c.id]),[['carry','cues[0]'],['carry','cues[1]'],['carry','cues[2]']]);
-  assert.deepEqual(o.takes,{take:{kind:'clocked',duration:8,marks:[{name:'one',time:2},{name:'nine',time:6},{name:'ten',time:8}],url:'/take.json'}});
+  assert.deepEqual(o.takes,{take:{duration:8,marks:[{name:'one',time:2},{name:'nine',time:6},{name:'ten',time:8}],url:'/take.json'}});
   assert.deepEqual([o.speech,o.stage,o.viewer,o.generation,o.refusal],
     [{mix:false,captions:false},{sha256:g.stageSha256},{api:29},{number:1,loadedAt:g.loadedAt},null]);
 
@@ -360,7 +360,7 @@ test('a session on the YAML episode reloads when its production settings change,
 
 test('the live command serves the tour on a fixed port, opens its address, finds a change by polling, and stops on an interrupt',async t=>{
   loopbackOnly(t);
-  const {file,viewer}=await fixtureMovie(t,'tour');
+  const {file,viewer,document:tour}=await fixtureMovie(t,'tour');
   const checked=cli('check',file,'--viewer',viewer);
   assert.equal(checked.code,0,checked.err);
   const port=await freePort(),open=await opener(t);
@@ -377,11 +377,13 @@ test('the live command serves the tour on a fixed port, opens its address, finds
 
   const o=(await get(origin,'/film.json')).json();
   assert.deepEqual(o.output,{width:960,height:540,fps:30,duration:18.9});
-  assert.deepEqual(o.takes,{loop:{kind:'loop',duration:20,marks:[{name:'rise',time:5},{name:'top',time:10},{name:'fall',time:15}]}});
+  assert.deepEqual(o.takes,{take:{duration:20,marks:[{name:'rise',time:5},{name:'top',time:10},{name:'fall',time:15}],url:'/take.json'}});
   const question=o.shots.find(s=>s.id==='question'),push=o.shots.find(s=>s.id==='push');
   assert.equal(question.join.kind,'reframe');assert.equal(push.join.kind,'wipe');
-  const none=await get(origin,'/take.json');
-  assert.deepEqual([none.status,none.text],[404,'No take document']);
+  // The seesaw's take document, verbatim.
+  const take=await get(origin,'/take.json');
+  assert.equal(take.status,200);
+  assert.equal(take.text,JSON.stringify({model:{expectedDurationSeconds:tour.model.expectedDurationSeconds},marks:tour.marks,take:tour.take}));
   // The frame inside the reframe carries the boxes check measured.
   const inside=(await get(origin,`/frame?t=${question.start+question.join.duration/2}`)).json();
   assert.equal(inside.transition.kind,'reframe');

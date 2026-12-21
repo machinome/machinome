@@ -260,18 +260,18 @@ test('an incoming join overlapping a fade-out is accepted; the join is drawn unt
   assert.equal(frameAt(film,shot.end-1/film.output.fps).transition.plate,1,'the last frame is the colour');
 });
 
-test('movieViewerApi names every reason a movie needs Viewer API 28',async()=>{
+test('movieViewerApi names every reason a movie needs the Viewer API its take requires',async()=>{
   const {doc,takes}=await tour();
-  assert.deepEqual(movieViewerApi(resolveMovie(doc,takes)),{api:28,reasons:[
+  assert.deepEqual(movieViewerApi(resolveMovie(doc,takes)),{api:29,reasons:['clocked take',
     'highlight (shot source)','camera up/field of view (shot push)','marks (shot push)','marks (shot rise)','highlight (shot rise)',
     'camera up/field of view (shot rhythm)','highlight (shot invitation)']});
   const m=await minimal();
-  assert.deepEqual(movieViewerApi(resolveMovie(m.doc,m.takes)),{api:21,reasons:[]});
-  // A move to a camera with the mounted one's lens and up needs nothing.
+  assert.deepEqual(movieViewerApi(resolveMovie(m.doc,m.takes)),{api:29,reasons:['clocked take']});
+  // A move to a camera with the mounted one's lens and up adds no reason.
   m.doc.chapters[0].shots[0].cues=[{at:0,actions:[{element:'view',action:'move',camera:'near',until:.5}]}];
-  assert.deepEqual(movieViewerApi(resolveMovie(m.doc,m.takes)),{api:21,reasons:[]});
+  assert.deepEqual(movieViewerApi(resolveMovie(m.doc,m.takes)),{api:29,reasons:['clocked take']});
   m.doc.chapters[0].shots[0].cues[0].actions[0].camera='side';
-  assert.deepEqual(movieViewerApi(resolveMovie(m.doc,m.takes)),{api:28,reasons:['camera up/field of view (shot whole)']});
+  assert.deepEqual(movieViewerApi(resolveMovie(m.doc,m.takes)),{api:29,reasons:['clocked take','camera up/field of view (shot whole)']});
 });
 
 test('the refusal the stage shows a movie on an older viewer calls it a movie',async()=>{
@@ -279,7 +279,7 @@ test('the refusal the stage shows a movie on an older viewer calls it a movie',a
   const {doc,takes}=await tour(),resolved=resolveMovie(doc,takes);
   const film={...resolved,source:'movie',viewerApi:movieViewerApi(resolved)};
   const {refusal}=stageConfig(film).viewer;
-  assert.match(refusal,/^This movie needs Viewer API 28 for highlight \(shot source\), .*; the selected viewer declares API \{declared\}\./);
+  assert.match(refusal,/^This movie needs Viewer API 29 for clocked take, highlight \(shot source\), .*; the selected viewer declares API \{declared\}\./);
   assert.doesNotMatch(refusal,/episode/);
 });
 

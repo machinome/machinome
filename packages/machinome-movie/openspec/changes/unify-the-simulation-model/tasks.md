@@ -82,13 +82,13 @@ How to read these tasks:
   `model.timeMode`. `Loop` in `machinome/movie/take.py` becomes the
   refusal of 1.6. Docstrings of `take.py`, `evaluate.py` and `__init__.py`
   name no kind and no loop (design, decision 9). 1.1 to 1.6 pass.
-- [ ] 1.8 Delete the Python tests that prove only the loop and write again
+- [x] 1.8 Delete the Python tests that prove only the loop and write again
   on a take those that film it for another rule (design, decision 9, "What
   goes"); the suite passes with every other test kept.
 
 ## 2. The document, both runtimes (waits on framework phase 4)
 
-- [ ] 2.1 Regenerate the counter's committed export
+- [x] 2.1 Regenerate the counter's committed export
   (`tests/fixtures/project/export/counter`) with the framework's
   `machinome export` of phase 4 (version 17, its `machine` block), and the
   `count` document and `js/fixtures/takes` from it. Write every document
@@ -113,7 +113,7 @@ How to read these tasks:
   time 4 of `count` has `time` 4; at the last mark of three 1.2 s steps the
   replay gives `3.5999999999999996` and accepts the document. Fails: no
   clock in the rule.
-- [ ] 2.5 Implement the pose rule and the replay with the clock
+- [x] 2.5 Implement the pose rule and the replay with the clock
   (`js/src/take.mjs`, `machinome/movie/document.py`), the refusal of a
   document that writes `model.timeMode` between the format and the schema
   (`document.py`, `check_document`; `js/src/movie.mjs`), the load's
@@ -302,7 +302,7 @@ no framework phase and may be done before the others of this group.
 
 ## 4. The seesaw's take (waits on framework phases 3 and 4)
 
-- [ ] 4.1 Red: with the framework of phase 3, every test that evaluates
+- [x] 4.1 Red: with the framework of phase 3, every test that evaluates
   `tour` or `minimal` fails at import, `models/seesaw.py` declaring
   `Time(loop=20)` and reading `self.time`; and a test that `tour`'s
   document carries a take block with marks `rise` 5, `top` 10 and `fall`

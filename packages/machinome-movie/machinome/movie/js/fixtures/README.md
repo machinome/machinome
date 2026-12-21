@@ -91,10 +91,9 @@ so a new fixture is registered once and missed by neither side.
 ## The fixture project
 
 The package's `tests/fixtures/project/` is a tiny machinome project: a seesaw model
-(`models/seesaw.py`, a declared 20 s loop through which the beam tips), its
-posed export (`export/seesaw/`, which the framework's command writes,
-`machinome export seesaw --fps 30 --frames 600 --no-widget`, and which the
-viewer layer poses), a
+(`models/seesaw.py`, whose driver `rock` tips the beam as it goes from 0 to
+20), its export (`export/seesaw/`, which the framework's command writes,
+`machinome export seesaw --no-widget`, and which the viewer layer poses), a
 counter (`models/counter.py` and `models/digits.svg`, copied from the
 framework tutorial's chapter 9 with the pieces it imports,
 GPL-2.0-or-later OR CERN-OHL-S-2.0-or-later as the project's `NOTICE` says) and its export (`export/counter/`,
@@ -102,8 +101,9 @@ GPL-2.0-or-later OR CERN-OHL-S-2.0-or-later as the project's `NOTICE` says) and 
 (`models/two_cranks.py`, whose instruction `Turn both` moves two inputs)
 and its export (`export/two_cranks/`), a still
 (`media/plate.png`), the takes the fixture movies film (`videos/takes.py`,
-the seesaw's `Playground`, and `videos/turns.py`, the counter's take
-`Turns`) and the
+the seesaw's take `Playground`, which rocks it from 0 to 20 in four steps of
+5 s with the marks `rise`, `top` and `fall` between them, and
+`videos/turns.py`, the counter's take `Turns`) and the
 movies, with the tour's template (`videos/tour/stage.tsx` and
 `stage.css`). The still is drawn by `scripts/draw-fixture-still.mjs`, 864 by
 576 pixels of flat shapes with no text, the size at which the tour's plate,

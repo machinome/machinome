@@ -40,7 +40,7 @@
     "expectedDurationSeconds": 8,
     "manifest": "../../export/counter/manifest.json",
     "readiness": "Exported by machinome export; the drums count the crank's turns and carry.",
-    "sourceRevision": "1acd63d121f8b16d85608358913594dcdc936ec5"
+    "sourceRevision": "7baddaed7fa7759c9f08bb684c4b919c938acc40"
   },
   "root": "../../../../../tests/fixtures/project/videos/count",
   "sourceCode": {

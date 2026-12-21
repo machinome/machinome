@@ -1,17 +1,21 @@
-"""The seesaw before the camera: its posed loop, its marks, cameras,
-layers, source excerpt and picture. Declared once, used by the fixture
-movies `minimal` and `tour`; the counter's take is `videos/turns.py`."""
+"""The seesaw before the camera: its take, the steps that rock it and the
+marks its shots cut on, its cameras, layers, source excerpt and picture.
+Declared once, used by the fixture movies `minimal` and `tour`; the
+counter's take is `videos/turns.py`."""
 
-from machinome.movie import Camera, Layer, Loop, Source, Still
+from machinome.movie import Camera, Layer, Mark, Move, Source, Still, Take
 
 from models.seesaw import Seesaw
 
 
-class Playground(Loop):
+class Playground(Take):
     model = Seesaw
     export = "../export/seesaw"
-    marks = {"rise": 5, "top": 10, "fall": 15}
-    readiness = "Exported by machinome export; the beam tips on its pivot through the loop."
+    readiness = "Exported by machinome export; the beam tips on its pivot as the seesaw rocks."
+    steps = [Move(Seesaw.rock, to=5, over=5), Mark("rise"),
+             Move(Seesaw.rock, to=10, over=5), Mark("top"),
+             Move(Seesaw.rock, to=15, over=5), Mark("fall"),
+             Move(Seesaw.rock, to=20, over=5)]
     far = Camera(position=(400, -600, 300), target=(0, 0, 50), fov=37)
     near = Camera(position=(200, -300, 150), target=(0, 0, 50), fov=37)
     side = Camera(position=(0, -500, 100), target=(0, 0, 50), fov=30)

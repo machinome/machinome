@@ -1,25 +1,45 @@
 {
   "format": "machinome-export",
-  "version": 2,
-  "animation": {
-    "fps": 30,
-    "frames": 600,
-    "loop": 20.0
+  "version": 17,
+  "drivers": {
+    "rock": {
+      "default": 0.0,
+      "range": [
+        0.0,
+        20.0
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    }
   },
-  "drivers": {},
+  "states": {},
   "instructions": {},
+  "machine": {
+    "identity": "5bbcc5c2519bbe2d4d2644f250f5b8fe2f29cffb837a50e3987f13a706ca95f1",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
+  },
   "root": {
     "name": "Seesaw",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1791814637.517499,
+    "mtime": 1797892786.3726811,
     "operations": [],
     "children": [
       {
         "name": "Base",
         "type": "LeafNode",
         "color": "#8f9aa3",
-        "mtime": 1791814637.517499,
+        "mtime": 1797892786.3726811,
         "operations": [
           [
             "t",
@@ -37,7 +57,7 @@
         "name": "Stand",
         "type": "LeafNode",
         "color": "#8f9aa3",
-        "mtime": 1791814637.517499,
+        "mtime": 1797892786.3726811,
         "operations": [
           [
             "r",
@@ -64,11 +84,11 @@
         "name": "Beam",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1791814637.517499,
+        "mtime": 1797892786.3726811,
         "operations": [
           [
             "r",
-            "(20 - (4 * abs((($t * 20.0) - 10))))",
+            "(20 - (4 * abs((rock - 10))))",
             [
               0,
               1,
@@ -89,7 +109,7 @@
             "name": "Plank",
             "type": "LeafNode",
             "color": "#8f9aa3",
-            "mtime": 1791814637.517499,
+            "mtime": 1797892786.3726811,
             "operations": [
               [
                 "t",
@@ -107,7 +127,7 @@
             "name": "Weight",
             "type": "LeafNode",
             "color": "#8f9aa3",
-            "mtime": 1791814637.517499,
+            "mtime": 1797892786.3726811,
             "operations": [
               [
                 "t",
@@ -125,7 +145,7 @@
             "name": "pivot",
             "type": "LeafNode",
             "color": "#8f9aa3",
-            "mtime": 1791814637.517499,
+            "mtime": 1797892786.3726811,
             "operations": [
               [
                 "r",
@@ -165,7 +185,7 @@
     }
   ],
   "source": {
-    "revision": "55ad41bf95652c3491ba14501372f2f3a5a08365",
+    "revision": "7baddaed7fa7759c9f08bb684c4b919c938acc40",
     "dirty": false
   }
 }

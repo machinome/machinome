@@ -68,7 +68,7 @@ def test_model_block_and_paths_relative_to_root(tour):
         'manifest': '../../export/seesaw/manifest.json',
         'expectedDurationSeconds': 20,
         'sourceRevision': revision,
-        'readiness': 'Exported by machinome export; the beam tips on its pivot through the loop.'}
+        'readiness': 'Exported by machinome export; the beam tips on its pivot as the seesaw rocks.'}
     assert tour['marks'] == {'rise': 5, 'top': 10, 'fall': 15}
     assert tour['sourceCode'] == {'declaration': {'file': '../../models/seesaw.py', 'lines': [22, 24]}}
     assert tour['stills'] == {'plate': {'file': '../../media/plate.png',
@@ -307,7 +307,10 @@ def test_evaluation_opens_only_the_manifest_and_emphasised_excerpts(monkeypatch)
     evaluate(Tour, name='tour')
     evaluate(Minimal, name='minimal')
     monkeypatch.undo()
-    assert set(opened) == {EXPORT / 'manifest.json', SOURCE}
+    # The evaluation's own reads, and the project's files the framework's
+    # simulation reads as the take is recorded; nothing else.
+    project = {PROJECT / 'pyproject.toml', PROJECT / 'models' / 'pyproject.toml'}
+    assert set(opened) - project == {EXPORT / 'manifest.json', SOURCE}
 
 
 def stale_export(tmp_path, drop=None, source=True):
