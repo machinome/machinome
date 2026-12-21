@@ -8,8 +8,11 @@ The framework owns the `controls` table and the viewer owns the gesture;
 between them sits a document, and a viewer-only fixture would let the
 two drift without either repository noticing. So the documents the
 viewer's reader and pointer tests read are PRODUCED HERE, by the
-framework's own export, from the same machines `tests/test_controls.py`
-and `tests/test_running_document.py` hold the producer to. Nothing in
+framework's own export, from the machines of
+`tests/clocked_project/controls.py`, which `tests/test_controls.py`
+holds the producer to: each the machine of `tests/running_project/
+machine.py` of that name with a `State` put in, so its document carries
+its controls. Nothing in
 this repository consumes them and nothing in the viewer regenerates
 them: the handoff is the exported directory plus the framework content
 commit it came from, recorded in the consumer's own evidence.
@@ -74,7 +77,7 @@ def main(argv=None):
 
     from machinome.core.export import export_node
     from machinome.simulation.enumeration import bind_declared_defaults
-    from tests.running_project import machine
+    from tests.clocked_project import controls as machine
 
     os.makedirs(arguments.output, exist_ok=True)
     for name, class_name in FIXTURES:

@@ -3,25 +3,27 @@
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
 from machinome.node.assembly import AssemblyNode
-from .parts import Cube
+from machinome.simulation import Driver
+
+from .parts import Cube, SlidingCube
 
 
 class Collider(AssemblyNode):
     """Red fixture for keyframe idempotency: a cube sliding to x = 6*t
-    straight into an obstacle centered at x = 6.5 — at t = 1.0 they
+    straight into an obstacle centered at x = 6.5 -- at t = 1.0 they
     genuinely overlap, so the no-intersection test must FAIL.
 
     This is the adversarial twin of Slider: with the accumulation bug
     the slider overshoots PAST the obstacle at the second instant
-    (x = 3 + 6 = 9) and the test passes — the runner reporting a
+    (x = 3 + 6 = 9) and the test passes -- the runner reporting a
     collision-free mechanism that in fact collides."""
 
-    def __init__(self):
-        self.slider = Cube()
-        self.obstacle = Cube()
-        super().__init__()
-        self.obstacle.translate([6.5, 0, 0])
+    on = Driver(default=1.0, range=(0, 1))
+
+    slider = SlidingCube()
+    obstacle = Cube()
+
+    on.drives(slider.travel, rate=6)
 
     def render(self):
-        self.slider.translate([6 * self.time, 0, 0])
-        return [self.slider, self.obstacle]
+        self.obstacle.translate([6.5, 0, 0])

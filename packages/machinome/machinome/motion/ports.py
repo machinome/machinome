@@ -2,7 +2,7 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""Values that flow between nodes, including the root's own time channel.
+"""Values that flow between nodes.
 
 A driver's state is a number in the driver's own native unit -- a
 stepper counts microsteps, a leadscrew turns degrees -- while the
@@ -26,47 +26,19 @@ sketches is deliberately absent rather than half-present -- adding it
 is a future spec change, and code written against a port that has no
 flow slot cannot quietly come to depend on a wrong one.
 
-The root's own time channel lives here too, as `Time`. `AssemblyNode.time`
-is one entry of the driver snapshot with a symbolic fallback (ADR-008):
-bound, it reports the bound number; unbound, the symbolic `$t`, the
-normalized 0..1 turn every document consumer plays. What that number
-MEANS was the binder's choice -- a keyframe bound a fraction, a stepped
-simulation bound seconds -- and nothing let the model settle it.
-
-A root assembly settles it here::
-
-    class WallClock(AssemblyNode):
-        time = Time(loop=12 * 3600)
-
-`loop` is the span of machine time, in seconds, that one turn of the
-timeline covers. From then on `self.time` reads SECONDS on every path:
-`$t * loop` when nothing is bound, so the published expressions carry
-the conversion and `$t` stays the slider; the bound number under
-`set_keyframe`, the testing decorators and `Sim`, all of which state
-seconds. Every assembly below the root reads the root's time base.
-
-The declaration is a data descriptor bound to the name `time` -- the
-same shape `DriverDeclaration` has, and for the same reason: the
-declaration is class metadata shared by every instance, the value
-belongs to one node's snapshot, and `self.time` has to stay the single
-read surface. It is not a driver: it is never enumerated into a
-document's `drivers` table, has no default to bind, and is published as
-`$t` already. `Time` reads as a port-kind thing for the same reason a
-port does: a declaration descriptor with a per-instance value, which is
-why it lives in this module rather than beside it.
+`Time` lives here too, as the refusal of a declared time base: a
+model declares no time and reads none. Every machine has one clock, in
+elapsed seconds, banked by its simulation as `time`.
 """
 
-import math
 from contextlib import contextmanager
-from dataclasses import dataclass
 
 from machinome.node.phase import (current, current_enumeration, note_bound,
                                    note_read, note_unbound_read)
 from machinome.units.label import _declared
 
-#: The one snapshot entry that is global by contract, and the free name a
-#: running document publishes its clock under. Declared here, beside
-#: `Time`, so the document producer and the run read one string.
+#: The bank id of every machine's clock, and the free name a document
+#: publishes it under: one string for the producer and the engine.
 CLOCK_NAME = 'time'
 
 
@@ -290,46 +262,19 @@ _wiring_depth = 0
 _binder = None
 
 
-class RunBinder:
-    """What a RUNNING SIMULATION binds as: the binder kind of the run
-    that owns a tree's coordinates (OpenSpec change
-    ``run-owns-the-coordinates``).
-
-    A marker and nothing else -- one instance per run, so a slot's
-    binder IS the run that bound it -- and it lives here, next to
-    `bind`, so the one binding path can recognize it and the solver can
-    reason about it without either of them importing the simulation
-    layer. It carries no import of its own, which is what keeps the
-    motion package's import cost exactly what it was.
-
-    `owner`, when set, is the `Run` that binds as this marker, so a run
-    whose tree a later simulation took over can name the one that took
-    it. Set by the run itself; never read by this module.
-
-    The run binds OUTSIDE every enumeration, in `set_state`'s delivery
-    walk, and rebinds the whole bank on every tick. Two consequences
-    live in this module: a slot the run owns accepts a binding from no
-    one else (`bind` below), and a WIRED coordinate the run owns is the
-    run's to bind rather than the wiring's -- the wiring is marked
-    applied instead, so nothing overwrites the run's value and the
-    "a wired coordinate has one binder" rule still holds, with the run
-    as that binder.
-    """
-
-    owner = None
-
-    def described(self):
-        return 'the running simulation'
-
-    def __repr__(self):
-        return '<the running simulation>'
-
-
-def run_owned(slot):
-    """Whether `slot` is a coordinate a running simulation currently
-    owns: it holds a value and a `RunBinder` put it there."""
+def held(slot):
+    """Whether `slot` is a coordinate the simulation holds itself,
+    outside every enumeration: it holds a value, and what bound it says
+    it HOLDS (`holds`) -- a play's follower, posed by the engine from
+    the memory it keeps. Read off the binder rather than its class, so
+    this layer imports nothing of the simulation's."""
     return (getattr(slot, '_value', None) is not None
-            and isinstance(getattr(slot, 'binder', None), RunBinder))
+            and getattr(getattr(slot, 'binder', None), 'holds', False))
+
+
+def _holding(binder):
+    """Whether `binder` is one that holds the slots it binds."""
+    return getattr(binder, 'holds', False)
 
 
 #: The coordinates a CLOCKED simulation compiled a constraint for, as
@@ -340,9 +285,8 @@ def run_owned(slot):
 #: coordinate at all -- the relations bind them, and the double-binding
 #: rule rests on that identity -- so taking the binder over would change
 #: what the enumeration refuses. Empty by default, which is why the two
-#: judgement sites take exactly the branch they take today for an
-#: untimed or a running tree (OpenSpec change
-#: ``a-bound-stops-the-request``, design section 10).
+#: judgement sites take exactly the branch they take outside a run
+#: (OpenSpec change ``a-bound-stops-the-request``, design section 10).
 _clocked_marked = frozenset()
 
 
@@ -410,20 +354,12 @@ def bind(sink, source):
     a once-only render() would bind once and never rebind.
     """
     note_read('bound port', sink.name)
-    if run_owned(sink) and not isinstance(_binder, RunBinder):
-        # A coordinate the run owns has exactly one binder, and it is
-        # the run -- or the DOCUMENT PRODUCER, which binds every joint
-        # coordinate symbolically for one walk and puts back exactly
-        # what it found (OpenSpec change `publish-the-mechanical-
-        # program`, design section 3). Admitting a `RunBinder` over a
-        # run-owned slot is what lets a scenario or a development server
-        # publish a tree its own run owns; it does not weaken the
-        # refusal below, because the binder that reaches here for an
-        # author's law is the RELATION's and never a run's.
-        # Raised as the couplings capability's own kind --
-        # imported here rather than at module scope, because a run
-        # binding exists only when couplings is already loaded, and a
-        # module-scope import would close the cycle ADR-089 keeps open.
+    if held(sink) and not _holding(_binder):
+        # A coordinate the simulation holds has exactly one binder, and
+        # it is the simulation. Raised as the couplings capability's own
+        # kind -- imported here rather than at module scope, because a
+        # held binding exists only when couplings is already loaded, and
+        # a module-scope import would close the cycle ADR-089 keeps open.
         from machinome.motion.couplings import DoublyBound, where
 
         phase = current()
@@ -431,15 +367,13 @@ def bind(sink, source):
                      if phase is not None
                      else f'{type(sink.node).__name__}')
         raise DoublyBound(
-            f'{where(sink.node)}.{sink.name} is owned by '
+            f'{where(sink.node)}.{sink.name} is held by '
             f'{sink.binder.described()}, and {stated_by} would bind it '
-            f'too. A coordinate has exactly one binder, and under a '
-            f'running root the run is it: a law stated imperatively in '
-            f'simulate() belongs in a relation, which the run integrates '
-            f'over every tick. Write it as a relation, or bind the '
-            f'coordinate only under a guard that finds it unbound.')
+            f'too. A coordinate has exactly one binder, and here the '
+            f'simulation is it. Bind the coordinate only under a guard '
+            f'that finds it unbound.')
     if (sink.wired_from is not None and not _wiring_depth
-            and not isinstance(_binder, RunBinder)):
+            and not _holding(_binder)):
         if sink.mated_by is not None:
             from machinome.motion.mates import refused_binding
 
@@ -617,220 +551,43 @@ def get_coordinate(node, name):
     return getattr(getattr(node, head) if head else node, tail)
 
 
-@dataclass(frozen=True)
 class Time:
-    """A root assembly's time base, in one of THREE spellings:
-    `time = Time(loop=<seconds>)`, `time = Time.running()` and
-    `time = Time.elapsed()`.
+    """Refused: a model declares no time base and reads no time.
 
-    Frozen on purpose, like a driver declaration: an attribute that
-    could be assigned here would be state shared by every node of the
-    class. Readable off the class (`Root.time.loop`, `Root.time.mode`)
-    without constructing anything, so a producer can publish the loop
-    the way it publishes the driver table.
-
-    `loop` is the one field: the LOOPING base states the span of machine
-    time one turn of the timeline covers, and the two bases whose
-    seconds never wrap -- RUNNING and ELAPSED -- have none, so their
-    `loop` is `None` and every producer reading it reads no loop. A
-    constructor per base rather than a second field that must be
-    exclusive with the first: the declaration reads as the thing it
-    declares, and `Time()` with none of them is refused naming all
-    three.
-
-    The ELAPSED base is the RUNNING base's time WITHOUT the running
-    mechanics: elapsed seconds that never wrap, and no retained
-    coordinate and no integrated law (OpenSpec change
-    ``time-without-running``, design section 1). What tells the two
-    apart is not a field a document could carry -- both publish none --
-    so it is the private marker below, read only through `mode`.
+    Every machine has one clock, in elapsed seconds from rest, which a
+    test reads as `sim.time` and nothing in a model reads. A part that
+    moved with time is a motor, `on = Driver(default=1)` and
+    `on.drives(part, rate=...)`; what repeats is a law of the part the
+    motor turns; what the machine remembers is a `State` with `commits`;
+    a sequence with an end is an `Instruction`. Each spelling of the
+    declaration raises `TypeError` where it is written, saying so.
     """
 
-    loop: float = None
-
-    #: Whether this declaration is the ELAPSED base. Not a dataclass
-    #: field: `loop` is the one field, and a second would have to be
-    #: exclusive with it and would reach every producer that reads the
-    #: declaration. `False` on the class, set on the instance by
-    #: `elapsed()` alone.
-    _elapsed = False
-
-    #: The name the clock is addressed by wherever a declaration is
-    #: asked for its own -- the bank id of a banked clock, and the name
-    #: a committing relation's source is reported under. The same
-    #: string as `CLOCK_NAME`, held here so a declaration answers the
-    #: question every other declaration answers.
-    name = CLOCK_NAME
-
-    @classmethod
-    def elapsed(cls):
-        """The ELAPSED base: elapsed simulation seconds that never wrap,
-        and NO running mechanics (OpenSpec change
-        ``time-without-running``).
-
-        Built without `__init__`, exactly as `running()` is and for the
-        same reason. Under a CLOCKED root -- one whose tree declares a
-        `State` -- this is the base that puts `time` in the bank and
-        lets a request move it; over a tree that declares no state it
-        changes nothing observable at all, and says only what `time`
-        MEANS.
-        """
-        base = object.__new__(cls)
-        object.__setattr__(base, 'loop', None)
-        object.__setattr__(base, '_elapsed', True)
-        return base
+    def __init__(self, loop=None, **words):
+        stated = ', '.join(([f'loop={loop!r}'] if loop is not None else [])
+                           + [f'{word}={value!r}'
+                              for word, value in words.items()])
+        raise TypeError(
+            f'time = Time({stated}) is not a word of machinome: a machine '
+            f'does not loop, and a model reads no time. A part that moved '
+            f'with time is a motor, on = Driver(default=1) and '
+            f'on.drives(<part>, rate=...); what repeats is a law of the '
+            f'part the motor turns; a sequence with an end is an '
+            f'Instruction.')
 
     @classmethod
     def running(cls):
-        """The RUNNING base: elapsed simulation seconds that never wrap,
-        and mechanics that retain state (OpenSpec change
-        ``run-owns-the-coordinates``).
+        raise TypeError(
+            'time = Time.running() is not a word of machinome: delete it. '
+            'Every machine is simulated the same way: a part that goes at a '
+            'rate is a motor, on.drives(<part>, rate=...), and a law that '
+            'remembers is a State written by commits.')
 
-        Built without `__init__` because `loop` is deliberately absent
-        here and present-and-validated there: one field, two bases, and
-        no sentinel to leak into a published document.
-        """
-        base = object.__new__(cls)
-        object.__setattr__(base, 'loop', None)
-        return base
+    @classmethod
+    def elapsed(cls):
+        raise TypeError(
+            'time = Time.elapsed() is not a word of machinome: delete it. '
+            'Every machine has the clock, and a model reads no time: a part '
+            'that moves with time is moved by a signal and a rate=, '
+            'on = Driver(default=1) and on.drives(<part>, rate=...).')
 
-    @property
-    def mode(self):
-        """`'loop'`, `'running'` or `'elapsed'`: which base this
-        declaration is.
-
-        A property rather than a stored field so the two can never
-        disagree, and readable off the class through the declaration
-        exactly as `loop` is.
-        """
-        if self._elapsed:
-            return 'elapsed'
-        return 'running' if self.loop is None else 'loop'
-
-    def __post_init__(self):
-        loop = self.loop
-        if loop is None:
-            # TypeError, as it always was when `loop` was a required
-            # argument: this is a constructor that was not told which
-            # base it declares, not a loop of a wrong value.
-            raise TypeError(
-                'Time() states no base. Write Time(loop=<seconds>) -- the '
-                'span of machine time one turn of the timeline covers -- '
-                'or Time.running(), elapsed simulation seconds that never '
-                'wrap and mechanics that integrate every law, or '
-                'Time.elapsed(), those same seconds with no running '
-                'mechanics at all.')
-        if (isinstance(loop, bool) or not isinstance(loop, (int, float))
-                or not math.isfinite(loop) or loop <= 0):
-            raise ValueError(
-                f'Time(loop=...) must be a positive finite number of '
-                f'seconds, the span of machine time one turn of the '
-                f'timeline covers; got {loop!r}')
-        object.__setattr__(self, 'loop', float(loop))
-
-    ##############################################
-    # Two declarations are equal when they declare the same base
-
-    def __eq__(self, other):
-        """Equal exactly when the same BASE is declared.
-
-        The dataclass's generated `__eq__` compares the one field
-        `loop`, which is `None` for both bases whose seconds never wrap
-        -- so `Time.running() == Time.elapsed()` would be `True` while
-        the two mean different things. `mode` is what tells them apart
-        (it is a property and not a field precisely so that no producer
-        has to read it), so equality is defined over `(loop, mode)`
-        here. Defined in the body, which `@dataclass` never overwrites.
-        """
-        if not isinstance(other, Time):
-            return NotImplemented
-        return (self.loop, self.mode) == (other.loop, other.mode)
-
-    def __hash__(self):
-        """Hashed over the same pair `__eq__` compares.
-
-        Defined beside `__eq__` so the frozen declaration stays usable
-        as a dict key and a set member, which the dataclass's own hash
-        gave it: an explicit `__hash__` in the body is kept as an
-        explicit `__eq__` is.
-        """
-        return hash((self.loop, self.mode))
-
-    ##############################################
-    # The clock as a source
-
-    def drives(self, other, ratio=None, offset=None, law=None):
-        """Drive a coordinate from elapsed seconds under Time.running().
-
-        The running reading retains the coordinate and integrates the
-        law's changes; it does not overwrite it with an absolute pose.
-        Other time bases and every clock target remain refused.
-        """
-        from machinome.motion.couplings import relate
-
-        return relate(self, other, ratio, offset, law)
-
-    def commits(self, targets, at=None, law=None, **rejected):
-        """This clock, as the one source of a committing relation.
-
-        The verb lives on the coupling layer exactly as it does for a
-        driver; this is the face the root's own `time` declaration
-        offers it through.
-        """
-        from machinome.motion.couplings import commit
-
-        return commit(self, targets, at=at, law=law, **rejected)
-
-    def __and__(self, other):
-        from machinome.motion.couplings import group_with
-
-        return group_with(self, other)
-
-    def __rand__(self, other):
-        from machinome.motion.couplings import refuse_left_operand
-
-        return refuse_left_operand(self, other)
-
-    def __set_name__(self, owner, name):
-        if name != 'time':
-            raise TypeError(
-                f"{owner.__name__}.{name}: a time base is declared as "
-                f"'time', the property every simulate() reads; "
-                f"'{name}' would leave nothing to tie it to. Write "
-                f"time = Time(loop=...), time = Time.running(), or "
-                f"time = Time.elapsed().")
-        from machinome.node.assembly import AssemblyNode
-        if not issubclass(owner, AssemblyNode):
-            raise TypeError(
-                f'{owner.__name__} cannot declare a time base: only an '
-                f'AssemblyNode animates, so only an AssemblyNode has a '
-                f'time to declare the base of.')
-
-    def __get__(self, instance, owner=None):
-        if instance is None:
-            return self
-        from machinome.node.assembly import read_time
-        return read_time(instance)
-
-    def __set__(self, instance, value):
-        raise AttributeError(
-            f'time of {type(instance).__name__} cannot be assigned: its '
-            f'value belongs to the bound snapshot. Use '
-            f'set_keyframe({value!r}) -- in seconds, under a declared '
-            f'time base.')
-
-
-def declared_time(cls):
-    """The `Time` declaration of `cls`, or None when it declares none.
-
-    Base-first through the MRO, stopping at the first `time` found: a
-    subclass inherits its parent's declaration, and a class whose
-    nearest `time` is the base property declares nothing. A class with
-    no `time` at all -- not a node -- declares nothing either.
-    """
-    for klass in getattr(cls, '__mro__', ()):
-        found = vars(klass).get('time')
-        if found is None:
-            continue
-        return found if isinstance(found, Time) else None
-    return None

@@ -74,8 +74,6 @@ from machinome.core.expressions import bind_expressions
 from machinome.node.qualified import (
     DriverToken, declared_drivers_of, driver_id, drive_tree,
 )
-from machinome.motion.ports import CLOCK_NAME, declared_time
-from machinome.expression_graph import symbol
 from machinome.simulation.enumeration import tree_declares_drivers
 from machinome.units.label import _published
 
@@ -175,12 +173,6 @@ PROFILE_CONTACT_DOCUMENT_VERSION = 13
 _MISSING = object()
 
 
-def running_root(node):
-    """Whether `node` declares `time = Time.running()`."""
-    base = declared_time(type(node))
-    return base is not None and base.mode == 'running'
-
-
 @contextmanager
 def symbolic_drivers(node):
     """Serialize ``node`` in symbolic driver mode, then restore it.
@@ -214,69 +206,17 @@ def symbolic_document(node):
     instruction one, because an instruction moves a driver and a tree with
     no drivers has nothing for one to move.
 
-    Under a RUNNING root the same walk does two more things, because
-    under that base a COMMITTED BANK is what poses the geometry (OpenSpec
-    change ``publish-the-mechanical-program``, design section 3).  Every
-    JOINT COORDINATE of the linked tree is bound to a symbolic token of
-    its own qualified id, beside every driver's, so a joint's placement
-    publishes as that coordinate's id and every plain port, derived
-    coordinate and flexible ``params`` expression publishes as an
-    expression over the bank; and ``time`` is bound to its own name, so a
-    version 5 document carries the free name the program publishes as its
-    clock rather than the 0..1 animation variable.
-
-    The coordinate binding goes where the driver binding goes -- inside
-    the walk's own ``visit``, after that node's drivers are bound and
-    before anything renders -- through ``CoordinateDelivery``, the path a
-    run's own ``set_state`` takes, with a ``RunBinder`` installed as the
-    root's ``_run_binder`` for the duration.  That is what makes the
-    relations record as SOLVED rather than refuse as doubly bound, and
-    what lets publication run over a tree a live run owns: the binder is
-    admitted over a run-owned slot, and every slot's value, binder and
-    freshness marks are put back afterwards with its joint re-placed, so
-    the run goes on as if nothing had happened.
-
-    The ENUMERATION's own record travels back with them: each assembly's
-    note of what its previous phase bound, which its next phase clears.
-    This walk's phases overwrite that note and, under a running root, put
-    nothing in it -- they bind no joint coordinate, because the delivery
-    bound them all outside the enumeration -- so a tree an enumeration
-    POSED would otherwise be left holding that pose's values with nothing
-    left that knows to clear them, and the next pass would read one
-    relation's two ends asymmetrically. The untimed path needs none of
-    this: with no delivery its own phases bind the same coordinates
-    through the relations, so the note it writes is the one the re-render
-    wants (OpenSpec change `a-read-is-not-a-binding`).
     """
-    running = running_root(node)
-    if not running and not tree_declares_drivers(node):
+    if not tree_declares_drivers(node):
         yield {}, {}
         return
 
     previous = {}
     instructions = {}
-    # The CLOCKED root that declares the ELAPSED base: its document
-    # carries the free name `time` wherever the model reads the clock,
-    # never the animation variable, because a version 8 consumer poses
-    # the machine at its BANKED instant and `$t` is a 0..1 animation
-    # timeline (OpenSpec change ``publish-the-clocked-machine``, design
-    # section 10). The base is asked FIRST, so a tree that declares no
-    # elapsed base pays for no walk: a stateless untimed root reaches
-    # this line and stops at the `and`.
-    base = declared_time(type(node))
-    elapsed = (not running and base is not None and base.mode == 'elapsed'
-               and _tree_declares_states(node))
-    delivery = _coordinate_publication(node) if running else None
-    held = (node.__dict__.get('_run_binder', _MISSING) if running
-            else _MISSING)
-    if delivery is not None:
-        node.__dict__['_run_binder'] = delivery.binder
 
     def remember(target):
         if id(target) not in previous:
-            previous[id(target)] = (target, dict(target._states),
-                                    target.__dict__.get('_solver_bound',
-                                                        _MISSING))
+            previous[id(target)] = (target, dict(target._states))
 
     def symbolic(target, path, name, declaration):
         remember(target)
@@ -285,70 +225,23 @@ def symbolic_document(node):
     def collect(target, path, children):
         for name, instruction in getattr(target, 'instructions', {}).items():
             instructions['.'.join(path + (name,))] = (path, instruction)
-        if delivery is None:
-            # Not a running root. A control issues a movement request,
-            # which a running simulation or a machine with a `State`
-            # takes, so a tree that declares one and is neither is
-            # refused by name.
-            # `_declares_controls` is the class's OWN table, set by
-            # `NodeMeta`, so this walk recognizes a control without
-            # importing the simulation layer -- and a subclass that
-            # empties the table reads False.
-            if (getattr(type(target), '_declares_controls', False)
-                    and not _tree_declares_states(node)):
-                _refuse_control_without_a_run(node, target)
-            if elapsed:
-                # The ONE line the clocked branch adds, and the line the
-                # running branch already has: `time` is global by
-                # contract and propagates flat, so every node holding a
-                # snapshot gets it. No coordinate delivery and no run
-                # binder -- a clocked bank holds no joint coordinate, so
-                # a joint's placement publishes as the expression over
-                # drivers and states the untimed enumeration produces.
-                remember(target)
-                target._states[CLOCK_NAME] = symbol(CLOCK_NAME)
-            return
-        remember(target)
-        # `time` is global by contract and propagates flat, so every node
-        # holding a snapshot gets it -- exactly as `set_state` delivers it.
-        target._states[CLOCK_NAME] = symbol(CLOCK_NAME)
-        _publish_coordinates(delivery, target, path)
-        for child in children:
-            if getattr(child, '_states', None) is None:
-                # A LEAF holds no snapshot, so the walk never visits it on
-                # its own -- and a joint may be declared on one.
-                _publish_coordinates(delivery, child, path + (child.name,))
+        # A control on a tree that declares no `State` reaches no
+        # document: the form such a tree publishes carries none.
+        # `_declares_controls` is the class's OWN table, set by
+        # `NodeMeta`, so this walk recognizes a control without
+        # importing the simulation layer -- and a subclass that empties
+        # the table reads False.
+        if (getattr(type(target), '_declares_controls', False)
+                and not _tree_declares_states(node)):
+            _refuse_control_without_a_run(node, target)
 
     try:
         declarations = drive_tree(node, symbolic, collect)
         yield declarations, instructions
     finally:
-        for target, states, _bound in previous.values():
+        for target, states in previous.values():
             target._states.clear()
             target._states.update(states)
-        if delivery is not None:
-            delivery.restore()
-            # And the ENUMERATION's own record, beside the coordinates it
-            # belongs to: each assembly's `_solver_bound` is what its next
-            # phase clears, and this walk's own phases overwrote it. Under
-            # a running root they had nothing to put in it -- the delivery
-            # bound every joint coordinate OUTSIDE the enumeration, so
-            # every relation into one records as solved by the run and
-            # binds nothing -- so without this the re-render below would
-            # inherit the restored pose's values with nothing left that
-            # knows to clear them, and read one relation's two ends
-            # asymmetrically (OpenSpec change `a-read-is-not-a-binding`).
-            # Absence is restored as absence: `clear_solved` POPS the
-            # record, so a node that held none must hold none again.
-            for target, _states, bound_slots in previous.values():
-                if bound_slots is _MISSING:
-                    target.__dict__.pop('_solver_bound', None)
-                else:
-                    target.__dict__['_solver_bound'] = bound_slots
-            if held is _MISSING:
-                node.__dict__.pop('_run_binder', None)
-            else:
-                node.__dict__['_run_binder'] = held
         # Re-render under the restored snapshot: an operation holds the
         # value its render computed, so nothing else would drop the tokens.
         # Unless the prior binding had holes -- a tree nobody bound could
@@ -356,7 +249,7 @@ def symbolic_document(node):
         # re-render it with is exactly what the unbound contract forbids.
         # Its stale operations are swept by whatever renders it next.
         if all(name in states
-               for target, states, _bound in previous.values()
+               for target, states in previous.values()
                for name in declared_drivers_of(type(target))):
             drive_tree(node, lambda target, path, name, declaration:
                        target._states[name])
@@ -369,46 +262,17 @@ def _tree_declares_states(node):
 
 
 def _refuse_control_without_a_run(root, target):
-    """The publication half of the refusal ``Sim.__init__`` makes.
-
-    Both are passed through by every real project: a simulation is
-    constructed before any run, and a document is published by every
-    build and every export.
+    """A control on a tree that declares no `State`, refused by name
+    where the document is published: the form that tree publishes has
+    no table to carry one.
     """
     name = sorted(getattr(target, 'controls', {}))[0]
     raise TypeError(
         f"{type(target).__name__} declares the control '{name}', and "
-        f"{type(root).__name__} declares no running time base. A control "
-        f"is how a person issues a movement request, and only a running "
-        f"simulation takes one: declare time = Time.running() on the root, "
-        f"or drop the control.")
-
-
-def _coordinate_publication(node):
-    """The delivery this publication binds its coordinates through.
-
-    `CoordinateDelivery` is what `set_state` already uses to bind a joint
-    coordinate under a running root: it saves each slot's value, binder
-    and freshness marks, binds through `set_coordinate` so the joint's own
-    placement applies, and restores them in reverse with the joint
-    re-placed from what its coordinates then hold. A publication needs
-    exactly that, and a second implementation of it would be a second
-    thing to keep in step.
-    """
-    from machinome.motion.ports import RunBinder
-    from machinome.node.assembly import CoordinateDelivery
-
-    return CoordinateDelivery(RunBinder())
-
-
-def _publish_coordinates(delivery, target, path):
-    from machinome.node.assembly import CoordinateDelivery
-
-    names = CoordinateDelivery.names(type(target))
-    if not names:
-        return
-    delivery.deliver(target, {name: symbol(driver_id(path, name))
-                              for name in names}, path, {})
+        f"{type(root).__name__} declares no State: the document such a "
+        f"machine publishes carries no control yet. Drop the control from "
+        f"the published model, or simulate it with Sim(model), which "
+        f"compiles its controls.")
 
 
 def drivers_table(declarations):
@@ -509,26 +373,8 @@ def instructions_table(instructions, version_five_or_above=False):
 
 def animation_block(root, fps=30, frames=360):
     """The document's ``animation`` object: ``fps`` and ``frames`` as the
-    producer chose them, plus ``loop`` when the root declares a time
-    base.
-
-    ``loop`` is the seconds of machine time one turn of ``$t`` covers,
-    read off the root's class exactly as the driver table is read off
-    declarations.  It is additive within the current schema version: the
-    tree shape and the operation serialization -- the two things the
-    version guards -- do not change, the published expressions already
-    carry ``$t * loop``, and a consumer that does not read the key plays
-    ``frames / fps`` exactly as before.  An undeclared root publishes the
-    object it always did, byte for byte.
-    """
-    block = {'fps': fps, 'frames': frames}
-    base = declared_time(type(root))
-    if base is not None and base.loop is not None:
-        # A `loop` of None is the RUNNING base, which has no loop: its
-        # document is byte-identical to an undeclared root's, so the key
-        # is absent rather than null.
-        block['loop'] = base.loop
-    return block
+    producer chose them."""
+    return {'fps': fps, 'frames': frames}
 
 
 STATE_COLOR_DOCUMENT_VERSION = 14
@@ -565,7 +411,7 @@ def _publishes_a_look(root):
     return any(_publishes_a_look(child) for child in root.get('children', ()))
 
 
-def _publishes_a_conditional(root, bindings, program, clocked):
+def _publishes_a_conditional(root, bindings, clocked):
     """Whether any expression the document publishes holds a conditional:
     a native graph with a `when` node, or a published text with `?`,
     which the language spells nothing else with."""
@@ -574,20 +420,6 @@ def _publishes_a_conditional(root, bindings, program, clocked):
     expressions = [entry.get('expression') if isinstance(entry, dict)
                    else entry for entry in bindings]
     _tree_expressions(root, expressions)
-    if isinstance(program, dict):
-        for edge in program.get('edges', ()):
-            expressions.extend(edge.get('expressions') or ())
-            expressions.extend(edge.get(key) for key in ('lower', 'upper'))
-            for plan in [*(edge.get('plans') or ()),
-                         edge.get('lower_plan'), edge.get('upper_plan')]:
-                if plan is not None:
-                    expressions.append(plan['skeleton'])
-                    expressions.extend(jump['level']
-                                       for jump in plan['jumps'])
-        for span in (program.get('spans') or {}).values():
-            for side in ('low', 'high'):
-                if isinstance(span.get(side), dict):
-                    expressions.append(span[side]['expression'])
     if isinstance(clocked, dict):
         for commit in clocked.get('commits', ()):
             expressions.append(commit['at']['level'])
@@ -624,7 +456,7 @@ def _tree_expressions(root, found):
         _tree_expressions(child, found)
 
 
-def document_version(root, bindings=(), program=None, clocked=None):
+def document_version(root, bindings=(), clocked=None):
     """The LOWEST schema version the serialized tree ``root`` needs.
 
     Read off the document rather than tracked while building it, so the
@@ -643,23 +475,11 @@ def document_version(root, bindings=(), program=None, clocked=None):
     always has, so a document with nothing to share stays byte-identical
     to the one published before bindings existed.
 
-    ``program``, when given, always wins, and is the one step of the
-    ladder that is NOT read off the content: a compiled program is a
-    property of the ROOT'S DECLARATION, and a running root with nothing
-    shared and no flexible leaf is still a machine a version 4 consumer
-    would animate wrongly. Every newly exported running program now selects
-    version 11: source-timed execution supersedes the endpoint-era versions
-    5, 6, 7, 9 and 10, without changing their fields or expression syntax.
-    A program with the explicit two-envelope Follow edge raises this ladder
-    to version 12; profile contact inside a numeric Bound raises it to 13.
-
-    ``clocked``, when given, always wins and is the other step read off
-    the ROOT'S DECLARATION rather than the content: a clocked document
+    ``clocked``, when given, always wins and is the one step read off
+    the tree's DECLARATIONS rather than the content: a clocked document
     is a clocked document whatever else it holds, so a clocked tree
     carrying a flexible leaf and a non-empty ``bindings`` table still
-    declares 8. ``clocked`` and ``program`` can never both be given: a
-    ``State`` under a root declaring ``Time.running()`` is refused where
-    declared defaults are bound, so the two ladders never meet.
+    declares 8.
 
     A conditional published anywhere wins over every step, the colour
     gate included (``CONDITIONAL_DOCUMENT_VERSION``); a document that
@@ -670,77 +490,15 @@ def document_version(root, bindings=(), program=None, clocked=None):
     """
     if _publishes_a_look(root):
         return LOOK_DOCUMENT_VERSION
-    if _publishes_a_conditional(root, bindings, program, clocked):
+    if _publishes_a_conditional(root, bindings, clocked):
         return CONDITIONAL_DOCUMENT_VERSION
     if _has_color_choice(root):
         return STATE_COLOR_DOCUMENT_VERSION
     if clocked is not None:
         return CLOCKED_DOCUMENT_VERSION
-    if program is not None:
-        if isinstance(program, dict) and program.get('profiles'):
-            return PROFILE_CONTACT_DOCUMENT_VERSION
-        if not isinstance(program, dict) and getattr(program, 'profiles', ()):
-            return PROFILE_CONTACT_DOCUMENT_VERSION
-        edges = (program.get('edges', ()) if isinstance(program, dict)
-                 else program.edges)
-        if any((edge.get('kind') if isinstance(edge, dict) else edge.kind)
-               == 'follow' for edge in edges):
-            return FOLLOW_DOCUMENT_VERSION
-        return SOURCE_TIMING_DOCUMENT_VERSION
     if bindings:
         return BINDINGS_DOCUMENT_VERSION
     return _tree_version(root)
-
-
-def _reads_its_own(program):
-    """Whether a published program carries a LAW edge that reads the
-    coordinate it drives.
-
-    Read off the document, like every other step of the ladder: the
-    self-read is ``needs`` intersected with ``gives`` and no key was
-    added for it, so this is the same question a consumer asks.
-    """
-    for edge in program.get('edges', ()):
-        if edge.get('kind') != 'law':
-            continue
-        if set(edge.get('needs', ())) & set(edge.get('gives', ())):
-            return True
-    return False
-
-
-def _carries_a_block(program):
-    """Whether a published program carries a BLOCK.
-
-    Read off the document exactly as a consumer re-derives it, because no
-    key is added for it: the strongly connected components of the graph
-    over the edges' own ``needs`` and ``gives``, with ``needs`` met with
-    ``gives`` excluded -- the same exclusion a version 6 consumer already
-    makes for the self-read.
-    """
-    edges = [edge for edge in program.get('edges', ())
-             if edge.get('kind') != 'check']
-    determiner = {}
-    for index, edge in enumerate(edges):
-        for name in edge.get('gives', ()):
-            determiner[name] = index
-    after = {}
-    for index, edge in enumerate(edges):
-        gives = set(edge.get('gives', ()))
-        after[index] = {determiner[name] for name in edge.get('needs', ())
-                        if name in determiner and name not in gives}
-    # Two edges on one cycle are enough: reachability from each edge back
-    # to itself through at least one other.
-    for start in after:
-        seen, pending = set(), list(after[start])
-        while pending:
-            node = pending.pop()
-            if node in seen:
-                continue
-            seen.add(node)
-            pending.extend(after[node])
-        if start in seen:
-            return True
-    return False
 
 
 def _has_color_choice(root):
@@ -794,35 +552,6 @@ def _collect_slots(root, slots):
         _collect_slots(child, slots)
 
 
-def _collect_program_slots(program, slots):
-    """Every expression location the published program carries: a law's
-    expressions, a jump plan's skeleton and each of its jumps' level
-    quantities, and an expression span bound."""
-    for edge in program['edges']:
-        for index in range(len(edge.get('expressions', ()))):
-            slots.append(_Slot(edge['expressions'], index))
-        if edge['kind'] == 'follow':
-            slots.append(_Slot(edge, 'lower'))
-            slots.append(_Slot(edge, 'upper'))
-            for key in ('lower_plan', 'upper_plan'):
-                plan = edge[key]
-                if plan is None:
-                    continue
-                slots.append(_Slot(plan, 'skeleton'))
-                for jump in plan['jumps']:
-                    slots.append(_Slot(jump, 'level'))
-        for plan in edge.get('plans', ()):
-            if plan is None:
-                continue
-            slots.append(_Slot(plan, 'skeleton'))
-            for jump in plan['jumps']:
-                slots.append(_Slot(jump, 'level'))
-    for span in program['spans'].values():
-        for side in ('low', 'high'):
-            if isinstance(span[side], dict):
-                slots.append(_Slot(span[side], 'expression'))
-
-
 def _collect_clocked_slots(clocked, slots):
     """Every expression location the published clocked object carries: a
     commit's event level and its laws, and a compiled constraint's
@@ -849,23 +578,21 @@ def _collect_clocked_slots(clocked, slots):
             slots.append(_Slot(jump, 'level'))
 
 
-def bind_document(root, driver_ids, program=None, clocked=None):
+def bind_document(root, driver_ids, clocked=None):
     """Publish each subexpression that repeats across ``root``'s operation
     and flexible ``params`` expressions once, named, and rewrite every
     occurrence to reference it in place (ADR-080).
 
     ``driver_ids`` is every qualified id the document's expressions may
-    read -- the ``drivers`` table's keys, and under a running root the
-    bank's coordinates and the program's intermediates beside them -- so a
-    minted name can never collide with one (design.md D4).
+    read -- the ``drivers`` table's keys, and the states and minted names
+    of a machine beside them -- so a minted name can never collide with
+    one (design.md D4).
 
-    ``program``, when given, is the published program object, whose own
+    ``clocked``, when given, is the published clocked object, whose own
     expression slots are compiled in the SAME pass: the whole document
-    shares one table, so a subexpression a law shares with its own jump
-    plan's level quantity is published once and nothing anywhere carries
-    producer-local ``let(...)`` syntax.  ``clocked`` is the same for the
-    published clocked object, so a subexpression a COMMIT LAW shares
-    with the pose expression that displays it is published once.
+    shares one table, so a subexpression a COMMIT LAW shares with the
+    pose expression that displays it is published once and nothing
+    anywhere carries producer-local ``let(...)`` syntax.
 
     Returns the ordered ``bindings`` list: ``[]`` when nothing in the tree
     repeats, in which case ``root`` is left untouched and the caller omits
@@ -874,8 +601,6 @@ def bind_document(root, driver_ids, program=None, clocked=None):
     """
     slots = []
     _collect_slots(root, slots)
-    if program is not None:
-        _collect_program_slots(program, slots)
     if clocked is not None:
         _collect_clocked_slots(clocked, slots)
     expressions = [slot.get() for slot in slots]
@@ -886,18 +611,11 @@ def bind_document(root, driver_ids, program=None, clocked=None):
 
 
 def compiled_program(node):
-    """``(program, rest bank)`` for a running root, ``(None, None)`` for
-    every other root.
-
-    The simulation layer's compiler is imported HERE and nowhere else in
-    the producers, so a model that declares no running time pays for none
-    of it (capability ``cli-startup-cost``).
-    """
-    if not running_root(node):
-        return None, None
-    from machinome.simulation.program import program_of
-
-    return program_of(node)
+    """``(None, None)``: no machine compiles a program, and no document
+    publishes one. The browser viewer's capture stage still asks, and
+    passes the answer back to `document_body`, until the document's one
+    form replaces the question."""
+    return None, None
 
 
 def compiled_clocked(node):
@@ -922,13 +640,6 @@ def clocked_block(clocked, initial):
     about the machine, with its expression slots still native graphs for
     ``bind_document`` to compile with the tree's."""
     return clocked.published(initial)
-
-
-def program_block(program, initial):
-    """The document's ``program`` object: what compile time decided about
-    the machine, with its expression slots still native graphs for
-    ``bind_document`` to compile with the tree's."""
-    return program.published(initial)
 
 
 class ClockedDocumentError(ValueError):
@@ -981,8 +692,7 @@ def _refuse_an_uncompiled_clocked_model(node, clocked):
         f'what a consumer binds those states through, and a document '
         f'published without it would carry pose expressions reading '
         f'free names nothing resolves. This is a PRODUCER error: call '
-        f'compiled_clocked(node) beside compiled_program(node) and pass '
-        f'the machine as clocked=.')
+        f'compiled_clocked(node) and pass the machine as clocked=.')
 
 
 def document_body(node, root, drivers, instructions, program=None,
@@ -996,15 +706,16 @@ def document_body(node, root, drivers, instructions, program=None,
     disagree about what they just emitted. ``root``'s expressions are
     rewritten in place by the binding pass.
 
-    ``clocked`` is the compiled CLOCKED machine, beside ``program``
-    and mutually exclusive with it: a ``State`` under a running root is
-    refused where declared defaults are bound. Given one, the body
-    carries a ``states`` table beside ``drivers`` and a ``clocked``
-    object beside ``program``'s position, and declares version
-    ``CLOCKED_DOCUMENT_VERSION``. Given a clocked TREE and no machine,
-    this refuses: see ``_refuse_an_uncompiled_clocked_model``.
+    ``program`` is always ``None``: no machine compiles a program, and a
+    program given is refused. ``initial`` is the machine's rest bank.
 
-    ``controls`` is the table ``Program.published_controls`` compiled,
+    ``clocked`` is the compiled CLOCKED machine. Given one, the body
+    carries a ``states`` table beside ``drivers`` and a ``clocked``
+    object, and declares version ``CLOCKED_DOCUMENT_VERSION``. Given a
+    clocked TREE and no machine, this refuses: see
+    ``_refuse_an_uncompiled_clocked_model``.
+
+    ``controls`` is the table the machine's `published_controls` compiled,
     published beside ``instructions`` and ADDITIVELY: the key is absent
     when the table is empty, exactly as ``bindings`` is, which is what
     makes "every document that declares no control is unchanged in every
@@ -1039,18 +750,19 @@ def document_body(node, root, drivers, instructions, program=None,
     """
     _refuse_an_uncompiled_clocked_model(node, clocked)
     layers = _publish_layers(root)
-    block = None if program is None else program_block(program, initial)
+    if program is not None:
+        raise TypeError(
+            f'document_body was given a program ({program!r}): no machine '
+            f'compiles one, and no document publishes one.')
     machine = None if clocked is None else clocked_block(clocked, initial)
     states = None if clocked is None else states_table(clocked.states)
     identifiers = set(drivers)
-    if program is not None:
-        identifiers |= program.published_names()
     if clocked is not None:
         identifiers |= set(states) | clocked.published_names()
-    bindings = bind_document(root, sorted(identifiers), block, machine)
+    bindings = bind_document(root, sorted(identifiers), machine)
     body = {
         'format': DOCUMENT_FORMAT,
-        'version': document_version(root, bindings, block, machine),
+        'version': document_version(root, bindings, machine),
         'animation': animation_block(node, fps, frames),
         'drivers': drivers,
     }
@@ -1063,8 +775,6 @@ def document_body(node, root, drivers, instructions, program=None,
         body['layers'] = layers
     if bindings:
         body['bindings'] = bindings
-    if block is not None:
-        body['program'] = block
     if machine is not None:
         body['clocked'] = machine
     if app is not None:
@@ -1138,9 +848,10 @@ def _tree_path(node):
 
 def compiled_controls(program, initial, clocked=None):
     """The document's ``controls`` table, or ``{}`` where there is no
-    program and no machine with a ``State`` to measure the gestures
-    against. ``clocked`` is the compiled machine of a tree that declares
-    a ``State``, whose controls are measured on their chains.
+    machine with a ``State`` to measure the gestures against.
+    ``clocked`` is the compiled machine of a tree that declares a
+    ``State``, whose controls are measured on their chains; ``program``
+    is always ``None``, no machine compiling one.
 
     Called by the producers that publish the model's OWN declarations --
     the build's ``viewer.json`` and the export's ``manifest.json``. The
@@ -1151,9 +862,7 @@ def compiled_controls(program, initial, clocked=None):
     """
     if clocked is not None:
         return clocked.published_controls(initial)
-    if program is None:
-        return {}
-    return program.published_controls(initial)
+    return {}
 
 
 def marking_entries(node, marking_path):

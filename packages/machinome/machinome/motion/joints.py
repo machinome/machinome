@@ -1682,14 +1682,12 @@ def re_place_declared_joints(node):
 
     The one rule for making a node's placement agree with what its
     coordinates state, wherever that agreement has to be re-established
-    rather than produced fresh by a binding -- `CoordinateDelivery.
-    restore` (`machinome.node.assembly`) uses it to undo a refused
-    `set_state`, and the test runner's checkpoint restore
-    (`machinome.manager.test`) uses it to make a restored child's
-    placement agree with the coordinates its content restore left
-    behind. Both callers otherwise wrote this loop by hand; stated once
-    here, it is the joint capability's own rule rather than a copy each
-    caller has to keep in step with `Free`'s arity.
+    rather than produced fresh by a binding -- the test runner's
+    checkpoint restore (`machinome.manager.test`) uses it to make a
+    restored child's placement agree with the coordinates its content
+    restore left behind. Stated once here, it is the joint capability's
+    own rule rather than a copy a caller has to keep in step with
+    `Free`'s arity.
     """
     for joint in declared_joints(type(node)).values():
         held = [get_coordinate(node, name)._value

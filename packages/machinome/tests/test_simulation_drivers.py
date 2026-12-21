@@ -2,24 +2,24 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""Driver declarations, per-simulation state, and ramp programs.
+"""Driver declarations, and the state a simulation keeps of them.
 
-A driver is the only holder of simulation state, and the spike
-(spike/FINDINGS.md seam 2) showed what happens when the declaration
-holds it: driver instances live as class attributes, so every node of
-that class shares one value and the loop has to reset() its way out.
-These tests pin the split instead -- the declaration is frozen class
-metadata, the state is built per simulation -- and pin the integer
-arithmetic that makes a stepped trajectory comparable with `==`.
+A driver is a declared input, and the spike (spike/FINDINGS.md seam 2)
+showed what happens when the declaration holds its state: driver
+instances live as class attributes, so every node of that class shares
+one value and the loop has to reset() its way out. These tests pin the
+split instead -- the declaration is frozen class metadata, the state is
+kept per simulation and moved by signals -- and pin that a signal lands
+exactly on its target, so two runs compare with `==`.
 
-Nothing here builds a mesh: what a declaration, a state bank and a ramp
-produce is numbers, and an STL would only make the suite slower without
-answering a single question asked below.
+Nothing here builds a mesh: what a declaration, a state bank and a
+signal produce is numbers, and an STL would only make the suite slower
+without answering a single question asked below.
 """
 
 from machinome.node.assembly import AssemblyNode
-from machinome.simulation import Driver, RampProgram
-from machinome.simulation.driver import declared_drivers, driver_states
+from machinome.simulation import Driver, Sim
+from machinome.simulation.driver import declared_drivers
 from machinome.units.label import Label
 
 from .base import BaseNodeTest
@@ -130,91 +130,116 @@ class DriverDeclarationTest(BaseNodeTest):
     def test_nothing_clamps_driver_state_to_the_declared_range(self):
         """A machine can be driven past its travel -- that is what a
         crash is. `range` is presentation metadata, so a state outside
-        it survives every step of the ramp that put it there."""
-        state = driver_states(Axis)['motor']
+        it survives every instant of the signal that put it there."""
+        sim = Sim(Axis())
         target = declared_drivers(Axis)['motor'].native(-5.0)
+        values = []
 
-        state.ramp_to(target, 10, 0)
-        values = [state.advance(tick) for tick in range(1, 11)]
+        sim.signal('motor', to=-5.0)
+        sim.every(0.1, lambda: values.append(sim.state['motor']))
+        sim.run(1)
 
         self.assertEqual(target, -400)
-        self.assertEqual(state.value, -400)
+        self.assertEqual(sim.state['motor'], -400)
         self.assertTrue(min(values) < 0)
 
 
 class DriverStateTest(BaseNodeTest):
+    """The state of a driver is the simulation's, moved by signals."""
 
     def test_state_starts_at_the_declared_default(self):
-        states = driver_states(Axis)
+        sim = Sim(Axis())
 
-        self.assertEqual(states['motor'].value, 8000)
-        self.assertEqual(states['lift'].value, 2.5)
+        self.assertEqual(sim.state['motor'], 8000)
+        self.assertEqual(sim.state['lift'], 2.5)
 
     def test_two_state_banks_of_one_class_never_share_a_value(self):
-        one = driver_states(Axis)
-        other = driver_states(Axis)
+        one = Sim(Axis())
+        other = Sim(Axis())
 
-        one['motor'].ramp_to(0, 100, 0)
-        for tick in range(1, 101):
-            one['motor'].advance(tick)
+        one.signal('motor', to=0.0)
+        one.run(1)
 
-        self.assertEqual(one['motor'].value, 0)
-        self.assertEqual(other['motor'].value, 8000)
+        self.assertEqual(one.state['motor'], 0)
+        self.assertEqual(other.state['motor'], 8000)
         self.assertEqual(declared_drivers(Axis)['motor'].default, 8000)
 
-    def test_a_driver_with_no_program_holds_its_state(self):
-        states = driver_states(Axis)
+    def test_a_driver_with_no_signal_holds_its_state(self):
+        sim = Sim(Axis())
 
-        for tick in range(1, 11):
-            states['lift'].advance(tick)
+        sim.signal('motor', to=0.0)
+        sim.run(1)
 
-        self.assertEqual(states['lift'].value, 2.5)
+        self.assertEqual(sim.state['lift'], 2.5)
 
-    def test_a_completed_program_is_dropped(self):
-        state = driver_states(Axis)['motor']
-        state.ramp_to(0, 10, 0)
+    def test_a_completed_signal_is_done(self):
+        sim = Sim(Axis())
+        sim.signal('motor', to=0.0)
 
-        for tick in range(1, 11):
-            state.advance(tick)
+        sim.run(1)
+        later = sim.run(1)
 
-        self.assertIsNone(state.program)
-        self.assertEqual(state.value, 0)
+        self.assertEqual(sim.state['motor'], 0)
+        self.assertEqual(later.signals, ())
 
 
-class RampProgramTest(BaseNodeTest):
+class SignalTest(BaseNodeTest):
+    """A signal carries a driver straight to its target over its
+    duration and lands on it exactly."""
 
-    def test_an_integer_ramp_lands_exactly_on_whole_steps(self):
-        ramp = RampProgram(8000, 0, 100, dtype=int)
+    def test_an_integer_driver_lands_exactly_on_its_target(self):
+        sim = Sim(Axis())
 
-        values = [ramp.value_at(k) for k in range(101)]
+        sim.signal('motor', to=0.0, duration=2)
+        sim.run(2)
 
-        self.assertEqual(values[0], 8000)
-        self.assertEqual(values[100], 0)
-        self.assertTrue(all(type(value) is int for value in values))
+        self.assertEqual(sim.state['motor'], 0)
 
-    def test_an_indivisible_integer_ramp_still_lands_exactly(self):
-        ramp = RampProgram(0, 7, 3, dtype=int)
+    def test_an_indivisible_target_still_lands_exactly(self):
+        sim = Sim(Axis())
 
-        self.assertEqual([ramp.value_at(k) for k in range(4)], [0, 2, 4, 7])
+        sim.signal('motor', by=7 * MM_PER_USTEP, duration=3)
+        sim.run(3)
 
-    def test_a_float_ramp_lands_exactly_on_its_target(self):
-        ramp = RampProgram(0.0, 2.5, 5)
+        self.assertEqual(sim.state['motor'], 8007)
 
-        self.assertEqual([ramp.value_at(k) for k in range(6)],
-                         [0.0, 0.5, 1.0, 1.5, 2.0, 2.5])
+    def test_a_float_signal_passes_the_values_of_its_straight_path(self):
+        sim = Sim(Axis())
+        values = []
 
-    def test_a_ramp_holds_its_target_past_completion(self):
-        ramp = RampProgram(8000, 0, 100, dtype=int)
+        sim.signal('lift', to=5.0, duration=5)
+        sim.every(1, lambda: values.append(sim.state['lift']))
+        sim.run(5)
 
-        self.assertEqual(ramp.value_at(140), 0)
+        self.assertEqual(values, [3.0, 3.5, 4.0, 4.5, 5.0])
 
-    def test_a_zero_tick_ramp_arrives_immediately(self):
-        self.assertEqual(RampProgram(10, 20, 0, dtype=int).value_at(0), 20)
+    def test_a_signal_holds_its_target_past_its_end(self):
+        sim = Sim(Axis())
 
-    def test_the_same_ramp_produces_the_same_values_every_time(self):
-        first = [RampProgram(8000, 0, 100, dtype=int).value_at(k)
-                 for k in range(101)]
-        second = [RampProgram(8000, 0, 100, dtype=int).value_at(k)
-                  for k in range(101)]
+        sim.signal('motor', to=0.0, duration=2)
+        sim.run(2.8)
 
-        self.assertEqual(first, second)
+        self.assertEqual(sim.state['motor'], 0)
+
+    def test_a_zero_duration_signal_on_a_positioned_driver_is_refused(self):
+        """A step of no time on an input a part's position reads is
+        refused: nothing moves in zero time."""
+        sim = Sim(Axis())
+
+        with self.assertRaises(ValueError) as caught:
+            sim.signal('motor', to=0.0, duration=0)
+
+        self.assertIn("'motor'", str(caught.exception))
+        self.assertIn('zero time', str(caught.exception))
+        self.assertEqual(sim.state['motor'], 8000)
+
+    def test_the_same_signal_produces_the_same_values_every_time(self):
+        def values():
+            sim = Sim(Axis())
+            seen = []
+            sim.signal('motor', to=0.0, duration=2)
+            sim.every(0.02, lambda: seen.append(sim.state['motor']))
+            sim.run(2)
+            return seen
+
+        self.assertEqual(values(), values())

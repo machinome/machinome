@@ -360,14 +360,15 @@ class UnreadableDocumentRefusalTest(TestCase):
     def setUp(self):
         from tests.base import BUILD_DIR
         from machinome.simulation.enumeration import bind_declared_defaults
-        from tests.running_project.machine import Train, TrainBody
+        from tests.clocked_project.counter import Counter
+        from tests.running_project.machine import TrainBody
 
         if os.path.exists(BUILD_DIR):
             shutil.rmtree(BUILD_DIR)
         os.makedirs(BUILD_DIR)
         self.addCleanup(shutil.rmtree, BUILD_DIR, ignore_errors=True)
         self.build_dir = BUILD_DIR
-        self.running = Train()
+        self.running = Counter()
         bind_declared_defaults(self.running)
         self.running.assemble()
         self.running.build_stls()
@@ -389,7 +390,7 @@ class UnreadableDocumentRefusalTest(TestCase):
                 patch.object(web, 'identity',
                              return_value=('machinome-viewer', '0.1.0')))
 
-    def test_a_running_model_is_refused_naming_the_three_facts(self):
+    def test_a_machine_with_a_state_is_refused_naming_the_three_facts(self):
         before = self.siblings()
         bundle, versions, identity = self.reading([1, 2, 3, 4])
         with bundle, versions, identity, \
@@ -397,7 +398,7 @@ class UnreadableDocumentRefusalTest(TestCase):
             with self.assertRaises(ViewerError) as raised:
                 web.present(self.running, self.build_dir)
         message = str(raised.exception)
-        self.assertIn('document version 11', message)
+        self.assertIn('document version 8', message)
         self.assertIn('the installed web viewer renders 1, 2, 3, 4', message)
         self.assertIn('0.1.0', message)
         self.assertIn('--viewer open' 's' 'cad', message)
@@ -411,7 +412,7 @@ class UnreadableDocumentRefusalTest(TestCase):
         self.addCleanup(web.withdraw, staging)
         with open(os.path.join(staging, 'viewer.json')) as handle:
             document = json.load(handle)
-        self.assertEqual(document['version'], 11)
+        self.assertEqual(document['version'], 8)
 
     def test_a_baked_capture_publishes_no_controls(self):
         """A capture BAKES one instant: its tree holds numbers rather
@@ -437,8 +438,8 @@ class UnreadableDocumentRefusalTest(TestCase):
 
         self.assertNotIn('controls', document)
         self.assertEqual(document['instructions'], {})
-        self.assertEqual(document['version'], 11)
-        self.assertIn('program', document)
+        self.assertLess(document['version'], 5)
+        self.assertNotIn('program', document)
 
     def test_an_untimed_model_is_unaffected(self):
         bundle, versions, identity = self.reading([1, 2, 3, 4])

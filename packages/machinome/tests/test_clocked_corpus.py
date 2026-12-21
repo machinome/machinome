@@ -383,12 +383,16 @@ class CoverageGuardTest(TestCase):
     def test_a_corpus_with_no_clock_is_refused(self):
         from tools.generate_clocked_corpus import uncovered_features
 
+        # Every machine banks its clock, and an event is located on it
+        # wherever its level reads a part a motor moves.
         missing = uncovered_features(self.without(
-            'Regulator', 'Lift', 'ClockAlone', 'Joint', 'Bilinear', 'Cubic'))
-        self.assertIn('a banked clock', missing)
+            'Regulator', 'Lift', 'ClockAlone', 'Joint', 'Bilinear', 'Cubic',
+            'FastMotor', 'ReversibleEngine', 'MarbleCrank'))
         self.assertIn('an event located on the clock', missing)
         self.assertIn('a run refused for running backwards', missing)
-        self.assertIn('a run on the clock no bound halts', missing)
+        nothing = uncovered_features([])
+        self.assertIn('a banked clock', nothing)
+        self.assertIn('a run on the clock no bound halts', nothing)
 
     def test_a_corpus_with_no_bank_returning_from_outside_is_refused(self):
         from tools.generate_clocked_corpus import uncovered_features
@@ -415,7 +419,8 @@ class SignalInventoryTest(TestCase):
 
     def test_an_event_landed_in_the_clock(self):
         self.assertIn('an event landed in the clock',
-                      self.missing('Joint', 'Bilinear', 'Cubic'))
+                      self.missing('Joint', 'Bilinear', 'Cubic',
+                                   'ReversibleEngine', 'MarbleCrank'))
 
     def test_a_halt_of_one_of_two_signals(self):
         self.assertIn('a halt of one of two signals', self.missing('Stroke'))
@@ -448,7 +453,8 @@ class SignalInventoryTest(TestCase):
 
     def test_a_level_of_degree_two(self):
         self.assertIn('a level of degree two',
-                      self.missing('Bilinear', 'Product', 'Cubic'))
+                      self.missing('Bilinear', 'Product', 'Cubic',
+                                   'ReversibleEngine'))
 
     def test_a_level_of_degree_three_refused(self):
         self.assertIn('a level of degree three refused when signalled',
@@ -473,7 +479,9 @@ class MemoryInventoryTest(TestCase):
     def test_a_motor_an_event_reads(self):
         self.assertIn('a motor an event reads',
                       self.missing('FastMotor', 'ReversibleEngine',
-                                   'MarbleCrank'))
+                                   'MarbleCrank', 'Regulator', 'Lift',
+                                   'ClockAlone', 'Joint', 'Bilinear',
+                                   'Cubic'))
 
     def test_a_rate_gliding_through_zero(self):
         self.assertIn('a rate gliding through zero',
@@ -591,18 +599,14 @@ class ExactnessGuardTest(TestCase):
         across the runtimes -- and `%` is an OPERATOR, not one of those
         names, so no case of it carries a remainder at all.
 
-        What pins the document's `%` is the RUNNING corpus, whose
-        feature inventory requires it and whose `Remainder` machine
-        states it, within that corpus's own `1e-9` window. This corpus
-        pins the DESUGARED form a commit law carries, exactly, and its
-        `bindings` tables carry the remainder as well, so the two
-        spellings are pinned in two places and neither is pinned by the
-        parity fixture (evidence.md, "What the parity fixture pins").
+        This corpus pins the DESUGARED form a commit law carries,
+        exactly, and its `bindings` tables carry the remainder as well;
+        neither is pinned by the parity fixture (evidence.md, "What the
+        parity fixture pins").
         """
         from machinome import math as sn_math
         from machinome.expression_graph import GraphValue, as_node
         from tools.generate_parity_fixture import vocabulary_cases
-        from tools.generate_running_corpus import REQUIRED as RUNNING
 
         cases, _table = vocabulary_cases()
         self.assertNotIn('%', sn_math.SYMBOLIC_BUILTINS)
@@ -610,7 +614,6 @@ class ExactnessGuardTest(TestCase):
                    for case in cases]
         self.assertTrue(written)
         self.assertFalse([one for one in written if '%' in one])
-        self.assertIn('%', RUNNING)
         remainders = [entry['expression']
                       for machine in corpus()['machines']
                       for entry in machine['document'].get('bindings', ())

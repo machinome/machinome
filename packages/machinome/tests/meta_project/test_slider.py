@@ -9,6 +9,9 @@ class SliderTest(TestCase):
 
     @testing_steps(2, start=0.5, end=1.0)
     def test_cube_at_absolute_position(self):
-        expected = 10 * self.slider.time
+        # The motor stands where ten units a second put it, and the
+        # mesh stands where the joint says: no operation accumulates.
+        expected = self.slider.cube.travel.value
+        self.assertGreater(expected, 0)
         self.assertAlmostEqual(
             self.slider.cube.mesh.center_mass[0], expected, delta=0.01)

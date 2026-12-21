@@ -4,7 +4,6 @@
 """Curta-shaped scope fixtures: real joints with stationary siblings."""
 
 from machinome.motion.joints import Bound, Revolute
-from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver
 from .running_project.parts import Arbor, Block
@@ -30,7 +29,6 @@ class Machine(AssemblyNode):
 
 
 class Flat(AssemblyNode):
-    time = Time.running()
     crank = Driver(default=0)
     phase = Driver(default=4)
     shaft = Arbor()
@@ -42,21 +40,16 @@ class Flat(AssemblyNode):
 
 def nested_machine():
     class Nested(Machine):
-        time = Time.running()
         Machine.drive.disc.turn.constrain(range=(None, Bound(
             lambda own, phase: 120 + phase, reads=(Machine.bank.ones.turn,))))
     return Nested
 
 
-def limited_machine(high=90, running=True, clocked=False):
+def limited_machine(high=90, clocked=False):
     from machinome.simulation import State
 
     class Limited(Machine):
         Machine.drive.disc.turn.constrain(range=(0, high))
-    if running:
-        class Running(Limited):
-            time = Time.running()
-        return Running
     if clocked:
         class Clocked(Limited):
             retained = State(default=0)
@@ -84,7 +77,6 @@ class ScopedDrive(AssemblyNode):
 
 
 class TwoCopies(AssemblyNode):
-    time = Time.running()
     left = ScopedDrive()
     right = ScopedDrive()
     left.disc.turn.constrain(range=(None, 12))
@@ -98,7 +90,6 @@ class LocalDrive(AssemblyNode):
 
 
 class SeveralScopes(AssemblyNode):
-    time = Time.running()
     crank = Driver(default=0)
     local = Driver(default=20)
     outer = Driver(default=4)
@@ -109,14 +100,3 @@ class SeveralScopes(AssemblyNode):
     outer.drives(bank.ones.turn)
     drive.disc.turn.constrain(range=(None, Bound(
         lambda own, phase: 120+phase, reads=(bank.ones.turn,))))
-
-
-class TwoTimeDrives(AssemblyNode):
-    time = Time.running()
-    release = Driver(default=2.5)
-    drive = Drive()
-    other = Arbor()
-    time.drives(drive.disc.turn)
-    time.drives(other.turn, ratio=2)
-    drive.disc.turn.constrain(range=(None, Bound(
-        lambda own, limit: limit, reads=(release,))))

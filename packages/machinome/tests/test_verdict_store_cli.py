@@ -49,9 +49,11 @@ model = "vfixture.machine:Machine"
 MACHINE = '''\
 import cadquery as cq
 
+from machinome.motion.joints import Prismatic
 from machinome.node.assembly import AssemblyNode
 from machinome.node.cadquery import CadQueryNode
 from machinome.node.stl import StlNode
+from machinome.simulation import Driver
 
 
 class Block(CadQueryNode):
@@ -65,6 +67,8 @@ class Block(CadQueryNode):
 
 class Pin(CadQueryNode):
 
+    lift = Prismatic(axis=(0, 0, 1))
+
     def render(self):
         return cq.Workplane('XY').circle(2).extrude(20)
 
@@ -76,17 +80,20 @@ class Plate(StlNode):
 
 
 class Machine(AssemblyNode):
+    """The pin rises through the bore, two millimetres a second, moved
+    by a motor on from the moment the machine is built."""
 
-    def __init__(self):
-        self.block = Block()
-        self.pin = Pin()
-        self.plate = Plate()
-        super().__init__()
-        self.plate.translate([0, 0, -6])
+    on = Driver(default=1.0, range=(0, 1))
+
+    block = Block()
+    pin = Pin()
+    plate = Plate()
+
+    on.drives(pin.lift, rate=2)
 
     def render(self):
-        self.pin.translate([0, 0, -4 + 2 * self.time])
-        return [self.block, self.pin, self.plate]
+        self.plate.translate([0, 0, -6])
+        self.pin.translate([0, 0, -4])
 '''
 
 COMPANION = '''\
@@ -98,11 +105,11 @@ from .machine import Machine
 class MachineTest(TestCase):
     node = Machine
 
-    @testing_steps(3)
+    @testing_steps(3, end=1)
     def test_no_solid_interference(self):
         self.assertNoSolidInterference(self.node)
 
-    @testing_steps(3)
+    @testing_steps(3, end=1)
     def test_the_pin_clears_the_bore(self):
         self.assertNotIntersecting(self.node.pin, self.node.block)
 

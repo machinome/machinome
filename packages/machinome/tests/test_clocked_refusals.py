@@ -19,7 +19,7 @@ simulation that makes them.
 from unittest import TestCase
 
 from machinome.motion.joints import Revolute
-from machinome.motion.ports import RotationalPort, Time
+from machinome.motion.ports import RotationalPort
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State, Turn
 from machinome.simulation.enumeration import bind_declared_defaults
@@ -140,39 +140,6 @@ class WriterRefusalTest(TestCase):
         message = str(caught.exception)
         self.assertIn('a.digit', message)
         self.assertIn('named twice', message)
-
-    def test_a_state_under_a_looping_base_is_refused(self):
-        class Looping(AssemblyNode):
-            time = Time(loop=4.0)
-            crank = Driver(default=0)
-            units = State(default=0)
-            face = Dial()
-
-            (crank & units).commits(units, at=strokes, law=one)
-            units.drives(face.turn, ratio=1.0)
-
-        with self.assertRaises(TypeError) as caught:
-            bind_declared_defaults(Looping())
-        message = str(caught.exception)
-        self.assertIn('units', message)
-        self.assertIn('loop', message)
-
-    def test_a_state_under_a_running_base_is_refused_with_its_meaning(self):
-        class Running(AssemblyNode):
-            time = Time.running()
-            crank = Driver(default=0)
-            units = State(default=0)
-            face = Dial()
-
-            (crank & units).commits(units, at=strokes, law=one)
-            units.drives(face.turn, ratio=1.0)
-
-        with self.assertRaises(TypeError) as caught:
-            bind_declared_defaults(Running())
-        message = str(caught.exception)
-        self.assertIn('units', message)
-        self.assertIn('Time.running()', message)
-        self.assertIn('NOT implemented', message)
 
 
 class CommitDeclarationRefusalTest(TestCase):

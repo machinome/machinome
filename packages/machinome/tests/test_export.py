@@ -517,62 +517,6 @@ class ExportAssemblyTest(ExportBaseTest):
                          [['r', '180', [0, 1, 0]]])
 
 
-class Spinner(AssemblyNode):
-    """An animated assembly: the pipe angle is a $t expression that
-    must reach the manifest unevaluated, for the widget to animate."""
-
-    def render(self):
-        return [
-            flat_project.SimplePipe().rotate(self.time * 360, [0, 0, 1]),
-        ]
-
-
-class ExportAnimationTest(ExportBaseTest):
-
-    def test_time_expression_is_exported_raw(self):
-        manifest = self.export(Spinner())
-        child = manifest['root']['children'][0]
-
-        (op,) = child['operations']
-        self.assertEqual(op[0], 'r')
-        self.assertIn('$t', op[1])
-        self.assertEqual(op[2], [0, 0, 1])
-        self.assertModelExported(child)
-
-    def test_time_expression_is_exported_raw_after_keyframe(self):
-        """Preserving $t is the export producer's guarantee, not the
-        caller's obligation. A host that keyframes the node -- to read a
-        mesh, run a test, or render one instant -- and then publishes
-        from that same node used to get a schema-valid, completely
-        static document carrying '90.0' instead of '($t * 360)', with
-        nothing reporting a problem."""
-        node = Spinner()
-        node.set_keyframe(0.25)
-
-        manifest = self.export(node)
-        child = manifest['root']['children'][0]
-
-        (op,) = child['operations']
-        self.assertEqual(op[0], 'r')
-        self.assertIn('$t', op[1])
-        self.assertEqual(op[2], [0, 0, 1])
-
-    def test_export_leaves_the_node_in_symbolic_time(self):
-        """Export does not restore the caller's keyframe: it leaves the
-        node the way a freshly loaded one looks, and a caller wanting a
-        numeric pose back applies set_keyframe itself."""
-        node = Spinner()
-        node.set_keyframe(0.25)
-
-        self.export(node)
-
-        self.assertNotIsInstance(node.time, float)
-        self.assertEqual(str(node.time), '$t')
-
-        node.set_keyframe(0.25)
-        self.assertEqual(node.time, 0.25)
-
-
 class ExportWidgetTest(ExportBaseTest):
     """The export embeds the standalone viewer: the files the web viewer
     embeds, asked through the seam (its built `machinome-viewer.js` and its
@@ -732,11 +676,12 @@ class RunningPublicationWarningTest(BaseNodeTest):
     def setUp(self):
         super().setUp()
         from machinome.simulation.enumeration import bind_declared_defaults
-        from tests.running_project.machine import Train, TrainBody
+        from tests.clocked_project.counter import Counter
+        from tests.running_project.machine import TrainBody
 
-        self.temporary = tempfile.TemporaryDirectory(prefix='machinome-running-')
+        self.temporary = tempfile.TemporaryDirectory(prefix='machinome-machine-')
         self.addCleanup(self.temporary.cleanup)
-        self.running = Train()
+        self.running = Counter()
         bind_declared_defaults(self.running)
         self.untimed = TrainBody()
         bind_declared_defaults(self.untimed)
@@ -754,17 +699,17 @@ class RunningPublicationWarningTest(BaseNodeTest):
                 manifest = export_node(node, output, widget=False)
         return manifest, logged.output, asked
 
-    def test_a_source_timed_export_warns_once_and_is_written_anyway(self):
+    def test_an_unreadable_export_warns_once_and_is_written_anyway(self):
         manifest, records, asked = self.export(
             self.running,
-            'document version 11; the installed viewer renders 1, 2, 3, 4 '
+            'document version 8; the installed viewer renders 1, 2, 3, 4 '
             '(machinome-viewer 0.1.0)')
-        warnings = [line for line in records if 'document version 11' in line]
+        warnings = [line for line in records if 'document version 8' in line]
         self.assertEqual(len(warnings), 1, records)
         self.assertIn('1, 2, 3, 4', warnings[0])
         self.assertIn('0.1.0', warnings[0])
-        self.assertEqual(manifest['version'], 11)
-        asked.assert_called_once_with(11, 'web')
+        self.assertEqual(manifest['version'], 8)
+        asked.assert_called_once_with(8, 'web')
 
     def test_a_viewer_that_can_read_it_is_not_warned_about(self):
         from machinome.core import export as export_module
@@ -773,4 +718,4 @@ class RunningPublicationWarningTest(BaseNodeTest):
         with patch.object(export_module.viewers, 'unreadable',
                           return_value=None):
             manifest = export_node(self.running, output, widget=False)
-        self.assertEqual(manifest['version'], 11)
+        self.assertEqual(manifest['version'], 8)

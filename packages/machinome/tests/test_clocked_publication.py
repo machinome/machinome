@@ -246,13 +246,15 @@ class UntouchedTest(BaseNodeTest):
 class ZeroBehaviourChangeTest(BaseNodeTest):
     """A tree that declares no `State` pays nothing and moves no byte."""
 
-    def test_a_stateless_tree_enters_no_clocked_path(self):
+    def test_a_stateless_tree_publishes_through_no_clocked_path(self):
+        """Its simulation is the one engine's, as every machine's
+        (design section 17 of ``unify-the-simulation-model``); its
+        document is still the form with no `clocked` block, and
+        publishing it enters no engine."""
         before = clocked_module.entered()
         node = Stateless()
         node.set_state(crank=0.0, time=0.0)
         node.render()
-        sim = Sim(node, 0.02)
-        sim.run(0.1)
         with symbolic_document(node) as (declarations, instructions):
             self.assertIn('crank', declarations)
         from machinome.core.serializer import (compiled_clocked,

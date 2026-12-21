@@ -4580,6 +4580,16 @@
             "unit": null,
             "dtype": "int",
             "scale": null
+          },
+          "gravity": {
+            "default": 1.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
           }
         },
         "states": {
@@ -4593,13 +4603,13 @@
         },
         "instructions": {},
         "clocked": {
-          "identity": "2e172caadb36e7a531d000a95ebbd99d13492a6f6e17dbd31abe2788445e65e4",
-          "clock": "time",
+          "identity": "0bff5d656dd294bdc290caef7c2b72f5a827daf59dd2f762ef5720781696b198",
+          "clock": null,
           "own": "_own",
           "commits": [
             {
               "sources": [
-                "time",
+                "wheel.turn",
                 "engaged",
                 "count"
               ],
@@ -4608,15 +4618,16 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "((time + 0.5) / 1.0)"
+                "level": "(((_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * gravity))) / 2.0)) + 0.5) / 1.0)"
               },
               "law": [
                 "(count + engaged)"
               ],
               "shapes": {
+                "gravity": "affine",
                 "time": "affine"
               },
-              "description": "(time, engaged, count) commits count",
+              "description": "(wheel.turn, engaged, count) commits count",
               "stated_by": "Regulator"
             }
           ],
@@ -4647,8 +4658,12 @@
       "requests": [
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "count": 5,
             "engaged": 1,
+            "gravity": 1.0,
             "time": 5.0
           },
           "origin": 0.0,
@@ -4656,7 +4671,7 @@
           "commits": [
             {
               "relations": [
-                "(time, engaged, count) commits count"
+                "(wheel.turn, engaged, count) commits count"
               ],
               "time": 0.49999999999999994,
               "signals": {},
@@ -4666,7 +4681,7 @@
             },
             {
               "relations": [
-                "(time, engaged, count) commits count"
+                "(wheel.turn, engaged, count) commits count"
               ],
               "time": 1.5,
               "signals": {},
@@ -4676,7 +4691,7 @@
             },
             {
               "relations": [
-                "(time, engaged, count) commits count"
+                "(wheel.turn, engaged, count) commits count"
               ],
               "time": 2.5,
               "signals": {},
@@ -4686,7 +4701,7 @@
             },
             {
               "relations": [
-                "(time, engaged, count) commits count"
+                "(wheel.turn, engaged, count) commits count"
               ],
               "time": 3.5,
               "signals": {},
@@ -4696,7 +4711,7 @@
             },
             {
               "relations": [
-                "(time, engaged, count) commits count"
+                "(wheel.turn, engaged, count) commits count"
               ],
               "time": 4.5,
               "signals": {},
@@ -4710,15 +4725,23 @@
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "count": 5,
             "engaged": 1,
+            "gravity": 1.0,
             "time": 5.0
           }
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "count": 5,
             "engaged": 1,
+            "gravity": 1.0,
             "time": 5.0
           },
           "refused": {
@@ -4730,8 +4753,12 @@
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "count": 5,
             "engaged": 1,
+            "gravity": 1.0,
             "time": 5.0
           },
           "origin": 5.0,
@@ -4742,8 +4769,12 @@
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "count": 5,
             "engaged": 1,
+            "gravity": 1.0,
             "time": 5.0
           }
         }
@@ -4760,6 +4791,16 @@
             "range": null,
             "unit": null,
             "dtype": "int",
+            "scale": null
+          },
+          "gravity": {
+            "default": 1.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
             "scale": null
           },
           "lift": {
@@ -4781,13 +4822,13 @@
         },
         "instructions": {},
         "clocked": {
-          "identity": "a924dae7043f4c1cb38c8917f42138c8b9703630089516b3180259cbcbddbd7a",
-          "clock": "time",
+          "identity": "2819a9a6a26cf117453040e88ef73a3fa5da70e9259ac5a44dee1e7e6031b6dc",
+          "clock": null,
           "own": "_own",
           "commits": [
             {
               "sources": [
-                "time",
+                "wheel.turn",
                 "engaged",
                 "count"
               ],
@@ -4796,15 +4837,16 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "((time + 0.5) / 1.0)"
+                "level": "(((_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * gravity))) / 2.0)) + 0.5) / 1.0)"
               },
               "law": [
                 "(count + engaged)"
               ],
               "shapes": {
+                "gravity": "affine",
                 "time": "affine"
               },
-              "description": "(time, engaged, count) commits count",
+              "description": "(wheel.turn, engaged, count) commits count",
               "stated_by": "Lift"
             }
           ],
@@ -4867,8 +4909,12 @@
       "requests": [
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "count": 4,
             "engaged": 1,
+            "gravity": 1.0,
             "lift": 0.0,
             "time": 4.0
           },
@@ -4877,7 +4923,7 @@
           "commits": [
             {
               "relations": [
-                "(time, engaged, count) commits count"
+                "(wheel.turn, engaged, count) commits count"
               ],
               "time": 0.49999999999999994,
               "signals": {},
@@ -4887,7 +4933,7 @@
             },
             {
               "relations": [
-                "(time, engaged, count) commits count"
+                "(wheel.turn, engaged, count) commits count"
               ],
               "time": 1.5,
               "signals": {},
@@ -4897,7 +4943,7 @@
             },
             {
               "relations": [
-                "(time, engaged, count) commits count"
+                "(wheel.turn, engaged, count) commits count"
               ],
               "time": 2.5,
               "signals": {},
@@ -4907,7 +4953,7 @@
             },
             {
               "relations": [
-                "(time, engaged, count) commits count"
+                "(wheel.turn, engaged, count) commits count"
               ],
               "time": 3.5,
               "signals": {},
@@ -4921,16 +4967,24 @@
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "count": 4,
             "engaged": 1,
+            "gravity": 1.0,
             "lift": 0.0,
             "time": 4.0
           }
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "count": 5,
             "engaged": 1,
+            "gravity": 1.0,
             "lift": 9.0,
             "time": 5.0
           },
@@ -4939,7 +4993,7 @@
           "commits": [
             {
               "relations": [
-                "(time, engaged, count) commits count"
+                "(wheel.turn, engaged, count) commits count"
               ],
               "time": 4.5,
               "signals": {
@@ -4977,7 +5031,18 @@
       "document": {
         "format": "machinome-export",
         "version": 8,
-        "drivers": {},
+        "drivers": {
+          "gravity": {
+            "default": 1.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          }
+        },
         "states": {
           "count": {
             "default": 0,
@@ -4989,13 +5054,13 @@
         },
         "instructions": {},
         "clocked": {
-          "identity": "c40db8e557b31859b49c51ded3f49aa46abed8a9bbdedb0de1c96637ea32d44d",
-          "clock": "time",
+          "identity": "ad015b4fac35964a5bccd3735b6552a7c963e0b12b1ea9b1f26756ce8f0e254b",
+          "clock": null,
           "own": "_own",
           "commits": [
             {
               "sources": [
-                "time",
+                "wheel.turn",
                 "count"
               ],
               "targets": [
@@ -5003,15 +5068,16 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "((time + 0.5) / 1.0)"
+                "level": "(((_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * gravity))) / 2.0)) + 0.5) / 1.0)"
               },
               "law": [
                 "(count + 1)"
               ],
               "shapes": {
+                "gravity": "affine",
                 "time": "affine"
               },
-              "description": "(time, count) commits count",
+              "description": "(wheel.turn, count) commits count",
               "stated_by": "ClockAlone"
             }
           ],
@@ -5030,7 +5096,11 @@
       "requests": [
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "count": 3,
+            "gravity": 1.0,
             "time": 3.0
           },
           "origin": 0.0,
@@ -5038,7 +5108,7 @@
           "commits": [
             {
               "relations": [
-                "(time, count) commits count"
+                "(wheel.turn, count) commits count"
               ],
               "time": 0.49999999999999994,
               "signals": {},
@@ -5048,7 +5118,7 @@
             },
             {
               "relations": [
-                "(time, count) commits count"
+                "(wheel.turn, count) commits count"
               ],
               "time": 1.5,
               "signals": {},
@@ -5058,7 +5128,7 @@
             },
             {
               "relations": [
-                "(time, count) commits count"
+                "(wheel.turn, count) commits count"
               ],
               "time": 2.5,
               "signals": {},
@@ -8358,6 +8428,16 @@
             "unit": "deg",
             "dtype": null,
             "scale": null
+          },
+          "on": {
+            "default": 1.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
           }
         },
         "states": {
@@ -8399,8 +8479,8 @@
         },
         "instructions": {},
         "clocked": {
-          "identity": "ea2023c71dca7a1a026cd2d479e352b6920f364263cc485a2e5710757b9f1b61",
-          "clock": "time",
+          "identity": "91248a632051d0c2ebf0c76cc51ebb9227118c83047af109c0d248864b54d7fe",
+          "clock": null,
           "own": "_own",
           "commits": [
             {
@@ -8428,7 +8508,7 @@
             },
             {
               "sources": [
-                "time",
+                "timer.turn",
                 "lever",
                 "beats",
                 "seen",
@@ -8440,7 +8520,7 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "((2 * time) + (lever / 40))"
+                "level": "((2 * (_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * on))) / 2.0))) + (lever / 40))"
               },
               "law": [
                 "(beats + 1)",
@@ -8448,9 +8528,10 @@
               ],
               "shapes": {
                 "lever": "affine",
+                "on": "affine",
                 "time": "affine"
               },
-              "description": "(time, lever, beats, seen, teeth) commits (beats, seen)",
+              "description": "(timer.turn, lever, beats, seen, teeth) commits (beats, seen)",
               "stated_by": "Joint"
             },
             {
@@ -8530,9 +8611,13 @@
       "requests": [
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "beats": 0,
             "crank": 0.0,
             "lever": 0.0,
+            "on": 1.0,
             "read": 0.0,
             "seen": 0,
             "sums": 0,
@@ -8542,9 +8627,13 @@
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "beats": 0,
             "crank": 0.0,
             "lever": 0.0,
+            "on": 1.0,
             "read": 0.0,
             "seen": 0,
             "sums": 0,
@@ -8554,9 +8643,13 @@
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "beats": 6,
             "crank": 720.0,
             "lever": 100.0,
+            "on": 1.0,
             "read": 720.0,
             "seen": 18,
             "sums": 8,
@@ -8623,7 +8716,7 @@
             },
             {
               "relations": [
-                "(time, lever, beats, seen, teeth) commits (beats, seen)"
+                "(timer.turn, lever, beats, seen, teeth) commits (beats, seen)"
               ],
               "time": 0.3076923076923077,
               "signals": {
@@ -8692,7 +8785,7 @@
             },
             {
               "relations": [
-                "(time, lever, beats, seen, teeth) commits (beats, seen)"
+                "(timer.turn, lever, beats, seen, teeth) commits (beats, seen)"
               ],
               "time": 0.6153846153846154,
               "signals": {
@@ -8761,7 +8854,7 @@
             },
             {
               "relations": [
-                "(time, lever, beats, seen, teeth) commits (beats, seen)"
+                "(timer.turn, lever, beats, seen, teeth) commits (beats, seen)"
               ],
               "time": 0.923076923076923,
               "signals": {
@@ -8843,7 +8936,7 @@
             },
             {
               "relations": [
-                "(time, lever, beats, seen, teeth) commits (beats, seen)"
+                "(timer.turn, lever, beats, seen, teeth) commits (beats, seen)"
               ],
               "time": 1.2307692307692308,
               "signals": {
@@ -8912,7 +9005,7 @@
             },
             {
               "relations": [
-                "(time, lever, beats, seen, teeth) commits (beats, seen)"
+                "(timer.turn, lever, beats, seen, teeth) commits (beats, seen)"
               ],
               "time": 1.5384615384615383,
               "signals": {
@@ -8981,7 +9074,7 @@
             },
             {
               "relations": [
-                "(time, lever, beats, seen, teeth) commits (beats, seen)"
+                "(timer.turn, lever, beats, seen, teeth) commits (beats, seen)"
               ],
               "time": 1.846153846153846,
               "signals": {
@@ -9051,9 +9144,13 @@
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "beats": 6,
             "crank": 720.0,
             "lever": 100.0,
+            "on": 1.0,
             "read": 720.0,
             "seen": 18,
             "sums": 8,
@@ -9063,9 +9160,13 @@
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "beats": 7,
             "crank": 738.0,
             "lever": 100.0,
+            "on": 1.0,
             "read": 720.0,
             "seen": 20,
             "sums": 8,
@@ -9077,7 +9178,7 @@
           "commits": [
             {
               "relations": [
-                "(time, lever, beats, seen, teeth) commits (beats, seen)"
+                "(timer.turn, lever, beats, seen, teeth) commits (beats, seen)"
               ],
               "time": 2.25,
               "signals": {
@@ -9100,9 +9201,13 @@
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "beats": 7,
             "crank": 738.0,
             "lever": 100.0,
+            "on": 1.0,
             "read": 720.0,
             "seen": 20,
             "sums": 8,
@@ -9112,9 +9217,13 @@
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "beats": 9,
             "crank": 720.0,
             "lever": 100.0,
+            "on": 1.0,
             "read": 720.0,
             "seen": 20,
             "sums": 8,
@@ -9126,7 +9235,7 @@
           "commits": [
             {
               "relations": [
-                "(time, lever, beats, seen, teeth) commits (beats, seen)"
+                "(timer.turn, lever, beats, seen, teeth) commits (beats, seen)"
               ],
               "time": 2.75,
               "signals": {
@@ -9139,7 +9248,7 @@
             },
             {
               "relations": [
-                "(time, lever, beats, seen, teeth) commits (beats, seen)"
+                "(timer.turn, lever, beats, seen, teeth) commits (beats, seen)"
               ],
               "time": 3.2499999999999996,
               "signals": {},
@@ -9165,9 +9274,13 @@
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "beats": 9,
             "crank": 720.0,
             "lever": 100.0,
+            "on": 1.0,
             "read": 720.0,
             "seen": 20,
             "sums": 8,
@@ -9587,6 +9700,16 @@
             "unit": null,
             "dtype": null,
             "scale": null
+          },
+          "on": {
+            "default": 1.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
           }
         },
         "states": {
@@ -9600,14 +9723,14 @@
         },
         "instructions": {},
         "clocked": {
-          "identity": "c20ee32eafa40b55d557d2106523a3cd2e20f971991437bc40f9b61fe91400bb",
-          "clock": "time",
+          "identity": "96372874e4f9069acb8e90ff05d32617d8be1e4da6bf4b496ec6183620389c81",
+          "clock": null,
           "own": "_own",
           "commits": [
             {
               "sources": [
                 "a",
-                "time",
+                "timer.turn",
                 "hits"
               ],
               "targets": [
@@ -9615,16 +9738,17 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "(a * time)"
+                "level": "(a * (_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * on))) / 2.0)))"
               },
               "law": [
                 "(hits + 1)"
               ],
               "shapes": {
                 "a": "affine",
+                "on": "affine",
                 "time": "affine"
               },
-              "description": "(a, time, hits) commits hits",
+              "description": "(a, timer.turn, hits) commits hits",
               "stated_by": "Bilinear"
             }
           ],
@@ -9649,15 +9773,23 @@
       "requests": [
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "a": 0.0,
             "hits": 0,
+            "on": 1.0,
             "time": 0.0
           }
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "a": 5.0,
             "hits": 5,
+            "on": 1.0,
             "time": 1.0
           },
           "origin": 0.0,
@@ -9665,7 +9797,7 @@
           "commits": [
             {
               "relations": [
-                "(a, time, hits) commits hits"
+                "(a, timer.turn, hits) commits hits"
               ],
               "time": 0.4472135954999579,
               "signals": {
@@ -9677,7 +9809,7 @@
             },
             {
               "relations": [
-                "(a, time, hits) commits hits"
+                "(a, timer.turn, hits) commits hits"
               ],
               "time": 0.6324555320336759,
               "signals": {
@@ -9689,7 +9821,7 @@
             },
             {
               "relations": [
-                "(a, time, hits) commits hits"
+                "(a, timer.turn, hits) commits hits"
               ],
               "time": 0.7745966692414834,
               "signals": {
@@ -9701,7 +9833,7 @@
             },
             {
               "relations": [
-                "(a, time, hits) commits hits"
+                "(a, timer.turn, hits) commits hits"
               ],
               "time": 0.8944271909999159,
               "signals": {
@@ -9713,7 +9845,7 @@
             },
             {
               "relations": [
-                "(a, time, hits) commits hits"
+                "(a, timer.turn, hits) commits hits"
               ],
               "time": 1.0,
               "signals": {
@@ -9923,6 +10055,16 @@
             "unit": null,
             "dtype": null,
             "scale": null
+          },
+          "on": {
+            "default": 1.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
           }
         },
         "states": {
@@ -9936,15 +10078,15 @@
         },
         "instructions": {},
         "clocked": {
-          "identity": "a0d8248f11045cbf67af5aefe0fd9cf37bd38c3b4ed3ad4f95f7184ebb383fe3",
-          "clock": "time",
+          "identity": "f167eaa341aa34c501a693681f278878b60e5d6f85f88012b1e74e2a31822025",
+          "clock": null,
           "own": "_own",
           "commits": [
             {
               "sources": [
                 "a",
                 "b",
-                "time",
+                "timer.turn",
                 "hits"
               ],
               "targets": [
@@ -9952,7 +10094,7 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "((a * b) * time)"
+                "level": "((a * b) * (_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * on))) / 2.0)))"
               },
               "law": [
                 "(hits + 1)"
@@ -9960,9 +10102,10 @@
               "shapes": {
                 "a": "affine",
                 "b": "affine",
+                "on": "affine",
                 "time": "affine"
               },
-              "description": "(a, b, time, hits) commits hits",
+              "description": "(a, b, timer.turn, hits) commits hits",
               "stated_by": "Cubic"
             }
           ],
@@ -9995,17 +10138,25 @@
       "requests": [
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "a": 1.0,
             "b": 1.0,
             "hits": 0,
+            "on": 1.0,
             "time": 0.0
           }
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "a": 1.0,
             "b": 1.0,
             "hits": 0,
+            "on": 1.0,
             "time": 0.0
           },
           "refused": {
@@ -10020,9 +10171,13 @@
         },
         {
           "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 1.0,
+            "_rate0_since": 0.0,
             "a": 2.0,
             "b": 1.0,
             "hits": 4,
+            "on": 1.0,
             "time": 2.0
           },
           "origin": 0.0,
@@ -10030,7 +10185,7 @@
           "commits": [
             {
               "relations": [
-                "(a, b, time, hits) commits hits"
+                "(a, b, timer.turn, hits) commits hits"
               ],
               "time": 0.7320508075688773,
               "signals": {
@@ -10042,7 +10197,7 @@
             },
             {
               "relations": [
-                "(a, b, time, hits) commits hits"
+                "(a, b, timer.turn, hits) commits hits"
               ],
               "time": 1.2360679774997898,
               "signals": {
@@ -10054,7 +10209,7 @@
             },
             {
               "relations": [
-                "(a, b, time, hits) commits hits"
+                "(a, b, timer.turn, hits) commits hits"
               ],
               "time": 1.6457513110645905,
               "signals": {
@@ -10066,7 +10221,7 @@
             },
             {
               "relations": [
-                "(a, b, time, hits) commits hits"
+                "(a, b, timer.turn, hits) commits hits"
               ],
               "time": 2.0,
               "signals": {

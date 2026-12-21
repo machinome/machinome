@@ -60,11 +60,11 @@ class Axis(AssemblyNode):
         # Linear in the driver, and through the port's unit scale.
         self.carriage.translate([self.position.value, 0, 0])
         self.pulley.rotate(usteps * DEG_PER_USTEP, [0, 0, 1])
-        # MIXED: one formula holding both `$t` and a driver term, which
-        # is what the .scad path has to substitute PARTIALLY -- driver
-        # numeric, animation time still symbolic.
+        # MIXED: one formula holding a curved term and a linear term of
+        # the driver, the second through the port's unit scale.
         self.cover.translate([
-            5.0 * sn_math.cos(360.0 * self.time) + self.position.value * 0.1,
+            5.0 * sn_math.cos(usteps * DEG_PER_USTEP)
+            + self.position.value * 0.1,
             0,
             0,
         ])

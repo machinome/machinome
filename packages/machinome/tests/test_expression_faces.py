@@ -22,7 +22,7 @@ import machinome.math as m
 from machinome.node.solid2 import Solid2Node
 from machinome.parameters import Angle, Ratio, evaluate
 
-from tests.expression_type_project.machine import SharedMotion
+from machinome.expression_graph import get_animation_time
 
 #: The 0.7.1 inventory, verbatim.
 BUILTINS_0_7_1 = (
@@ -91,7 +91,7 @@ class ThreeFacesTest(TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.t = SharedMotion().time
+        cls.t = get_animation_time()
 
     def symbolic(self, function, x):
         return function(self.t).evaluate({'$t': x})

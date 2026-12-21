@@ -26,16 +26,18 @@ engine keeps what the rate has carried.
   pendulum swinging as a law of its angle;
 - the refused: `ProductRate` (a rate multiplying two sources), `SineRate`
   and `SineRateUnread` (a rate curved in its source, with and without an
-  event reading the part), `RangedMotor` (a range on a motor's part),
-  `Cam` (a kinked level over a motor's part), `CubicPart` (a motor's part
-  multiplied by an input in a level).
+  event reading the part), `Cam` (a kinked level over a motor's part),
+  `CubicPart` (a motor's part multiplied by an input in a level);
+- ranges after a motor, judged where a run ends: `RangedMotor` (a range
+  on a motor's part), `RangedShaft` (a ranged shaft and a ranged gear
+  after it) and `StoppedShaft` (the stop stated in the rate law).
 
 Every expected value in the tests is computed from the closed form.
 """
 
 from machinome.math import abs as absolute
 from machinome.math import floor, sin
-from machinome.motion.joints import Prismatic
+from machinome.motion.joints import Prismatic, Revolute
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
 
@@ -308,6 +310,43 @@ class RangedMotor(AssemblyNode):
     slide = Slide(travel=Prismatic(axis=(1, 0, 0), range=(None, 50.0)))
 
     on.drives(slide.travel, rate=10)
+    (on & presses).commits(presses, at=pressed, law=one_more)
+
+
+##############################################
+# A range after a motor, judged where a run ends
+
+class RangedShaft(AssemblyNode):
+    """A shaft a motor turns at thirty degrees a second, ranged 0 to 90,
+    and a gear it turns half as fast the other way, ranged -30 to 0."""
+
+    on = Driver(default=0.0, range=(0, 1))
+    presses = State(default=0, dtype=int)
+
+    shaft = Dial(turn=Revolute(axis=(0, 0, 1), range=(0, 90)))
+    gear = Dial(turn=Revolute(axis=(0, 0, 1), range=(-30, 0)))
+
+    on.drives(shaft.turn, rate=30)
+    shaft.turn.drives(gear.turn, ratio=-0.5)
+    (on & presses).commits(presses, at=pressed, law=one_more)
+
+
+def stopping(sources, target):
+    """Thirty degrees a second while on, and while the shaft stands
+    short of ninety: the stop stated in the rate law."""
+    return lambda on, angle: 30 * (on > 0.5) * (angle < 90)
+
+
+class StoppedShaft(AssemblyNode):
+    """`RangedShaft`'s shaft with its stop stated in the motor's rate
+    law, which reads the part it moves."""
+
+    on = Driver(default=0.0, range=(0, 1))
+    presses = State(default=0, dtype=int)
+
+    shaft = Dial(turn=Revolute(axis=(0, 0, 1), range=(0, 90)))
+
+    (on & shaft.turn).drives(shaft.turn, rate=stopping)
     (on & presses).commits(presses, at=pressed, law=one_more)
 
 

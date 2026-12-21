@@ -103,35 +103,3 @@ class JumpsOnly(AssemblyNode):
     (crank & value).commits(value, at=stroke, law=jumps_only)
 
     value.drives(face.turn, ratio=1.0)
-
-
-class Timed(AssemblyNode):
-    """A clocked model whose geometry reads `self.time`.
-
-    A clocked root declares no time base, so `time` is not in the bank
-    and the pose leaves it the untimed symbolic animation variable --
-    which is what it is for an untimed model today.
-    """
-
-    crank = Driver(default=0.0, unit=Label('deg'))
-    value = State(default=0, dtype=int)
-
-    face = Dial()
-
-    (crank & value).commits(value, at=stroke, law=jumps_only)
-
-    def simulate(self):
-        self.face.turn = self.value * 10.0 + self.time * 360.0
-
-
-class TimedTwin(AssemblyNode):
-    """`Timed` with its state replaced by a driver of the same value:
-    the pose the clocked one must render identically."""
-
-    crank = Driver(default=0.0, unit=Label('deg'))
-    value = Driver(default=0, dtype=int)
-
-    face = Dial()
-
-    def simulate(self):
-        self.face.turn = self.value * 10.0 + self.time * 360.0

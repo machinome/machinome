@@ -4,13 +4,16 @@
 
 """The JOINT fixture: two inputs and the clock, read together.
 
-Three committing relations, each reading a different set of what a run
-moves:
+The clock is read through a timer's arbor, which a motor on a driver
+that is on from the moment the machine is built turns one degree a
+second: its angle IS the elapsed seconds, and a level over a motor's
+part is located in the clock. Three committing relations, each reading
+a different set of what a run moves:
 
 - `sums` reads the crank AND the lever, `floor((crank + lever) / 100)`:
   with both signalled it moves with two names at once, and its events
   land in the clock;
-- `beats` reads the clock and the lever, `floor(2 * time + lever / 40)`,
+- `beats` reads the timer and the lever, `floor(2 * time + lever / 40)`,
   and writes, beside its count, the teeth it SAW when it fired: it moves
   with the clock alone while the lever stands, and with both while the
   lever is signalled;
@@ -22,7 +25,6 @@ Every expected value in the tests is computed by hand.
 """
 
 from machinome.math import floor
-from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
 from machinome.units.label import Label
@@ -55,10 +57,10 @@ def counted(sources, targets):
 
 
 class Joint(AssemblyNode):
-    """A crank and a lever, and three counters of what they and the
-    clock pass."""
+    """A crank and a lever, a timer the clock turns, and three counters
+    of what they pass."""
 
-    time = Time.elapsed()
+    on = Driver(default=1.0, range=(0, 1))
     crank = Driver(default=0.0, unit=Label('deg'))
     lever = Driver(default=0.0, unit=Label('deg'))
 
@@ -68,10 +70,12 @@ class Joint(AssemblyNode):
     teeth = State(default=0, dtype=int)
     read = State(default=0.0)
 
+    timer = Dial()
     dial = Dial()
 
+    on.drives(timer.turn, rate=1)
     (crank & lever & sums).commits(sums, at=summed, law=add_one)
-    (time & lever & beats & seen & teeth).commits(
+    (timer.turn & lever & beats & seen & teeth).commits(
         (beats, seen), at=beat, law=heard)
     (crank & teeth & read).commits((teeth, read), at=tooth, law=counted)
 

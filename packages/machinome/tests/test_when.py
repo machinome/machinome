@@ -487,13 +487,13 @@ def neutral(document_bytes):
     return json.dumps(scrub(document), indent=2)
 
 
-NAMES = ('posed', 'powered', 'clocked', 'running', 'invalid-clocked',
+NAMES = ('posed', 'powered', 'clocked', 'invalid-clocked',
          'relation-property', 'clocked-state', 'publication-safe',
          'publication-unsafe')
 
 
 class ColorWhenIdentityTest(TestCase):
-    """The nine standard colour exports keep their bytes: those committed
+    """The eight standard colour exports keep their bytes: those committed
     before this change, `mtime` and `source` aside, which record the
     machine and the checkout rather than the model. Written with `when`,
     they publish the same."""
@@ -519,9 +519,9 @@ class ColorWhenIdentityTest(TestCase):
     def classes(self):
         from .color_project.model import (
             ClockedStateColor, Clocked, InvalidClocked, Posed, Powered,
-            PropertyPosed, PublicationChoice, Running)
+            PropertyPosed, PublicationChoice)
         return dict(zip(NAMES, (
-            Posed, Powered, Clocked, Running, InvalidClocked, PropertyPosed,
+            Posed, Powered, Clocked, InvalidClocked, PropertyPosed,
             ClockedStateColor, lambda: PublicationChoice(unsafe=False),
             lambda: PublicationChoice(unsafe=True))))
 

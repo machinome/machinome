@@ -1237,15 +1237,12 @@ BASE_DOCUMENTS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 
 def published(node):
-    """`node`'s document, as `tests/test_running_document.py`'s
-    `document()` assembles it, with the declared defaults bound and each
-    node's checkout-dependent `mtime` normalized."""
-    from machinome.simulation.enumeration import bind_declared_defaults
+    """`node`'s document, as `tests/base.py`'s `published_document()`
+    assembles it, with the declared defaults bound and each node's
+    checkout-dependent `mtime` normalized."""
+    from .base import published_document
 
-    from .test_running_document import document
-
-    bind_declared_defaults(node)
-    body = document(node)
+    body = published_document(node)
 
     def normalized(entry):
         entry['mtime'] = None

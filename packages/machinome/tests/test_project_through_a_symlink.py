@@ -140,8 +140,8 @@ class ProjectThroughASymlinkTest(TestCase):
         Machine = self.machine_through(self.link)
         with chdir(self.link):
             node = Machine()
-            sim = Sim(node, 0.1)
-        self.assertEqual(sorted(sim.state), ['crank'])
+            sim = Sim(node)
+        self.assertEqual(sorted(sim.state), ['crank', 'time'])
         for built in (node, node.arbor):
             self.assertUnderBuildRoot(built)
         self.assertEqual(

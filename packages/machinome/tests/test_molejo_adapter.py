@@ -329,51 +329,8 @@ class MolejoExactAssertionTest(BaseNodeTest):
             asserter.assertNotIntersecting(node.spring, node.retainer)
 
 
-class MolejoTimeFedSnapshotTest(BaseNodeTest):
-    """A leaf fed by animation time, which the build keeps symbolic.
-
-    There is no instant to photograph, so the camera declines rather
-    than failing the build or inventing one. Everything else about the
-    node is unaffected -- this is a statement about the `.scad` path
-    alone, and the document is where a flexible part is delivered.
-    """
-
-    def snapshots(self, node):
-        directory = os.path.dirname(node.valvetrain.spring.basepath)
-        prefix = os.path.basename(node.valvetrain.spring.basepath)
-        return sorted(name for name in os.listdir(directory)
-                      if name.startswith(prefix) and name.endswith('.stl'))
-
-    def test_a_time_fed_flexible_leaf_assembles(self):
-        node = fixture.TimedEngine()
-
-        node.assemble()
-
-        self.assertTrue(node._assembled)
-
-    def test_it_writes_no_snapshot_artifact(self):
-        node = fixture.TimedEngine()
-
-        node.assemble()
-
-        self.assertIsNone(node.valvetrain.spring.snapshot_file)
-        self.assertEqual(self.snapshots(node), [])
-
-    def test_it_contributes_no_geometry_to_the_scad(self):
-        node = fixture.TimedEngine()
-
-        node.assemble()
-
-        self.assertNotIn('.stl', scad_code(node.valvetrain.spring))
-
-    def test_the_document_still_carries_the_symbolic_expression(self):
-        node = fixture.TimedEngine()
-        node.assemble()
-
-        document = node.valvetrain.spring.flexible_document()
-
-        self.assertEqual(document['tech'], 'molejo')
-        self.assertIn('$t', document['params']['height'])
+class MolejoUnboundPortTest(BaseNodeTest):
+    """A flexible leaf whose port nothing binds."""
 
     def test_an_unbound_port_still_fails_loudly(self):
         node = fixture.UnboundSpringMachine()

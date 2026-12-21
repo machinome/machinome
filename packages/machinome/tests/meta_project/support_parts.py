@@ -13,6 +13,7 @@ puts its centre of mass.
 
 from solid2 import cube
 
+from machinome.motion.joints import Prismatic
 from machinome.node.solid2 import Solid2Node
 
 
@@ -25,6 +26,13 @@ class Block(Solid2Node):
 
     def render(self):
         return cube(self.size)
+
+
+class RisingBlock(Block):
+    """The box on a joint that lifts it along Z: the part a motor moves
+    as time passes."""
+
+    lift = Prismatic(axis=(0, 0, 1))
 
 
 class TopHeavy(Solid2Node):

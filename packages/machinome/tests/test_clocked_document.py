@@ -105,18 +105,20 @@ class PublishedObjectTest(BaseNodeTest):
         second = json.dumps(_written(machine.published(initial)))
         self.assertEqual(first, second)
 
-    def test_a_clock_is_published_by_name_and_null_without_one(self):
+    def test_no_model_reads_the_clock_so_none_is_published(self):
+        """A model reads no time: the clock reaches a pose only through
+        a motor's part, and this form names no clock for any machine."""
         from .clocked_project.counter import Counter
         from .clocked_project.pendulum import Regulator
 
         self.assertIsNone(compiled(Counter).published({})['clock'])
-        self.assertEqual(compiled(Regulator).published({})['clock'], 'time')
+        self.assertIsNone(compiled(Regulator).published({})['clock'])
 
     def test_the_limits_are_the_two_a_clocked_path_reaches(self):
         """(2.8) A clocked path never searches, never bisects and never
         compares two increments, so the other three running limits would
         state a contract this discipline has not got."""
-        from machinome.simulation.program import (_CROSSING_TOLERANCE,
+        from machinome.simulation.solving import (_CROSSING_TOLERANCE,
                                                    _MAX_CROSSINGS)
 
         from .clocked_project.counter import Counter
@@ -584,7 +586,7 @@ class CompiledForPublicationTest(BaseNodeTest):
     exactly as it was found."""
 
     def snapshots(self, node):
-        from machinome.simulation.program import _snapshots
+        from machinome.simulation.solving import _snapshots
 
         return [(type(target).__name__, dict(states))
                 for target, states in _snapshots(node)]
@@ -685,19 +687,12 @@ class VersionLadderTest(BaseNodeTest):
 
         return document_version(**named)
 
-    SELF_READ = {'edges': [{'kind': 'law', 'needs': ['a'], 'gives': ['a']}]}
-    BLOCK = {'edges': [{'kind': 'law', 'needs': ['b'], 'gives': ['a']},
-                       {'kind': 'law', 'needs': ['a'], 'gives': ['b']}]}
-
     def test_each_rung_of_the_ladder(self):
         plain = {'children': []}
         flexible = {'flexible': {}, 'children': []}
         self.assertEqual(self.version(root=plain), 2)
         self.assertEqual(self.version(root=flexible), 3)
         self.assertEqual(self.version(root=plain, bindings=['a']), 4)
-        self.assertEqual(self.version(root=plain, program={'edges': []}), 11)
-        self.assertEqual(self.version(root=plain, program=self.SELF_READ), 11)
-        self.assertEqual(self.version(root=plain, program=self.BLOCK), 11)
         self.assertEqual(self.version(root=plain, clocked={}), 8)
 
     def test_eight_dominates_the_content_ladder(self):
@@ -866,57 +861,15 @@ class ReaimedGateTest(BaseNodeTest):
 
 
 class ClockAndAnimationVariableTest(BaseNodeTest):
-    """(5.1, 5.3, 5.4) What `time` means in a version 8 document, and
-    what `$t` goes on meaning."""
-
-    def swing(self, body):
-        found = [child for child in body['root']['children']
-                 if child['name'] == 'bob']
-        self.assertEqual(len(found), 1)
-        return json.dumps(found[0]['operations'])
-
-    def test_an_elapsed_clocked_document_carries_the_clock_by_name(self):
-        from .clocked_project.pendulum import Regulator
-
-        body = published(Regulator)
-        self.assertEqual(body['clocked']['clock'], 'time')
-        rendered = self.swing(body)
-        self.assertIn('time', rendered)
-        self.assertNotIn('$t', json.dumps(body))
-
-    def test_a_clocked_root_with_no_base_keeps_the_animation_variable(self):
-        """(5.3) `$t` goes on meaning exactly what it means in every
-        version 2 document: the `animation` object's own 0..1 timeline,
-        with the bank standing."""
-        from .clocked_project.pendulum import Clockless, Untimed
-
-        clocked = published(Clockless)
-        untimed = published(Untimed)
-        self.assertIsNone(clocked['clocked']['clock'])
-        self.assertEqual(self.swing(clocked), self.swing(untimed))
-        self.assertIn('$t', self.swing(clocked))
+    """(5.4, 5.5) What the `animation` object says of a machine that
+    moves as time passes, and how a state is bound for publication."""
 
     def test_animation_carries_fps_and_frames_and_no_loop(self):
-        """(5.4) Neither base a clocked root may declare has a loop."""
+        """(5.4) No machine declares a loop."""
         from .clocked_project.pendulum import Clockless, Regulator
 
         for body in (published(Regulator), published(Clockless)):
             self.assertEqual(body['animation'], {'fps': 30, 'frames': 360})
-
-    def test_an_elapsed_clocked_root_with_no_driver_publishes(self):
-        """(5.5) `tree_declares_drivers` answers True for a state-only
-        tree, so `symbolic_document`'s early return does not skip one."""
-        from machinome.simulation.enumeration import tree_declares_drivers
-
-        from .clocked_project.pendulum import ClockAlone
-
-        node = ClockAlone()
-        self.assertTrue(tree_declares_drivers(node))
-        body = published(ClockAlone)
-        self.assertEqual(body['version'], 8)
-        self.assertEqual(body['drivers'], {})
-        self.assertEqual(sorted(body['states']), ['count'])
-        self.assertEqual(body['clocked']['clock'], 'time')
 
     def test_a_state_binds_through_the_same_resolver_as_a_driver(self):
         """(5.5) `drive_tree` binds a declared STATE through the same

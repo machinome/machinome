@@ -866,7 +866,10 @@ class AbstractBaseNode(metaclass=NodeMeta):
 
     @property
     def time(self):
-        raise NotImplementedError
+        """Refused: a model reads no time."""
+        from machinome.node.assembly import read_time
+
+        return read_time(self)
 
     def set_keyframe(self, time):
         """Set a fixed time for keyframes and tests.
@@ -892,18 +895,9 @@ class AbstractBaseNode(metaclass=NodeMeta):
         No-op for non-animated nodes; overridden by AssemblyNode."""
         pass
 
-    def _receive_state(self, entries, path, declared, saved,
-                       coordinates=None, states=None):
+    def _receive_state(self, entries, path, declared, saved, states=None):
         """This node's share of a set_state propagation.
-        No-op for non-animated nodes; overridden by AssemblyNode --
-        except that under a RUNNING root an entry addressed to a leaf's
-        own joint coordinate binds it, because a joint may be declared
-        on a leaf and the run owns every joint coordinate of the tree
-        (OpenSpec change ``run-owns-the-coordinates``). The delivery
-        object is the assembly layer's; this node only hands itself to
-        it, so nothing about the motion layer is imported here."""
-        if coordinates is not None:
-            coordinates.deliver(self, entries, path, declared)
+        No-op for non-animated nodes; overridden by AssemblyNode."""
 
     def _receive_clear(self, names):
         """This node's share of a clear_state propagation.

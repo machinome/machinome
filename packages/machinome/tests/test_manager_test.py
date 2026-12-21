@@ -1021,17 +1021,17 @@ class RestoreChildrenCheckpointsJointTest(TestCase):
         root = built(Train)
         runner = Runner()
 
-        sim = Sim(root, 0.1)
-        sim.move('lever', to=120.0, duration=0.2)
+        sim = Sim(root)
+        sim.signal('lever', to=120.0, duration=0.2)
         sim.run(0.2)                                # a Sim poses the tree
 
         runner.save_children_checkpoints(root)        # the checkpoint is taken
 
-        Sim(root, 0.1)                                # a second Sim poses it
+        Sim(root)                                # a second Sim poses it
 
         runner.restore_children_checkpoints(root)      # the checkpoint is restored
 
-        Sim(root, 0.1)                                # a third Sim poses it
+        Sim(root)                                # a third Sim poses it
 
         self.assertEqual(motion_count(root.slide), 1)
         self.assertAlmostEqual(
@@ -1049,8 +1049,8 @@ class RestoreChildrenCheckpointsJointTest(TestCase):
         runner.save_children_checkpoints(root)   # what the runner saves
                                                   # before every test
 
-        sim = Sim(root, 0.1)
-        sim.move('lever', to=120.0, duration=0.2)
+        sim = Sim(root)
+        sim.signal('lever', to=120.0, duration=0.2)
         sim.run(0.2)                             # a Sim poses the tree
 
         runner.restore_children_checkpoints(root)  # the checkpoint is restored
@@ -1067,14 +1067,14 @@ class RestoreChildrenCheckpointsJointTest(TestCase):
         root = built(Floating)
         runner = Runner()
 
-        sim = Sim(root, 0.1)
-        sim.move('rise', to=6.0, duration=0.2)
+        sim = Sim(root)
+        sim.signal('rise', to=6.0, duration=0.2)
         sim.run(0.2)
 
         runner.save_children_checkpoints(root)
-        Sim(root, 0.1)
+        Sim(root)
         runner.restore_children_checkpoints(root)
-        Sim(root, 0.1)
+        Sim(root)
 
         self.assertEqual(motion_count(root.floater), 4)
 
@@ -1410,7 +1410,7 @@ class GaugeTest(TestCase):
     node = Gauge
     calls = 0
 
-    @testing_steps(3)
+    @testing_steps(3, end=1)
     def test_fails_at_two_instants_differently(self):
         call = GaugeTest.calls
         GaugeTest.calls += 1

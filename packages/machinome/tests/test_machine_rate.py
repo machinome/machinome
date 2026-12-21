@@ -630,15 +630,6 @@ class RefusalTest(BaseNodeTest):
         self.assertIn("curves as 'throttle' moves", message)
         self.assertIn('sin', message)
 
-    def test_a_range_on_a_motors_part(self):
-        with self.assertRaises(ClockedError) as caught:
-            Sim(motors.RangedMotor())
-        message = str(caught.exception)
-        self.assertIn("'slide.travel'", message)
-        self.assertIn('on drives slide.travel', message)
-        self.assertIn('a motor', message)
-        self.assertIn('never the clock', message)
-
     def refused(self, sim, *signals):
         """The last of `signals` refused, nothing changed: the bank, the
         part and the signals already on their way."""
@@ -717,6 +708,109 @@ class RefusalTest(BaseNodeTest):
         self.assertEqual(sim.state, state)
         self.assertEqual(sim.snapshot(), snapshot)
         self.assertEqual(sim.node.shaft.turn.value, stood)
+
+
+##############################################
+# A range after a motor: judged, not refused (ruling 18)
+
+class RangeAfterAMotorTest(BaseNodeTest):
+    """A range on a part a `rate=` relation moves, directly or through the
+    relations after it, is judged as a range the engine cannot follow
+    is: the simulation is built, the range is no stop and halts no
+    signal, and a run that ends with the part beyond it, or stands
+    beyond it at a `sim.every` instant, is refused naming the joint, the
+    side, the bound and the value, committing nothing."""
+
+    def refused(self, sim, seconds):
+        from machinome.motion.joints import JointRangeError
+
+        before = (sim.state, sim.snapshot(), sim.commits)
+        with self.assertRaises(JointRangeError) as caught:
+            sim.run(seconds)
+        self.assertEqual((sim.state, sim.snapshot(), sim.commits), before)
+        return str(caught.exception)
+
+    def test_a_range_on_a_motors_part_is_judged(self):
+        sim = Sim(motors.RangedMotor(), record=10)
+        self.assertEqual(sim._clocked.bounds, ())
+        self.assertEqual([coordinate for coordinate, _why
+                          in sim._clocked.judged], ['slide.travel'])
+        switched(sim, 'on', 1)
+        happened = sim.run(4)
+        self.assertEqual(happened.stops, ())
+        self.assertEqual(sim.node.slide.travel.value, 40.0)
+        self.assertEqual(sim.state['presses'], 1)
+        message = self.refused(sim, 2)
+        self.assertIn('slide', message)
+        self.assertIn("joint 'travel'", message)
+        self.assertIn('above its high bound', message)
+        self.assertIn('50', message)
+        self.assertIn('60.0', message)
+        self.assertEqual(sim.node.slide.travel.value, 40.0)
+
+    def test_a_shaft_and_the_gear_after_it_are_judged(self):
+        sim = Sim(motors.RangedShaft())
+        self.assertEqual(sim._clocked.bounds, ())
+        self.assertEqual(sorted(coordinate for coordinate, _why
+                                in sim._clocked.judged),
+                         ['gear.turn', 'shaft.turn'])
+        # The scenario of the requirement: two seconds at thirty a
+        # second stand, two more are refused.
+        switched(sim, 'on', 1)
+        happened = sim.run(2)
+        self.assertEqual(happened.stops, ())
+        self.assertEqual(sim.node.shaft.turn.value, 60.0)
+        self.assertEqual(sim.node.gear.turn.value, -30.0)
+        state = sim.state
+        message = self.refused(sim, 2)
+        self.assertIn('shaft', message)
+        self.assertIn('above its high bound', message)
+        self.assertIn('120.0', message)
+        self.assertEqual(sim.state, state)
+        self.assertEqual(sim.node.shaft.turn.value, 60.0)
+
+    def test_the_gear_after_the_motor_is_judged_on_its_own(self):
+        sim = Sim(motors.RangedShaft())
+        switched(sim, 'on', 1)
+        message = self.refused(sim, 2.5)
+        # The shaft at 75 stands inside its range; the gear at -37.5
+        # does not.
+        self.assertIn('gear', message)
+        self.assertIn('below its low bound', message)
+        self.assertIn('-30', message)
+        self.assertIn('-37.5', message)
+
+    def test_it_is_judged_at_each_every_instant(self):
+        sim = Sim(motors.RangedShaft())
+        seen = []
+        sim.every(1.0, lambda: seen.append(sim.node.gear.turn.value))
+        switched(sim, 'on', 1)
+        message = self.refused(sim, 5)
+        self.assertEqual(seen, [-15.0, -30.0])
+        self.assertIn('gear', message)
+        self.assertIn('-45.0', message)
+
+    def test_it_halts_no_signal(self):
+        sim = Sim(motors.RangedShaft())
+        sim.signal('on', to=1, duration=1)
+        happened = sim.run(1)
+        self.assertEqual([(signal.input, signal.status, signal.admitted)
+                          for signal in happened.signals],
+                         [('on', 'completed', 1.0)])
+        self.assertEqual(happened.stops, ())
+        self.assertEqual(sim.node.shaft.turn.value, 15.0)
+
+    def test_a_stop_stated_in_the_rate_law_never_meets_the_refusal(self):
+        sim = Sim(motors.StoppedShaft())
+        self.assertEqual([coordinate for coordinate, _why
+                          in sim._clocked.judged], ['shaft.turn'])
+        switched(sim, 'on', 1)
+        sim.every(1.0, lambda: None)
+        happened = sim.run(10)
+        self.assertEqual(happened.stops, ())
+        self.assertEqual(sim.node.shaft.turn.value, 90.0)
+        sim.run(10)
+        self.assertEqual(sim.node.shaft.turn.value, 90.0)
 
 
 ##############################################

@@ -3,14 +3,16 @@
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
 from machinome.node.assembly import AssemblyNode
-from .parts import Cube
+from machinome.simulation import Driver
+
+from .parts import SlidingCube
 
 
 class Nested(AssemblyNode):
     """Green fixture for keyframe propagation: the moving part lives
-    inside a child assembly. set_keyframe on the root must reach it —
-    otherwise the inner assembly keeps symbolic time and its children's
-    meshes are unusable in tests."""
+    inside a child assembly. set_keyframe on the root must reach it --
+    otherwise the inner assembly stands at rest and its children's
+    meshes do not show the instant."""
 
     def __init__(self):
         self.inner = Inner()
@@ -21,11 +23,10 @@ class Nested(AssemblyNode):
 
 
 class Inner(AssemblyNode):
+    """A cube sliding along X at 10 units a second."""
 
-    def __init__(self):
-        self.cube = Cube()
-        super().__init__()
+    on = Driver(default=1.0, range=(0, 1))
 
-    def render(self):
-        self.cube.translate([10 * self.time, 0, 0])
-        return [self.cube]
+    cube = SlidingCube()
+
+    on.drives(cube.travel, rate=10)

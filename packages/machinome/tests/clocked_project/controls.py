@@ -2,14 +2,14 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""CONTROLS on machines with a `State` and no time base.
+"""CONTROLS on machines with a `State`.
 
-Each machine is the running fixture of the same name in
+Each machine is the fixture of the same name in
 `tests/running_project/machine.py` -- the five `tools/
 generate_control_fixtures.py` exports, and `Unreached` -- to the last
-declaration, with `time = Time.running()` taken out and a `State`
-counting the presses of one input put in. The controls table each
-publishes is held to the running one, entry for entry.
+declaration, with a `State` counting the presses of one input put in.
+The controls table each publishes is held to its twin's, entry for
+entry.
 """
 
 from machinome.math import floor

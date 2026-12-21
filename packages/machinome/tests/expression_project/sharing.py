@@ -9,11 +9,11 @@ The existing corpora (`spike/expressions/machine_model.py`,
 `tests/expression_project/vocabulary.py`) share little, so this tree pins
 the `bindings` table's own semantics rather than the module's vocabulary:
 
-- a value built purely over `$t`, published whole as one operation's
-  expression and again, nested, inside another -- so it is bound, and the
-  operation naming it whole is the shape a consumer's "an operation whose
-  expression is a binding name over `$t` is still a time-dependent
-  operation" rule turns on;
+- a value built purely over the declared driver `phase`, published whole
+  as one operation's expression and again, nested, inside another -- so
+  it is bound, and the operation naming it whole is the shape a
+  consumer's "an operation whose expression is a binding name is still a
+  driven operation" rule turns on;
 - a value built purely over the declared driver `share`, the same way --
   the shape "a binding name is not an undeclared driver id" turns on;
 - a value built by ADDING the two together, referenced from more than one
@@ -49,6 +49,7 @@ class SharedValueTree(AssemblyNode):
     than once."""
 
     share = Driver(default=0, range=(0, 100), unit=Label('step'), dtype=int)
+    phase = Driver(default=0.0)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -64,7 +65,7 @@ class SharedValueTree(AssemblyNode):
                 self.driver_nested, self.combo_a, self.combo_b]
 
     def simulate(self):
-        time_term = m.floor(360.0 * self.time)
+        time_term = m.floor(360.0 * self.phase)
         driver_term = self.share * 2.0
         combo = time_term + driver_term
 

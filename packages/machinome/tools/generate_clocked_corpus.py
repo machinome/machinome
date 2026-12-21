@@ -849,8 +849,10 @@ def uncovered_features(machines):
         states = document['states']
         bank_ids = set(document['drivers']) | set(states)
         own = clocked['own']
-        clock = clocked['clock']
-        if clock is not None:
+        # Every machine banks its clock, under the one name; a level
+        # over a motor's part reads it through the motor's position.
+        clock = CLOCK_NAME
+        if any(clock in step['bank'] for step in entry['requests']):
             seen.add('a banked clock')
             bank_ids.add(clock)
 

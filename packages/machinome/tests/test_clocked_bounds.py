@@ -52,7 +52,6 @@ from .clocked_project.outside import Outside
 from .clocked_project.freeze import Freeze
 from .clocked_project.pawl import (PITCH, Pawl, ScaledStroke, Stroke,
                                    TwoInputs, TwoStops)
-from .running_project.machine import PortRead as RunningPortRead
 
 
 def signalled(sim, input_id, **words):
@@ -211,21 +210,7 @@ class MatedShut(AssemblyNode):
 
 class AuthorityNameTest(BaseNodeTest):
     """Task 2.5: the shared bound compile says which authority its
-    refusal speaks for, and the RUNNING message is unchanged character
-    for character."""
-
-    RUNNING = (
-        "Arbor.turn: its upper bound -- the range of the coordinate "
-        "'plug.turn' -- reads 'dial.turn', which the run does not bank. A "
-        "bound reads the STATE -- a joint coordinate or a declared input "
-        "-- and a plain port or a derived coordinate is a calculation the "
-        "enumeration recomputes from it on every tick. Read the joint the "
-        "port follows.")
-
-    def test_the_running_refusal_is_unchanged_character_for_character(self):
-        with self.assertRaises(ValueError) as caught:
-            Sim(RunningPortRead(), 0.1)
-        self.assertEqual(str(caught.exception), self.RUNNING)
+    refusal speaks for."""
 
     def test_the_clocked_refusal_differs_only_in_the_authority(self):
         with self.assertRaises(ValueError) as caught:
@@ -608,15 +593,11 @@ class AuthorityTest(BaseNodeTest):
         self.assertTrue(seen)
         self.assertTrue(all(not answer for _site, _name, answer in seen))
 
-    def test_the_mark_is_inert_for_an_untimed_and_a_running_root(self):
-        from .running_project.machine import Gate as RunningGate
+    def test_the_mark_is_inert_for_a_binding_outside_a_simulation(self):
         from .running_project.machine import GateBody
 
         seen = self.spy()
         GateBody().set_state(**{'feed': 10.0, 'twist': 0.0, 'time': 0.0})
-        running = Sim(RunningGate(), 0.1)
-        running.move('twist', by=10.0, duration=0.1)
-        running.run(0.1)
         self.assertTrue(seen)
         self.assertTrue(all(not answer for _site, _name, answer in seen))
 
@@ -774,19 +755,6 @@ class ZeroBehaviourChangeTest(BaseNodeTest):
     enters no clocked path, and its published document is the recorded
     one, byte for byte.
     """
-
-    def test_a_running_stop_is_unchanged_in_behaviour_and_record(self):
-        from .running_project.machine import Gate as RunningGate
-
-        sim = Sim(RunningGate(), 0.1, record=8)
-        twist = sim.move('twist', by=90.0, duration=0.1)
-        sim.run(0.1)
-        # The plug's bound reads two pin lifts and holds it at zero while
-        # the key stands unseated: the running stop, its record and its
-        # blocked command, exactly as `test_running_stops` asserts them.
-        self.assertEqual(twist.status, 'blocked')
-        self.assertEqual(sim.stops[0].coordinate, 'plug.turn')
-        self.assertEqual(sim.stops[0].bound, 'high')
 
     def test_an_untimed_binding_outside_a_bound_is_still_refused(self):
         from machinome.motion.joints import JointRangeError

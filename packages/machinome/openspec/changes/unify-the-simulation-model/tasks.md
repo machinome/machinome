@@ -312,7 +312,7 @@ How to read these tasks:
   both cases and, separately, ranges on parts after a part a formula of
   `self.time` turns (the bound of design "Open Questions", item 1); record
   the counts in `evidence.md` and bring the second to the pilot.
-- [ ] 3.5a Ruling 18. Red, `tests/test_machine_rate.py`: a range on a part
+- [x] 3.5a Ruling 18. Red, `tests/test_machine_rate.py`: a range on a part
   a `rate=` relation moves, and one on a part driven after it by `ratio=`,
   no longer refuse the construction; neither is a stop nor halts a signal;
   a run that ends with the part beyond its range, or stands beyond it at a
@@ -326,13 +326,13 @@ How to read these tasks:
 - [x] 3.5 Red: an instruction naming two drivers sends two signals together
   over its duration; the refusal of `compile_clocked` lines 443-465 goes,
   the refusal of a state target stays.
-- [ ] 3.6 Delete the stepped loop: `DriverState` ramps and `RampProgram` in
+- [x] 3.6 Delete the stepped loop: `DriverState` ramps and `RampProgram` in
   `simulation/driver.py`, `dt`, ticks, `trajectory`, `cadence` by ticks in
   `sim.py`, `ScenarioTest.dt`. Rewrite `tests/test_simulation_sim.py`,
   `tests/test_simulation_scenario.py` and `tests/test_simulation_drivers.py`
   as signals and runs, each test still asserting what it asserted where the
   behaviour survives.
-- [ ] 3.7 Red, `tests/test_time_base.py` rewritten: `time = Time(loop=60)`,
+- [x] 3.7 Red, `tests/test_time_base.py` rewritten: `time = Time(loop=60)`,
   `Time.running()` and `Time.elapsed()` are refused at class creation with
   the messages of design section 22; `self.time` read in a model's
   `render()` or `simulate()`, under a `Sim` or in a build, raises
@@ -343,7 +343,7 @@ How to read these tasks:
   framework fixture and test that reads `self.time` with a default-on
   driver and `rate=`, each still asserting what it asserted where the
   behaviour survives, and name the others in the phase's record.
-- [ ] 3.8 Ruling 10, red first in `tests/test_decorators.py` and
+- [x] 3.8 Ruling 10, red first in `tests/test_decorators.py` and
   `tests/test_keyframe_reversal.py`: `@testing_instant(2.5)` builds the
   machine at rest and runs it to 2.5 s with the signals that are on by
   default and nothing sent, a default-on motor standing where its closed
@@ -357,7 +357,8 @@ How to read these tasks:
   with it is brought to the pilot if it is not a plain event at the start
   (known point 7). Implement in
   `machinome/test.py` and `node/assembly.py`.
-- [ ] 3.9 Delete the mechanistic engine and its tests (design section 18,
+- [x] 3.9 (ticked at the review, once the FreeCAD node type's adapter read
+  `held` in place of the removed `run_owned`.) Delete the mechanistic engine and its tests (design section 18,
   phase 3, step 5), and stop publishing `program` in
   `core/serializer.py`. In the phase's record, name each deleted test file
   with the requirement it proved and what replaces it (`inventory.md`).

@@ -186,9 +186,6 @@ class GraphValue:
 
     def __str__(self):
         from machinome.core.expressions import closed_expression
-        if any(node.kind == 'profile' for node in
-               postorder([self._expression_node])):
-            raise ValueError('profileOverlap is symbolic only in a running Bound')
         return closed_expression(self._expression_node)
 
     def __repr__(self):
@@ -229,8 +226,6 @@ class GraphValue:
             for index, (node, children) in enumerate(self._evaluation_order):
                 if node.kind == 'num':
                     value = float(node.text)
-                elif node.kind == 'profile':
-                    value = node.value
                 elif node.kind == 'name':
                     if node.text not in inputs:
                         raise ValueError(
@@ -263,10 +258,6 @@ class GraphValue:
                                  else degree_math.max(*args))
                     else:
                         value = getattr(degree_math, node.op)(*args)
-                elif node.kind == 'call' and node.op == 'profileOverlap':
-                    from machinome.simulation.profile import _profile_call
-                    args = [values[child] for child in children]
-                    value = _profile_call(*args)
                 elif node.kind == 'when':
                     value = (values[children[1]] if values[children[0]] != 0
                              else values[children[2]])
@@ -398,8 +389,6 @@ def _node_value(node, args, inputs, operators, degree_math):
     that holds failures. The conditional is that evaluation's own."""
     if node.kind == 'num':
         return float(node.text)
-    if node.kind == 'profile':
-        return node.value
     if node.kind == 'name':
         if node.text not in inputs:
             raise ValueError(f'Unresolved motion input {node.text[:80]!r}')
@@ -414,9 +403,6 @@ def _node_value(node, args, inputs, operators, degree_math):
         if node.op == 'max':
             return max(*args) if len(args) == 2 else degree_math.max(*args)
         return getattr(degree_math, node.op)(*args)
-    if node.kind == 'call' and node.op == 'profileOverlap':
-        from machinome.simulation.profile import _profile_call
-        return _profile_call(*args)
     raise ValueError(f'Cannot numerically resolve {node!r}')
 
 

@@ -29,7 +29,7 @@ from machinome.manifest import project_root
 from . import one_layer
 from .serializer import (
     DOCUMENT_FORMAT, DOCUMENT_VERSION, compiled_clocked, compiled_controls,
-    compiled_program, document_body, layer_table,
+    document_body, layer_table,
     drivers_table, instructions_table, serialize_node, symbolic_document,
 )
 from .app import (AppRefused, bundle, bundler, checked_entry, declared_app,
@@ -254,15 +254,11 @@ def _write_export(node, output_dir, fps, frames, viewer, source, app,
                 # model, so the export stays self-contained.
                 markings = {}
                 # Compiled BEFORE the symbolic walk, off the NUMERIC rest
-                # render, and `(None, None)` under any root but a running
-                # one -- so a model that declares no running time loads
-                # none of the simulation compiler.
-                program, initial = compiled_program(node)
-                # And the CLOCKED machine beside it, `(None, None)`
-                # under any root but a clocked one -- so a model that
-                # declares no `State` loads none of the clocked
-                # compiler (OpenSpec change
-                # ``publish-the-clocked-machine``, design section 15).
+                # render: the machine of a tree that declares a `State`,
+                # and `(None, None)` for any other -- so a model that
+                # declares no `State` loads none of the engine (OpenSpec
+                # change ``publish-the-clocked-machine``, design
+                # section 15).
                 clocked, bank = compiled_clocked(node)
                 with symbolic_document(node) as (declarations, instructions):
                     root = serialize_node(
@@ -282,19 +278,15 @@ def _write_export(node, output_dir, fps, frames, viewer, source, app,
                     drivers = drivers_table(declarations)
                     events = instructions_table(
                         instructions,
-                        version_five_or_above=(program is not None
-                                               or clocked is not None))
+                        version_five_or_above=clocked is not None)
 
-                controls = compiled_controls(
-                    program, initial if program is not None else bank,
-                    clocked)
+                controls = compiled_controls(None, bank, clocked)
                 if layer is not None:
                     root, controls = _cut_one_layer(
                         node, root, controls, layer, inventory, models,
                         markings)
                 manifest = document_body(
-                    node, root, drivers, events, program,
-                    initial if program is not None else bank, fps, frames,
+                    node, root, drivers, events, None, bank, fps, frames,
                     controls=controls, clocked=clocked, app=app)
                 if layer is not None:
                     # Producer-owned, as `source` is: `document_body` does

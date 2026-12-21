@@ -307,14 +307,14 @@ class NumbersNeverConsultAnAdopterTest(TestCase):
         import machinome.expression_graph as graph
         import machinome.math as m
         from machinome.expression_graph import as_node, symbolic
-        from tests.expression_type_project.machine import SharedMotion
+        from machinome.expression_graph import get_animation_time
         asked = []
 
         def counting(value):
             asked.append(value)
             return None
 
-        t = SharedMotion().time
+        t = get_animation_time()
         with patch.object(graph, '_ADOPTERS', (counting,)):
             m.sin(1.0), m.cos(30), m.atan2(1, 2), m.min(1, 2)
             m.max(1.5, 2), m.clamp01(0.5), m.piecewise(0.5, [(0, 0), (1, 1)])
@@ -463,8 +463,10 @@ class CountingWriterTest(TestCase):
         self.addCleanup(environment.stop)
 
     def machine(self):
+        from machinome.simulation.enumeration import bind_declared_defaults
         from tests.scad_where_read_project.machine import Machine
         node = Machine()
+        bind_declared_defaults(node)
         node._prepare()
         fine = next(child for child in node.children
                     if type(child).__name__ == 'FineCylinder')
@@ -490,7 +492,7 @@ class CountingWriterTest(TestCase):
                 fine.generate_stl()
         started.exception._discard()
         self.assertEqual(self.binaries,
-                         ['node FineCylinder (FineCylinder)'])
+                         ['node fine (FineCylinder)'])
 
         args = CaptureRequest(imgsize='64x48')
         runner = MagicMock(return_value=SimpleNamespace(stdout='',

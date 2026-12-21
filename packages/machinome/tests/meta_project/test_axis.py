@@ -20,7 +20,6 @@ from .axis import Axis
 
 class AxisScenarioTest(ScenarioTest):
     node = Axis
-    dt = 0.02
     meshes = True
 
     def test_homing_stays_clear_of_the_stop(self):
@@ -29,7 +28,7 @@ class AxisScenarioTest(ScenarioTest):
         sim = self.simulation()
         arrived = []
 
-        sim.at(0.0).trigger('Home')
+        sim.at(0.0).signal('Home')
         sim.every(0.1, self.assertNoSolidInterference, self.node)
         sim.at(2.5).run(lambda s: arrived.append(s.state['x']))
         sim.run(3.0)
@@ -39,26 +38,26 @@ class AxisScenarioTest(ScenarioTest):
         self.assertAlmostEqual(self.node.carriage.mesh.center_mass[0], 6.0,
                                delta=0.01)
 
-    def test_a_crash_is_caught_at_the_tick_it_appears(self):
+    def test_a_crash_is_caught_at_the_instant_it_appears(self):
         """The teeth of the scenario above: the same cadence assertion
         over an instruction that drives the carriage into the stop must
         stop the run, or the homing scenario proves nothing."""
         sim = self.simulation()
 
-        sim.at(0.0).trigger('Crash')
+        sim.at(0.0).signal('Crash')
         sim.every(0.1, self.assertNoSolidInterference, self.node)
 
         with self.assertRaises(AssertionError) as caught:
             sim.run(3.0)
 
         self.assertIn('should not interfere', str(caught.exception))
-        # 1mm of clearance and 0.15mm of travel per tick: the carriage
-        # first shares volume with the stop at tick 74, and the first
-        # cadence check at or after that tick is the 75th.
-        self.assertEqual(sim.tick, 75)
+        # 1mm of clearance and 7.5mm of travel a second: the carriage
+        # first shares volume with the stop at 1.48 s, and the first
+        # cadence check at or after that instant is the fifteenth.
+        self.assertEqual(sim.time, 15 * 0.1)
 
     def test_each_scenario_starts_from_the_declared_defaults(self):
         sim = self.simulation()
 
-        self.assertEqual(sim.state, {'x': 800})
+        self.assertEqual(sim.state, {'time': 0.0, 'x': 800})
         self.assertEqual(self.node.x, 800)

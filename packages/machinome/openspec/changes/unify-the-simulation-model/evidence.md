@@ -1936,3 +1936,509 @@ By the session that ordered the work, before the commit.
 - Known and left for phase 4: a control on a tree with no `State` is
   compiled by the engine and still refused by the publication walk, whose
   document for such a tree is the old form.
+
+## Phase 3, continued (tasks 3.5a to 3.9)
+
+Picked up from a builder cut off by a reboot, which had recorded
+nothing. Its work stood uncommitted in the bench (49 files deleted, 27
+modified); one deletion of it, `machinome/simulation/program.py`, had
+been staged and was swept into the ruling commit `e76e3ba4`, so the
+committed head already lacks the file. The tree imported. The
+simulation suite did not collect: `tests/test_clocked_bounds.py` imports
+`tests/running_project/machine.py`, whose `Time.running()` the
+interrupted work had already turned into a refusal.
+
+## 3.5a A range after a motor, judged (ruling 18)
+
+Fixtures in `tests/clocked_project/motors.py`: `RangedShaft` (a shaft a
+motor turns at 30 degrees a second, ranged 0..90, and a gear it drives by
+`ratio=-0.5`, ranged -30..0) and `StoppedShaft` (the same shaft, its stop
+stated in the rate law, `30 * (on > 0.5) * (angle < 90)`), beside
+`RangedMotor`. Red, new `test_machine_rate.RangeAfterAMotorTest`, 6 tests:
+
+    pytest tests/test_machine_rate.py -q -k RangeAfterAMotor
+    E   ClockedError: slide: joint 'travel' -- the coordinate 'slide.travel' -- declares a high bound, and the coordinate 'slide.travel' is moved by on drives slide.travel, stated by RangedMotor, a motor. ...
+    E   ClockedError: gear: joint 'turn' -- the coordinate 'gear.turn' -- declares a low bound, and the coordinate 'gear.turn' is moved by on drives shaft.turn, stated by RangedShaft, a motor. ...
+    E   ClockedError: shaft: joint 'turn' -- ... is moved by (on, shaft.turn) drives shaft.turn, stated by StoppedShaft, a motor. ...
+    6 failed
+
+Implemented in `_Chains._law`: where a bounded coordinate's chain meets a
+motor and the chains are built for the bounds (`judging`), it raises
+`_Unfollowed`, as a coordinate bound by hand does, so the joint is left
+uncompiled and unmarked and the pose a run makes where it ends, and at
+each instant scheduled inside it, judges it through the enumeration.
+Outside the bounds' compile the refusal stands, reworded.
+
+Green: `RangedMotor` and `RangedShaft` construct with no compiled bound,
+`judged` naming `slide.travel`, and `gear.turn` and `shaft.turn`; the
+slide at 40 after four seconds on, then two more refused naming `slide`,
+`joint 'travel'`, `above its high bound`, `50` and `60.0`, the state, the
+snapshot and the commits as before; the spec's scenario (two seconds at
+30 stand at 60, no stop; two more refused naming the shaft and `120.0`,
+the machine as after the first); the gear judged alone at 2.5 s (shaft at
+75 inside, gear at -37.5 refused, `below its low bound`); with
+`every(1.0)` the cadence saw the gear at -15 and -30 and the run was
+refused at the instant 3.0 (-45.0); a signal on `on` over a second is
+`completed` with 1.0 admitted and no stop; `StoppedShaft` stands at
+exactly 90.0 after ten seconds and after ten more, with a cadence every
+second, and is never refused. `tests/test_machine_rate.py`: 38 passed,
+106 subtests.
+
+Rewritten to the new rule, named:
+`test_machine_rate.RefusalTest.test_a_range_on_a_motors_part` (asserted
+the refusal at construction) is removed from `RefusalTest` and its
+subject is `RangeAfterAMotorTest.test_a_range_on_a_motors_part_is_judged`.
+
+## 3.6 The stepped loop deleted
+
+Done by the interrupted builder and kept after reading it whole:
+
+- `machinome/simulation/sim.py`, 833 to 466 lines: `Sim(model, dt)` and
+  `Sim(model, dt=...)` (any value, `None` included) raise `TypeError`
+  naming `Sim(model)`, `sim.run(seconds)` and `sim.every(period, fn)`;
+  the dispatch on what a machine is (`tree_declares_states`,
+  `declared_time`, the three branches), `_not_clocked`, `_clocked_only`,
+  `_running`, `_bind_initial`, `_ticks`, `_instruction`, `_driver`,
+  `_refuse_control_without_a_run`, the trajectory and the stepping body of
+  `run` are gone; `at`, `every` and `run` are the engine's alone.
+  `sim.tick`, `sim.dt`, `sim.trajectory`, `sim.commands`, `sim.program`,
+  `sim.crossings`, `sim.clocked`, `sim.running`, `sim.move`,
+  `sim.trigger`, `sim.rate` and `sim.at(t).trigger` are refused by name,
+  with section 22's texts. `sim.drivers` is now the declarations by
+  qualified id (it held `DriverState`s).
+- `machinome/simulation/driver.py`, 225 to 113 lines: `Program`,
+  `RampProgram`, `DriverState` and `driver_states` deleted.
+- `machinome/simulation/scenario.py`, 81 to 88 lines: `ScenarioTest.dt`
+  gone; a `dt` declared on the class or given to `simulation()` raises
+  `TypeError` saying to drop it.
+- `machinome/simulation/__init__.py`: `RampProgram`, `RunConflict`,
+  `UnsupportedLaw`, `TooManyCrossings`, `Crossing` and the mechanistic
+  `Stop` are no longer exported; reading one raises `TypeError` saying
+  what to write (`_REMOVED`, read by the package's `__getattr__`). The
+  messages still name `ClockedError`, the name task 3.11 renames.
+
+Shown red on the committed head (`git archive HEAD` into
+`.../scratchpad/p3b/head`, the rewritten test files copied in, run
+there; see "Red on the committed head" below).
+
+Rewritten to signals and runs, each still asserting what it asserted
+where the behaviour survives (`tests/test_simulation_sim.py`, 66 tests;
+`tests/test_simulation_drivers.py`; `tests/test_simulation_scenario.py`,
+which gains `StepRefusalTest`, 2 tests; the scenario it imports,
+`tests/meta_project/test_axis.py`, declares no `dt`):
+
+- the trajectory's tests read the state at instants with `sim.every`
+  (`test_the_states_along_a_run_are_read_at_instants`: 150 instants of
+  0.02 s, `7920` at the first and `0` at the hundredth, as the ticks
+  read); two fresh runs compare equal the same way;
+- "a non-whole instant is rejected" and "a non-whole cadence period is
+  rejected" asserted the step's own refusal: rewritten to the new rule,
+  `test_any_instant_is_an_instant` (an action at 0.05 s and a cadence of
+  0.07 s are reached where they fall);
+- `test_a_zero_duration_instruction_binds_its_target_immediately`
+  asserted a jump of an input a part's position reads: rewritten to the
+  new rule, refused naming zero time
+  (`..._on_a_positioned_input_is_refused`), and
+  `..._on_an_unpositioned_input_lands` shows the zero-duration signal
+  where it is admitted;
+- `test_an_untimed_trigger_still_returns_nothing` is
+  `test_a_signal_returns_nothing`; an unknown instruction is a
+  `ValueError` of `sim.signal` (it was a `KeyError` of `trigger`);
+- `SimulationClockTest.test_symbolic_time_returns_after_the_run` read
+  `node.time`, which is refused (3.7): deleted, its subject gone;
+- `tests/test_simulation_drivers.py`: the ramp's tests
+  (`RampProgramTest`) are signals (`SignalTest`): an integer driver lands
+  exactly, an indivisible target lands exactly, a float signal passes the
+  values of its straight path (3.0 to 5.0 at whole seconds), a signal
+  holds its target past its end, the same signal gives the same values,
+  and a zero-duration signal on a positioned driver is refused. Not
+  carried, by design ("Open Questions", item 7, shown in phase 1):
+  `test_an_integer_ramp_lands_exactly_on_whole_steps` asserted every
+  intermediate value an `int`; a signal on an integer driver holds a
+  fraction while it is on its way, and only its landing is asserted now.
+
+## 3.7 The time declarations and `self.time` refused
+
+Source, done by the interrupted builder and kept: `Time`
+(`machinome/motion/ports.py`) is the refusal only -- `Time(loop=...)`,
+`Time()`, `Time.running()` and `Time.elapsed()` each raise `TypeError`
+where the class body is evaluated, with section 22's texts (a word list
+built wrongly when `loop` and other words were both given was
+corrected); `declared_time` is gone. `read_time`
+(`machinome/node/assembly.py`) raises `TypeError` naming the class,
+`self.time`, `on = Driver(default=1)`, `on.drives(<part>, rate=...)` and
+`sim.time`, and the node base's `time` reads it; the `time` properties of
+`FusionNode`, `InternalNode` and `LeafNode`, which raised their own
+exceptions, are removed so the one refusal answers on every node
+(node-model, "No node reads time"). `ClockRef` and every clock branch of
+`relate`, `commit` and `_check_commitment_ends` in
+`motion/couplings.py` are gone, and with them the clock in the engine
+(`Clocked.clock`, `_ClockInput`, the `visit` that bound the seconds,
+`refuse_states_under_a_clock`, `_decide_block_membership`). The
+`program`, `$t` and `loop` paths of `core/serializer.py`'s symbolic walk
+and `animation_block` are gone; `manager/snapshot.py` keyframes
+`--time` unchanged (its 0..1 check and meaning are task 4.4's).
+
+Red: the rewritten `tests/test_time_base.py` (13 tests), run on the
+committed head (see "Red on the committed head" below).
+
+Framework fixtures that read `self.time` rewritten with a default-on
+driver and `rate=` (ruling 14), each still asserting what it asserted:
+
+- `tests/meta_project/`: `slider.py`, `nested.py`, `collider.py`,
+  `assembly_integrity_animated.py`, `assembly_supported_lifted.py`,
+  `welded.py` -- a part on a joint (`SlidingCube`, `RisingCube` in
+  `parts.py`, `RisingBlock` in `support_parts.py`, a `Revolute` on the
+  welded `Bracket`) that a motor moves at the rate the formula of time
+  gave; `steered_wheel.py` and `steered_collision.py` -- the wheel lifted
+  by its axle's motor and the axle carried by the steering's, where two
+  assemblies' render-time operations were; `conrod.py` -- the crank at
+  the input `crank` plus one turn a second (`law=` and `rate=` on one
+  relation) and the rod's swing a law of the crank's angle; `machine.py`
+  -- the cover's mixed formula reads a curved term of the driver where it
+  read time. Their companions read where the motor stands from the part
+  (`test_slider.py`, `test_steered_wheel.py`, `test_conrod.py`), and
+  every `@testing_steps` states `end=1`.
+- `tests/spinner_project/spinner.py` (three blades a motor spins),
+  `tests/scad_where_read_project/machine.py` (`FineCylinder` turned by a
+  motor; the machine's children are now declared, so the tests read them
+  as `fine`, `spring`, `group`, `fused`), the verdict-store CLI's fixture
+  (`tests/test_verdict_store_cli.py`, the pin lifted by a motor).
+- `tests/clocked_project/joint.py`, `degree_two.py`, `pendulum.py`: the
+  clock read through a timer's arbor, or the weight's wheel gravity turns
+  (ruling 15), which a motor turns one degree a second, so its angle IS
+  the elapsed seconds. The regenerated corpus shows the rewrite exact:
+  for `Regulator`, `Lift`, `ClockAlone`, `Joint`, `Bilinear` and `Cubic`
+  every commit's instant and targets, every signal's status and admitted
+  travel, every refusal and every bank value the model declares are
+  identical to the corpus written from the `Time.elapsed()` fixtures (the
+  banks gain the driver and the motor's memory; nothing else differs).
+  `tests/clocked_documents/pendulum.json` regenerated.
+- Fixtures whose expressions read time only to be symbolic read a second
+  driver instead (inventory: "it reads a driver"), and their tests read
+  the symbol in the document's symbolic walk (`symbolic_drivers`):
+  `tests/expression_project/{vocabulary,sharing,conditional}.py`
+  (`phase`), `tests/expression_type_project/machine.py` (`cycle`),
+  `tests/when_project/model.py` (`phase`), `spike/expressions/
+  machine_model.py`, and the inline fixtures of `test_joints.py`,
+  `test_simulate_split.py`, `test_declarative_render.py`,
+  `test_couplings.py`, `test_expression_bindings.py`,
+  `test_expression_graphs.py`, `test_animator_tag.py`. The OpenSCAD test
+  of the published conditional (`test_when_openscad.py`) gives OpenSCAD
+  the driver as a variable of its name where it gave `$t`. Tests that only
+  needed a symbol take the expression language's own
+  (`get_animation_time()`, which phase 4 removes): `test_expression_type.py`,
+  `test_expression_faces.py`, `test_expression_type_cost.py`,
+  `test_openscad_node.py`.
+- `tests/running_project/machine.py`: every `time = Time.running()` and
+  `Time(loop=...)` removed (118 lines), the classes kept under their
+  names; `Conditional` guards on a state a timer's motor commits at half
+  a degree, where it guarded on `self.time`; `ClockedBody` and `Clocked`
+  (a clock read in `simulate()`) deleted. `tests/color_project/model.py`
+  loses `Running`; `tests/materials_project/model.py` loses `PushKnob`
+  and `RunningCabin`; `tests/constraint_project.py` loses `TwoTimeDrives`
+  and `limited_machine`'s running form; `tests/layer_export_project/
+  running.py`'s `Rig` gains a `State` so its document carries its
+  controls.
+
+Deleted, their subject gone (each a removed requirement or the declared
+time base): `tests/test_clocked_time.py`'s `StatelessElapsedTest`,
+`PoseDeliveryTest.test_a_descendant_reads_the_banked_seconds`,
+`ClockAsASourceTest`, `ProducerTest`,
+`BoundsAndTheClockTest.test_a_chain_that_carries_the_clock_is_refused_at_construction`;
+`test_clocked_sim.TimeTest` (3) with `units.Timed`/`TimedTwin`;
+`test_clocked_document`'s elapsed-clock and animation-variable tests (2)
+and its state-only document test (an event needs an input to move it);
+`test_clocked_refusals.WriterRefusalTest`'s two State-under-a-base tests;
+`test_simulate_split.LegacyRenderTest.test_a_render_reading_time_keeps_animating_and_warns_once`
+(time read in render is refused, `test_time_base`);
+`test_export.ExportAnimationTest` (3, `$t` exported raw);
+`test_molejo_adapter.MolejoTimeFedSnapshotTest`'s four time-fed tests
+with `flexible_project.TimedValvetrain`/`TimedEngine`;
+`test_document_drivers.test_animation_time_stays_symbolic_beside_a_driver`
+(now `test_a_curved_term_stays_symbolic_beside_a_linear_one`);
+`test_motion_package`'s declared-time-base test (now the refusal).
+Rewritten to the new rule: `test_clocked_time.py` (bank, runs, events on
+the wheel's angle, `RefusedNamesTest` asserting the step's words are not
+words of this simulation), `test_state_binding.py`'s time tests (an
+instant poses the motor's part; clearing returns it to rest),
+`test_snapshot.test_assembly_node_with_time` (reads the instant from the
+snapshot entry), `test_build_defaults.test_a_driverless_project_loads_untouched`
+and `test_simulation_enumeration.test_a_driverless_tree_is_not_even_rendered`
+(a driverless tree; `Nested` now declares a driver).
+
+`tests/test_material_document.py`'s check of the committed conditional
+fixtures no longer compares `lamp`: the lamp's marker read time, its
+document changed with it, and the viewer's committed copy
+(`packages/machinome-viewer/tests/fixtures/...`) is the viewer's to
+regenerate with the one form. The committed parity fixture in the viewer
+package is stale the same way (task 4.5): `tools/generate_parity_fixture.py`
+now produces the rewritten corpora's numbers, keyed by `phase` where they
+were by `time`.
+
+## 3.8 An instant is a run from rest; `set_state` states the start
+
+Implemented in `machinome/node/assembly.py`: `set_state` checks a `time`
+entry is a finite number of seconds, zero or more (refused by name
+otherwise, "Open Questions" item 7's smallest), puts what a simulation
+wrote back to rest on every node it delivers to (each declared state at
+its default, what each motor's law carried at nothing, the play
+followers released: `_at_rest`), renders the start, and, where the
+`time` entry is not zero and the tree states a motor, constructs the
+engine over the tree from the inputs its snapshot holds and runs it to
+the instant (`_run_to_the_instant`). A tree that states no motor stands
+at its start at every instant, so nothing is run there: nothing moves
+without a signal, and the decorators send none. `clear_state` returns to
+rest the same way and runs to the instant still bound. In
+`machinome/test.py`, `testing_steps` requires `end=` (`TypeError` naming
+`@testing_steps(n, end=seconds)`); both decorators' docstrings state
+elapsed seconds. The runner and `machinome snapshot` call `set_keyframe`
+unchanged.
+
+Red: `tests/test_decorators.py` (new `InstantTest`, `StartTest`,
+`DisagreeingStartTest`, `test_the_end_is_required`,
+`test_steps_run_from_zero_to_the_end`) and the rewritten
+`tests/test_keyframe_reversal.py`, run on the committed head (below).
+Green: `@testing_steps(4, end=2.0)` is `[0, 2/3, 4/3, 2.0]`; a default-on
+motor at 6 degrees a second stands at 15 at 2.5 s; a crank a motor turns
+at 90 a second has committed three whole turns at 13 s, as a run of 13 s
+from rest commits them; each instant of a sweep keyframed in turn equals
+a fresh keyframe at it; `set_keyframe(0)` after 13 s is rest (the count
+at 0); -1, nan and inf refused naming the value; `set_state(crank=30)`
+poses the dial at 30 with the count at its default; `set_state(time=10,
+crank=30)` stands the crank at 30 and the hand at 60;
+`set_state(time=2.5)` and `set_keyframe(2.5)` pose alike and
+`clear_keyframe()` returns both to rest; an instant after a stated start
+runs from it, and clearing keeps the stated input.
+`tests/test_keyframe_reversal.py` (7 tests) rewritten to the new rule:
+clearing returns the motor's part, two assemblies down, to rest; the
+cleared operations equal a never-keyframed render's; the conrod's
+`asin((0.25 * sin(crank)))` is published again after a keyframe and a
+clear; no cycle accumulates operations.
+
+Known point 7 (ruling 17), shown and for the pilot: a start the memory
+disagrees with is NOT a plain event at the start. `Wound` (a `crank`
+input and `turns`, a committing count of its whole turns): with the
+crank started at 720 the count stands at its default 0, a run with
+nothing sent finds no event, and a signal of one turn more crosses 1080
+and commits ONE turn, so the count reads 1 where a crank turned three
+turns from 0 reads 3. The engine locates events only where a level is
+crossed along a run's path; it never compares the memory with the start.
+(`DisagreeingStartTest`, 2 tests.)
+
+## 3.9 The mechanistic engine deleted; `program` no longer published
+
+Source deleted (lines at the committed head): `machinome/simulation/
+run.py` (1,691), `trajectory.py` (677), `contact_proof.py` (109), and
+`program.py` (3,254 after 3.1's extraction; its deletion was swept into
+`e76e3ba4`). `follow.py` (to 17 lines) and `profile.py` (to 25) keep only
+the refusals of `Follow`, `ConvexProfile` and `profile_overlap` that
+section 22 places in their constructors (task 3.10 gathers them).
+Shrunk: `motion/ports.py` (`RunBinder`, `run_owned` and the declared
+time base gone; a slot the engine itself holds -- a play's follower -- is
+recognised by its binder's `holds`, `held(slot)`), `motion/couplings.py`
+(the self-read rest rule, `Follow`'s relation checks, `block_member` and
+the running root's refusals gone; a position law reading its driven end
+is refused at the close of the enumeration saying to state a `State`
+written by `commits`), `simulation/solving.py` (`JumpPlan.increment`,
+`retained`, the crossing record, `_law_call` and every `profile` read
+gone), `expression_graph.py` (the `profile` node and `_profile_call`
+gone), `node/assembly.py` (`CoordinateDelivery`: `set_state` names
+inputs only), `simulation/enumeration.py` (the block pre-pass),
+`clocked.py` (`_HeldBinder` stands on its own), `core/serializer.py`
+(`program_block`, `_collect_program_slots`, `_reads_its_own`,
+`_carries_a_block` and the program rungs of `document_version` gone;
+`document_body` refuses a program given; `compiled_program` answers
+`(None, None)` for the browser viewer's capture stage, which still asks);
+`core/export.py` and `core/builder.py` ask for no program. The version
+constants 5 to 13 stay for phase 4.
+
+Tools deleted: `tools/generate_running_corpus.py` (942),
+`generate_time_drive_corpus.py` (160), `generate_source_timing_fixtures.py`
+(99), `bench_selection.py` (124, a bench of the running engine's
+selection). `tools/generate_control_fixtures.py` exports the machines of
+`tests/clocked_project/controls.py` (version 8 documents, their controls
+tables equal to the stateless twins' as compiled by the engine).
+
+Test files deleted, each with the requirement it proved (the
+`simulation` delta's REMOVED list unless named) and what replaces it:
+
+| File (lines) | Requirement | Replaced by |
+| --- | --- | --- |
+| `test_running_simulation.py` (1,254) | A running root's simulation owns every driver and joint coordinate; Programs advance driver state deterministically | `test_machine_signals.py`, `test_machine_without_state.py` |
+| `test_running_jumps.py` (896) | A jump is located inside the tick and subtracted; A law that can only jump is refused as arithmetic | a law is evaluated at a point (design 16); jumps of levels: `test_clocked_solver.py` |
+| `test_running_stops.py` (1,264) | A declared range is a physical stop located inside the tick | "A bound halts the signals its level reads": `test_clocked_bounds.py`, `test_machine_without_state.RangeTest` |
+| `test_running_document.py` (1,679) | export: A running root's document publishes the compiled program; The published edges say...; A running document's clock is a published name; A running document publishes the controls its parts carry | the version 8 machine document (`test_clocked_document.py`); its `document()` helper is `tests/base.published_document` |
+| `test_running_reads.py` (817), `test_retained_coordinate_delivery.py` (397) | A law may read the coordinate it drives; Qualified bank delivery is scoped to each coordinate's owner | the refusal of a self-reading position law (`test_couplings.SelfReadTest`); `set_state` names inputs (`test_state_binding.py`) |
+| `test_running_selection.py` (756) | A selection decides which sources a law reads | refused as a cycle (3.10's table) |
+| `test_running_follow.py` (462), `test_follow_prefix_cache.py` (209), `test_following_contact_repro.py` (15) | Certified swept two-envelope following; Matched Bounds stop incompatible Follow envelopes; Equivalent Follow Bound prefix probes... | `Follow(...)` refused (section 22) |
+| `test_running_play.py` (179), `test_running_play_review.py` (371) | A running play law collects and releases a retained coordinate | `test_machine_play.py` (its comparisons with the running engine now against the follower's formula) |
+| `test_running_time_drive.py` (367), `test_time_drive_corpus.py` (54), `time-drive-corpus.json` | Declared time drives retain motion across operating history; export: The producer corpus pins retained time-drive behavior | `rate=` (`test_machine_rate.py`) |
+| `test_running_carry_timing.py` (139), `carriage_project/` (945) | Source-timed execution is declared in exports and snapshots | removed |
+| `test_running_corpus.py` (528), `running-corpus.json` | export: The two runtimes share a conformance corpus; The running corpus covers play semantics | the one corpus, `test_clocked_corpus.py` |
+| `test_running_paths.py` (244), `test_traced_constraint_path.py` (120), `test_bound_read_demand.py` (85) | Only what moves along a tick's path is evaluated; motion-expression-sharing: Running Bound reads demand their actual motion paths; Rebinding an expression path uses current piece values | "Only what moves along a run's path is examined": `test_machine_cost.py` |
+| `test_running_nonfinite_law.py` (138) | A running law's non-finite evaluation refuses its tick | renamed "A law's non-finite evaluation refuses the run": the engine's own non-finite refusals (`test_clocked_solver.py`) |
+| `test_bound_standing_bind_cache.py` (173) | An unchanged standing constraint subgraph is not rebound on every running tick | removed (the `_PathValue` it patched is still tested by `test_identical_path_bind.py`, `test_compiled_path_evaluation.py`, `test_numeric_path_calls.py`) |
+| `test_folded_law_tick_cache.py` (153) | Equivalent running law folds share only successful tick-local structure | removed |
+| `test_mixed_threshold_landing.py` (31), `mixed_threshold_project.py` (70) | Moving engagement thresholds preserve valid running motion | removed |
+| `test_periodic_constraints.py` (181), `periodic_constraint_project.py` (105) | A declared range is a physical stop located inside the tick (periodic surfaces) | `test_clocked_bounds.py` |
+| `test_absolute_move_target.py` (418) | An absolute move preserves its stated terminal coordinate | "An absolute signal lands on its stated target": `test_machine_signals.py`, `test_simulation_drivers.SignalTest` |
+| `test_source_timing_document.py` (42), `source_timing_compatibility.py` (23) | Source-timed execution is declared in exports and snapshots | removed |
+| `test_contact_proof.py` (48), `test_convex_profile_contact.py` (204), `test_profile_integration_cache.py` (273), `test_profile_running_bound.py` (134) | convex-profile-contact (capability removed); Profile contact is a numeric term in an existing running Bound | `ConvexProfile(...)`, `profile_overlap(...)` refused |
+| `test_profile_documentation.py` (56) | user-documentation: Profile contact is documented as a current-source, pointwise capability (removed, both its scenarios) | nothing; its second test was the known red of the manual's status page |
+| `clearing_project/` (266) | the Curta's clearing as a self-reading running law (A law may read the coordinate it drives) | a `State` with `commits` |
+| `running_project/flexible.py` (49), `running_project/time_drive.py` (134) | running flexible publication; Declared time drives | removed (both deletions swept into `cd5cc9f1`, see below) |
+| `expression_type_project/running.py` (66) | a running law's compiled text over a SolidPython operand | `test_expression_graphs` keeps the operand-order half |
+
+Tests removed from files that stay, their subject the mechanistic engine:
+`test_controls.ProgramArithmeticTest` (5, `Program.values_of`,
+`deltas_of`, `response`); `test_couplings.RunBinderTest` (4, ports: A
+run-owned coordinate has one binder, the run); `test_clocked_identity.
+IdentityRefusalTest` (2, identity now on every machine:
+`test_machine_without_state.py`); `test_clocked_bounds`'s two running
+comparisons; `test_mate_existing_joint`'s three running-history tests
+(the retained self-targeting dial law, simulation: "Existing-joint
+attachments retain dial operating history", modified);
+`test_ancestor_constraints.test_only_the_pushing_time_drive_stops`;
+`test_when_engines`' running-law, classification, kink-in-a-side,
+side-not-chosen and block tests (a running law's integration and
+selection); `test_graph_value_scalar_dispatch.test_custom_binary_operands_keep_left_then_right_order`
+(only a `profile` node carried a custom operand into an evaluation);
+`test_snapshot.test_a_non_zero_time_on_a_running_root_is_refused`;
+`test_lazy_test_framework.EXPECTED_EXPORTS` loses the six removed names
+(cli-startup-cost, modified).
+
+Rewritten from running roots to the one engine, each still asserting
+what it asserted: `test_controls.py` (controls compiled from chains:
+`controls_of(sim)`, `per_unit` read off the chain, identity and
+stepping with signals; `MachineControlTest` compares each machine's table
+with its stateless twin's as the engine compiles it, where it compared
+with the running program's), `test_ancestor_constraints.py`,
+`test_mate_contracts.py`, `test_mate_existing_joint.py`,
+`test_mate_contract_docs.py`, `test_inherited_replaced_child_controls.py`,
+`test_direct_part_motion_review.py`, `test_manager_test.py`'s checkpoint
+tests, `test_state_color.py`, `test_unit_labels.py` (a label in the
+machine's identity), `test_model_consumption.py`, `test_when_engines.py`
+(a range bound holding a conditional, a conditional in a condition),
+`test_export.py`, `test_build_publication.py` and
+`test_web_viewer_capture.py` (the warning and refusal of an unreadable
+version, now version 8).
+`test_couplings`' refusal of a relation driving itself no longer asserts
+the advice to write a self-reading law under `Time.running()`.
+
+The corpus generator (`tools/generate_clocked_corpus.py`) counts the
+clock as banked on every machine, under the one name, and its guards in
+`test_clocked_corpus.py` remove every machine that now carries each
+feature. Found on the way, not fixed (tooling, phase 4's corpus):
+`_degree_of` answers 0 for a level whose text inlines no binding (the
+parsed graph is not converted to the engine's), so 'a level of degree
+two' is seen only on `Product` and `ReversibleEngine`.
+
+## Red on the committed head
+
+The interrupted builder wrote the source of 3.6 and 3.7 before any red
+was taken, and recorded none. The rewritten and new tests were therefore
+run on the committed head instead (`git archive HEAD` of `packages/
+machinome` into `.../scratchpad/p3b/head`, the tests and the fixtures
+they need copied in, pytest run there, which imports that tree's
+`machinome`):
+
+    pytest tests/test_time_base.py                  11 failed, 3 passed
+      E   AssertionError: TypeError not raised           (Time(loop=60), Time.running(), Time.elapsed(), self.time in simulate())
+      E   Exception: FusionNode cannot rely on time; use AssemblyNode for animation
+      E   Exception: Leaf node cannot rely on time, animation should be done on internal nodes. ...
+      E   FutureWarning: InRender.render() read time 'time'. Reading drivers, time or ports in render(), ... is deprecated
+    pytest tests/test_simulation_sim.py             11 failed, 39 passed
+      E   ValueError: dt must be greater than zero, not 0     (a step is refused, not range-checked)
+      E   AssertionError: TypeError not raised                (sim.tick, sim.dt, sim.trajectory, sim.trigger)
+    pytest tests/test_simulation_scenario.py        5 failed
+      E   ValueError: AxisScenarioTest must declare dt: a scenario is deterministic because its step size is fixed
+    pytest tests/test_decorators.py                 11 failed, 11 passed
+      E   AssertionError: TypeError not raised                (@testing_steps(3) with no end)
+      E   AssertionError: 0.0 != 15.0                         (set_keyframe(2.5) ran nothing)
+      E   AssertionError: 0.0 != 1170.0
+    pytest tests/test_keyframe_reversal.py          3 failed, 4 passed
+      E   AssertionError: Lists differ: [['t', ['0.0', '0', '0']]] != [['t', ['5.0', '0', '0']]]
+
+`tests/test_simulation_drivers.py`, rewritten, passes there (19): a
+`Sim(model)` with no step was already the engine's since 3.3, and its
+tests were rewritten to it, not newly red.
+
+## After 3.5a to 3.9
+
+The simulation suite (with `tests/test_machine_*.py` and
+`tests/test_mate_existing_joint.py`): **902 passed, 1008 subtests**. With `tests/test_time_base.py`,
+`tests/test_decorators.py` and `tests/test_keyframe_reversal.py`: 947.
+`tests/test_machine_cost.py` unchanged and green: `TODAY`, `RECORDS` and
+the motor's zeros as recorded. `tests/test_core_names_no_split_words.py`
+passes.
+
+The whole framework suite, once (13 min 34 s;
+`.../scratchpad/p3b/whole-1.txt`): **7 failed, 4977 passed, 71 skipped,
+11893 subtests passed**:
+
+- the two of a viewer bundle the bench has not got (known);
+- `test_tutorial_counter.test_every_companion_test_passes` (known, task
+  6.1) and `test_tutorial_counter.test_every_chapter_builds`, red until
+  6.1 as well: chapter 8's model, `docs/tutorial/counter/c08_running.py`,
+  declares `time = Time.running()`, and chapter 9's imports it;
+- THREE caused by another package: `packages/machinome-node-freecad/
+  machinome/node/freecad/adapter.py` imports `run_owned` from
+  `machinome.motion.ports`, which design section 18 deletes, so
+  `machinome.node.freecad` cannot be imported at all:
+  `test_leaf_capability_set.TheBrepMemberTest.test_no_node_class_defines_the_former_member`
+  and the two subtests `FreeCADAssemblyNode` and `FreeCADJoint` of
+  `test_supported_node_types.TheTableTest.test_the_root_refuses_each_class_naming_its_module`.
+  The FreeCAD node type has no companion change (design section 25
+  lists the viewer, the movie and the Studio). Task 3.9 is left
+  unticked on this alone: the adapter reads, in `_Carrier.simulate`,
+  whether the simulation holds its joint's slot, which `held(slot)` now
+  answers; who changes the adapter is the pilot's.
+
+Two git accidents, both of the index, both swept into commits the
+ordering session made while this work stood uncommitted: the
+interrupted builder had staged the deletion of `program.py` (in
+`e76e3ba4`); this builder staged the deletions of
+`tests/running_project/flexible.py` and `time_drive.py` with `git rm
+--cached` (in `cd5cc9f1`, "Rule what run(seconds) answers on a page").
+Both deletions are intended by task 3.9; the commits they landed in are
+not theirs.
+
+## Review of tasks 3.5a and 3.6 to 3.9 (21 December 2026)
+
+By the session that ordered the work, before the commit.
+
+- Rerun: the simulation suite with `tests/test_time_base.py`,
+  `tests/test_decorators.py`, `tests/test_keyframe_reversal.py` and the
+  naming test: **948 passed, 1081 subtests passed**. The whole suite as the
+  builder ran it: 7 failed, 4977 passed; two need a viewer bundle the bench
+  lacks, two are the tutorial's (red until task 6.1: its chapters 8 and 9
+  declare `Time.running()` and call `move` and `trigger`), three were the
+  FreeCAD node type's.
+- The FreeCAD node type, a package beside the framework with no companion
+  change of its own: its adapter imported `run_owned`, removed with the
+  mechanistic engine. It now reads `held`, which says the same of a slot
+  (it holds a value the simulation put there). With it
+  `tests/test_leaf_capability_set.py` and `tests/test_supported_node_types.py`
+  pass (26 passed, 99 subtests), and 3.9 is ticked.
+- Two commits made while the removals were uncommitted in the tree carried
+  deletions their messages do not name, the index having held them:
+  `e76e3ba4` deleted `machinome/simulation/program.py` (staged by the
+  builder the reboot cut off), and `cd5cc9f1` deleted
+  `tests/running_project/flexible.py` and `time_drive.py` (unstaged from
+  the index by the builder after it, by mistake). All three deletions are
+  task 3.9's; between those commits and this one the branch does not
+  import. Commits made over a builder's working tree name their paths from
+  now on.
+- Shown and not decided, for the pilot (known point 7): a start the
+  memory disagrees with is not an event at the start. A crank started at
+  two turns with its counter at zero keeps the counter at zero; one more
+  turn counts one, where three turns from rest count three
+  (`DisagreeingStartTest`).
+- Left to the builder of 3.10 to 3.13: what the report's last point lists
+  (the engine's old error names, `CouplingError` where the spec wants
+  `MachineError`, the refusal modules, the stale golden file, helper names).
+- Other packages not touched and waiting for their companions: the
+  viewer's `stage.py` (a stub keeps `compiled_program` answering) and its
+  committed fixtures; the movie's `evaluate.py` (`sim.move`, `sim.trigger`)
+  and its seesaw fixture (`Time(loop=20)`, `self.time`).

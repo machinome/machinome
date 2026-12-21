@@ -2,7 +2,7 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""Stepped simulation: drivers, instructions, and the fixed-dt loop.
+"""Simulation: drivers, states, instructions, signals and runs.
 
 A machine that is not periodic -- a printer executing instructions, a
 car with independent steering and throttle -- cannot be written as a
@@ -47,14 +47,12 @@ _EXPORTS = {
     'Play': 'play',
     'Follow': 'follow',
     # A state is a driver the machine writes (OpenSpec change
-    # ``declare-the-state``). Lazy like every export here, and for the
-    # reason the running kinds below are: a project that names no
-    # `State` imports neither the declaration nor the clocked executor,
-    # which is what makes "a stateless model pays nothing" structural.
+    # ``declare-the-state``). Lazy like every export here: a project
+    # that names no `State` imports neither the declaration nor the
+    # engine.
     'State': 'state',
     'declared_states': 'state',
     'qualified_states': 'enumeration',
-    'RampProgram': 'driver',
     'qualified_drivers': 'enumeration',
     'qualified_instructions': 'enumeration',
     'Instruction': 'instruction',
@@ -68,18 +66,31 @@ _EXPORTS = {
     'Turn': 'control',
     'ScenarioTest': 'scenario',
     'Sim': 'sim',
-    # The running mode's error kinds, and the entries its crossing and
-    # stop records are made of. Lazy like every export here, and for one
-    # more reason: naming any of them imports the running engine, which a
-    # model declaring no running time never pays for.
-    'RunConflict': 'run',
-    'UnsupportedLaw': 'program',
-    'TooManyCrossings': 'program',
-    'Crossing': 'program',
-    'Stop': 'program',
 }
 
 __all__ = list(_EXPORTS)
+
+
+#: Each name this package no longer exports, and what to write instead:
+#: reading one raises `TypeError` saying so, never a bare
+#: `AttributeError`.
+_REMOVED = {
+    'RampProgram': 'an input is moved by a signal: declare an '
+                   'Instruction, or call sim.signal(input, to=..., '
+                   'duration=...)',
+    'RunConflict': 'a signal replaces the one on its way, and what each '
+                   'signal did is the status of its entry in the signals '
+                   'of what sim.run(seconds) returns',
+    'UnsupportedLaw': 'a model the simulation cannot take raises '
+                      'ClockedError, imported from '
+                      'machinome.simulation.clocked',
+    'TooManyCrossings': 'too many events in one run raise ClockedError, '
+                        'imported from machinome.simulation.clocked',
+    'Crossing': 'the events a run found are the commits of what '
+                'sim.run(seconds) returns',
+    'Stop': 'the stops a run met are the stops of what sim.run(seconds) '
+            'returns',
+}
 
 
 def _load(module_name, requested):
@@ -122,6 +133,10 @@ def _submodule(name):
 
 
 def __getattr__(name):
+    if name in _REMOVED:
+        raise TypeError(
+            f'{__name__}.{name} is not a name of machinome: '
+            f'{_REMOVED[name]}.')
     module_name = _EXPORTS.get(name)
     if module_name is None:
         # The eager re-exports used to bind every submodule as a side

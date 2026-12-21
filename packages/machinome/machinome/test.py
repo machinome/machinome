@@ -2695,13 +2695,14 @@ class TestCaseMixin(TestCase):
 
 
 def testing_instant(instant):
-    """Use this decorator on a test to define a specific instant
-    of the animation that should be used to run the test.
+    """Use this decorator on a test to define the instant at which the
+    test runs, in elapsed seconds of the machine's clock.
 
-    The instant is handed to `set_keyframe` unchanged, so it means what
-    the tested root's time base says: a fraction of the 0..1 timeline
-    for a root declaring none, seconds for a root declaring
-    `time = Time(loop=...)`.
+    The machine is built at rest and run to the instant with the
+    signals that are on by default and nothing sent, every event on the
+    way committed, and the test sees it as that run leaves it. Instant
+    `0` is rest. The instant is handed to `set_keyframe` unchanged,
+    which means the same instant.
     """
     def decorator(method):
         method.testing_instants = [instant]
@@ -2710,17 +2711,19 @@ def testing_instant(instant):
     return decorator
 
 
-def testing_steps(steps, start=0, end=1):
-    """Use this decorator to run the test in several steps
-    of the animation. Use start and end to define the range
-    in that will be divided in those steps.
+def testing_steps(steps, start=0, end=None):
+    """Use this decorator to run the test at `steps` instants evenly
+    spaced from `start` to `end`, in elapsed seconds of the machine's
+    clock, each reached as `@testing_instant` reaches one.
 
-    Instants are handed to `set_keyframe` unchanged: fractions of the
-    0..1 timeline for a root declaring no time base, seconds for a root
-    declaring `time = Time(loop=...)` -- so a sweep over such a root
-    states the span it covers in seconds (`end=1.5` for one beat of a
-    1.5 s pendulum); the defaults do not follow the declaration.
+    `end` is required: a machine's clock never loops, so nothing else
+    gives a sweep its end.
     """
+    if end is None:
+        raise TypeError(
+            f'@testing_steps({steps!r}) states no end: a machine\'s clock '
+            f'never loops, so nothing else gives a sweep its end. Write '
+            f'@testing_steps({steps!r}, end=seconds).')
     if steps < 2:
         raise AssertionError("Expected at least 2 steps, "
                              "for single step use @testing_instant instead"

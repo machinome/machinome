@@ -14,9 +14,8 @@ signal moves its input one way, so the follower stands at
 `held` being where it stood when the signal on its source started; the
 engine keeps `held` as memory of its own, captured wherever a signal on
 the chain's input starts, is replaced, arrives or is halted. Where every
-signal moves its input one way, every follower here stands where the
-running engine puts it on the same machine, bit for bit, and so does
-every signal's status.
+signal moves its input one way, every follower here stands where that
+formula puts it, bit for bit.
 """
 
 import random
@@ -26,16 +25,14 @@ from machinome.simulation.clocked import Clocked, ClockedError
 
 from .base import BaseNodeTest
 from .clocked_project import plays
-from .test_running_play import PlayTrain as RunningTrain
-from .test_running_play_review import CONTACTS as RUNNING_CONTACTS
-from .test_running_play_review import machine as running_pack
-from .test_running_play_review import move as running_move
 
-#: The wheel pack's coordinates, and the running fixture's names for them.
-PACK = (('wheel3.turn', 'first.turn'), ('wheel2.turn', 'second.turn'),
-        ('wheel1.turn', 'third.turn'), ('cam.turn', 'cam.turn'),
-        ('pointer.turn', 'observer.turn'),
-        ('independent.turn', 'independent.turn'))
+#: The vault's measured contacts: the three plays of its wheel pack.
+CONTACTS = ((-328.7788108, 3.2757369),
+            (-237.0991722, 94.9784270),
+            (-231.6311303, 100.2710715))
+
+#: The wheel pack's parts.
+PACK = ('wheel3', 'wheel2', 'wheel1', 'cam', 'pointer', 'independent')
 
 
 def follower(held, source, low, high):
@@ -64,9 +61,8 @@ def entry(run, input_id):
 
 def pack_values(sim):
     values = dict(sim.state)
-    for name, _running in PACK:
-        part = name.split('.')[0]
-        values[name] = getattr(sim.node, part).turn.value
+    for part in PACK:
+        values[f'{part}.turn'] = getattr(sim.node, part).turn.value
     return values
 
 
@@ -193,47 +189,45 @@ class FollowerTest(BaseNodeTest):
 
 class ChainTest(BaseNodeTest):
     """Plays in a chain, each output moving one way while its source
-    does, against the running engine on the same machines."""
+    does, standing where the follower's formula puts each in turn."""
 
-    def test_two_plays_as_the_running_engine(self):
+    def test_two_plays_follow_their_formula(self):
         engine = Sim(plays.PlayTrain())
-        running = Sim(RunningTrain(), 1.0)
         for by in (100.0, -5.0, -30.0, 47.5):
+            held_y, held_z = turns(engine, 'y', 'z')
             engine.signal('x', by=by)
             engine.run(1)
-            running.move('x', by=by, duration=1)
-            running.run(1)
+            y = follower(held_y, engine.state['x'], -10.0, 10.0)
+            z = follower(held_z, y, -10.0, 10.0)
             with self.subTest(by=by):
-                self.assertEqual(
-                    [engine.state['x']] + turns(engine, 'y', 'z'),
-                    [running.state[name]
-                     for name in ('x', 'y.turn', 'z.turn')])
+                self.assertEqual(turns(engine, 'y', 'z'), [y, z])
         self.assertEqual(turns(engine, 'y', 'z'), [102.5, 92.5])
 
-    def test_the_wheel_pack_as_the_running_engine(self):
+    def test_the_wheel_pack_follows_its_formula(self):
         """The review's seeded path over the vault's three wheels, each
-        target one signal; the running fixture's contacts."""
+        target one signal, with the vault's measured contacts."""
         rng = random.Random(740370)
         path = [2, 360, 1590, 1580, 672, 720, 1182, 1140]
         path += [rng.uniform(-3000, 3000) for _ in range(32)]
-        engine = Sim(plays.wheel_pack(RUNNING_CONTACTS))
-        running = Sim(running_pack(), dt=1.0)
+        engine = Sim(plays.wheel_pack(CONTACTS))
+        independent, = turns(engine, 'independent')
         for target in path:
+            held = turns(engine, 'wheel3', 'wheel2', 'wheel1')
             run = signal_to(engine, 'dial', target)
-            command = running_move(running, target)
-            self.assertEqual(entry(run, 'dial').status, command.status)
+            self.assertEqual(entry(run, 'dial').status, 'completed')
             values = pack_values(engine)
+            source = values['dial']
             with self.subTest(target=target):
-                self.assertEqual(values['dial'], running.state['dial'])
-                for name, running_name in PACK:
-                    if name == 'pointer.turn':
-                        continue
-                    self.assertEqual(values[name],
-                                     running.state[running_name], name)
-                # The pointer is posed from the last wheel, where the
-                # running engine adds up its increments tick by tick.
+                self.assertEqual(source, target)
+                for wheel, was, (low, high) in zip(
+                        ('wheel3', 'wheel2', 'wheel1'), held, CONTACTS):
+                    source = follower(was, source, low, high)
+                    self.assertEqual(values[f'{wheel}.turn'], source,
+                                     wheel)
                 self.assertEqual(values['pointer.turn'],
                                  -2 * values['wheel1.turn'])
+                self.assertEqual(values['cam.turn'], target)
+                self.assertEqual(values['independent.turn'], independent)
 
     def test_large_travel_keeps_the_chain_on_its_landings(self):
         sim = Sim(plays.wheel_pack(((-329, 3),) * 3))
@@ -273,11 +267,8 @@ class StopTest(BaseNodeTest):
 
     def test_the_last_wheel_halts_the_dial_and_not_the_motor(self):
         sim = Sim(plays.wheel_pack(((-10, 10),) * 3, bounded=True))
-        running = Sim(running_pack(((-10, 10),) * 3, bounded=True), dt=1.0)
         sim.signal('motor', by=7, duration=1)
         run = signal_to(sim, 'dial', 100)
-        running.move('motor', by=7, duration=1)
-        command = running_move(running, 100)
         self.assertEqual((entry(run, 'dial').status,
                           entry(run, 'motor').status),
                          ('blocked', 'completed'))
@@ -289,9 +280,6 @@ class StopTest(BaseNodeTest):
                                        'pointer.turn', 'motor',
                                        'independent.turn')],
             [50.0, 40.0, 30.0, 20.0, 50.0, -40.0, 7.0, 7.0])
-        self.assertEqual(entry(run, 'dial').admitted, command.admitted)
-        for name, running_name in PACK:
-            self.assertEqual(values[name], running.state[running_name], name)
 
         # At the stop, pushed again: blocked at once.
         again = signal_to(sim, 'dial', 100)

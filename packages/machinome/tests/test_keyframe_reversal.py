@@ -4,20 +4,20 @@
 
 """Framework-level coverage for the inverse of set_keyframe.
 
-`set_keyframe` used to be a one-way door: `AssemblyNode.time` reads
-`_time` when present and falls back to solid2's `$t` only through an
-AttributeError, and nothing ever removed `_time`. A host that keyframed
-a node -- to read a mesh, run a test, or render one instant -- could
-never get the symbolic timeline back, so anything it published
-afterwards carried the constants that keyframe computed instead of the
-`$t` expressions.
+`set_keyframe(t)` runs the machine from rest to `t` elapsed seconds, and
+`clear_keyframe()` returns the tree to rest. A host that keyframed a node
+-- to read a mesh, run a test, or render one instant -- must get the
+rest pose back, and whatever it publishes afterwards must be what a tree
+never keyframed publishes, not the constants the keyframe computed.
 
 These tests sit at the same layer as test_conrod_symbolic.py: real
 fixtures, assembled in-process, with the serialized operations
 inspected directly rather than parsed out of `machinome test` output.
 """
 
+from machinome.core.serializer import symbolic_drivers
 from machinome.node.assembly import AssemblyNode
+from machinome.simulation.enumeration import bind_declared_defaults
 
 from .base import BaseNodeTest
 from .meta_project.conrod import Conrod
@@ -31,6 +31,14 @@ def rotations(node):
 
 def translations(node):
     return [op for op in node.operations if op.serialized[0] == 't']
+
+
+def loaded(factory):
+    """A fresh node with its declared defaults bound, as the loader
+    hands it over."""
+    node = factory()
+    bind_declared_defaults(node)
+    return node
 
 
 class NonListRenderAssembly(AssemblyNode):
@@ -47,33 +55,24 @@ class NonListRenderAssembly(AssemblyNode):
         return self.cube
 
 
-class ClearKeyframeRestoresSymbolicTimeTest(BaseNodeTest):
+class ClearKeyframeReturnsToRestTest(BaseNodeTest):
 
-    def test_nested_assemblies_return_to_symbolic_time(self):
-        node = Nested()
+    def test_nested_assemblies_return_to_rest(self):
+        node = loaded(Nested)
         node.set_keyframe(0.5)
-        self.assertEqual(node.time, 0.5)
-        self.assertEqual(node.inner.time, 0.5)
+        self.assertEqual(node.inner.cube.travel.value, 5.0)
 
         node.clear_keyframe()
 
-        # Symbolic time is the framework's own $t, a GraphValue -- not a
-        # float, and it must have reached the nested assembly too.
-        self.assertNotIsInstance(node.time, float)
-        self.assertNotIsInstance(node.inner.time, float)
-        self.assertEqual(str(node.time), '$t')
-        self.assertEqual(str(node.inner.time), '$t')
+        # The motor's part, two assemblies down, stands at rest again.
+        self.assertEqual(node.inner.cube.travel.value, 0.0)
 
     def test_cleared_operations_match_a_never_keyframed_render(self):
-        fresh = Nested()
-        # Nested.render() returns the inner assembly; the operation
-        # under test is applied by Inner.render().
-        fresh.render()
-        fresh.inner.render()
+        fresh = loaded(Nested)
         expected = [op.serialized for op in fresh.inner.cube.operations]
-        self.assertEqual(expected, [['t', ['(10 * $t)', '0', '0']]])
+        self.assertEqual(expected, [['t', ['0.0', '0', '0']]])
 
-        node = Nested()
+        node = loaded(Nested)
         node.set_keyframe(0.5)
         self.assertEqual(
             [op.serialized for op in node.inner.cube.operations],
@@ -85,48 +84,50 @@ class ClearKeyframeRestoresSymbolicTimeTest(BaseNodeTest):
             [op.serialized for op in node.inner.cube.operations], expected)
 
     def test_clearing_restores_a_non_linear_symbolic_expression(self):
-        fresh = Conrod()
-        fresh.render()
-        expected = rotations(fresh.rod)[0].serialized[1]
-        self.assertEqual(expected, 'asin((0.25 * sin((360.0 * $t))))')
+        fresh = loaded(Conrod)
+        with symbolic_drivers(fresh):
+            expected = rotations(fresh.rod)[0].serialized[1]
+        self.assertEqual(expected, 'asin((0.25 * sin(crank)))')
 
-        node = Conrod()
+        node = loaded(Conrod)
         node.set_keyframe(0.1)
-        # Keyframed, the same expression is the numeric swing angle.
-        self.assertNotIn('$t', rotations(node.rod)[0].serialized[1])
+        # Keyframed, the swing is the numeric angle a tenth of a turn in.
+        self.assertNotIn('crank', rotations(node.rod)[0].serialized[1])
+        self.assertNotEqual(rotations(node.rod)[0].serialized[1], '0.0')
 
         node.clear_keyframe()
 
-        self.assertEqual(rotations(node.rod)[0].serialized[1], expected)
+        with symbolic_drivers(node):
+            self.assertEqual(rotations(node.rod)[0].serialized[1], expected)
         # The static placement applied by render() survives untouched,
-        # exactly once.
+        # exactly once, after the joint's own.
         self.assertEqual([op.serialized for op in translations(node.rod)],
-                         [['t', ['2', '0', '0']]])
+                         [op.serialized for op in translations(fresh.rod)])
 
     def test_a_keyframe_can_be_applied_again_after_clearing(self):
-        node = Conrod()
+        node = loaded(Conrod)
         node.set_keyframe(0.1)
         keyframed = rotations(node.rod)[0].serialized[1]
 
         node.clear_keyframe()
+        self.assertEqual(rotations(node.rod)[0].serialized[1], '0.0')
         node.set_keyframe(0.1)
 
-        self.assertEqual(node.time, 0.1)
         self.assertEqual(rotations(node.rod)[0].serialized[1], keyframed)
 
     def test_keyframe_cycles_do_not_accumulate_operations(self):
-        node = Conrod()
+        node = loaded(Conrod)
+        placed = len(translations(node.rod))
 
         for instant in (0.1, 0.25, 0.4):
             node.set_keyframe(instant)
             node.clear_keyframe()
 
-        # One driven rotation and one static translation, no matter how
+        # One driven rotation and the same translations, no matter how
         # many times the subtree was keyframed and released.
         self.assertEqual(len(rotations(node.rod)), 1)
-        self.assertEqual(len(translations(node.rod)), 1)
-        self.assertEqual(rotations(node.rod)[0].serialized[1],
-                         'asin((0.25 * sin((360.0 * $t))))')
+        self.assertEqual(len(translations(node.rod)), placed)
+        self.assertEqual(rotations(node.rod)[0].serialized[1], '0.0')
 
 
 class PartialNodeKeyframeToleranceTest(BaseNodeTest):

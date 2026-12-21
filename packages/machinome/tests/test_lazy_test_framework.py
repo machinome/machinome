@@ -54,7 +54,6 @@ EXPECTED_EXPORTS = {
     'Driver': 'machinome.simulation.driver',
     'Play': 'machinome.simulation.play',
     'Follow': 'machinome.simulation.follow',
-    'RampProgram': 'machinome.simulation.driver',
     # The state declaration and its two enumeration faces, added with
     # the clocked discipline (OpenSpec change ``declare-the-state``).
     # Lazy like the rest, and for the reason that makes "a stateless
@@ -76,18 +75,6 @@ EXPECTED_EXPORTS = {
     'Turn': 'machinome.simulation.control',
     'ScenarioTest': 'machinome.simulation.scenario',
     'Sim': 'machinome.simulation.sim',
-    # The running mode's error kinds, added with the running time base
-    # (OpenSpec change ``run-owns-the-coordinates``), the entry its
-    # crossing record is made of, added with ``integrate-jumps``, and the
-    # entry its STOP record is made of, added with ``ranges-are-stops``.
-    # Lazy like the rest, and for one more reason: naming any of them
-    # imports the running engine, which a model declaring no running time
-    # never pays for.
-    'RunConflict': 'machinome.simulation.run',
-    'UnsupportedLaw': 'machinome.simulation.program',
-    'TooManyCrossings': 'machinome.simulation.program',
-    'Crossing': 'machinome.simulation.program',
-    'Stop': 'machinome.simulation.program',
 }
 
 # Refuse `cadquery` the way an interpreter without the wheel does: a

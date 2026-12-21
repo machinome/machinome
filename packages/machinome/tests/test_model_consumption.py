@@ -165,14 +165,14 @@ def test_advanced_binding_preserves_drivers_and_operations():
     assert serialized(model.box) == before
 
 
-def test_advanced_running_bank_and_motion_remain_identical(monkeypatch):
+def test_a_simulations_bank_and_motion_remain_identical(monkeypatch):
     from machinome.simulation import Sim
     from tests.running_project.machine import Train
     from tests.test_simulate_split import serialized
 
     model = Train()
-    sim = Sim(model, 0.1, state={"crank": 17})
-    sim.rate("crank", 90)
+    sim = Sim(model, state={"crank": 17})
+    sim.signal("crank", by=27, duration=0.3)
     sim.run(0.3)
     before = sim.snapshot()
     motions = {

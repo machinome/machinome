@@ -14,8 +14,8 @@ class ConrodTest(TestCase):
 
     @testing_steps(7, start=0.0, end=1.0)
     def test_rod_tip_follows_the_conrod_angle(self):
-        t = self.conrod.time
-        theta = math.radians(360.0 * t)
+        # The crank stands where one turn a second puts it.
+        theta = math.radians(self.conrod.wheel.turn.value)
         swing = math.asin((self.conrod.r / self.conrod.l) * math.sin(theta))
 
         center = self.conrod.rod.mesh.center_mass

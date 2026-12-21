@@ -18,6 +18,7 @@ from solid2 import cube
 
 from machinome.core.serializer import serialize_node
 from machinome.node.assembly import AssemblyNode
+from machinome.simulation import Driver
 from machinome.node.fusion import FusionNode
 from machinome.node.solid2 import Solid2Node
 from machinome.node.declarative import StructureError
@@ -97,18 +98,19 @@ class RenderReturnsNothingTest(BaseNodeTest):
         self.assertEqual(
             serialize_node(empty, lambda rigid: rigid.name)['children'], [])
 
-    def test_positioning_without_a_return_is_absolute_across_keyframes(self):
+    def test_positioning_without_a_return_is_absolute_across_bindings(self):
         class Spinner(AssemblyNode):
+            phase = Driver(default=0.0)
             box = Box()
 
             def render(self):
-                self.box.rotate(360 * self.time, [0, 0, 1])
+                self.box.rotate(360 * self.phase, [0, 0, 1])
 
         spinner = Spinner()
 
-        spinner.set_keyframe(0.25)
+        spinner.set_state(phase=0.25)
         first = [op.serialized for op in spinner.box.operations]
-        spinner.set_keyframe(0.5)
+        spinner.set_state(phase=0.5)
         second = [op.serialized for op in spinner.box.operations]
 
         self.assertEqual(len(first), 1)
@@ -252,20 +254,21 @@ class OmissionTest(BaseNodeTest):
         self.assertNotIn(weldment.post.uniq_id, scad_code(weldment))
         self.assertNotEqual(Weldment().uniq_id, weldment.uniq_id)
 
-    def test_time_cannot_change_structure(self):
+    def test_a_driver_cannot_change_structure(self):
         class Blinker(AssemblyNode):
+            phase = Driver(default=0.0)
             box = Box()
             lid = Box(size=2.0)
 
             def render(self):
-                if self.time > 0.5:
+                if self.phase > 0.5:
                     self.lid.omit()
 
         blinker = Blinker()
-        blinker.set_keyframe(0.25)
+        blinker.set_state(phase=0.25)
 
         with self.assertRaises(StructureError) as ctx:
-            blinker.set_keyframe(0.75)
+            blinker.set_state(phase=0.75)
         message = str(ctx.exception)
         self.assertIn('Blinker', message)
         self.assertIn('lid', message)

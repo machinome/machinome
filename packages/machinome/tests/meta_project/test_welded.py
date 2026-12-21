@@ -10,7 +10,7 @@ from .welded import Welded
 class WeldedTest(TestCase):
     node = Welded
 
-    @testing_steps(4)
+    @testing_steps(4, end=1)
     def test_features_stay_joined_through_the_cycle(self):
         # The enclosing solid is rotated by $t and offset by the
         # assembly; neither can change whether its own features meet.

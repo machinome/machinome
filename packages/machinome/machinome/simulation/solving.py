@@ -243,46 +243,12 @@ class JumpPlan:
         return f'<jump plan of {len(self.jumps)} nodes: {self.skeleton}>'
 
     ##############################################
-    # The increment
+    # The skeleton along a path
 
-    def increment(self, start, delta, described, coordinate,
-                  crossings=None, tick=0, forced=None, law_edge=None):
-        """The CONTINUOUS part of this law's change over one tick.
-
-        `forced` is the one thing a BLOCK adds: a map from a SELECTOR's
-        placeholder to the branch the block read at that piece's
-        midpoint. A forced node is a CONSTANT here -- its crossings were
-        located by the block over the whole stretch and are not located
-        again, and every reading of its branch is the number the block
-        substituted -- so the order the block chose and the branch this
-        member reads cannot disagree (design.md section 3).
-        """
-        if not any(delta.values()):
-            # A zero-length path contributes zero without evaluating
-            # anything -- and must never reach the sum below, where a
-            # one-point piece would read as minus a jump.
-            return 0.0
-        paths = _LevelPaths(_moving_names(delta))
-        cuts = self._partition(start, delta, described, coordinate,
-                               crossings, tick, forced, paths)
-        total = 0.0
-        for left, right in zip(cuts, cuts[1:]):
-            branches = self._branches(start, delta, (left + right) / 2.0,
-                                      len(self.jumps), described, coordinate,
-                                      forced, paths)
-            total += (self._substituted(start, delta, right, branches,
-                                        law_edge, coordinate)
-                      - self._substituted(start, delta, left, branches,
-                                          law_edge, coordinate))
-        return total
-
-    def _substituted(self, start, delta, t, branches, law_edge=None,
-                     coordinate=None):
+    def _substituted(self, start, delta, t, branches):
         values = _along(start, delta, t)
         values.update(branches)
-        if law_edge is None:
-            return self.skeleton.evaluate(values)
-        return _law_call(law_edge, coordinate, self.skeleton.evaluate, values)
+        return self.skeleton.evaluate(values)
 
     def _branches(self, start, delta, t, count, described, coordinate,
                   forced=None, paths=None):
@@ -334,19 +300,10 @@ class JumpPlan:
         if not any(delta.values()):
             return (0.0, 1.0)
         return tuple(self._partition(start, delta, described, coordinate,
-                                     None, 0, forced))
-
-    def retained(self, own):
-        """This plan read in TWO LAYERS, for a driven end whose own law
-        reads it: the jump nodes that do not depend on `own` keep the
-        partition below, and the ones that do are walked inside each of
-        its pieces (`_Retained`, the running engine's walk)."""
-        from .program import _Retained
-
-        return _Retained(self, own)
+                                     forced))
 
     def _partition(self, start, delta, described, coordinate,
-                   crossings, tick, forced=None, paths=None, closed=False):
+                   forced=None, paths=None, closed=False):
         """The tick's path, cut at every crossing of every jump surface.
 
         The jump nodes are taken in POSTORDER, so a node's level
@@ -363,7 +320,6 @@ class JumpPlan:
         if paths is None:
             paths = _LevelPaths(_moving_names(delta))
         cuts = [0.0, 1.0]
-        located = []
         for index, jump in enumerate(self.jumps):
             if forced is not None and jump.placeholder in forced:
                 # The block located this node's crossings over the WHOLE
@@ -389,18 +345,6 @@ class JumpPlan:
             cuts = _merged(cuts, [where for where, _level in found])
             if len(cuts) - 2 > _MAX_CROSSINGS:
                 raise _too_many(described, coordinate, jump, len(cuts) - 2)
-            located.extend((where, index, jump.primitive, level)
-                           for where, level in found)
-        if crossings is not None and located:
-            # Sorted by the fraction of the tick, and by the graph's
-            # postorder where two coincide, so the listing is
-            # deterministic. Only the running engine records them.
-            from .program import Crossing
-
-            located.sort(key=lambda entry: (entry[0], entry[1]))
-            crossings.extend(
-                Crossing(tick, described, coordinate, primitive, level, where)
-                for where, _index, primitive, level in located)
         return cuts
 
     def _crossings_of(self, jump, start, delta, inner, left, right,
@@ -728,8 +672,6 @@ def _path_node_value(node, values, computed, standing=None):
     dispatch, so the float is the one the whole-graph walk gives."""
     if node.kind == 'num':
         return float(node.text)
-    if node.kind == 'profile':
-        return node.value
     if node.kind == 'name':
         if node.text not in values:
             raise ValueError(f'Unresolved motion input {node.text[:80]!r}')
@@ -750,9 +692,6 @@ def _path_node_value(node, values, computed, standing=None):
         if node.op == 'max':
             return max(*args) if len(args) == 2 else motion_math.max(*args)
         return getattr(motion_math, node.op)(*args)
-    if node.kind == 'call' and node.op == 'profileOverlap':
-        from machinome.simulation.profile import _profile_call
-        return _profile_call(*args)
     if node.kind == 'when':
         return _chosen(*args)
     raise ValueError(f'Cannot numerically resolve {node!r}')
@@ -1000,10 +939,6 @@ class _PathValue:
                     instructions.append((0, node.text, children))
                 elif node.kind == 'name':
                     instructions.append((1, node.text, children))
-                elif node.kind == 'profile':
-                    # Profile leaves are standing by construction; this is
-                    # only reachable if a malformed graph marks one moving.
-                    raise ValueError('A profile value cannot move')
                 elif node.kind == 'binop':
                     instructions.append((2, _PATH_OPERATORS[node.op], children))
                 elif node.kind == 'unary':
@@ -1017,9 +952,6 @@ class _PathValue:
                     else:
                         operation = getattr(motion_math, node.op)
                     instructions.append((2, operation, children))
-                elif node.kind == 'call' and node.op == 'profileOverlap':
-                    from machinome.simulation.profile import _profile_call
-                    instructions.append((2, _profile_call, children))
                 elif node.kind == 'when':
                     instructions.append((2, _chosen, children))
                 else:
@@ -1341,25 +1273,6 @@ def _no_level(jump, described, coordinate, reason=None):
         f'on -- fmod(a, 0) is nan and a / 0 is nothing at all. The tick '
         f'committed nothing and {coordinate} stands where it stood: state '
         f'the relation so the divisor never reaches zero.')
-
-
-def _law_call(edge, driven, evaluate, inputs):
-    """Classify only a compiled law evaluation, never a Bound or pose."""
-    try:
-        value = evaluate(inputs)
-    except UnsupportedLaw:
-        raise
-    except ValueError as error:
-        raise UnsupportedLaw(
-            f'{edge.description}, stated by {edge.stated_by}: law for '
-            f'{driven} cannot be evaluated: {error}. The tick committed '
-            'nothing.') from error
-    if isinstance(value, float) and not math.isfinite(value):
-        raise UnsupportedLaw(
-            f'{edge.description}, stated by {edge.stated_by}: law for '
-            f'{driven} returned {value!r}, not a finite number. The tick '
-            'committed nothing.')
-    return value
 
 
 ##############################################
@@ -1888,36 +1801,14 @@ def _qualified_reads(root, bank, bound, node, joint, side, identifier,
 
 
 def _checked_bound_graph(root, refuse):
-    """The ordinary vocabulary plus the one Bound-only contact operation."""
-    from machinome.simulation.profile import ConvexProfile
-    ordered = tuple(postorder([root]))
-    parents = {}
-    for item in ordered:
-        for position, child in enumerate(item.children):
-            parents.setdefault(child, []).append((item, position))
+    """A bound's expression holds the ordinary vocabulary only."""
+    for item in postorder([root]):
         if item.kind == 'raw':
             refuse(f'carries the text {item.text!r}, which the framework '
                    f'cannot evaluate.')
-        if item.kind == 'call' and item.op == 'profileOverlap':
-            if (len(item.children) != 8 or
-                    any(child.kind != 'profile' or
-                        not isinstance(child.value, ConvexProfile)
-                        for child in item.children[:2])):
-                refuse('calls profileOverlap without two valid profile '
-                       'values and six scalar placement operands.')
-            if any(child.kind == 'profile' for child in item.children[2:]):
-                refuse('calls profileOverlap with a profile in a scalar operand.')
-        elif item.kind == 'call' and item.op not in SYMBOLIC_BUILTINS:
+        if item.kind == 'call' and item.op not in SYMBOLIC_BUILTINS:
             refuse(f'calls {item.op!r}, which is outside the symbolic '
                    f'vocabulary the run can evaluate.')
-    for item in ordered:
-        if item.kind == 'profile' and (not parents.get(item) or any(
-                parent.kind != 'call' or parent.op != 'profileOverlap' or
-                position not in (0, 1)
-                for parent, position in parents[item])):
-            refuse('carries a profile value outside the first two '
-                   'profileOverlap operands, which only a running Bound '
-                   'can evaluate.')
 
 
 def _compiled_bound(bound, identifier, node, joint, side, read_ids=None):
@@ -2082,9 +1973,6 @@ def checked_expression(value, refuse, kind='a running law'):
     root = as_node(value)
     jumps = []
     for item in postorder([root]):
-        if item.kind == 'profile':
-            refuse('its expression carries a profile value, which is '
-                   'symbolic only inside a running Bound.')
         if item.kind == 'raw':
             refuse(f'its expression carries the text {item.text!r}, which '
                    f'the framework cannot evaluate: {kind} is an '

@@ -11,9 +11,8 @@ machine here has a `State`, so the engine takes it, and a button that
 counts its presses is that state; nothing in the plays reads it.
 
 - `PlayTrain`: `x` carries `y` and `y` carries `z`, gaps of ten degrees
-  either way -- the shape of `PlayTrain` under `Time.running()` in
-  `tests/test_running_play.py`; `BoundedTrain`, the same with `z`
-  stopped at twenty degrees either way;
+  either way; `BoundedTrain`, the same with `z` stopped at twenty
+  degrees either way;
 - `wheel_pack(...)`: the vault lock's wheel pack
   (`Locks/Vault_with_combination_lock`, `simulation/vault.py`), a dial
   and three wheels in one chain with its measured contacts, a cam the

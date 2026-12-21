@@ -22,7 +22,7 @@ from solid2 import cube, cylinder
 
 from machinome.math import floor
 from machinome.motion.joints import Bound, Free, Orbit, Prismatic, Revolute
-from machinome.motion.ports import (RotationalPort, SignalPort, Time,
+from machinome.motion.ports import (RotationalPort, SignalPort,
                                     TranslationalPort)
 from machinome.node.assembly import AssemblyNode
 from machinome.node.frames import Frame
@@ -106,7 +106,6 @@ def roots(spell):
             self.gauge.translate([30.0, 0.0, 0.0])
 
     class Running(AssemblyNode):
-        time = Time.running()
 
         crank = Driver(default=0.0, unit=spell('deg'))
         lift = Driver(default=0.0, range=(0, 30), unit=spell('mm'))

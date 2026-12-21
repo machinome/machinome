@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 """Retain the viewer's materials fixtures; never edit their delivered documents.
 
-Exports `Cabin`, `RunningCabin` and `ClockedCabin` of `model.py` with the
+Exports `Cabin` and `ClockedCabin` of `model.py` with the
 ordinary `export_node(widget=False)` into the viewer package's
 `tests/fixtures/materials/`, and writes a receipt beside them: each
 document's version, payload and SHA-256 and each model's SHA-256, and the
@@ -20,7 +20,7 @@ from pathlib import Path
 from machinome.core.export import export_node
 from machinome.core.serializer import serialize_node
 from machinome.simulation.enumeration import bind_declared_defaults
-from .model import Cabin, ClockedCabin, RunningCabin
+from .model import Cabin, ClockedCabin
 
 
 def looks(entry, path, found):
@@ -55,7 +55,7 @@ def main():
     receipt = {'producer': 'machinome.core.export.export_node(widget=False)',
                'source': 'packages/machinome/tests/materials_project/model.py',
                'documents': {}}
-    for name, cls in (('posed', Cabin), ('running', RunningCabin),
+    for name, cls in (('posed', Cabin),
                       ('clocked', ClockedCabin)):
         node = cls()
         bind_declared_defaults(node)

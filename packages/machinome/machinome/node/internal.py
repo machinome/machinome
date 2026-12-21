@@ -163,13 +163,6 @@ class InternalNode(AbstractBaseNode):
         self.__dict__['children'] = children
 
     @property
-    def time(self):
-        """Each internal node must implement property `time` to handle
-        animation"""
-        raise NotImplementedError(f"InternalNode subclass {self.__class__} "
-                                  "must deal with animation time")
-
-    @property
     def brep(self):
         if not self.children:
             raise RuntimeError(

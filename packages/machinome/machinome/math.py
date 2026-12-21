@@ -5,15 +5,15 @@
 """The expression vocabulary of machinome's expression language: one
 semantics, three faces.
 
-Everything here computes under BOTH of AssemblyNode.time's two faces,
-and under the declarative parameter algebra as well:
+Everything here computes under BOTH faces of a driver's value, and
+under the declarative parameter algebra as well:
 
-- numeric, under set_keyframe() (tests, keyframe renders): self.time
+- numeric, under set_keyframe() (tests, keyframe renders): a driver
   is a plain float, and these functions compute with Python's stdlib
   math -- in DEGREES, matching the expression language (sin(90) == 1.0,
   asin(0.5) == 30.0, atan2 returns degrees).
 
-- symbolic, in the viewer/build path: time and drivers carry native
+- symbolic, in the viewer/build path: drivers carry native
   shared graphs, the core's own type
   (`machinome.expression_graph.GraphValue`). These functions return call
   nodes over operand references, never expanded text. A value a modelling
@@ -28,7 +28,7 @@ and under the declarative parameter algebra as well:
   the numeric face above -- when the node is constructed.
 
 Only used for genuinely non-linear kinematics; a linear expression in
-self.time (e.g. `720.0 * self.time`) already survives symbolically
+a driver (e.g. `720.0 * self.crank`) already survives symbolically
 through the graph facade's operator overloads and needs none of this.
 
 Two layers, and the distinction between them matters:

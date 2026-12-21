@@ -950,11 +950,8 @@ class SnapshotIntegrationTest(TestCase):
 
         node = self.snapshot._load_and_prepare_node()
 
-        # The assembly should report the keyframed time. Asserted
-        # through the public `time` property rather than the storage
-        # behind it: time is one entry of the driver-state snapshot now,
-        # not a private attribute of its own.
-        self.assertEqual(node.time, 0.5)
+        # The instant is one entry of the snapshot; no model reads it.
+        self.assertEqual(node._states['time'], 0.5)
 
     def test_command_building_with_real_node(self):
         """Test command building with a real node"""
@@ -1265,7 +1262,6 @@ class SnapshotDriveTest(TestCase):
             self.prepared(node, drives=['first.turn=99'])
         message = str(raised.exception)
         self.assertIn('first.turn', message)
-        self.assertIn('run', message)
         self.assertIn('crank', message)
 
     def test_a_non_numeric_value_is_refused(self):
@@ -1282,16 +1278,6 @@ class SnapshotDriveTest(TestCase):
         with self.assertRaises(SnapshotOptionError):
             self.prepared(TrainBody(), drives=['crank'])
 
-    def test_a_non_zero_time_on_a_running_root_is_refused(self):
-        from machinome.manager.snapshot import SnapshotOptionError
-        from tests.running_project.machine import Train
-
-        with self.assertRaises(SnapshotOptionError) as raised:
-            self.prepared(Train(), time=0.5)
-        message = str(raised.exception)
-        self.assertIn('--drive', message)
-        self.assertIn('timeline', message)
-
     def test_the_default_time_on_a_running_root_keyframes_zero(self):
         from tests.running_project.machine import Train
 
@@ -1306,10 +1292,10 @@ class SnapshotDriveTest(TestCase):
         node = Train()
         errors = io.StringIO()
         args = argparse.Namespace(
-            path='model.py', output='shot.png', time=0.5, camera=None,
+            path='model.py', output='shot.png', time=0.0, camera=None,
             autocenter=False, viewall=False, imgsize='100x100',
             projection=None, colorscheme=None, render=False, preview=False,
-            view=None, viewer='openscad', drive=None, set=None)
+            view=None, viewer='openscad', drive=['crnak=3'], set=None)
         snapshot = Snapshot()
         with patch('machinome.manager.snapshot.select_model') as selected, \
              patch('machinome.manager.snapshot.load_node',

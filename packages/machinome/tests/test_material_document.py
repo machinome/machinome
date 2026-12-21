@@ -369,9 +369,8 @@ class VersionTest(TestCase):
         bind_declared_defaults(node)
         return document(node)
 
-    def test_each_execution_kind(self):
+    def test_a_machine_with_and_without_a_state(self):
         for cls, payload in ((cabin.Cabin, None),
-                             (cabin.RunningCabin, 'program'),
                              (cabin.ClockedCabin, 'clocked')):
             with self.subTest(root=cls.__name__):
                 published = self.published(cls)
@@ -502,12 +501,15 @@ class FixtureIdentityTest(TestCase):
     def test_the_colour_fixtures(self):
         from .color_project.model import (
             ClockedStateColor, Clocked, InvalidClocked, Posed, Powered,
-            PropertyPosed, PublicationChoice, Running)
+            PropertyPosed, PublicationChoice)
         self.check('state-color', dict(zip(COLOR_NAMES, (
-            Posed, Powered, Clocked, Running, InvalidClocked, PropertyPosed,
+            Posed, Powered, Clocked, InvalidClocked, PropertyPosed,
             ClockedStateColor, lambda: PublicationChoice(unsafe=False),
             lambda: PublicationChoice(unsafe=True)))), 14)
 
     def test_the_conditional_fixtures(self):
-        from .when_project.model import Bench, Lamp
-        self.check('conditional', {'bench': Bench, 'lamp': Lamp}, 15)
+        # The lamp's marker read the animation time, which no model reads
+        # now: its document changed with it, and the viewer's committed
+        # copy is regenerated with the viewer's one form.
+        from .when_project.model import Bench
+        self.check('conditional', {'bench': Bench}, 15)

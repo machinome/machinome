@@ -48,7 +48,7 @@ from machinome.expression_graph import (ExpressionNode, GraphValue, as_node,
                                         free_names, postorder, symbol,
                                         symbolic)
 from machinome.motion.couplings import CouplingError
-from machinome.motion.ports import CLOCK_NAME, RunBinder, clocked_marking
+from machinome.motion.ports import CLOCK_NAME, clocked_marking
 from machinome.node.qualified import (driver_id, drive_tree, instance_path)
 from machinome.units.label import _published
 
@@ -604,8 +604,7 @@ def _too_many_events(relation, input_id, delta, count):
 ##############################################
 # Compiling a clocked tree
 
-def compile_clocked(root, drivers, states, instructions, clock=False,
-                    motors=()):
+def compile_clocked(root, drivers, states, instructions, motors=()):
     """Every committing relation of `root`'s tree, compiled, with every
     refusal a TREE can state.
 
@@ -615,12 +614,6 @@ def compile_clocked(root, drivers, states, instructions, clock=False,
     A class body cannot see what the whole tree writes, nor what shape an
     `at` expression has once its sources are known, so the refusals here
     are the ones whose facts first exist at simulation construction.
-
-    `clock` says whether this root declares the ELAPSED base, and so
-    whether `time` is a banked value a request can move: under it the
-    clock joins the drivers in the per-input classification loop, and a
-    relation the clock alone moves is admitted (OpenSpec change
-    ``time-without-running``, design section 5).
     """
     _enter()
     records = _records_of(root)
@@ -667,7 +660,7 @@ def compile_clocked(root, drivers, states, instructions, clock=False,
                     f'the machine at an event, never ramped to a value a '
                     f'declaration names.')
     parts = {motor.target: motor for motor in motors}
-    return tuple(_compiled(root, node, record, drivers, states, clock, parts)
+    return tuple(_compiled(root, node, record, drivers, states, parts)
                  for node, record in records)
 
 
@@ -704,8 +697,7 @@ def _identifier(root, end):
     return driver_id(instance_path(end.node, root), end.name)
 
 
-def _compiled(root, stated_by, record, drivers, states, clock=False,
-              motors=None):
+def _compiled(root, stated_by, record, drivers, states, motors=None):
     """One committing relation, compiled: its ids, its event level,
     its two callables and the assembly class that stated it."""
     motors = motors or {}
@@ -719,16 +711,6 @@ def _compiled(root, stated_by, record, drivers, states, clock=False,
         if identifier in motors:
             # A part a motor moves: read through where it stands.
             continue
-        if identifier == CLOCK_NAME and clock:
-            # The root's own clock: a banked value under the elapsed
-            # base, and something a request moves (design section 5).
-            continue
-        if identifier == CLOCK_NAME:
-            refuse(f"its source '{identifier}' is this root's clock, and "
-                   f'the root declares no time base. A clocked model has '
-                   f'a clock only where it says so: declare '
-                   f'time = Time.elapsed() on the root, elapsed seconds '
-                   f'that never wrap.')
         if identifier not in drivers and identifier not in states:
             refuse(f"its source '{identifier}' is neither a declared "
                    f'driver nor a declared state of this tree.')
@@ -745,9 +727,9 @@ def _compiled(root, stated_by, record, drivers, states, clock=False,
     jumps = {}
     for identifier in read_ids:
         if identifier not in drivers and not (
-                (clock or parts) and identifier == CLOCK_NAME):
-            # Only a DRIVER -- or, under the elapsed base, the CLOCK --
-            # moves along a request path; a state is constant between
+                parts and identifier == CLOCK_NAME):
+            # Only a DRIVER -- or the CLOCK, through a part a motor moves
+            # -- moves along a run's path; a state is constant between
             # events, which is exactly why a level that reads its own
             # target is simple here (design section 8).
             continue
@@ -766,14 +748,10 @@ def _compiled(root, stated_by, record, drivers, states, clock=False,
         # cross anything, never fire, and sit in the model silently
         # doing nothing. Refused by name rather than left inert
         # (design section 5, added 2026-09-17).
-        reach = ('a DRIVER, or the CLOCK under a root declaring '
-                 'time = Time.elapsed()' if clock else 'a DRIVER')
-        also = ('' if clock else
-                ', nor with a clock: this root declares no time base')
-        refuse(f"its event level moves with no declared driver{also}: its "
+        refuse("its event level moves with no declared driver: its "
                f"sources are {', '.join(source_ids)}, and every one of "
                f'them is a state, which is constant between events. An '
-               f'event is located on the motion of {reach}, so name the '
+               f'event is located on the motion of a DRIVER, so name the '
                f'input whose motion reaches this event among the '
                f'sources.')
     relation = Committing(record, source_ids, target_ids, primitive, level,
@@ -1484,12 +1462,17 @@ class _Chains:
         described = (f'{record.described()}, stated by '
                      f'{type(assembly).__name__}')
         if record.relation.rate is not None:
-            refuse(f'{what} is moved by {described}, a motor. A stop '
-                   f'halts the signals its level reads and never the '
-                   f'clock, and a motor\'s part goes on with the clock: '
-                   f'there would be no signal for this stop to halt. Drop '
-                   f'the range, or state the stop in the motor\'s rate '
-                   f'law, which may read the part it moves.')
+            detail = (f'{what} is moved by {described}, a motor. A stop '
+                      f'halts the signals its level reads and never the '
+                      f'clock, and a motor\'s part goes on with the clock: '
+                      f'there would be no signal for this stop to halt. '
+                      f'A motor stands against a stop where its rate law '
+                      f'states the stop, reading the part it moves.')
+            if self.judging:
+                # Judged at a pose, as a range the engine cannot follow
+                # is: where a run ends and at each scheduled instant.
+                raise _Unfollowed(detail)
+            refuse(detail)
         play = self.plays.get(id(record))
         if play is not None:
             return _substituted(play.shape, {_SOURCE: self._of_end(
@@ -1999,8 +1982,9 @@ def compile_bounds(root, drivers, states, plays=(), judged=None):
     keeps in the bank.
 
     A range the engine cannot follow along a path -- on a coordinate the
-    model positions by its own code, or one a law curved in an input
-    positions, itself or through a coordinate its bound reads -- is not
+    model positions by its own code, one a law curved in an input
+    positions, or a part a motor moves, directly or through the relations
+    after it; itself or through a coordinate its bound reads -- is not
     compiled: it is judged at the pose, and `judged`, where given, is
     appended `(coordinate, why)` for each.
 
@@ -2480,36 +2464,6 @@ def _merged(runs):
                [outcome for _key, outcome in ordered])
 
 
-class _ClockInput:
-    """The CLOCK as a request's moving input (OpenSpec change
-    ``time-without-running``, design section 4).
-
-    Shaped like a driver declaration where `move` reads one -- a
-    `default`, a `native()` and a `scale` -- and nothing more, because
-    seconds are both the design unit and the native unit of a clock: no
-    conversion happens anywhere, `by=`, `to=` and `admitted` are all
-    plain seconds, and the clock has no range of its own to clip
-    against.
-    """
-
-    name = CLOCK_NAME
-    default = 0.0
-    scale = None
-    unit = 's'
-    dtype = None
-
-    def native(self, value):
-        return float(value)
-
-    def __repr__(self):
-        return f"<clock '{CLOCK_NAME}', in seconds>"
-
-
-#: One instance is enough: the declaration carries no per-simulation
-#: state, exactly as a driver declaration carries none.
-_CLOCK = _ClockInput()
-
-
 class ClockedSnapshot:
     """A clocked simulation's whole state as a value object: the model it
     was taken over, the bank, and the identity of the machine, which
@@ -2547,15 +2501,6 @@ class Clocked:
         self.node = node
         self.drivers = drivers
         self.states = states
-        # The CLOCK: a banked value of this simulation exactly when the
-        # root declares the ELAPSED base, and nothing at all otherwise
-        # (OpenSpec change ``time-without-running``, design section 3).
-        # The two axes are independent -- the state discipline selected
-        # this executor, and the time base says what `time` means.
-        from machinome.motion.ports import declared_time
-
-        base = declared_time(type(node))
-        self.clock = base is not None and base.mode == 'elapsed'
         declared = set(drivers) | set(states) | {CLOCK_NAME}
         #: Every motor of the tree: a part a `rate=` relation moves, and
         #: the memory this simulation keeps for it in the bank under ids
@@ -2568,7 +2513,6 @@ class Clocked:
         self._plays = _compiled_plays(node, drivers, taken | {
             name for motor in self._motors for name in motor.memory})
         self.relations = compile_clocked(node, drivers, states, instructions,
-                                         clock=self.clock,
                                          motors=self._motors)
         # Every declared bound of the tree, compiled ONCE into a
         # constraint level over the bank, and the coordinates this
@@ -2590,8 +2534,8 @@ class Clocked:
         # delivery already reserves, so no collision with a driver or a
         # state is possible: a root-declared one of that name is already
         # refused at class definition for shadowing the assembly member.
-        # Only a run moves it. `self.clock` says whether the root's
-        # relations may READ it, which is what the elapsed base declares.
+        # Only a run moves it, and no model reads it: a motor's part is
+        # where the clock enters what the tree stands at.
         self.bank[CLOCK_NAME] = 0.0
         #: The ids of the memory the motors keep: in the bank, so a
         #: snapshot carries them, and never in `state`, which is what
@@ -2616,11 +2560,9 @@ class Clocked:
         #: bank taken against one machine is refused against another.
         self.identity = hashlib.sha256(
             self.described().encode()).hexdigest()
-        # The ids the MODEL declares, and the clock where its relations
-        # read it: what a refused snapshot's message names the model by.
+        # The ids the MODEL declares: what a refused snapshot's message
+        # names the model by.
         declared = set(drivers) | set(states)
-        if self.clock:
-            declared.add(CLOCK_NAME)
         self.model = f'{type(node).__name__}({",".join(sorted(declared))})'
         for identifier, value in (state or {}).items():
             if identifier not in self.bank or identifier in self._memory:
@@ -2718,21 +2660,9 @@ class Clocked:
         tree and render it ONCE.
 
         Exactly as the BUILD PATH poses a driven model outside a
-        simulation: every driver and every state bound to its value, and
-        `time` left as the untimed symbolic animation variable through
-        the fallback an unbound clock already takes. A `simulate()` that
-        reads `self.time` under a clocked root that declares no time base
-        therefore reads what it reads today under an untimed one (design
-        section 12 of ``declare-the-state``).
-
-        Under the ELAPSED base the banked seconds are delivered too, in
-        the SAME walk and through the hook that walk already has:
-        `visit(node, path, children)` is called for every assembly after
-        its drivers and states are bound and BEFORE anything renders, so
-        every node's `self.time` reads the instant and the tree is still
-        posed ONCE per request. `drive_tree` gains no parameter, and a
-        root with no clock passes no `visit` at all (OpenSpec change
-        ``time-without-running``, design section 6).
+        simulation: every driver and every state bound to its value. The
+        clock reaches the tree only through a motor's part, whose
+        carried travel is set on its law before the walk.
         """
         bank = self.bank if bank is None else bank
         for motor in self._motors:
@@ -2744,17 +2674,9 @@ class Clocked:
             # simulate() runs, in the order of the chain.
             play.record.driven_ends[0].bind(play.value.evaluate(bank),
                                             _HELD_BINDER)
-        visit = None
-        if self.clock:
-            seconds = bank[CLOCK_NAME]
-
-            def visit(node, path, children, seconds=seconds):
-                node._states[CLOCK_NAME] = seconds
-
         drive_tree(self.node,
                    lambda node, path, name, declaration:
-                   bank[driver_id(path, name)],
-                   visit=visit)
+                   bank[driver_id(path, name)])
 
     def _posed(self, bank, marked=False):
         """Pose `bank`, and make it the simulation's only if the tree
@@ -2794,16 +2716,14 @@ class Clocked:
 
     def published_names(self):
         """Every id the published clocked object's expressions may read:
-        the declared drivers, the declared states, the clock where there
-        is one, and the minted OWN name.
+        the declared drivers, the declared states and the minted OWN
+        name.
 
         The set a minted name must not collide with, and the set the
         document's binding pass is given so it cannot mint one either --
         `Program.published_names`'s part, for its reason.
         """
         found = set(self.drivers) | set(self.states)
-        if self.clock:
-            found.add(CLOCK_NAME)
         found.add(self.own)
         return found
 
@@ -2824,8 +2744,6 @@ class Clocked:
         for identifier, declaration in sorted(self.states.items()):
             lines.append(f'state {identifier} dtype={declaration.dtype!r} '
                          f'scale={declaration.scale!r}')
-        if self.clock:
-            lines.append(f'clock {CLOCK_NAME}')
         for relation in self.relations:
             laws = ' | '.join(_text(graph) for graph in relation.law_graphs)
             lines.append(
@@ -2862,7 +2780,7 @@ class Clocked:
         placeholders = self._placeholders()
         return {
             'identity': self.identity,
-            'clock': CLOCK_NAME if self.clock else None,
+            'clock': None,
             'own': self.own,
             'commits': [self._published_commit(relation)
                         for relation in self.relations],
@@ -3385,7 +3303,7 @@ class Clocked:
                   if name not in inputs and signal.ends == signal.began}
         for input_id, _declaration, _origin, _target, seconds in sent:
             (timed if seconds > 0 else sudden).add(input_id)
-        if self.clock or CLOCK_NAME in self._read:
+        if CLOCK_NAME in self._read:
             timed.add(CLOCK_NAME)
         asked = ', '.join(f"signal('{input_id}', ...)" for input_id in
                           sorted(inputs))
@@ -3969,17 +3887,11 @@ class Clocked:
 
     def _input(self, input_id):
         """The declaration of the ONE input a request may name: a
-        declared driver, or -- under the elapsed base -- the clock."""
+        declared driver."""
         if input_id == CLOCK_NAME:
-            if self.clock:
-                return _CLOCK
             raise ValueError(
                 f"move('{CLOCK_NAME}', ...) names this machine's clock, "
-                f'and {type(self.node).__name__} declares no time base: a '
-                f'clocked model has a clock only where it says so. '
-                f'Declare time = Time.elapsed() on the root -- elapsed '
-                f'seconds that never wrap -- to have one a request can '
-                f'move.')
+                f'which no request moves: time passes, sim.run(seconds).')
         try:
             return self.drivers[input_id]
         except KeyError:
@@ -4354,12 +4266,15 @@ _HELD = '_play'
 _SOURCE = '$source'
 
 
-class _HeldBinder(RunBinder):
+class _HeldBinder:
     """What binds a play's follower while the engine poses the tree: the
     engine itself, from the play's source and its memory, before any
     `simulate()` runs, so a rest-default guard finds the follower bound
     and the play's relation is solved by the engine rather than by the
-    enumeration."""
+    enumeration. It HOLDS what it binds (`ports.held`): nothing else
+    binds the follower while it does."""
+
+    holds = True
 
     def described(self):
         return "the simulation's memory of where a Play holds its follower"
@@ -4781,18 +4696,15 @@ def clocked_of(root):
     """The compiled clocked machine of a clocked root and its REST BANK,
     taken WITHOUT taking the tree over.
 
-    `program_of`'s shape: the machine is COMPILED by constructing the
-    simulation, so the published machine is the simulation's by
-    construction rather than by two implementations agreeing, and every
-    refusal `compile_clocked` and `compile_bounds` make is made before a
-    document exists. Every node's snapshot is put back and the tree
-    re-rendered afterwards, so a caller that held a posed tree still
-    holds one -- which is what the browser-snapshot capture needs, that
-    producer arriving with the tree posed at `--drive` values.
-
-    There is no `release_tree`: a clocked simulation does not own the
-    tree the way a run does, and `Sim.__init__`'s clocked branch returns
-    before any binder is installed.
+    The machine is COMPILED by constructing the simulation, so the
+    published machine is the simulation's by construction rather than by
+    two implementations agreeing, and every refusal `compile_clocked` and
+    `compile_bounds` make is made before a document exists. Every node's
+    snapshot is put back and the tree re-rendered afterwards, so a
+    caller that held a posed tree still holds one -- which is what the
+    browser-snapshot capture needs, that producer arriving with the tree
+    posed at `--drive` values. A simulation owns no tree, so nothing is
+    released.
 
     A root the simulation cannot be constructed over has no machine to
     publish, and this raises exactly what `Sim` raises.

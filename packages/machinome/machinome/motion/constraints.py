@@ -111,13 +111,13 @@ class Contribution:
 
     def check(self):
         from .couplings import _bound_side
-        from .ports import clocked_owned, get_coordinate, run_owned
+        from .ports import clocked_owned, get_coordinate, held
         from machinome.node.qualified import instance_path
 
         # An omitted/detached target must not become an inert constraint.
         path = '.'.join((*instance_path(self.node, self.owner), self.name))
         slot = get_coordinate(self.node, self.name)
-        if run_owned(slot) or clocked_owned(self.node, self.name):
+        if held(slot) or clocked_owned(self.node, self.name):
             return
         value = slot._value
         if not _is_number(value):

@@ -129,20 +129,20 @@ CONVERSION_TARGETS = [0.0, 100.0, 12.5, -5.0, 0.01, -0.01, 0.00625, 0.01875]
 # NEGATIVE on purpose: floor, ceil, sign, min and max are exactly where
 # two runtimes could disagree, and only below zero.
 VOCABULARY_SNAPSHOTS = [
-    {'drive': 0,   'time': 0.0},
-    {'drive': 25,  'time': 0.125},
-    {'drive': 50,  'time': 0.37},
-    {'drive': 100, 'time': 0.75},
-    {'drive': -20, 'time': 0.5},
+    {'drive': 0,   'phase': 0.0},
+    {'drive': 25,  'phase': 0.125},
+    {'drive': 50,  'phase': 0.37},
+    {'drive': 100, 'phase': 0.75},
+    {'drive': -20, 'phase': 0.5},
 ]
 
 # The sharing corpus's own snapshots (tests/expression_project/sharing.py,
 # ADR-080/design.md D13): three points, enough to pin the table's
 # semantics without restating the vocabulary corpus's coverage.
 SHARING_SNAPSHOTS = [
-    {'share': 0,  'time': 0.0},
-    {'share': 30, 'time': 0.125},
-    {'share': 70, 'time': 0.6},
+    {'share': 0,  'phase': 0.0},
+    {'share': 30, 'phase': 0.125},
+    {'share': 70, 'phase': 0.6},
 ]
 
 #: The conditional corpus's own snapshots
@@ -150,11 +150,11 @@ SHARING_SNAPSHOTS = [
 #: both its sides across them, the driver both signs and zero, and time
 #: lands once on the value where its bare condition is zero.
 CONDITIONAL_SNAPSHOTS = [
-    {'lever': 0,   'time': 0.1},
-    {'lever': 15,  'time': 0.3},
-    {'lever': -12, 'time': 0.6},
-    {'lever': 25,  'time': 0.9},
-    {'lever': -30, 'time': 0.5},
+    {'lever': 0,   'phase': 0.1},
+    {'lever': 15,  'phase': 0.3},
+    {'lever': -12, 'phase': 0.6},
+    {'lever': 25,  'phase': 0.9},
+    {'lever': -30, 'phase': 0.5},
 ]
 
 #: What the coverage check calls the conditional, which is not a call.
@@ -258,7 +258,8 @@ def vocabulary_cases():
                 'the vocabulary corpus\'s numeric and symbolic walks '
                 'disagree on structure; the fixture would pair unrelated '
                 'operations')
-        scope = {'time': snapshot['time'], 'drivers': driver_scope(snapshot)}
+        scope = {'time': snapshot.get('time', 0.0),
+                 'drivers': driver_scope(snapshot)}
         for key in sorted(symbolic):
             cases.append({
                 'key': f'vocabulary{index}|{key}',
@@ -301,7 +302,8 @@ def sharing_cases():
                 'the sharing corpus\'s numeric and symbolic walks '
                 'disagree on structure; the fixture would pair unrelated '
                 'operations')
-        scope = {'time': snapshot['time'], 'drivers': driver_scope(snapshot)}
+        scope = {'time': snapshot.get('time', 0.0),
+                 'drivers': driver_scope(snapshot)}
         for key in sorted(symbolic):
             cases.append({
                 'key': f'sharing{index}|{key}',
@@ -338,7 +340,8 @@ def conditional_cases():
                 'the conditional corpus\'s numeric and symbolic walks '
                 'disagree on structure; the fixture would pair unrelated '
                 'operations')
-        scope = {'time': snapshot['time'], 'drivers': driver_scope(snapshot)}
+        scope = {'time': snapshot.get('time', 0.0),
+                 'drivers': driver_scope(snapshot)}
         for key in sorted(symbolic):
             cases.append({
                 'key': f'conditional{index}|{key}',
@@ -495,7 +498,8 @@ def build():
             raise SystemExit(
                 'the numeric and symbolic walks disagree on structure; '
                 'the fixture would pair unrelated operations')
-        scope = {'time': snapshot['time'], 'drivers': driver_scope(snapshot)}
+        scope = {'time': snapshot.get('time', 0.0),
+                 'drivers': driver_scope(snapshot)}
         for key in sorted(symbolic):
             cases.append({
                 'key': f'{index}|{key}',

@@ -130,9 +130,10 @@ class Axis(AssemblyNode):
         #    bound driver; symbolically it is an OpenSCAD call string.
         self.cover.rotate(sn_math.asin(0.25 * sn_math.sin(angle)), [1, 0, 0])
 
-        # 4. MIXED: one formula containing both $t and a driver term.
+        # 4. MIXED: one formula holding a curved term and a linear term
+        #    of the driver.
         self.cover.translate([
-            5.0 * sn_math.cos(360.0 * self.time) + self.position.value * 0.1,
+            5.0 * sn_math.cos(angle) + self.position.value * 0.1,
             0,
             0,
         ])

@@ -68,24 +68,6 @@ class GraphValueScalarDispatchTest(TestCase):
                 self.assertEqual(struct.pack('!d', actual),
                                  struct.pack('!d', expected))
 
-    def test_custom_binary_operands_keep_left_then_right_order(self):
-        calls = []
-
-        class Operand:
-            def __init__(self, label):
-                self.label = label
-
-            def __add__(self, other):
-                calls.append((self.label, other.label))
-                return 11
-
-        left = ExpressionNode('profile', value=Operand('left'))
-        right = ExpressionNode('profile', value=Operand('right'))
-        value = binary('+', left, right)
-        self.assertEqual(value.evaluate({}), 11)
-        self.assertEqual(value.evaluate({}), 11)
-        self.assertEqual(calls, [('left', 'right'), ('left', 'right')])
-
     def test_live_operator_lookup_and_custom_mapping_keep_order(self):
         value = binary('+', name('left'), name('right'))
         self.assertEqual(value.evaluate({'left': 1, 'right': 2}), 3)

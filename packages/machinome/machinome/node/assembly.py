@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
 import functools
-from machinome.expression_graph import get_animation_time
 from . import phase as _phase
 from .internal import InternalNode
 from .qualified import (declared_drivers_of, declared_states_of,
@@ -11,7 +10,6 @@ from .qualified import (declared_drivers_of, declared_states_of,
 from machinome.motion.couplings import (clear_solved, refuse_bounds,
                                          refuse_reads, run_deferred,
                                          solve_relations)
-from machinome.motion.ports import declared_time
 
 
 def _sweep(assembly):
@@ -280,21 +278,15 @@ class _StateEntries(dict):
         yield from self._ordered_variants
 
 
-def _entries_for(entries, child_name, consumed=()):
+def _entries_for(entries, child_name):
     """The entries addressed to `child_name`'s subtree, with the
     consumed leading segment stripped.
 
     A dotted entry is instance-scoped: `x_axis.motor` reaches only the
     child linked as `x_axis`, and arrives there as the local name
     `motor` its render() actually reads. An undotted entry -- a
-    project driver bound by its bare name, and `time`, the one global
-    -- propagates flat to everyone, exactly as it always has.
-
-    `consumed` are the names THIS node already bound as its own joint
-    coordinates. An originally qualified one is dropped rather than
-    forwarded, even after descent has stripped it to a single segment. An
-    originally bare one keeps propagating so every claimant is discovered
-    and the existing ambiguity judgement can refuse it atomically.
+    project driver bound by its bare name -- propagates flat to
+    everyone, exactly as it always has.
     """
     delivered = _StateEntries()
     variants = (entries.variants() if isinstance(entries, _StateEntries)
@@ -302,8 +294,6 @@ def _entries_for(entries, child_name, consumed=()):
                       for name, value in entries.items()))
     for name, value, qualified in variants:
         head, dot, rest = name.partition('.')
-        if name in consumed and qualified:
-            continue
         if not dot:
             delivered.add(name, value, qualified)
         elif head == child_name:
@@ -311,90 +301,57 @@ def _entries_for(entries, child_name, consumed=()):
     return delivered
 
 
-class CoordinateDelivery:
-    """`set_state`'s delivery of JOINT COORDINATE entries, under a
-    running root and nowhere else (OpenSpec change
-    ``run-owns-the-coordinates``).
+def _at_rest(assembly):
+    """Put back what a simulation wrote on `assembly`: each declared
+    state at its default, what each motor's law carried at nothing, and
+    the play followers the simulation held released. A binding states
+    where the machine starts, and the machine's memory starts at its
+    defaults."""
+    from machinome.motion.couplings import MotorLaw
 
-    Under `Time.running()` a bound name may be the qualified id of a
-    joint coordinate the tree publishes -- `first.turn`,
-    `chassis.pose.roll` -- and it is delivered to the node that OWNS the
-    coordinate, a leaf included, and bound through `set_coordinate`, the
-    one binding path a coordinate assignment takes. So the joint's
-    declared range and placement apply exactly as for any binding.
+    for name, declaration in declared_states_of(type(assembly)).items():
+        assembly._states[name] = declaration.default
+    for record in assembly.__dict__.get('_relations', ()):
+        if isinstance(record.law, MotorLaw):
+            record.law.carried = 0.0
+    if '_held_slots' in assembly.__dict__:
+        from machinome.simulation.clocked import release_followers
 
-    `binder` is what to record as having bound them: the RUNNING
-    SIMULATION when a run owns the tree, so the solver recognizes its
-    slots, and `None` when a caller binds one by hand. It wraps the
-    BINDING and nothing else -- never the enumeration `set_state` runs
-    afterwards, whose author bindings must stay the author's (design.md
-    sections 4.5 and 7.7).
-
-    `saved` is what a REFUSED binding rolls back to: the value, the
-    binder and the freshness marks each slot held, restored in reverse
-    and the joint re-placed from what its coordinates then hold, so a
-    rejected `set_state` leaves no half-posed tree.
-    """
-
-    __slots__ = ('binder', 'saved')
-
-    def __init__(self, binder):
-        self.binder = binder
-        self.saved = []
-
-    @staticmethod
-    def names(node_class):
-        """Every joint coordinate `node_class` declares, by the name the
-        port enumeration reports it under."""
-        from machinome.motion.joints import coordinates_of, declared_joints
-
-        found = []
-        for joint in declared_joints(node_class).values():
-            found.extend(coordinates_of(joint))
-        return found
-
-    def deliver(self, node, entries, path, declared):
-        """Bind the entries naming `node`'s OWN joint coordinates, and
-        record their ids beside the driver ids so the unknown and
-        ambiguous checks cover them. Returns the names consumed."""
-        from machinome.motion.ports import (binding_as, get_coordinate,
-                                             set_coordinate)
-
-        consumed = []
-        for name in self.names(type(node)):
-            if name not in entries:
-                continue
-            declared.setdefault(name, []).append(driver_id(path, name))
-            slot = get_coordinate(node, name)
-            self.saved.append((node, name, slot, slot._value, slot.binder,
-                               slot._enum_marker, slot._bound_by))
-            with binding_as(self.binder):
-                set_coordinate(node, name, entries[name])
-            consumed.append(name)
-        return consumed
-
-    def restore(self):
-        from machinome.motion.joints import re_place_declared_joints
-
-        while self.saved:
-            node, _name, slot, value, binder, marker, bound_by = self.saved.pop()
-            slot._value = value
-            slot.binder = binder
-            slot._enum_marker = marker
-            slot._bound_by = bound_by
-            re_place_declared_joints(node)
+        release_followers(assembly)
 
 
-def _coordinate_delivery(node):
-    """The coordinate delivery `set_state` performs from `node`, or
-    `None` under any root but a running one -- where a joint coordinate
-    id is refused exactly as an undeclared name is, because outside a
-    run a coordinate has no history for a snapshot entry to carry."""
-    root = top_of(node)
-    base = declared_time(type(root))
-    if base is None or base.mode != 'running':
-        return None
-    return CoordinateDelivery(root.__dict__.get('_run_binder'))
+def _states_a_motor(root):
+    """Whether a relation of `root`'s posed tree is a motor, the one
+    thing that moves a part as time passes with nothing sent."""
+    from machinome.motion.couplings import MotorLaw
+
+    def visit(node):
+        if getattr(node, '_states', None) is None:
+            return False
+        if any(isinstance(record.law, MotorLaw)
+               for record in node.__dict__.get('_relations', ())):
+            return True
+        return any(visit(child) for child in _rest_children(node))
+
+    return visit(root)
+
+
+def _bound_inputs(root):
+    """Every declared input of `root`'s tree by qualified id, at the
+    value its snapshot holds: where the machine starts."""
+    found = {}
+
+    def visit(node, path):
+        if getattr(node, '_states', None) is None:
+            return
+        for name in declared_drivers_of(type(node)):
+            if name in node._states:
+                found[driver_id(path, name)] = node._states[name]
+        for child in _rest_children(node):
+            visit(child, path + (child.name,))
+
+    visit(root, ())
+    return found
 
 
 def _names_for(names, child_name):
@@ -451,9 +408,9 @@ class AssemblyNode(InternalNode):
 
         Run by the framework after render() on every enumeration of
         this assembly's children, under whatever binding is current:
-        symbolic `$t` when nothing is bound, plain numbers under
+        symbolic drivers in the document's walk, plain numbers under
         set_state, set_keyframe, the test runner, the snapshot tool and
-        the simulator. This is where drivers, `self.time` and ports are
+        the simulator. This is where drivers, states and ports are
         read and bound, and every operation applied here is motion:
         innermost on the part's chain, before the rest placement
         render() gave it, and swept before the next run so the pose is
@@ -463,13 +420,17 @@ class AssemblyNode(InternalNode):
         """
 
     def set_state(self, **states):
-        """Bind named driver values for this instant, propagating them
-        down the tree so nested assemblies render numerically too.
+        """Say where the machine's inputs stand when it starts,
+        propagating them down the tree so nested assemblies render
+        numerically too: nothing moves, no signal is sent and no time
+        passes, and the machine's memory stands at its defaults. `time`,
+        given, is the instant in elapsed seconds the machine is then run
+        to from that start, with the signals that are on by default and
+        nothing sent (`set_keyframe`).
 
         Entries MERGE into the current snapshot rather than replacing
         it: set_keyframe(t) is this method with a single entry, and it
-        must go on touching nothing but time. A stepping loop that
-        binds a full snapshot every tick is unaffected either way.
+        must go on touching nothing but time.
 
         An entry is addressed either to the whole tree or to one
         instance in it. A dotted name is an instance-qualified driver
@@ -495,6 +456,11 @@ class AssemblyNode(InternalNode):
         """
         for name, value in states.items():
             self._validate_state(name, value)
+        if 'time' in states and not 0 <= states['time'] < float('inf'):
+            raise ValueError(
+                f"set_state(time={states['time']!r}) names no instant: an "
+                f'instant is a finite number of seconds after the machine '
+                f'starts, zero or more.')
         # Only a tree walk can say what is declared, so the walk
         # records what it can roll back to whenever there is a name to
         # judge -- which is every entry except the one global.
@@ -502,9 +468,8 @@ class AssemblyNode(InternalNode):
         declared = {}
         written = {}
         saved = [] if judged else None
-        coordinates = _coordinate_delivery(self)
         self._receive_state(_StateEntries(states), (), declared, saved,
-                            coordinates, written)
+                            written)
         publishes = {identifier
                      for ids in declared.values() for identifier in ids}
         machine_written = {identifier
@@ -517,7 +482,7 @@ class AssemblyNode(InternalNode):
             # otherwise report a declared state as a name nothing
             # declares: a state IS declared, and what it is not is
             # something a caller may bind.
-            self._undo(saved, coordinates)
+            self._undo(saved)
             _refuse_writing_a_state(self, sorted(refused), written)
         unknown = [name for name in judged
                    if (name not in publishes if '.' in name
@@ -525,7 +490,7 @@ class AssemblyNode(InternalNode):
         ambiguous = {name: declared[name] for name in judged
                      if '.' not in name and len(declared.get(name, ())) > 1}
         if unknown:
-            self._undo(saved, coordinates)
+            self._undo(saved)
             known = ', '.join(sorted(publishes)) or 'none'
             raise ValueError(
                 f'undeclared driver name in set_state: '
@@ -534,7 +499,7 @@ class AssemblyNode(InternalNode):
                 f'driver is read as an attribute of the node declaring '
                 f'it; declared: {known}.')
         if ambiguous:
-            self._undo(saved, coordinates)
+            self._undo(saved)
             detail = '; '.join(
                 f"'{name}' could mean {', '.join(sorted(ids))}"
                 for name, ids in sorted(ambiguous.items()))
@@ -550,14 +515,31 @@ class AssemblyNode(InternalNode):
         # requested rather than the previous one (`probe_state_order.py`,
         # `whole-tree-fixpoint`).
         self.render()
+        self._run_to_the_instant()
 
-    def _undo(self, saved, coordinates=None):
+    def _run_to_the_instant(self):
+        """Run the machine from the start the snapshot states to the
+        instant its `time` entry names, in elapsed seconds, with the
+        signals that are on by default and nothing sent.
+
+        The tree has just been posed at that start, every input where
+        the snapshot puts it and the machine's memory at its defaults. A
+        part moves as time passes only where a motor moves it, so a tree
+        that states no motor stands at its start at every instant and
+        nothing is run. Otherwise the one engine is constructed over
+        this tree from that start and run to the instant, every event on
+        the way committed, and the tree stands as the run leaves it."""
+        instant = self._states.get('time', 0)
+        if not instant or not _states_a_motor(self):
+            return
+        from machinome.simulation.sim import Sim
+
+        Sim(self, state=_bound_inputs(self)).run(instant)
+
+    def _undo(self, saved):
         """Restore the snapshot every node held before a binding this
         call is about to refuse, so a rejected `set_state` leaves no
-        half-bound tree -- and, under a running root, every joint
-        coordinate this call bound as well."""
-        if coordinates is not None:
-            coordinates.restore()
+        half-bound tree."""
         for node, previous in saved:
             node._states.clear()
             node._states.update(previous)
@@ -573,10 +555,9 @@ class AssemblyNode(InternalNode):
         if all(name in previous
                for node, previous in saved
                for name in declared_drivers_of(type(node))):
-            self._receive_state({}, (), {}, None, None)
+            self._receive_state({}, (), {}, None)
 
-    def _receive_state(self, entries, path, declared, saved,
-                       coordinates=None, states=None):
+    def _receive_state(self, entries, path, declared, saved, states=None):
         """One node's share of a `set_state` propagation.
 
         Binds the entries addressed to this node (the undotted ones,
@@ -590,18 +571,14 @@ class AssemblyNode(InternalNode):
         """
         if saved is not None:
             saved.append((self, dict(self._states)))
-        # A name this node's own JOINT reports is this node's coordinate
-        # and not a snapshot entry: it is bound through `set_coordinate`
-        # before the dotted split, so `chassis.pose.roll` reaches
-        # `pose.roll` on `chassis` and never becomes an attribute of
-        # that name. Under any other root `coordinates` is None and
-        # nothing here changes.
-        consumed = ()
-        if coordinates is not None:
-            consumed = coordinates.deliver(self, entries, path, declared)
         self._states.update(
             {name: value for name, value in entries.items()
-             if '.' not in name and name not in consumed})
+             if '.' not in name})
+        # A binding states where the machine STARTS: what a simulation
+        # wrote is put back to rest -- every state at its declared
+        # default, what each motor carried at nothing, and each play's
+        # follower released (ruling 17).
+        _at_rest(self)
         for name in declared_drivers_of(type(self)):
             # driver_id validates the path, so a driver reachable only
             # through a list-held child's `<attr>-<index>` name fails
@@ -619,8 +596,8 @@ class AssemblyNode(InternalNode):
                 states.setdefault(name, []).append(driver_id(path, name))
         for child in _rest_children(self):
             child._receive_state(
-                _entries_for(entries, child.name, consumed),
-                path + (child.name,), declared, saved, coordinates, states)
+                _entries_for(entries, child.name),
+                path + (child.name,), declared, saved, states)
 
     def clear_state(self, *names):
         """The inverse of set_state: drop the named driver values, or
@@ -640,8 +617,10 @@ class AssemblyNode(InternalNode):
         """
         self._receive_clear(tuple(names) if names else None)
         # As in set_state: deliver over the tree at rest first (above),
-        # then enumerate once.
+        # then enumerate once, and run to the instant still bound.
         self.render()
+        if names:
+            self._run_to_the_instant()
 
     def _receive_clear(self, names):
         """One node's share of a `clear_state` propagation. `None` is
@@ -653,6 +632,7 @@ class AssemblyNode(InternalNode):
             for name in names:
                 if '.' not in name:
                     self._states.pop(name, None)
+            _at_rest(self)
         for child in _rest_children(self):
             child._receive_clear(_names_for(names, child.name))
 
@@ -672,92 +652,44 @@ class AssemblyNode(InternalNode):
                             f"not {value!r}") from None
 
     def set_keyframe(self, time):
-        """Set a fixed time for keyframes and tests, propagating it
-        down the tree so nested assemblies render numerically too.
+        """Pose the machine `time` elapsed seconds after it starts: built
+        at rest -- every input where the snapshot states it, the memory
+        at its defaults -- and run to that instant with the signals that
+        are on by default and nothing sent, every event on the way
+        committed, propagating down the tree so nested assemblies render
+        numerically too. `set_keyframe(0)` is rest: nothing is run.
 
-        Exactly the time-only surface over the snapshot: time is one
-        driver among several, and keyframing binds that one entry.
+        Exactly `set_state(time=time)`, the time-only surface over the
+        snapshot.
         """
         self.set_state(time=time)
 
     def clear_keyframe(self):
-        """The inverse of set_keyframe: drop the fixed time so this
-        assembly renders against the symbolic $t again, leaving
-        any other bound driver in place."""
+        """The inverse of set_keyframe: drop the instant, returning the
+        tree to rest, leaving any input a `set_state` call stated in
+        place."""
         self.clear_state('time')
 
     @property
     def time(self):
-        """The $t variable, the animation time from 0 to 1.
-
-        One entry of the snapshot, with the ADR-008 fallback: an
-        assembly nobody bound a time on still animates symbolically, on
-        the framework's own `$t` (`machinome.expression_graph`), which is
-        what the build and viewer paths depend on. Only time
-        falls back -- any other unbound driver fails loudly, because a
-        default invented here would bind the simulation layer to a
-        contract it never chose.
-
-        `time` is the one entry that is global by contract: it
-        propagates flat and unqualified to every descendant, and never
-        needs an instance path. What it MEANS is the binder's choice --
-        a keyframe binds the normalized 0..1 fraction, a running
-        simulation binds the stepped clock in seconds -- and this
-        property just reports whatever was bound.
-        """
+        """Refused: a model reads no time (`read_time`)."""
         return read_time(self)
 
 
 def read_time(node):
-    """What `node.time` reads: the one reader behind the base property
-    and a `Time` declaration's descriptor (OpenSpec `declared-time-base`).
+    """What `node.time` reads: the refusal, naming what to write.
 
-    Bound, the snapshot entry -- whatever the binder stated, which is
-    seconds under a declared time base and the 0..1 fraction otherwise.
-    Unbound, the symbolic timeline scaled by the ROOT's time base:
-    `$t * loop` when the root of the linked tree declares one, bare `$t`
-    when it does not, so a descendant reads exactly what its root reads
-    without any state being propagated to make it so.
-
-    The walk up is where a stray declaration is caught: a node strictly
-    below the root whose class declares a `Time` would scale its own
-    subtree differently, and the read refuses naming both nodes.  An
-    assembly that IS the root of the tree it is read in -- a component
-    under test, or loaded alone -- uses its own declaration.
-
-    The walk relies on the link every tree walker makes before it
-    recurses (`_link_child` from the presentation, serializer and state
-    passes);
-    a bare `render()` links nothing, by contract, so a child rendered by
-    hand before any walker reached it is its own root for that read.
+    Every machine has one clock, in elapsed seconds from rest, and a
+    model does not read it: a part that moves with time is moved by a
+    signal and a `rate=`, `on = Driver(default=1)` and
+    `on.drives(part, rate=...)`. A test reads the clock as `sim.time`.
     """
-    _phase.note_read('read time', 'time')
-    try:
-        return node._states['time']
-    except KeyError:
-        pass
-    root = node
-    parent = getattr(root, '_parent', None)
-    while parent is not None:
-        if declared_time(type(root)) is not None:
-            raise TypeError(
-                f"'{root.name}' ({type(root).__name__}) declares a time "
-                f"base below the root '{top_of(root).name}' "
-                f"({type(top_of(root)).__name__}): the time base is the "
-                f"root's to declare, and every assembly below it reads "
-                f"the root's. Declare Time on the root, or drop it from "
-                f"the component.")
-        root = parent
-        parent = getattr(root, '_parent', None)
-    base = declared_time(type(root))
-    if base is None or base.loop is None:
-        # No loop: an undeclared root, or the RUNNING base, whose
-        # elapsed seconds never wrap and have no symbolic form until a
-        # compiled program is published. Both read bare `$t`, so a
-        # running root's document is the document an undeclared root
-        # publishes (OpenSpec change ``run-owns-the-coordinates``).
-        return get_animation_time()
-    return get_animation_time() * base.loop
+    raise TypeError(
+        f'{type(node).__name__} reads self.time, and a model reads no '
+        f'time: a part that moves with time is moved by a signal and a '
+        f'rate=. Declare on = Driver(default=1) and state '
+        f'on.drives(<part>, rate=<units a second>); a test reads the '
+        f'clock as sim.time.')
 
 
 def top_of(node):

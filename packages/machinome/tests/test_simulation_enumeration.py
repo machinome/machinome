@@ -21,6 +21,7 @@ to render to find children and a state-consuming assembly cannot be
 rendered under no snapshot at all.
 """
 
+from machinome.node.assembly import AssemblyNode
 from machinome.node.qualified import DriverIdError
 from machinome.simulation.enumeration import (
     bind_declared_defaults, qualified_drivers, qualified_instructions,
@@ -29,7 +30,29 @@ from machinome.simulation.enumeration import (
 from .base import BaseNodeTest
 from .meta_project.axis import Axis as RootAxis
 from .meta_project.machine import Axis, ListMachine, Machine
-from .meta_project.nested import Nested
+from .meta_project.parts import Cube
+
+
+class DriverlessInner(AssemblyNode):
+
+    def __init__(self):
+        self.cube = Cube()
+        super().__init__()
+
+    def render(self):
+        self.cube.translate([10, 0, 0])
+        return [self.cube]
+
+
+class Driverless(AssemblyNode):
+    """A nested tree declaring no driver anywhere."""
+
+    def __init__(self):
+        self.inner = DriverlessInner()
+        super().__init__()
+
+    def render(self):
+        return [self.inner]
 
 
 class QualifiedEnumerationTest(BaseNodeTest):
@@ -92,13 +115,13 @@ class DefaultBindingTest(BaseNodeTest):
         self.assertEqual(machine.x_axis.motor, 8000)
 
     def test_a_driverless_tree_is_not_even_rendered(self):
-        """`Nested` declares no driver anywhere, so loading it must do
+        """`Driverless` declares no driver anywhere, so loading it must do
         exactly what it always did: nothing. Not even the walk's render,
         whose operations would be a behaviour change of its own."""
-        node = Nested()
+        node = Driverless()
 
         self.assertEqual(bind_declared_defaults(node), {})
-        # Nothing bound (time still reads symbolically) and nothing
-        # rendered (the walk's translate would be here otherwise).
-        self.assertEqual(str(node.time), '$t')
+        # Nothing bound and nothing rendered (the walk's translate would
+        # be here otherwise).
+        self.assertEqual(node._states, {})
         self.assertEqual(node.inner.cube.operations, [])

@@ -153,17 +153,16 @@ class StateBindingTest(BaseNodeTest):
         self.assertEqual(translations(node.platform),
                          [['t', ['0', '5', '0']], ['t', ['0', '0', '3.0']]])
 
-    def test_clearing_state_restores_symbolic_time(self):
+    def test_clearing_the_instant_returns_the_tree_to_rest(self):
         node = Nested()
-        node.set_state(time=0.5)
-        self.assertEqual(node.time, 0.5)
+        node.set_state(**{'inner.on': 1.0, 'time': 0.5})
+        self.assertEqual(node.inner.cube.travel.value, 5.0)
 
-        node.clear_state()
+        node.clear_state('time')
 
-        self.assertEqual(str(node.time), '$t')
-        self.assertEqual(str(node.inner.time), '$t')
+        self.assertEqual(node.inner.cube.travel.value, 0.0)
         self.assertEqual([op.serialized for op in node.inner.cube.operations],
-                         [['t', ['(10 * $t)', '0', '0']]])
+                         [['t', ['0.0', '0', '0']]])
 
     def test_clearing_named_state_leaves_the_rest_bound(self):
         node = Idle()
@@ -175,11 +174,11 @@ class StateBindingTest(BaseNodeTest):
         with self.assertRaises(AttributeError):
             node.motor
 
-    def test_time_propagates_into_nested_assemblies(self):
+    def test_an_instant_poses_nested_assemblies(self):
         node = Nested()
-        node.set_state(time=0.5)
+        node.set_state(**{'inner.on': 1.0, 'time': 0.5})
 
-        self.assertEqual(node.inner.time, 0.5)
+        self.assertEqual(node.inner.cube.travel.value, 5.0)
 
     def test_binding_is_a_no_op_on_a_leaf(self):
         cube = Cube()
@@ -248,10 +247,11 @@ class UndeclaredBindingTest(BaseNodeTest):
 
     def test_time_needs_no_declaration(self):
         node = Nested()
+        node.set_state(**{'inner.on': 1.0})
 
         node.set_state(time=0.25)
 
-        self.assertEqual(node.time, 0.25)
+        self.assertEqual(node.inner.cube.travel.value, 2.5)
 
 
 class KeyframeEquivalenceTest(BaseNodeTest):
@@ -265,15 +265,24 @@ class KeyframeEquivalenceTest(BaseNodeTest):
 
         node.set_keyframe(0.3)
 
-        self.assertEqual(node.time, 0.3)
+        self.assertEqual(node._states['time'], 0.3)
         self.assertEqual(node.motor, 100)
+        keyframed, stated = Nested(), Nested()
+        for each in (keyframed, stated):
+            each.set_state(**{'inner.on': 1.0})
+        keyframed.set_keyframe(0.3)
+        stated.set_state(time=0.3)
+        self.assertEqual(
+            [op.serialized for op in keyframed.inner.cube.operations],
+            [op.serialized for op in stated.inner.cube.operations])
 
     def test_set_keyframe_reaches_a_nested_assembly(self):
         node = Nested()
+        node.set_state(**{'inner.on': 1.0})
 
         node.set_keyframe(0.3)
 
-        self.assertEqual(node.inner.time, 0.3)
+        self.assertEqual(node.inner.cube.travel.value, 3.0)
 
     def test_clear_keyframe_is_clear_state_time(self):
         node = Idle()
@@ -283,7 +292,7 @@ class KeyframeEquivalenceTest(BaseNodeTest):
         node.clear_keyframe()
 
         self.assertEqual(node.motor, 100)
-        self.assertEqual(str(node.time), '$t')
+        self.assertNotIn('time', node._states)
 
 
 class IdleAxis(AssemblyNode):
@@ -345,9 +354,9 @@ class QualifiedStateBindingTest(BaseNodeTest):
 
         node.set_state(time=0.25, **{'x_axis.motor': 0, 'y_axis.motor': 0})
 
-        self.assertEqual(node.time, 0.25)
-        self.assertEqual(node.x_axis.time, 0.25)
-        self.assertEqual(node.y_axis.time, 0.25)
+        self.assertEqual(node._states['time'], 0.25)
+        self.assertEqual(node.x_axis._states['time'], 0.25)
+        self.assertEqual(node.y_axis._states['time'], 0.25)
 
     def test_an_ambiguous_bare_name_fails_loudly(self):
         node = QualifiedMachine()

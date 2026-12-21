@@ -16,14 +16,12 @@ import os
 
 from machinome.core.export import export_node
 from machinome.motion.joints import Revolute
-from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Sim, State
 from machinome.units.label import Label
 
 from .base import BaseNodeTest
-from .clocked_project.counter import (Counter, DIGIT, Stateless, advance,
-                                      strokes)
+from .clocked_project.counter import Counter, DIGIT, advance, strokes
 from .clocked_project.parts import Dial
 from .clocked_project.units import Scaled
 from .test_clocked_publication import built
@@ -63,19 +61,6 @@ def restated(stop=324.0, law=advance):
     return Counter
 
 
-class RunningStateless(AssemblyNode):
-    """`Stateless` under a running base: a root whose compiled program
-    carries an identity of its own, and which is not clocked."""
-
-    time = Time.running()
-
-    crank = Driver(default=0, unit=Label('deg'))
-
-    units_dial = Dial()
-
-    crank.drives(units_dial.turn, ratio=1.0)
-
-
 class IdentityTest(BaseNodeTest):
 
     def test_the_identity_is_the_one_the_export_carries(self):
@@ -101,30 +86,6 @@ class IdentityTest(BaseNodeTest):
 
     def test_different_machines_have_different_identities(self):
         self.assertNotEqual(Sim(Counter()).identity, Sim(Scaled()).identity)
-
-
-class IdentityRefusalTest(BaseNodeTest):
-
-    def test_an_untimed_simulation_refuses_the_identity_by_name(self):
-        sim = Sim(Stateless(), 0.1)
-        with self.assertRaises(TypeError) as caught:
-            sim.identity
-        message = str(caught.exception)
-        self.assertIn('identity', message)
-        self.assertIn('Stateless', message)
-        self.assertIn('State', message)
-        self.assertNotIn('sim.program.identity', message)
-
-    def test_a_running_simulation_refuses_the_identity_by_name(self):
-        sim = Sim(RunningStateless(), 0.1)
-        with self.assertRaises(TypeError) as caught:
-            sim.identity
-        message = str(caught.exception)
-        self.assertIn('identity', message)
-        self.assertIn('RunningStateless', message)
-        self.assertIn('sim.program.identity', message)
-        # The member it points at is the running program's own identity.
-        self.assertTrue(sim.program.identity)
 
 
 class SnapshotIdentityTest(BaseNodeTest):

@@ -8,26 +8,24 @@ from unittest import TestCase
 from machinome.color import color_when
 from machinome.expression_graph import GraphValue, symbol
 from machinome.core.serializer import (
-    compiled_clocked, compiled_controls, compiled_program, document_body,
+    compiled_clocked, compiled_controls, document_body,
     drivers_table, instructions_table, serialize_node, symbolic_document,
 )
 from machinome.simulation import Sim
 from machinome.simulation.enumeration import bind_declared_defaults
 
-from .color_project.model import Clocked, Posed, Running, FailingPublication, OFF, ON
+from .color_project.model import Clocked, Posed, FailingPublication, OFF, ON
 
 
 def document(node):
-    program, initial = compiled_program(node)
-    clocked, clocked_initial = compiled_clocked(node)
-    if clocked is not None:
-        initial = clocked_initial
+    clocked, initial = compiled_clocked(node)
     with symbolic_document(node) as (declarations, instructions):
         root = serialize_node(node, lambda leaf: leaf.local_stl, graph_values=True)
         drivers = drivers_table(declarations)
-        events = instructions_table(instructions, version_five_or_above=program is not None or clocked is not None)
-    result = document_body(node, root, drivers, events, program, initial,
-                           controls=compiled_controls(program, initial), clocked=clocked)
+        events = instructions_table(instructions, version_five_or_above=clocked is not None)
+    result = document_body(node, root, drivers, events, None, initial,
+                           controls=compiled_controls(None, initial, clocked),
+                           clocked=clocked)
     result['root'] = root
     return result
 
@@ -63,8 +61,8 @@ class ColorValueTest(TestCase):
 
 
 class PublishedColorTest(TestCase):
-    def test_three_modes_publish_the_same_choice_and_restore_numeric_color(self):
-        for cls, key in ((Posed, None), (Clocked, 'clocked'), (Running, 'program')):
+    def test_every_machine_publishes_the_same_choice_and_restores_numeric_color(self):
+        for cls, key in ((Posed, None), (Clocked, 'clocked')):
             with self.subTest(mode=cls.__name__):
                 node = cls(); bind_declared_defaults(node); node.set_state(powered=1)
                 before = dict(node._states)
@@ -76,7 +74,7 @@ class PublishedColorTest(TestCase):
                 self.assertEqual(node.glass.color, ON)
                 self.assertEqual(node._states, before)
                 self.assertEqual('clocked' in result, key == 'clocked')
-                self.assertEqual('program' in result, key == 'program')
+                self.assertNotIn('program', result)
                 json.dumps(result)
 
     def test_failure_during_symbolic_traversal_restores_color_state_and_pose(self):
@@ -90,16 +88,13 @@ class PublishedColorTest(TestCase):
         self.assertEqual([op.serialized for op in node.glass.operations], before_ops)
 
     def test_reset_restore_and_replay_recompute_the_same_body_color(self):
-        for cls in (Clocked, Running):
+        for cls in (Clocked, Posed):
             with self.subTest(mode=cls.__name__):
-                node = cls(); sim = Sim(node, **({'dt': .02} if cls is Running else {}))
+                node = cls(); sim = Sim(node)
                 body = node.glass
 
                 def move(value):
-                    if cls is Running:
-                        sim.move('powered', to=value)
-                    else:
-                        sim.signal('powered', to=value); sim.run(1)
+                    sim.signal('powered', to=value); sim.run(1)
 
                 states = []
                 for value in (0, 1, 0):

@@ -20,7 +20,6 @@ Every expected value in the tests is computed by hand.
 
 from machinome.math import floor
 from machinome.motion.joints import Prismatic
-from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, State
 
@@ -36,15 +35,18 @@ def bumped(sources, targets):
 
 
 class Bilinear(AssemblyNode):
-    """A count of `a * time`."""
+    """A count of `a * time`, the time read off a timer's arbor a motor
+    turns one degree a second from the moment the machine is built."""
 
-    time = Time.elapsed()
+    on = Driver(default=1.0, range=(0, 1))
     a = Driver(default=0.0)
     hits = State(default=0, dtype=int)
 
+    timer = Dial()
     dial = Dial()
 
-    (a & time & hits).commits(hits, at=bilinear, law=bumped)
+    on.drives(timer.turn, rate=1)
+    (a & timer.turn & hits).commits(hits, at=bilinear, law=bumped)
 
     a.drives(dial.turn)
 
@@ -85,16 +87,18 @@ def bumped_cubic(sources, targets):
 
 
 class Cubic(AssemblyNode):
-    """A count of `a * b * time`."""
+    """A count of `a * b * time`, the time read as `Bilinear` reads it."""
 
-    time = Time.elapsed()
+    on = Driver(default=1.0, range=(0, 1))
     a = Driver(default=1.0)
     b = Driver(default=1.0)
     hits = State(default=0, dtype=int)
 
+    timer = Dial()
     dial = Dial()
 
-    (a & b & time & hits).commits(hits, at=cubic, law=bumped_cubic)
+    on.drives(timer.turn, rate=1)
+    (a & b & timer.turn & hits).commits(hits, at=cubic, law=bumped_cubic)
 
     a.drives(dial.turn)
 

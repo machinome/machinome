@@ -5,7 +5,6 @@ from solid2 import cube
 from machinome.color import color_when
 from machinome.expression_graph import symbolic
 from machinome.math import sqrt
-from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver, State
@@ -28,9 +27,6 @@ class Posed(AssemblyNode):
 
 class Powered(Posed):
     powered = Driver(default=1., range=(0., 1.))
-
-class Running(Posed):
-    time = Time.running()
 
 class Clocked(Posed):
     count = State(default=0, dtype=int)

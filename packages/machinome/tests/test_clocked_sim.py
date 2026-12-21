@@ -19,7 +19,6 @@ of task 4 beside it. The originating project is
 
 from machinome.motion.joints import JointRangeError
 from machinome.node.assembly import AssemblyNode
-from machinome.expression_graph import GraphValue
 from machinome.simulation import Sim
 from machinome.simulation.clocked import ClockedError
 from machinome.units.label import Label
@@ -27,7 +26,7 @@ from machinome.units.label import Label
 from .base import BaseNodeTest
 from .clocked_project.counter import Counter, Stateless
 from .clocked_project.units import (JumpsOnly, NEARLY_NINE, Rounded, Scaled,
-                                    Timed, TimedTwin, Unrounded)
+                                    Unrounded)
 from .clocked_project import unsupported
 
 
@@ -50,8 +49,9 @@ class ConstructionTest(BaseNodeTest):
         sim = Sim(Counter())
         self.assertEqual(sim.state, {'crank': 0, 'tens': 0, 'time': 0.0,
                                      'units': 0})
-        self.assertFalse(sim.running)
-        self.assertTrue(sim.clocked)
+        for removed in ('running', 'clocked'):
+            with self.assertRaises(TypeError):
+                getattr(sim, removed)
         # Posed once, at the declared defaults.
         self.assertEqual(sim.node.units_dial.turn.value, 0.0)
 
@@ -61,7 +61,8 @@ class ConstructionTest(BaseNodeTest):
             Sim(node, 0.02)
         message = str(caught.exception)
         self.assertIn('dt', message)
-        self.assertIn('sim.signal', message)
+        self.assertIn('Sim(model)', message)
+        self.assertIn('sim.run(seconds)', message)
 
     def test_a_stateless_root_constructs_with_no_dt(self):
         """Every tree constructed with no dt is taken by the one engine
@@ -379,7 +380,8 @@ class CadenceRefusalTest(BaseNodeTest):
     # here either: every machine banks its clock, `sim.time` reads it,
     # and `sim.run(seconds)` lets machine time pass. Nor are `at` and
     # `every`, which schedule at exact instants on every machine.
-    REFUSED = ('tick', 'rate', 'commands', 'program', 'crossings')
+    REFUSED = ('tick', 'dt', 'trajectory', 'rate', 'commands', 'program',
+               'crossings')
 
     #: How each refused name is reached: a property is read, and a
     #: method is called with arguments it would otherwise accept.
@@ -394,8 +396,8 @@ class CadenceRefusalTest(BaseNodeTest):
                     if name in self.CALLS:
                         found(*self.CALLS[name])
                 message = str(caught.exception)
-                self.assertIn(name, message)
-                self.assertIn('CLOCKED', message)
+                self.assertIn(f'sim.{name}', message)
+                self.assertIn('is not a word of this simulation', message)
 
     def test_the_clocked_surface_is_admitted(self):
         sim = Sim(Counter())
@@ -539,36 +541,6 @@ class NonFiniteCommitTest(BaseNodeTest):
         sim = Sim(Unrounded())
         moved(sim, 'crank', by=360.0)
         self.assertEqual(sim.state['value'], NEARLY_NINE)
-
-
-class TimeTest(BaseNodeTest):
-    """Task 6.15: a clocked pose leaves `time` symbolic."""
-
-    def test_the_banked_clock_is_not_bound_into_the_pose(self):
-        """Every machine banks its clock, and a pose binds no node's
-        time: a model reads none."""
-        sim = Sim(Timed())
-        self.assertEqual(sim.state['time'], 0.0)
-        self.assertIsInstance(sim.node.face.turn.value, GraphValue)
-
-    def test_the_pose_reads_the_symbolic_animation_variable(self):
-        sim = Sim(Timed())
-        before = sim.node.face.turn.value
-        self.assertIsInstance(before, GraphValue)
-        moved(sim, 'crank', by=360.0 * 3)
-        after = sim.node.face.turn.value
-        self.assertIsInstance(after, GraphValue)
-        self.assertNotEqual(str(before), str(after))
-
-    def test_the_posed_expression_matches_the_driver_twin(self):
-        sim = Sim(Timed())
-        moved(sim, 'crank', by=360.0 * 3)
-        value = sim.state['value']
-
-        twin = TimedTwin()
-        twin.set_state(**{'crank': 0.0, 'value': value})
-        self.assertEqual(str(sim.node.face.turn.value),
-                         str(twin.face.turn.value))
 
 
 class TriggerTest(BaseNodeTest):
