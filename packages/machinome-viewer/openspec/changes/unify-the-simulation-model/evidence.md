@@ -3761,3 +3761,21 @@ Seen on the page and left to 4.11: the line under the input reports the
 last small signal's travel ("moved 2.321025 deg"), each move of the hand
 being its own signal; what a drag reports when it ends is to be the whole
 travel of the drag.
+
+## The delta's text brought in line with what was built (21 December 2026)
+
+The three points the review of the page's second part listed, the delta
+having been written before the code:
+
+- **A control's placement check**: the requirement now says the joint is
+  posed by the control's own input at the ratio its entry publishes
+  (`per_unit`), with no offset, a button's by any one input; it said
+  "over that coordinate", which a coordinate named by its part's path
+  never appears in.
+- **A frame at rest**: the scenario now says the rendered tree is not
+  updated; it said the counters record no pose, and no counter counts
+  poses.
+- **A blocked signal's outcome**: nothing to change. The requirement "A
+  request reports its outcome where it was made" already asks for
+  `blocked` with the travel admitted and names no stop, which is what the
+  panel shows.

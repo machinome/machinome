@@ -773,8 +773,8 @@ machine: it stands stopped from its load, and its time passes only by
 - **WHEN** a machine with no signal on its way and no motor turning a part
   is left for any number of animation frames
 - **THEN** its clock advances by the frames' wall seconds times the speed,
-  and the work counters record no relation examined, no level evaluated
-  and no pose, and nothing is drawn
+  the work counters record no relation examined and no level evaluated,
+  the rendered tree is not updated, and nothing is drawn
 
 #### Scenario: A long frame loses time rather than firing a burst
 
@@ -2566,12 +2566,16 @@ document is refused when:
   would make the gesture meaningless;
 - an entry's axis or origin is not three finite numbers, or its axis has no
   direction;
-- the joint the entry names is not posed by the coordinate the entry names
-  as the LEADING run of its own operations — zero or more translations and
-  then exactly one rotation over that coordinate, which are the two shapes
-  the producer's joint placement publishes: the rotation alone, or a
-  translation, the rotation and the translation back for a joint placed off
-  its node's origin — the reading the gesture's geometry depends on;
+- the joint the entry names is not posed by the control's own input as
+  the LEADING run of its own operations — zero or more translations and
+  then exactly one rotation, or for a slide the translation along its
+  axis, each a multiple of that input alone at the ratio the entry
+  publishes (`per_unit`), with no offset; a button's joint, whose entry
+  publishes no ratio, a multiple of any one input of the document — which
+  are the shapes the producer's joint placement publishes: the rotation
+  alone, or a translation, the rotation and the translation back for a
+  joint placed off its node's origin — the reading the gesture's geometry
+  depends on;
 - two controls of the same kind name the same part and do not have distinct
   selected turn joints, so a gesture without a named handle would have two
   meanings and the viewer would have to choose; in particular two turns on
