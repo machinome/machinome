@@ -7,7 +7,7 @@
 // shared fixture `count`; no DOM, no browser.
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir,access} from 'node:fs/promises';
 import {join,dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {bankAt,replayTake,checkTakeBanks,takeLine,markAt,markSteps} from '../src/take.mjs';
@@ -25,8 +25,9 @@ const refusedNaming=(fn,words)=>{
 // A take of three steps on a machine with two inputs and two states: a move
 // with two commits, a move with none whose path ends where the arithmetic
 // misses its end by a bit, and a move whose only commit is at fraction 0.
-const TAKE={kind:'clocked',identity:'machine',
-  initial:{crank:0,slide:0.7,low:0,high:0},
+// Its banks hold the clock, `time`, which each step moves by its duration.
+const TAKE={identity:'machine',
+  initial:{crank:0,slide:0.7,low:0,high:0,time:0},
   steps:[
     {id:'step-1',at:0,duration:2,input:'crank',by:360,origin:0,end:360,admitted:360,stops:[],
       commits:[{fraction:.25,value:90,targets:{low:1,high:0},relations:['r']},{fraction:.75,value:270,targets:{low:2,high:0},relations:['r']}]},
@@ -37,38 +38,40 @@ const TAKE={kind:'clocked',identity:'machine',
   banks:{}};
 // The document the take belongs to: the pose rule reads the last step's end
 // as the take's length.
-const DOC={model:{expectedDurationSeconds:5,timeMode:'take'},take:TAKE};
-const bank=(over={})=>({crank:0,slide:.7,low:0,high:0,...over});
+const DOC={model:{expectedDurationSeconds:5},take:TAKE};
+const bank=(over={})=>({crank:0,slide:.7,low:0,high:0,time:0,...over});
 
 // Steps of 1.2 s as Python writes them (exact-take-times, ADR-016): each `at`
 // the exact decimal sum of the durations before it, the marks and the length
 // likewise. Summed in floats the third step ends at 3.5999999999999996, and
 // (4.8 − 3.6) / 1.2 is 0.9999999999999998 (finding 7 of the Curta film).
+// The clock in a bank is the machine's own float sum, CLOCK[i] after step i.
 const decimalStep=(i,commits=[])=>({id:`step-${i+1}`,at:[0,1.2,2.4,3.6][i],duration:1.2,input:'crank',by:360,
   origin:360*i,end:360*(i+1),admitted:360,stops:[],commits});
-const decimal=(count,length,marks)=>({model:{expectedDurationSeconds:length,timeMode:'take'},marks,
-  take:{kind:'clocked',identity:'machine',initial:{crank:0,flag:0},
+const CLOCK=[1.2,2.4,3.5999999999999996,4.8];
+const decimal=(count,length,marks)=>({model:{expectedDurationSeconds:length},marks,
+  take:{identity:'machine',initial:{crank:0,flag:0,time:0},
     steps:[decimalStep(0),decimalStep(1),decimalStep(2),
       decimalStep(3,[{fraction:0,value:1080,targets:{flag:1},relations:['r']}])].slice(0,count),
-    banks:Object.fromEntries(Object.keys(marks).map((name,i)=>[name,{crank:360*(i+1),flag:i===3?1:0}]))}});
+    banks:Object.fromEntries(Object.keys(marks).map((name,i)=>[name,{crank:360*(i+1),flag:i===3?1:0,time:CLOCK[i]}]))}});
 const FOUR=decimal(4,4.8,{first:1.2,second:2.4,third:3.6,fourth:4.8});
 const THREE=decimal(3,3.6,{first:1.2,second:2.4,third:3.6});
 
 test('inside a step the input runs along its path and the commits up to the fraction are written',()=>{
   // step-1 at f = 0.5: crank half-way, the commit at 0.25 written, the one at 0.75 not.
-  assert.deepEqual(bankAt(DOC,1),bank({crank:180,low:1}));
+  assert.deepEqual(bankAt(DOC,1),bank({crank:180,low:1,time:1}));
   // A commit exactly at the fraction is written.
-  assert.deepEqual(bankAt(DOC,.5),bank({crank:90,low:1}));
-  assert.deepEqual(bankAt(DOC,.49),bank({crank:.49/2*360}));
+  assert.deepEqual(bankAt(DOC,.5),bank({crank:90,low:1,time:.5}));
+  assert.deepEqual(bankAt(DOC,.49),bank({crank:.49/2*360,time:.49}));
   // Two commits of one step, both behind the fraction.
-  assert.deepEqual(bankAt(DOC,1.5),bank({crank:270,low:2}));
+  assert.deepEqual(bankAt(DOC,1.5),bank({crank:270,low:2,time:1.5}));
 });
 
 test('a step with no commit moves only its input',()=>{
   // step-2 at f = 0.5: the slide half-way from 0.7 to 0.1; the states stay.
   const half=bankAt(DOC,2.5);
-  assert.deepEqual(Object.keys(half),['crank','slide','low','high']);
-  assert.deepEqual({...half,slide:undefined},{...bank({crank:360,low:2}),slide:undefined});
+  assert.deepEqual(Object.keys(half),['crank','slide','low','high','time']);
+  assert.deepEqual({...half,slide:undefined},{...bank({crank:360,low:2,time:2.5}),slide:undefined});
   assert.equal(half.slide,.7+.5*(.1-.7));
 });
 
@@ -78,14 +81,14 @@ test('a step owns its end: its input is exactly the end there, and the next step
   assert.ok(Object.is(bankAt(DOC,3).slide,.1));
   // At 3 s step-2 has ended and step-3 has not begun: its commit at fraction
   // 0 is not written until the instant after.
-  assert.deepEqual(bankAt(DOC,3),bank({crank:360,slide:.1,low:2}));
+  assert.deepEqual(bankAt(DOC,3),bank({crank:360,slide:.1,low:2,time:3}));
   assert.deepEqual(bankAt(DOC,3.000001).high,1);
 });
 
 test('at 0 and before, the initial bank; at the take\'s end and after, the bank the last step ended with',()=>{
   assert.deepEqual(bankAt(DOC,0),TAKE.initial);
   assert.deepEqual(bankAt(DOC,-1),TAKE.initial);
-  const last=bank({crank:720,slide:.1,low:2,high:1});
+  const last=bank({crank:720,slide:.1,low:2,high:1,time:5});
   assert.deepEqual(bankAt(DOC,5),last);
   assert.deepEqual(bankAt(DOC,9),last);
   assert.notEqual(bankAt(DOC,0),TAKE.initial,'a fresh bank, never the document\'s own object');
@@ -100,15 +103,24 @@ test('the same take time twice gives the same bank, in the initial bank\'s order
 
 test('the replay gives the bank before and after every step',()=>{
   const {before,after}=replayTake(TAKE);
-  assert.deepEqual(before,[TAKE.initial,bank({crank:360,low:2}),bank({crank:360,slide:.1,low:2})]);
-  assert.deepEqual(after,[bank({crank:360,low:2}),bank({crank:360,slide:.1,low:2}),bank({crank:720,slide:.1,low:2,high:1})]);
+  assert.deepEqual(before,[TAKE.initial,bank({crank:360,low:2,time:2}),bank({crank:360,slide:.1,low:2,time:3})]);
+  assert.deepEqual(after,[bank({crank:360,low:2,time:2}),bank({crank:360,slide:.1,low:2,time:3}),bank({crank:720,slide:.1,low:2,high:1,time:5})]);
 });
 
 test('a step of decimal seconds owns its written end: at the mark 3.6 the third step\'s bank, the fourth step\'s commit at fraction 0 still waiting',()=>{
   assert.notEqual(2.4+1.2,3.6);
-  assert.deepEqual(bankAt(FOUR,3.6),{crank:1080,flag:0});
+  assert.deepEqual(bankAt(FOUR,3.6),{crank:1080,flag:0,time:3.5999999999999996});
   assert.deepEqual(bankAt(FOUR,3.6),FOUR.take.banks.third);
   assert.equal(bankAt(FOUR,3.7).flag,1);
+});
+
+test('the replay moves the clock by each step\'s duration as the machine adds it: three steps of 1.2 s end at 3.5999999999999996, and the banks recorded so are accepted',()=>{
+  const {after}=replayTake(THREE.take);
+  assert.deepEqual(after.map(b=>b.time),[1.2,2.4,3.5999999999999996]);
+  assert.ok(Object.is(bankAt(THREE,3.6).time,3.5999999999999996),'the bank at the mark 3.6');
+  checkTakeBanks(THREE);
+  const forged=structuredClone(THREE);forged.take.banks.third.time=3.6;
+  refusedNaming(()=>checkTakeBanks(forged),['take.banks.third','third','time']);
 });
 
 test('at the take\'s written length the last step has ended: its input is exactly its end',()=>{
@@ -143,6 +155,8 @@ test('a take document whose steps, length or marks were summed in floats is refu
   const decimals=d=>{
     d.take.steps.forEach((step,i)=>{step.at=[0,1.2,2.4][i];step.duration=1.2;});
     d.model.expectedDurationSeconds=3.6;d.marks={one:1.2,nine:2.4,ten:3.6};
+    // The clock the machine would bank, its own float sum.
+    [['one',1.2],['nine',2.4],['ten',3.5999999999999996]].forEach(([mark,time])=>{d.take.banks[mark].time=time;});
     return d;
   };
   checkMovie(decimals(structuredClone(doc)));
@@ -170,6 +184,32 @@ test('the recorded banks of the counter are its replay at every mark; a forged o
   refusedNaming(()=>checkMovie(doc),['take.banks.nine','nine','units']);
 });
 
+test('the counter\'s bank at take time 4, half-way through step-2, holds the clock at 4',async()=>{
+  const {doc}=await count();
+  assert.deepEqual(bankAt(doc,4),{crank:1800,tens:0,time:4,units:5});
+  assert.ok(Object.is(bankAt(doc,6).time,doc.take.banks.nine.time),'at the mark nine, the recorded clock');
+});
+
+// The take's refusals and the time mode's, in the shared fixtures both
+// runtimes refuse (fixtures/invalid/), each document's export read through its
+// root as the Python side reads it.
+test('the shared fixtures of a take and of a time mode are refused by the static checks, naming every word they must',async()=>{
+  const dir=join(fixtures,'invalid'),exists=file=>access(file).then(()=>true,()=>false);
+  const files=(await readdir(dir)).filter(name=>/^(take|time-mode)-.*\.json$/.test(name)).sort();
+  for(const name of ['take-initial-without-the-clock','take-bank-clock-differs','take-export-without-a-machine',
+    'take-export-with-a-program','take-block-missing','take-kind-without-a-time-mode','time-mode-normalized-loop',
+    'time-mode-take-with-a-kind'])assert.ok(files.includes(`${name}.json`),`fixtures/invalid/${name}.json`);
+  for(const file of files){
+    const {document,must_mention:words}=await json(join(dir,file));
+    const base=resolve(dir,document.root??'.'),manifestFile=resolve(base,document.model?.manifest??'');
+    const manifest=await exists(manifestFile)?await json(manifestFile):null;
+    let message=null;
+    try{checkMovie(document,{manifest,sources:await excerptSources(document,base)});}catch(error){message=error.message;}
+    assert.ok(message!==null,`${file} was not refused`);
+    for(const word of words)assert.ok(message.includes(word),`${file}: refused for another reason: "${message}" does not name "${word}"`);
+  }
+});
+
 test('a view on the counter carries the bank of its take time and no loop time',async()=>{
   const {doc,takes}=await count(),film=resolveMovie(doc,takes);
   // The source panel beside the view in carry reads its excerpt, as a load attaches it.
@@ -194,20 +234,14 @@ test('check\'s take line gives the steps, the marks, the length and the replay',
   assert.equal(takeLine(doc),'Take: 3 steps, marks one 2 s, nine 6 s, ten 8 s, 8 s long; the replay of its steps gives the recorded bank at every mark');
 });
 
-test('the load films a take on a clocked export, and refuses a clocked export filmed as a loop and a running program',async()=>{
+test('the load films a take on an export of the one form, and refuses one with a program or without a machine, saying to export it again',async()=>{
   const {doc,takes}=await count(),film=resolveMovie(doc,takes);
   const manifest=await json(resolve(fixtures,'documents',doc.root,doc.model.manifest));
-  assert.ok(manifest.clocked&&!manifest.animation.loop);
+  assert.ok(manifest.machine&&!manifest.animation&&!manifest.program);
   checkProject(structuredClone(film),manifest);
-  // The counter's export filmed as a loop of 8 s.
-  const loop=structuredClone(film);loop.model.timeMode='normalized-loop';delete loop.take;
-  refusedNaming(()=>checkProject(loop,{...manifest,animation:{...manifest.animation,loop:8}}),['model.timeMode','clocked']);
-  // A running machine, either way.
-  for(const f of [structuredClone(film),loop])
-    refusedNaming(()=>checkProject(f,{...manifest,program:{}}),['program','running machine is not filmable']);
-  // The seesaw's loop is filmed as before.
-  const tour=await json(join(fixtures,'resolved','tour.json'));
-  checkProject(tour,{animation:{loop:20}});
+  refusedNaming(()=>checkProject(structuredClone(film),{...manifest,program:{}}),['program','export the model again']);
+  const {machine,...before}=manifest;
+  refusedNaming(()=>checkProject(structuredClone(film),before),['machine','export the model again']);
 });
 
 test('a movie on a take needs Viewer API 29, its first reason the clocked take',async()=>{

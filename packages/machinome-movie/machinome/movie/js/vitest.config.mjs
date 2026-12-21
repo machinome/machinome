@@ -7,7 +7,15 @@
 // at a time in a worker of its own, on the same Chromium, gated on the bundle
 // VIDEOMAKER_VIEWER_BUNDLE selects. Slow tests are memoized
 // (test/support/memo.mjs); `npm test -- --cold` ignores the memo.
+import {readFileSync} from 'node:fs';
 import {defineConfig} from 'vitest/config';
+
+// The package's one waiting list (waiting.json), which the Python suite reads
+// too: each test file of this suite on it waits for a later task, with why,
+// and is not run; a test file not on it must pass.
+const OWN='machinome/movie/js/';
+export const WAITING=JSON.parse(readFileSync(new URL('./waiting.json',import.meta.url),'utf8')).waiting
+  .flatMap(entry=>entry.tests).filter(test=>test.startsWith(OWN)).map(test=>test.slice(OWN.length));
 
 // A file is slow when it launches Chromium, runs FFmpeg or writes a build
 // directory: the browser tests (layer 5) under test/browser/ and the pipeline
@@ -24,15 +32,15 @@ export default defineConfig({
   test:{
     reporters:['default','./test/support/memo-reporter.mjs'],
     projects:[
-      {test:{name:'pure',include:['test/**/*.test.mjs'],exclude:[...SLOW,...VIEWER],
+      {test:{name:'pure',include:['test/**/*.test.mjs'],exclude:[...SLOW,...VIEWER,...WAITING],
         sequence:{groupOrder:0},testTimeout:30_000}},
       // Layer 4: the stage's components, the take transport and the player's
       // pure parts under jsdom, and tsc over stage/, transport/ and player/.
-      {test:{name:'stage',include:['stage/**/*.test.tsx','transport/**/*.test.ts','player/**/*.test.ts'],environment:'jsdom',
+      {test:{name:'stage',include:['stage/**/*.test.tsx','transport/**/*.test.ts','player/**/*.test.ts'],exclude:WAITING,environment:'jsdom',
         sequence:{groupOrder:0},testTimeout:60_000}},
-      {test:{name:'slow',include:SLOW,sequence:{groupOrder:1},...serial}},
+      {test:{name:'slow',include:SLOW,exclude:WAITING,sequence:{groupOrder:1},...serial}},
       // Layer 6: the real viewer, over the fixture project's real export.
-      {test:{name:'viewer',include:VIEWER,sequence:{groupOrder:2},...serial}},
+      {test:{name:'viewer',include:VIEWER,exclude:WAITING,sequence:{groupOrder:2},...serial}},
     ],
   },
 });

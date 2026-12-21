@@ -43,35 +43,35 @@ How to read these tasks:
 
 ## 1. The recorder (waits on framework phase 1; the refusals on phase 3)
 
-- [ ] 1.1 Red, `tests/test_take.py`: evaluating `count` records `initial`
+- [x] 1.1 Red, `tests/test_take.py`: evaluating `count` records `initial`
   `{"crank": 0, "tens": 0, "time": 0, "units": 0}`, the move's step with
   `origin` 360, `end` 3240, `admitted` 2880 and eight commits with today's
   fractions and values, and the bank at `ten` with `time` 8. Fails: no
   `time` in the bank (before phase 1), then `sim.move` refused on the
   engine's machines (framework task 1.17).
-- [ ] 1.2 Red, `tests/test_take.py`: a take of three crank moves of 1.2 s
+- [x] 1.2 Red, `tests/test_take.py`: a take of three crank moves of 1.2 s
   with a mark after each records marks 1.2, 2.4 and 3.6 and, in the bank at
   the last, the clock `3.5999999999999996`. Fails: no clock.
-- [ ] 1.3 Red, `tests/test_take.py`: a take whose one step is
+- [x] 1.3 Red, `tests/test_take.py`: a take whose one step is
   `Move(Counter.crank, to=0, over=3)` from rest is recorded with `origin`
   0, `end` 0, `admitted` 0 and no stop, and is not refused. Fails: today's
   `sim.move`; if it then fails in the framework's run, the design's Risks
   say what follows.
-- [ ] 1.4 Red, `tests/test_take.py`: a step that moves the crank back
+- [x] 1.4 Red, `tests/test_take.py`: a step that moves the crank back
   against the ratchet is refused naming the step and the stop (its signal
   `blocked`, nothing admitted); a `Trigger` of an instruction naming two
   drivers (a new fixture model beside the counter) is refused naming the
   step and both inputs. Fails: today's words, and the second is refused by
   the framework, not by the movie, until framework task 3.5.
-- [ ] 1.5 Red, `tests/test_take.py`: an export manifest with no `machine`
+- [x] 1.5 Red, `tests/test_take.py`: an export manifest with no `machine`
   block is refused naming the take, the export and `machine` and saying to
   export the model again; the evaluated document's `model` has no
   `timeMode` and its `take` block no `kind`. Fails: today's `clocked`
   words, `timeMode` and `kind`.
-- [ ] 1.6 Red, `tests/test_declarations.py`: a class declared on `Loop` is
+- [x] 1.6 Red, `tests/test_declarations.py`: a class declared on `Loop` is
   refused at class creation naming the class, `Loop` and `Take`. Fails:
   `Loop` declares a take today.
-- [ ] 1.7 Implement `_record` in `machinome/movie/evaluate.py`: no
+- [x] 1.7 Implement `_record` in `machinome/movie/evaluate.py`: no
   `sim.clocked`; `sim.signal(input, to=|by=, duration=over)` or
   `sim.signal(instruction)` then `sim.run(duration)`; `origin` and `end`
   from the banks around the run, `admitted` from the run's `signals`,
@@ -94,7 +94,7 @@ How to read these tasks:
   `count` document and `js/fixtures/takes` from it. Write every document
   of `js/fixtures/invalid/` again without `model.timeMode` and with a take
   block, each keeping the words its refusal must contain.
-- [ ] 2.2 Red, both runtimes, new fixtures under `js/fixtures/invalid/`: a
+- [x] 2.2 Red, both runtimes, new fixtures under `js/fixtures/invalid/`: a
   take document whose `initial` lacks `time` (refused naming
   `take.initial` and `time`); whose bank at `ten` says `time` 9 (refused
   naming `take.banks.ten`, `ten`, `time`); whose export has no `machine`
@@ -103,13 +103,13 @@ How to read these tasks:
   `take`); a take block carrying `kind` and no `model.timeMode` (refused by
   the schema naming `kind`). Fails: today's checks read `clocked` and
   ignore the clock.
-- [ ] 2.3 Red, both runtimes, new fixtures under `js/fixtures/invalid/`: a
+- [x] 2.3 Red, both runtimes, new fixtures under `js/fixtures/invalid/`: a
   document saying `model.timeMode: "normalized-loop"` (refused naming
   `model.timeMode`, `normalized-loop` and `Take`, its schema not checked);
   a document saying `model.timeMode: "take"` with a take block carrying
   `kind` (refused naming `model.timeMode` and saying to evaluate the movie
   again, its schema not checked). Fails: today both documents load.
-- [ ] 2.4 Red, `js/test/take.test.mjs` and the Python twin: the bank at take
+- [x] 2.4 Red, `js/test/take.test.mjs` and the Python twin: the bank at take
   time 4 of `count` has `time` 4; at the last mark of three 1.2 s steps the
   replay gives `3.5999999999999996` and accepts the document. Fails: no
   clock in the rule.

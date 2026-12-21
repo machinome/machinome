@@ -32,13 +32,10 @@ export function frameFor(film,t){
 // The document's marks sorted by time, as check's take line lists them.
 const marksOf=film=>Object.entries(film.marks??{}).sort((a,b)=>a[1]-b[1]).map(([name,time])=>({name,time}));
 // The take a film carries, keyed by the block it comes from (a document
-// records no take name): a clocked take, its length in take seconds and
-// where its document is served; or the posed loop, its period and marks in
-// model seconds (the take seconds of a loop).
+// records no take name): its length and marks in take seconds, and where its
+// document is served.
 function takesOf(film){
-  const duration=film.model.expectedDurationSeconds,marks=marksOf(film);
-  return film.model.timeMode==='take'?{take:{kind:'clocked',duration,marks,url:'/take.json'}}
-    :{loop:{kind:'loop',duration,marks}};
+  return {take:{duration:film.model.expectedDurationSeconds,marks:marksOf(film),url:'/take.json'}};
 }
 
 // Where each mark falls in video time (the player-page change, design D3):
@@ -48,8 +45,8 @@ function takesOf(film){
 // previous frame of the same shot. So a shot that starts at a mark flags it
 // at its first frame, one that crosses it at the first frame past it, one
 // that holds at it once; a mark no frame reaches is not placed. The marks are
-// the document's: take seconds for a clocked take, model seconds for a posed
-// loop, both the shot's model time. Ordered by time, then name.
+// the document's, in take seconds, the shot's model time. Ordered by time,
+// then name.
 const AT_MARK=1e-9;
 export function markInstants(film){
   const fps=film.output.fps,count=Math.round(film.output.durationSeconds*fps),shots=filmShots(film),marks=marksOf(film),out=[];
@@ -84,11 +81,10 @@ export function outline(film,{width,number,loadedAt,stageSha256,speech,refusal=n
     generation:{number,loadedAt},refusal};
 }
 
-// The take document of a film on a clocked take (/take.json; design D11):
-// its length, its marks and its take block, verbatim, which is what the
-// pose rule (`bankAt` of src/take.mjs) reads; null for a posed loop.
+// The take document of a film (/take.json; design D11): its length, its
+// marks and its take block, verbatim, which is what the pose rule (`bankAt`
+// of src/take.mjs) reads.
 export function takeDocument(film){
-  if(film.model?.timeMode!=='take')return null;
   return {model:{expectedDurationSeconds:film.model.expectedDurationSeconds},marks:film.marks,take:film.take};
 }
 

@@ -9,7 +9,7 @@ import {join,dirname,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {SCHEMA_FILE,MOVIE_SCHEMA} from '../src/schema.mjs';
 import {slowTestInputs,REPOSITORY} from './support/memo.mjs';
-import config,{SLOW,VIEWER} from '../vitest.config.mjs';
+import config,{SLOW,VIEWER,WAITING} from '../vitest.config.mjs';
 
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
 const exists=path=>access(join(root,path)).then(()=>true,()=>false);
@@ -66,7 +66,9 @@ test('no page source carries a brand or a series label',async()=>{
 test('the slow project is the browser and pipeline directories, the viewer project the viewer directory, and every test there is memoized',async()=>{
   assert.deepEqual(SLOW,['test/browser/**/*.test.mjs','test/pipeline/**/*.test.mjs']);
   const projects=Object.fromEntries(config.test.projects.map(p=>[p.test.name,p.test]));
-  assert.deepEqual(projects.slow.include,SLOW);assert.deepEqual(projects.pure.exclude,[...SLOW,...VIEWER]);
+  assert.deepEqual(projects.slow.include,SLOW);assert.deepEqual(projects.pure.exclude,[...SLOW,...VIEWER,...WAITING]);
+  // The one waiting list (waiting.json) is what every project leaves out.
+  for(const name of ['stage','slow','viewer'])assert.deepEqual(projects[name].exclude,WAITING,name);
   // Layer 6 is its own project, after the slow one, on the same global setup (ADR-008).
   assert.deepEqual(VIEWER,['test/viewer/**/*.test.mjs']);assert.deepEqual(projects.viewer.include,VIEWER);
   assert.ok(projects.viewer.sequence.groupOrder>projects.slow.sequence.groupOrder);

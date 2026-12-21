@@ -1,10 +1,10 @@
 """The take a movie films, and what is declared beside it for the camera:
 cameras, layers, source excerpts and stills.
 
-A take is a `Loop`, the posed loop of a machinome model with its marks (the
-trivial take), or a `Take`, the steps a clocked machine is asked to make
-with the seconds each is drawn over and the marks its shots cut on, which
-evaluation records through the framework's simulation.
+A `Take` is the steps a machine is asked to make, the seconds each lasts
+and the marks its shots cut on, which evaluation records through the
+framework's simulation. `Loop` is a name kept only to refuse a class
+declared on it, naming `Take`.
 
 A part is named by the model class's own declarations (`Mill.feed.pawl`)
 and resolved here to the names the export gives it.
@@ -57,8 +57,8 @@ def _export_name(declaration, attribute):
 
 
 class _Declared:
-    """Something declared on a take (a Loop or a Take): it belongs to the
-    first take that holds it and is named by that take's attribute."""
+    """Something declared on a take: it belongs to the first take that
+    holds it and is named by that take's attribute."""
 
     kind = 'declaration'
     loop = None
@@ -168,12 +168,11 @@ class Simulation:
                 declared = ', '.join(known) or 'no marks'
                 raise MovieError(f"{where}: model: unknown mark '{mark}' of "
                                  f"{self.loop.__name__}, which declares {declared}")
-        if issubclass(self.loop, Take):
-            values = [self.start, self.end] if self.keys is None else [v for _, v, _ in self.keys]
-            for value in values:
-                if not isinstance(value, str) and not 0 <= value <= self.loop.length:
-                    raise MovieError(f"{where}: model: take time {value} s is outside the take "
-                                     f"{self.loop.__name__}, 0 to {self.loop.length} s")
+        values = [self.start, self.end] if self.keys is None else [v for _, v, _ in self.keys]
+        for value in values:
+            if not isinstance(value, str) and not 0 <= value <= self.loop.length:
+                raise MovieError(f"{where}: model: take time {value} s is outside the take "
+                                 f"{self.loop.__name__}, 0 to {self.loop.length} s")
         if self.keys is None:
             return
         for index, (at, _, _) in enumerate(self.keys):
@@ -210,9 +209,9 @@ def _same_time(a, b):
 
 
 class _Take:
-    """What every take declares and checks alike: `model`, `export`,
-    `readiness` and its camera declarations, owned by the take that holds
-    them. `Loop` and `Take` add their own time."""
+    """What a take declares and checks: `model`, `export`, `readiness` and
+    its camera declarations, owned by the take that holds them. `Take` adds
+    its steps and marks."""
 
     #: The word a refusal names the take's kind by.
     _what = 'take'
@@ -220,7 +219,7 @@ class _Take:
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
         if '_what' in vars(cls):
-            # Loop and Take themselves: the kinds, not a take.
+            # Take and Loop themselves, not a take.
             return
         where = f'{cls._what} {cls.__name__}'
         for attribute in ('model', 'export', 'readiness'):
@@ -268,7 +267,7 @@ class _Take:
     @classmethod
     def run(cls, start, end):
         """Model time running linearly from `start` to `end` over the shot:
-        model seconds of a loop or take seconds of a take, or mark names."""
+        take seconds, or mark names."""
         where = f'{cls.__name__}.run'
         for value in (start, end):
             if not isinstance(value, str):
@@ -298,24 +297,22 @@ class _Take:
 
 
 class Loop(_Take):
-    """The posed loop of a model: the trivial take. A subclass carries
-    `model`, `export`, `marks`, `readiness` and its camera declarations."""
+    """Refused: a class declared on `Loop` is refused at its creation,
+    naming the class, `Loop` and `Take`, since a machine's performance in a
+    movie is written as a `Take`."""
 
     _what = 'Loop'
 
-    @classmethod
-    def _time(cls, where):
-        marks = getattr(cls, 'marks', None) or {}
-        for name, seconds in marks.items():
-            if not isinstance(name, str) or not _MARK.fullmatch(name):
-                raise MovieError(f"{where}: mark {name!r} is not a name; a mark is named "
-                                 f"with letters, digits and underscores, as pull_start")
-            number(seconds, f'{where}: mark {name}')
-        cls.marks = dict(marks)
+    def __init_subclass__(cls, **kwargs):
+        raise MovieError(f"{cls.__name__}: a class declared on Loop films a loop of time, which "
+                         f"this build does not record; a machine's performance in a movie is "
+                         f"written as a Take, the Move and Trigger steps of the machine's inputs "
+                         f"with a Mark after each step a shot cuts on: declare {cls.__name__} on "
+                         f"Take")
 
 
 ##############################################
-# A clocked take
+# The take's steps
 
 class Move:
     """A step of a take: move one input of the machine to a value (`to=`) or
@@ -326,8 +323,8 @@ class Move:
 
 
 class Trigger:
-    """A step of a take: make the request an instruction of the model
-    states, drawn over the duration the instruction declares."""
+    """A step of a take: send the signal an instruction of the model
+    states, over the duration the instruction declares."""
 
     def __init__(self, instruction):
         self.instruction = instruction
@@ -343,7 +340,7 @@ class Mark:
 
 class Planned:
     """A step of a take as its class resolved it: its document `id`, its
-    `at` and `duration` in take seconds, what the framework is asked
+    `at` and `duration` in take seconds, the signal the framework is sent
     (`input` with `to` or `by` for a move, `instruction` for a trigger),
     and the step as written, for refusals."""
 
@@ -355,12 +352,13 @@ class Planned:
 
 
 class Take(_Take):
-    """The take of a clocked machine: the steps it is asked to make, each
-    drawn over its seconds, and the marks the shots cut on. A subclass
-    carries `model`, `export`, `readiness`, `steps` and its camera
-    declarations; its class derives `schedule` (the steps resolved),
-    `length` (take seconds) and `marks`. Evaluation records what the machine
-    did through the framework's simulation."""
+    """The take of a machine: the steps it is asked to make, each lasting
+    its seconds, and the marks the shots cut on. A subclass carries
+    `model`, `export`, `readiness`, `steps` and its camera declarations;
+    its class derives `schedule` (the steps resolved), `length` (take
+    seconds) and `marks`. Evaluation records what the machine did through
+    the framework's simulation, the machine's clock running with take
+    time."""
 
     _what = 'Take'
 

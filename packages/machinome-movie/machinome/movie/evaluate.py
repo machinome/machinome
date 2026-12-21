@@ -2,12 +2,13 @@
 
 The only files opened are the export's `manifest.json`, whose `source`
 record gives the model's revision, and the source files of the excerpts an
-emphasis lights; the stage modules are checked to exist, not read. A movie that
-films a clocked `Take` also records the take: the framework's simulation of
-the declared model, constructed once and refused unless its identity is the
-export's, makes the steps, and what it returned is written verbatim; the
-simulation reads the model's own project files and nothing else. Every path in the document is relative to `root`, the movie's
-directory as seen from where the document is written.
+emphasis lights; the stage modules are checked to exist, not read. Evaluation
+also records the movie's take: the framework's simulation of the declared
+model, constructed once and refused unless its identity is the export's, is
+sent each step's signal and let run for the step's duration, and what each
+run did is written in the step's terms; the simulation reads the model's own
+project files and nothing else. Every path in the document is relative to
+`root`, the movie's directory as seen from where the document is written.
 """
 
 import json
@@ -20,7 +21,7 @@ from .document import FORMAT, _paths, check_document
 from .movie import Credits, Evidence, Format, Movie, Narrator, Release
 from .names import MovieError, declaring_class, module_directory, prop_kind
 from .stage import Style
-from .take import Camera, Layer, Loop, Source, Still, Take, _Take
+from .take import Camera, Layer, Source, Still, Take
 from .text import count_token, excerpt_line
 
 
@@ -46,17 +47,7 @@ def evaluate(movie, *, name, out=None):
     export = loop.export_directory()
     manifest = _read_json(os.path.join(export, 'manifest.json'), where)
     revision = _source_revision(manifest, relative(os.path.join(export, 'manifest.json')), where)
-    if issubclass(loop, Take):
-        take = _record(loop, manifest, relative(export))
-        seconds, mode, marks = loop.length, 'take', dict(loop.marks)
-    else:
-        take = None
-        seconds = (manifest.get('animation') or {}).get('loop')
-        if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not seconds > 0:
-            raise MovieError(f'{where}: the export {relative(export)} has no animation.loop; a Loop '
-                             f'films a posed model\'s normalized loop, and a clocked machine is '
-                             f'filmed through a Take')
-        mode, marks = 'normalized-loop', dict(loop.marks)
+    take = _record(loop, manifest, relative(export))
     paths = _paths(manifest.get('root') or {})
     for chapter_id, compiled in chapters:
         for here, written, names in compiled['parts']:
@@ -71,11 +62,10 @@ def evaluate(movie, *, name, out=None):
                 'root': os.path.relpath(directory, os.path.dirname(out)).replace(os.sep, '/'),
                 'output': found[Format].document(),
                 'model': {'manifest': relative(os.path.join(export, 'manifest.json')),
-                          'expectedDurationSeconds': seconds,
-                          'timeMode': mode,
+                          'expectedDurationSeconds': loop.length,
                           'sourceRevision': revision,
                           'readiness': loop.readiness},
-                'marks': marks,
+                'marks': dict(loop.marks),
                 'audio': found[Narrator].document(),
                 'cameras': {c.document_name(): c.document()
                             for c in loop.declarations(Camera).values()},
@@ -91,9 +81,8 @@ def evaluate(movie, *, name, out=None):
                 'stage': _stage(movie, chapters, directory, relative),
                 'chapters': [{'id': chapter_id, 'narration': compiled['narration'],
                               'elements': compiled['elements'], 'shots': compiled['shots']}
-                             for chapter_id, compiled in chapters]}
-    if take is not None:
-        document['take'] = take
+                             for chapter_id, compiled in chapters],
+                'take': take}
     style = found[Style]
     if style is not None:
         document['style'] = style.document()
@@ -295,45 +284,47 @@ def _one_loop(where, chapters):
         names = ', '.join(f'{loop.__name__} ({here})' for loop, here in seen.items())
         raise MovieError(f'{where}: a movie films one take, and this one uses {len(seen)}: {names}')
     loop = next(iter(seen))
-    if not issubclass(loop, _Take):
-        raise MovieError(f'{where}: {loop!r} is not a Loop or a Take')
+    if not issubclass(loop, Take):
+        raise MovieError(f'{where}: {loop!r} is not a Take')
     return loop
 
 
 ##############################################
-# A clocked take, recorded
+# The take, recorded
 
 def _record(take, manifest, export):
-    """The `take` block of a clocked take: the framework's simulation of the
-    declared model, constructed once, its identity held to the export's,
-    asked for each step in order, and what it returned, verbatim."""
+    """The `take` block: the framework's simulation of the declared model,
+    constructed once and its identity held to the export's, sent each
+    step's signal and let run for the step's duration, in order, and what
+    each run did, written in the step's terms (the input's travel, the
+    events and the stops on its way, each at its share of the step's
+    duration), with the bank at every mark."""
     where = f'Take {take.__name__}'
-    clocked = manifest.get('clocked')
-    if not isinstance(clocked, dict) or not isinstance(clocked.get('identity'), str):
-        raise MovieError(f'{where}: the export {export} publishes no clocked machine (its manifest '
-                         f'has no clocked block); a Take films a clocked machine, exported by '
-                         f'machinome export')
-    # Imported here: a movie of a posed loop never loads the simulation.
+    machine = manifest.get('machine')
+    if 'program' in manifest or not isinstance(machine, dict) \
+            or not isinstance(machine.get('identity'), str):
+        held = 'a program block' if 'program' in manifest else 'no machine block'
+        raise MovieError(f'{where}: the export {export} publishes no machine (its manifest has '
+                         f'{held}): it was made before every model was exported as one machine; '
+                         f'export the model again with machinome export')
+    # Imported here: a movie's declarations load without the simulation.
     from machinome.simulation import Sim
 
     model = take.model.__name__
     try:
         sim = Sim(take.model())
     except Exception as refusal:
-        raise MovieError(f'{where}: the framework does not simulate {model} as a clocked '
-                         f'machine: {_words(refusal)}') from None
-    if not sim.clocked:
-        raise MovieError(f'{where}: {model} is not a clocked machine: its tree declares no State, '
-                         f'so it has no request to record')
+        raise MovieError(f'{where}: the framework does not simulate {model}: '
+                         f'{_words(refusal)}') from None
     # The machine that makes the record is the one the export carries, or
     # nothing is recorded (ADR-011, amended): the identity is the
     # simulation's, compared before the first step.
     identity = sim.identity
-    if identity != clocked['identity']:
+    if identity != machine['identity']:
         raise MovieError(f'{where}: the model {take.model.__module__}:{take.model.__qualname__} is '
                          f'not the machine the export {export} publishes: the framework\'s '
                          f'simulation of the model has the identity {identity}, and the export\'s '
-                         f'clocked.identity is {clocked["identity"]}; the model changed since it was '
+                         f'machine.identity is {machine["identity"]}; the model changed since it was '
                          f'exported, or the take declares another model than the export was made '
                          f'from: export the model again, or declare the model the export was made '
                          f'from')
@@ -342,41 +333,68 @@ def _record(take, manifest, export):
     steps = []
     for index, planned in enumerate(take.schedule):
         here = f'{where}, {planned.id}, {planned.written}'
+        if planned.kind == 'move':
+            input, to, by = planned.input, planned.to, planned.by
+        else:
+            input, to, by = _one_input(sim, planned, here)
+        before = sim.state
+        start = sim.time
         try:
             if planned.kind == 'move':
-                request = sim.move(planned.input, to=planned.to, by=planned.by)
+                sim.signal(input, to=to, by=by, duration=planned.duration)
             else:
-                request = sim.trigger(planned.instruction)
+                sim.signal(planned.instruction)
+            run = sim.run(planned.duration)
         except Exception as refusal:
-            raise MovieError(f'{here}: the framework refused the request: {_words(refusal)}') from None
-        if request.stops and request.admitted == 0:
-            stops = '; '.join(repr(stop) for stop in request.stops)
-            raise MovieError(f'{here}: the machine stopped the request before it travelled '
-                             f'({stops}); a step the machine refuses to make is not filmed')
-        step = {'id': planned.id, 'at': planned.at, 'duration': planned.duration,
-                'input': request.input}
-        if request.to is not None:
-            step['to'] = _plain(request.to)
+            raise MovieError(f'{here}: the framework refused the step: {_words(refusal)}') from None
+        signal = next(outcome for outcome in run.signals if outcome.input == input)
+        if signal.status == 'blocked' and signal.admitted == 0:
+            stops = '; '.join(repr(stop) for stop in run.stops)
+            raise MovieError(f'{here}: the machine stopped the step\'s signal before it travelled '
+                             f'(its signal {signal.status}, admitting nothing: {stops}); a step the '
+                             f'machine refuses to make is not filmed')
+
+        def share(instant):
+            return (instant - start) / planned.duration
+
+        step = {'id': planned.id, 'at': planned.at, 'duration': planned.duration, 'input': input}
+        if to is not None:
+            step['to'] = _plain(to)
         else:
-            step['by'] = _plain(request.by)
+            step['by'] = _plain(by)
         step.update({
-            'origin': _plain(request.origin), 'end': _plain(request.end),
-            'admitted': _plain(request.admitted),
-            'commits': [{'fraction': _plain(commit.fraction), 'value': _plain(commit.value),
+            'origin': _plain(before[input]), 'end': _plain(sim.state[input]),
+            'admitted': _plain(signal.admitted),
+            'commits': [{'fraction': _plain(share(commit.time)), 'value': _plain(commit.signals[input]),
                          'targets': {key: _plain(value) for key, value in commit.targets.items()},
                          'relations': list(commit.relations)}
-                        for commit in request.commits],
+                        for commit in run.commits],
             'stops': [{'coordinate': stop.coordinate, 'side': stop.side,
                        'bound': _plain(stop.bound), 'value': _plain(stop.value),
-                       'input': _plain(stop.input), 'fraction': _plain(stop.fraction)}
-                      for stop in request.stops]})
+                       'input': _plain(stop.signals[input]), 'fraction': _plain(share(stop.time))}
+                      for stop in run.stops]})
         steps.append(step)
         after = [name for name, mark in take._after.items() if mark == index]
         if after:
             bank = _bank(sim)
             banks.update({name: bank for name in after})
-    return {'kind': 'clocked', 'identity': identity, 'initial': initial,
-            'steps': steps, 'banks': {name: banks[name] for name in take.marks}}
+    return {'identity': identity, 'initial': initial, 'steps': steps,
+            'banks': {name: banks[name] for name in take.marks}}
+
+
+def _one_input(sim, planned, here):
+    """The one input a Trigger's instruction moves, with its `to` or `by`:
+    a step records one input, so an instruction that moves several is
+    refused, naming them."""
+    _node, path, instruction = sim.instructions[planned.instruction]
+    stated = instruction.by if instruction.relative else instruction.targets
+    moved = [('.'.join(path + (name,)), amount) for name, amount in stated.items()]
+    if len(moved) != 1:
+        raise MovieError(f"{here}: the instruction '{planned.instruction}' moves "
+                         f"{', '.join(name for name, _ in moved) or 'no input'}; a step of a take "
+                         f"moves one input, so a Trigger names an instruction that moves one")
+    (input, amount), = moved
+    return (input, None, amount) if instruction.relative else (input, amount, None)
 
 
 def _bank(sim):

@@ -1,6 +1,7 @@
 # The Videomaker test suite's fixture project: a trivial posed model, the
-# framework tutorial's clocked counter and three movies, one with its own
-# stage module. Nothing here is a real machine or a real film.
+# framework tutorial's counter, the counter with a second crank and three
+# movies, one with its own stage module. Nothing here is a real machine or a
+# real film.
 [project]
 name = "videomaker-fixture-project"
 version = "0.0.0"
@@ -8,6 +9,7 @@ version = "0.0.0"
 [tool.machinome.models]
 seesaw = "models.seesaw:Seesaw"
 counter = "models.counter:Counter"
+two_cranks = "models.two_cranks:TwoCranks"
 
 [tool.machinome.movies]
 minimal = "videos.minimal.movie:Minimal"

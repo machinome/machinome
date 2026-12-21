@@ -1,10 +1,9 @@
-"""The fixture machines before the camera: the seesaw's posed loop, its
-marks, cameras, layers, source excerpt and picture, and the counter's
-clocked take. Declared once, used by every fixture movie."""
+"""The seesaw before the camera: its posed loop, its marks, cameras,
+layers, source excerpt and picture. Declared once, used by the fixture
+movies `minimal` and `tour`; the counter's take is `videos/turns.py`."""
 
-from machinome.movie import Camera, Layer, Loop, Mark, Move, Source, Still, Take, Trigger
+from machinome.movie import Camera, Layer, Loop, Source, Still
 
-from models.counter import Counter
 from models.seesaw import Seesaw
 
 
@@ -23,13 +22,3 @@ class Playground(Loop):
     plate = Still("../media/plate.png", credit="Fixture drawing of a seesaw",
                   rights="Made for the Videomaker test suite", upscale=1.5)
 
-
-class Turns(Take):
-    model = Counter
-    export = "../export/counter"
-    readiness = "Exported by machinome export; the drums count the crank's turns and carry."
-    steps = [Trigger("Turn once"), Mark("one"),
-             Move(Counter.crank, to=3240, over=4), Mark("nine"),
-             Trigger("Turn once"), Mark("ten")]
-    front = Camera(position=(160, -260, 140), target=(0, 0, 20), fov=37)
-    relations = Source("../models/counter.py", lines=(150, 153))

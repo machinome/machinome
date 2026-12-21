@@ -2,9 +2,9 @@
 // live-server change, design D5 and D11). The frame route is the renderer's
 // frame at the nearest output instant, clamped to the film; the outline is
 // the film's shape as the player reads it; the take document is what the
-// pose rule reads. The shared fixtures `count` (a clocked take) and `tour`
-// (a posed loop with a reframe and a wipe), resolved; no DOM, no browser, no
-// server.
+// pose rule reads. The shared fixtures `count` (the counter's take) and
+// `tour` (the seesaw, with a reframe and a wipe), resolved; no DOM, no
+// browser, no server.
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -81,9 +81,9 @@ test('the outline of the counter: output at the session\'s width, chapters, shot
   assert.deepEqual(o.cues,carry.cues.map((cue,i)=>({shot:'carry',id:`cues[${i}]`,at:carry.start+cue.at,
     until:cue.until===undefined?null:carry.start+cue.until})));
   assert.deepEqual(o.cues.map(c=>[c.id,c.until===null]),[['cues[0]',true],['cues[1]',true],['cues[2]',false]]);
-  // The clocked take under `take`, its marks sorted by time, and where its
-  // document is served.
-  assert.deepEqual(o.takes,{take:{kind:'clocked',duration:8,
+  // The take under `take`, its marks sorted by time, and where its document
+  // is served.
+  assert.deepEqual(o.takes,{take:{duration:8,
     marks:[{name:'one',time:2},{name:'nine',time:6},{name:'ten',time:8}],url:'/take.json'}});
   assert.deepEqual(o.speech,{mix:false,captions:false});
   assert.deepEqual(o.stage,{sha256:'a'.repeat(64)});
@@ -103,22 +103,22 @@ test('the outline scales the output to the session\'s width by the renderer\'s r
   assert.deepEqual([o.generation.number,o.speech,o.refusal],[4,{mix:true,captions:true},refused]);
 });
 
-test('the outline of the tour: a posed loop under `loop`, its period and marks in model seconds, and its joins',async()=>{
+test('the outline of the tour: its take under `take`, its length and marks in take seconds, and its joins',async()=>{
   const film=await tour(),o=outline(film,{width:960,...FACTS});
   assert.deepEqual(o.output,{width:960,height:540,fps:30,duration:18.9});
-  assert.deepEqual(o.takes,{loop:{kind:'loop',duration:20,marks:[{name:'rise',time:5},{name:'top',time:10},{name:'fall',time:15}]}});
+  assert.deepEqual(o.takes,{take:{duration:20,marks:[{name:'rise',time:5},{name:'top',time:10},{name:'fall',time:15}],url:'/take.json'}});
   assert.deepEqual(o.chapters.map(c=>c.id),['opening','balance','tip']);
   const joins=Object.fromEntries(o.shots.filter(s=>s.join).map(s=>[s.id,s.join.kind]));
   assert.deepEqual(joins,{question:'reframe',source:'dissolve',push:'wipe',rhythm:'dissolve',invitation:'dissolve'});
-  assert.deepEqual(o.viewer,{api:28});
+  // Every film is a take, posed through the viewer's machine.
+  assert.deepEqual(o.viewer,{api:29});
 });
 
-test('the take document is the length, the marks and the take block the pose rule reads; a loop has none',async()=>{
+test('the take document is the length, the marks and the take block the pose rule reads',async()=>{
   const film=await count(),doc=takeDocument(film);
   assert.deepEqual(doc,{model:{expectedDurationSeconds:8},marks:film.marks,take:film.take});
   assert.equal(JSON.stringify(doc),JSON.stringify({model:{expectedDurationSeconds:film.model.expectedDurationSeconds},marks:film.marks,take:film.take}),'verbatim');
   for(const t of [0,1,2,4.5,6,7.25,8])assert.deepEqual(bankAt(doc,t),bankAt(film,t),`bankAt at ${t}`);
-  assert.equal(takeDocument(await tour()),null);
 });
 
 // The player-page change, design D3: the marks in video time, at the frames
@@ -131,22 +131,22 @@ test('the marks in video time: the first frame of a shot that reaches each mark,
   const carry=filmShots(film).find(({shot})=>shot.id==='carry').shot;
   assert.ok(modelSecondsAt(carry,11.3-carry.start)<8,'the last frame does not reach ten');
   assert.deepEqual(markInstants(film),markInstants(film),'twice the same');
-  // A loop's marks are model seconds, read against each shot's model time:
-  // question starts past 4 s and crosses rise (5 s), source starts at top
-  // (10 s), push crosses fall (15 s); the keyed shot rise starts at 5 s and
-  // eases through 10 s.
-  const loop=await tour(),fps=loop.output.fps;
-  assert.deepEqual(markInstants(loop).map(m=>[m.name,m.shot,Math.round(m.at*fps)]),
+  // The tour's marks, read against each shot's model time: question starts
+  // past 4 s and crosses rise (5 s), source starts at top (10 s), push
+  // crosses fall (15 s); the keyed shot rise starts at 5 s and eases through
+  // 10 s.
+  const seesaw=await tour(),fps=seesaw.output.fps;
+  assert.deepEqual(markInstants(seesaw).map(m=>[m.name,m.shot,Math.round(m.at*fps)]),
     [['rise','question',91],['top','source',198],['fall','push',325],['rise','rise',343],['top','rise',405]]);
-  for(const {at} of markInstants(loop))assert.equal(at,Math.round(at*fps)/fps,'on the grid');
+  for(const {at} of markInstants(seesaw))assert.equal(at,Math.round(at*fps)/fps,'on the grid');
   // The outline carries them.
   assert.deepEqual(outline(film,{width:640,...FACTS}).marks,markInstants(film));
-  assert.deepEqual(outline(loop,{width:640,...FACTS}).marks,markInstants(loop));
+  assert.deepEqual(outline(seesaw,{width:640,...FACTS}).marks,markInstants(seesaw));
 });
 
 test('a mark is flagged once where a shot holds at it, and where a shot crosses it backwards',()=>{
   const shot=(id,start,end,model)=>({id,start,end,set:'frame',places:{},cues:[],model});
-  const film={output:{fps:10,durationSeconds:3,width:640,height:360},marks:{m:1},model:{timeMode:'take',expectedDurationSeconds:2},
+  const film={output:{fps:10,durationSeconds:3,width:640,height:360},marks:{m:1},model:{expectedDurationSeconds:2},
     chapters:[{id:'c',start:0,end:3,elements:{},shots:[shot('held',0,1,{from:1,to:1}),shot('back',1,2,{from:2,to:0}),shot('past',2,3,{from:1.5,to:2})]}]};
   assert.deepEqual(markInstants(film),[{name:'m',shot:'held',at:0},{name:'m',shot:'back',at:1.5}]);
 });

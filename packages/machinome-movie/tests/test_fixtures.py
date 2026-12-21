@@ -29,11 +29,15 @@ def test_the_fixture_movies_are_registered():
 
 
 def test_the_take_fixtures_are_there():
-    # The clocked take's refusals both runtimes make (docs/movie-document.md,
-    # "The take"), one invalid document each.
+    # The take's refusals both runtimes make (docs/movie-document.md, "The
+    # take"), one invalid document each, the clock's, the export's and the
+    # time mode's among them.
     names = {path.stem for path in INVALID}
     assert {'take-step-input-unknown', 'take-model-time-past-the-end', 'take-block-missing',
-            'take-bank-differs', 'take-identity-differs'} <= names
+            'take-bank-differs', 'take-identity-differs', 'take-initial-without-the-clock',
+            'take-bank-clock-differs', 'take-export-without-a-machine', 'take-export-with-a-program',
+            'take-kind-without-a-time-mode', 'time-mode-normalized-loop',
+            'time-mode-take-with-a-kind'} <= names
 
 
 @pytest.mark.parametrize('name', REGISTERED)

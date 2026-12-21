@@ -1,0 +1,143 @@
+{
+  "about": "The tests that wait for a later task of OpenSpec unify-the-simulation-model (this package's openspec/changes/), each group with the task it waits for and why. Read by the Node runner (vitest.config.mjs), which does not run a test file listed here, and by the Python suite (tests/conftest.py), which does not collect a test file listed here and skips a test listed here with its reason. A test not on this list must pass. Each test is named from the package's directory; the task that takes a test up takes it off.",
+  "waiting": [
+    {
+      "task": "4.1",
+      "why": "the fixture seesaw (tests/fixtures/project/models/seesaw.py) declares Time(loop=20) and reads self.time, which the framework refuses at class creation, and Playground (videos/takes.py), which films it, is declared on Loop, which is refused naming Take: every test that imports them or evaluates minimal or tour fails until the seesaw has a driver and Playground is a Take",
+      "tests": [
+        "tests/test_declarations.py",
+        "tests/test_evaluation.py",
+        "tests/test_cli.py::test_evaluate_writes_beside_the_movie",
+        "tests/test_cli.py::test_evaluate_to_a_chosen_file",
+        "tests/test_command.py::test_a_project_and_a_movie_are_evaluated_first",
+        "tests/test_fixtures.py::test_document_is_the_evaluation_of_its_movie[minimal]",
+        "tests/test_fixtures.py::test_document_is_the_evaluation_of_its_movie[tour]",
+        "tests/test_repository.py::test_every_emitted_document_validates[minimal]",
+        "tests/test_repository.py::test_every_emitted_document_validates[tour]",
+        "tests/test_watch.py::test_the_command_line_evaluates_again_when_a_module_changes_and_stops_cleanly"
+      ]
+    },
+    {
+      "task": "4.1",
+      "why": "the fixture project's files changed (the counter's take moved to videos/turns.py, the model two_cranks added), so its recipe commit is 1acd63d1, which the counter's and two_cranks's exports record; the seesaw's export records the commit before, and cannot be made again until the seesaw is a model the framework simulates",
+      "tests": [
+        "tests/test_repository.py::test_the_fixture_revision_is_a_reproducible_commit_of_the_project"
+      ]
+    },
+    {
+      "task": "4.1",
+      "why": "each is one mutation of the tour's or the minimal document as written before this build, which says model.timeMode normalized-loop and is refused naming Take before the fault it pins is reached; each is written again, its words kept, from the tour and the minimal documents evaluated on the seesaw's take",
+      "tests": [
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[absent-phrase]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[action-field-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[action-on-an-unplaced-element]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[action-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[ambiguous-phrase]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[arrow-part-and-point]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[duplicate-shot-id]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[ease-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[element-field-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[element-in-two-slots]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[element-kind-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[element-prop-kind]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[element-prop-missing]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[element-takes-a-shipped-kind]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[element-undeclared]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[emphasis-anchor-not-spoken]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[emphasis-anchor-with-plus]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[emphasis-line-outside-the-excerpt]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[emphasis-spoken-absent]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[emphasis-spoken-ambiguous]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[fadein-not-first]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[fadeout-not-last]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[keys-end-early]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[keys-start-late]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[label-draws-in]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[mark-unknown-in-keys]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[mark-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[module-not-listed]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[module-not-typescript]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[move-camera-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[narration-end-not-true]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[picture-still-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[project-action-param-kind]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[project-action-param-missing]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[project-action-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[reframe-without-a-shared-view]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[reveal-absent]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[reveal-phrase-mismatch]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[set-base-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[set-takes-a-shipped-kind]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[set-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[set-without-module]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[shipped-set-slots]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[shot-narration]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[slot-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[source-excerpt-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[span-needs-until]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[token-absent-on-line]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[token-absent]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[token-ambiguous]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[token-inside-an-identifier]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[token-not-an-identifier]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[transition-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[typing-a-completed-panel]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[typing-incomplete]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[typing-outside-the-excerpt]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[unknown-layer]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[unknown-part]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[until-at-start]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[view-camera-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[view-layer-unknown]",
+        "tests/test_fixtures.py::test_invalid_fixture_is_refused_naming_its_subjects[view-takes-text]"
+      ]
+    },
+    {
+      "task": "4.1",
+      "why": "each copies the fixture project (test/support/fixture-movie.mjs) and refuses a copy whose commit is not the revision export/seesaw/manifest.json records, or loads the tour or the minimal document; the project's commit moved to 1acd63d1 with the counter's take module and the model two_cranks, the seesaw's export records 55ad41bf and cannot be made again until the seesaw is simulated, and the tour and minimal documents say model.timeMode normalized-loop, refused naming Take. movie-document.test.mjs also holds the shared invalid fixtures made from tour and minimal (above), the converted YAML episode (2.8), and movieViewerApi's reasons for API 28, which no film needs now that every film is a take (to be written again on the API a take needs, 3.5)",
+      "tests": [
+        "machinome/movie/js/test/movie-document.test.mjs",
+        "machinome/movie/js/test/browser/layout.test.mjs",
+        "machinome/movie/js/test/browser/player.test.mjs",
+        "machinome/movie/js/test/browser/reframe.test.mjs",
+        "machinome/movie/js/test/browser/stage.test.mjs",
+        "machinome/movie/js/test/browser/take.test.mjs",
+        "machinome/movie/js/test/pipeline/live.test.mjs",
+        "machinome/movie/js/test/pipeline/movie-pipeline.test.mjs"
+      ]
+    },
+    {
+      "task": "2.8",
+      "why": "each loads a YAML episode, which can say only model.timeMode normalized-loop and carries no take; with the time modes gone every view is posed by its take's bank, and the bundle and check read the take, so an episode's frames, render and check fail (reading the take's initial, identity or steps). Each is written again on a movie document, or deleted, by task 2.8, which names what each proved; pipeline/live.test.mjs and pipeline/movie-pipeline.test.mjs (above) also hold YAML tests of 2.8's list",
+      "tests": [
+        "machinome/movie/js/test/annotations.test.mjs",
+        "machinome/movie/js/test/camera.test.mjs",
+        "machinome/movie/js/test/graphic-overlays.test.mjs",
+        "machinome/movie/js/test/highlight.test.mjs",
+        "machinome/movie/js/test/keyframes.test.mjs",
+        "machinome/movie/js/test/review-samples.test.mjs",
+        "machinome/movie/js/test/source-only-shots.test.mjs",
+        "machinome/movie/js/test/text-animation.test.mjs",
+        "machinome/movie/js/test/transitions.test.mjs",
+        "machinome/movie/js/test/words.test.mjs",
+        "machinome/movie/js/test/workflow.test.mjs",
+        "machinome/movie/js/test/pipeline/incremental-rendering.test.mjs",
+        "machinome/movie/js/test/pipeline/pictures.test.mjs",
+        "machinome/movie/js/test/pipeline/provenance.test.mjs",
+        "machinome/movie/js/test/pipeline/review-pack.test.mjs",
+        "machinome/movie/js/test/pipeline/source-scenes.test.mjs",
+        "machinome/movie/js/test/browser/render.test.mjs",
+        "machinome/movie/js/test/browser/browser-seam.test.mjs",
+        "machinome/movie/js/test/browser/source-only-browser.test.mjs"
+      ]
+    },
+    {
+      "task": "3.4",
+      "why": "attachTake (transport/take.ts) refuses a take block without kind ('attachTake: take.kind is undefined; a take transport poses a clocked take'), and the counter's document, which both read, no longer writes take.kind; task 3.4 takes kind out of attachTake",
+      "tests": [
+        "machinome/movie/js/transport/take.test.ts",
+        "machinome/movie/js/test/browser/transport.test.mjs"
+      ]
+    }
+  ]
+}

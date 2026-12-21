@@ -170,8 +170,7 @@
       "expectedDurationSeconds": 8,
       "manifest": "../../export/counter/manifest.json",
       "readiness": "Exported by machinome export; the drums count the crank's turns and carry.",
-      "sourceRevision": "80da5915b97a8dc2397ecf6693bff4a19b41ac99",
-      "timeMode": "take"
+      "sourceRevision": "1acd63d121f8b16d85608358913594dcdc936ec5"
     },
     "output": {
       "fps": 10,
@@ -212,16 +211,19 @@
         "nine": {
           "crank": 3240,
           "tens": 0,
+          "time": 6,
           "units": 9
         },
         "one": {
           "crank": 360,
           "tens": 0,
+          "time": 2,
           "units": 1
         },
         "ten": {
           "crank": 3600,
           "tens": 1,
+          "time": 8,
           "units": 0
         }
       },
@@ -229,9 +231,9 @@
       "initial": {
         "crank": 0,
         "tens": 0,
+        "time": 0,
         "units": 0
       },
-      "kind": "clocked",
       "steps": [
         {
           "admitted": 360,
@@ -388,6 +390,6 @@
   },
   "must_mention": [
     "take.identity",
-    "clocked.identity"
+    "machine.identity"
   ]
 }

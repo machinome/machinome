@@ -57,9 +57,6 @@
         "expectedDurationSeconds": {
           "type": "number"
         },
-        "timeMode": {
-          "type": "string"
-        },
         "sourceRevision": {
           "type": "string"
         },
@@ -70,7 +67,6 @@
       "required": [
         "manifest",
         "expectedDurationSeconds",
-        "timeMode",
         "sourceRevision"
       ],
       "additionalProperties": false
@@ -87,14 +83,9 @@
     },
     "take": {
       "title": "take",
-      "description": "A clocked take: the steps the machine was asked to make, the framework's requests recorded, and the banks at the marks. See docs/movie-document.md, \"The take\".",
+      "description": "The take: the steps the machine was asked to make, what the framework's run of each did, and the banks at the marks. See docs/movie-document.md, \"The take\".",
       "type": "object",
       "properties": {
-        "kind": {
-          "enum": [
-            "clocked"
-          ]
-        },
         "identity": {
           "type": "string",
           "minLength": 1
@@ -203,7 +194,6 @@
         }
       },
       "required": [
-        "kind",
         "identity",
         "initial",
         "steps",
@@ -408,13 +398,14 @@
     "layers",
     "evidence",
     "stage",
-    "chapters"
+    "chapters",
+    "take"
   ],
   "additionalProperties": false,
   "$defs": {
     "bank": {
       "title": "bank",
-      "description": "A clocked machine's drivers and states by qualified id, in native units.",
+      "description": "A machine's bank by qualified id: its drivers and states in native units, its clock time in seconds, and what it keeps of a rate= relation or a Play.",
       "type": "object",
       "propertyNames": {
         "type": "string",

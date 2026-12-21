@@ -109,7 +109,7 @@ def test_the_fixture_revision_is_a_reproducible_commit_of_the_project(tmp_path):
     head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=copy, env=FIXED, check=True,
                           capture_output=True, text=True).stdout.strip()
     exports = sorted(path.parent.name for path in (PROJECT / 'export').glob('*/manifest.json'))
-    assert exports == ['counter', 'seesaw']
+    assert exports == ['counter', 'seesaw', 'two_cranks']
     # Each export was made by the framework from that commit, which its
     # manifest records clean (scripts/pin-fixture-project.mjs); no sidecar
     # beside it names the revision.
@@ -120,13 +120,14 @@ def test_the_fixture_revision_is_a_reproducible_commit_of_the_project(tmp_path):
         assert not (PROJECT / 'export' / name / 'source-revision.txt').exists()
 
 
-def test_the_counter_is_the_framework_tutorials_clocked_export():
-    # The fixture's clocked machine is copied, not invented, and exported for
-    # real: its manifest is a clocked root's, document version 8.
+def test_the_counter_is_the_framework_tutorials_export():
+    # The fixture's machine is copied, not invented, and exported for real:
+    # its manifest is version 17, with the one machine block.
     source = (PROJECT / 'models' / 'counter.py').read_text()
     assert 'docs/tutorial/counter/' in source and 'GPL-2.0-or-later OR CERN-OHL-S-2.0-or-later' in source
     manifest = json.loads((PROJECT / 'export' / 'counter' / 'manifest.json').read_text())
-    assert manifest['version'] == 8 and manifest['clocked']['identity']
+    assert manifest['version'] == 17 and manifest['machine']['identity']
+    assert manifest['machine']['clock'] == 'time'
     assert set(manifest['drivers']) == {'crank'} and set(manifest['states']) == {'units', 'tens'}
     notice = (PROJECT / 'NOTICE').read_text()
     assert 'models/counter.py' in notice and 'GPL-2.0-or-later OR CERN-OHL-S-2.0-or-later' in notice

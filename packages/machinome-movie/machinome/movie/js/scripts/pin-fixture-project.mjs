@@ -23,8 +23,9 @@ import {fileURLToPath} from 'node:url';
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
 const project=join(root,'..','..','..','tests','fixtures','project'),fixtures=join(root,'fixtures');
 // Every export of the project and the options it is made with: the seesaw's
-// loop at 30 fps over 600 frames, the clocked counter at the defaults.
-const EXPORTS={counter:[],seesaw:['--fps','30','--frames','600']};
+// at 30 fps over 600 frames, the counter and the counter with a second crank
+// at the defaults.
+const EXPORTS={counter:[],seesaw:['--fps','30','--frames','600'],two_cranks:[]};
 // The recipe's identity, date and message, and no global or system Git
 // configuration; nothing of the caller's Git environment is inherited.
 const FIXED={GIT_AUTHOR_NAME:'Videomaker fixture',GIT_AUTHOR_EMAIL:'fixture@videomaker.invalid',

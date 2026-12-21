@@ -72,9 +72,9 @@ export async function checkSource(source,{viewer,width,fps,silent=false}={}){
   // (read from the cache only; check never generates speech).
   const takes=await Promise.all(chaptersOf(e).map((_,i)=>cachedTake(e,i)));
   for(const line of chapterTakeLines(e,takes.map(take=>take?.record)))console.log(line);
-  // A clocked take: its steps, marks and length, and the replay its load
-  // checked against the recorded banks (ADR-012).
-  if(e.model.timeMode==='take')console.log(takeLine(e));
+  // The take: its steps, marks and length, and the replay its load checked
+  // against the recorded banks (ADR-012).
+  console.log(takeLine(e));
   // Each shot whose continuation through its outgoing join crosses a mark,
   // in film order, as resolution recorded it on the shot's model time: a
   // report, not a refusal (check-the-continuation, ADR-014).
