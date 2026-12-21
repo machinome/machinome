@@ -206,7 +206,9 @@ written into the specs of this change.
    range at the nudge's pace, keeps going on an input with no range, and
    releasing ends the signal where the input stands; one pace an input
    serves both; `run: {nudge, jog}` at mount are refused with the rest of
-   `run`, nothing replacing them.
+   `run`, nothing replacing them. **And the clock ("accept"):** the panel
+   keeps the speed ladder on every machine; play/pause and step go; no
+   readout of elapsed time. Nothing in the panel stops time.
 
 ## Capabilities
 
