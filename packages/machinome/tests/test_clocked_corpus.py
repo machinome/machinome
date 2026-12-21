@@ -104,7 +104,8 @@ class CorpusReplayTest(BaseNodeTest):
                 # A refused request commits NOTHING: the bank after it is
                 # the bank before it.
                 self.assertEqual(sim.state, before, where)
-                self.assertEqual(sim.state, expected['bank'], where)
+                self.assertEqual(self.banked(sim, expected, where),
+                                 expected['bank'], where)
                 return
             result = made()
             self.exactly(result.admitted, expected['admitted'],
@@ -143,10 +144,22 @@ class CorpusReplayTest(BaseNodeTest):
             sim.reset()
         else:
             self.fail(f'unknown script step {step!r}')
-        bank = sim.state
+        bank = self.banked(sim, expected, where)
         self.assertEqual(sorted(bank), sorted(expected['bank']), where)
         for identifier, value in expected['bank'].items():
             self.exactly(bank[identifier], value, f'{where} {identifier}')
+
+    def banked(self, sim, expected, where):
+        """The simulation's bank as this corpus records it.
+
+        Every machine banks its clock, and a request never moves it; the
+        corpus records it only for a root whose relations read it. Where
+        it records none, the clock is asserted to stand at zero and is
+        left out of the comparison."""
+        bank = sim.state
+        if 'time' not in expected['bank']:
+            self.exactly(bank.pop('time'), 0.0, f'{where} time')
+        return bank
 
     def exactly(self, found, want, where):
         """BIT FOR BIT, and not within a window: `assertEqual` on two

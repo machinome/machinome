@@ -41,6 +41,8 @@ Three things follow from that and are worth stating before the code:
 import hashlib
 import math
 from collections import deque
+from contextlib import contextmanager
+from numbers import Real
 
 from machinome.expression_graph import (ExpressionNode, GraphValue, as_node,
                                         free_names, postorder, symbol,
@@ -91,6 +93,41 @@ def entered():
 def _enter():
     global _ENTERED
     _ENTERED += 1
+
+
+#: The work this executor does, counted while a test holds a counting
+#: context open, and `None` otherwise. Every name counts work that does
+#: not depend on the machine the code runs on, so the cost of the engine
+#: is pinned by exact numbers: requests and runs, events, commits,
+#: relations examined for an event, calls to a relation's locator,
+#: evaluations of an event level (two for each solve, which evaluates
+#: the level at both ends of a stretch), solves, the square roots of a
+#: level of degree two, kink cuts, bound clips, evaluations of a bound
+#: level, and poses. Off, each counted site costs one global read.
+_COUNTS = None
+
+_COUNTERS = ('requests', 'events', 'commits', 'relations_examined',
+             'next_event_calls', 'level_evaluations', 'solves',
+             'quadratic_solves', 'kink_cut_calls', 'bound_clips',
+             'bound_evaluations', 'poses')
+
+
+@contextmanager
+def _counting():
+    """Count this executor's work while the context is open, into the
+    dict it yields, every counter present from zero. Private: a test
+    seam, imported by no public module."""
+    global _COUNTS
+    previous = _COUNTS
+    _COUNTS = dict.fromkeys(_COUNTERS, 0)
+    try:
+        yield _COUNTS
+    finally:
+        _COUNTS = previous
+
+
+def _count(key, n=1):
+    _COUNTS[key] += n
 
 
 ##############################################
@@ -173,6 +210,8 @@ class Committing:
         and it is the value the event both reads and resumes from, so no
         event can fire twice.
         """
+        if _COUNTS is not None:
+            _count('next_event_calls')
         jump = self.jumps.get(input_id)
         if jump is None or delta == 0.0:
             return None
@@ -188,6 +227,8 @@ class Committing:
         edges = [0.0] + [where for where, _level in found] + [1.0]
 
         def level_at(value):
+            if _COUNTS is not None:
+                _count('level_evaluations')
             values = dict(standing)
             values[input_id] = value
             return jump.argument.evaluate(values)
@@ -213,6 +254,13 @@ class Committing:
                 if branch_at(math.nextafter(
                         start, math.copysign(math.inf, delta))) == before:
                     continue
+            elif index == 0:
+                # The piece before the first crossing opens where the
+                # path RESUMED, so its branch is read there and nowhere
+                # between: a crossing a few ulps past the start puts
+                # every point between them on the far side, the step
+                # would read as not rising, and the event would be lost.
+                before = branch_at(start)
             else:
                 before = _branch_of(jump, self._level_at(
                     jump, standing, steps, (edges[index] + where) / 2.0))
@@ -266,13 +314,21 @@ class Committing:
 
                 breaks = jump.kinks.between(at, 0.0, 1.0)
                 edges = (0.0,) + breaks + (1.0,)
+                if _COUNTS is not None:
+                    _count('kink_cut_calls')
                 found = []
                 for low, high in zip(edges, edges[1:]):
+                    if _COUNTS is not None:
+                        _count('solves')
+                        _count('level_evaluations', 2)
                     found.extend(plan._solved(
                         jump, standing, steps, inner, low, high,
                         self.described, self.coordinate, closed=True))
                 found = _deduplicated(found)
             else:
+                if _COUNTS is not None:
+                    _count('solves')
+                    _count('level_evaluations', 2)
                 found = plan._solved(jump, standing, steps, inner, 0.0, 1.0,
                                      self.described, self.coordinate,
                                      closed=True)
@@ -288,6 +344,8 @@ class Committing:
         return found
 
     def _level_at(self, jump, standing, steps, fraction):
+        if _COUNTS is not None:
+            _count('level_evaluations')
         return jump.argument.evaluate(_along(standing, steps, fraction))
 
     ##############################################
@@ -303,6 +361,8 @@ class Committing:
         nothing is substituted: the symbolic inspection happened once,
         at construction.
         """
+        if _COUNTS is not None:
+            _count('commits')
         values = dict(bank)
         values[input_id] = landing
         arguments = [values[identifier] for identifier in self.source_ids]
@@ -1160,20 +1220,32 @@ class Stop:
     ADR-108's vocabulary, and nothing is added to it. Several
     constraints met at ONE landing are several entries of one stop,
     exactly as several relations at one landing are one event.
+
+    A stop met by a RUN gives, in place of the input's value and the
+    fraction of one request, `time`, the instant it was met, and
+    `signals`, every input it halted and where it halted it, in native
+    units as the bank holds them.
     """
 
-    __slots__ = ('coordinate', 'side', 'bound', 'value', 'input', 'fraction')
+    __slots__ = ('coordinate', 'side', 'bound', 'value', 'input', 'fraction',
+                 'time', 'signals')
 
     def __init__(self, coordinate, side, bound, value, value_of_input,
-                 fraction):
+                 fraction, time=None, signals=None):
         self.coordinate = coordinate
         self.side = side
         self.bound = bound
         self.value = value
         self.input = value_of_input
         self.fraction = fraction
+        self.time = time
+        self.signals = signals
 
     def __repr__(self):
+        if self.time is not None:
+            return (f'<stop {self.coordinate} {self.side} at {self.bound} '
+                    f'(value {self.value}, at {self.time} s, halting '
+                    f'{self.signals})>')
         return (f'<stop {self.coordinate} {self.side} at {self.bound} '
                 f'(value {self.value}, input {self.input}, '
                 f'{self.fraction:.4f})>')
@@ -1181,9 +1253,9 @@ class Stop:
     def __eq__(self, other):
         return (isinstance(other, Stop)
                 and (self.coordinate, self.side, self.bound, self.value,
-                     self.input, self.fraction)
+                     self.input, self.fraction, self.time, self.signals)
                 == (other.coordinate, other.side, other.bound, other.value,
-                    other.input, other.fraction))
+                    other.input, other.fraction, other.time, other.signals))
 
 
 class Bounded:
@@ -1296,6 +1368,8 @@ class Bounded:
         EVALUATING the level and never by comparing a float to a bound
         (design section 6).
         """
+        if _COUNTS is not None:
+            _count('bound_clips')
         plan = self.plans.get(input_id)
         if plan is None or delta == 0.0:
             return None
@@ -1336,6 +1410,8 @@ class Bounded:
         direction = math.copysign(1.0, delta)
 
         def satisfied(value):
+            if _COUNTS is not None:
+                _count('bound_evaluations')
             return float(self.at(values, input_id, value) <= threshold)
 
         landing = far_side_of(satisfied, 0.0, star, -direction,
@@ -1371,6 +1447,8 @@ class Bounded:
 
             edges = (left,) + kinks.between(at, left, right) + (right,)
         for low, high in zip(edges, edges[1:]):
+            if _COUNTS is not None:
+                _count('bound_evaluations', 2)
             below = plan._substituted(walk, steps, low, branches)
             above = plan._substituted(walk, steps, high, branches)
             if below > threshold:
@@ -1564,7 +1642,7 @@ def _too_many_stops(bounded, input_id, delta, count):
         f'were. Split it into shorter requests.')
 
 
-def _commit_out_of_range(level, held, input_id, by, to):
+def _commit_out_of_range(level, held, asked):
     """A COMMIT inside a request carried a compiled coordinate outside
     its bound, judged by the clocked simulation itself, over the final
     bank, through the same chain the clip used.
@@ -1578,14 +1656,12 @@ def _commit_out_of_range(level, held, input_id, by, to):
                                          _where)
 
     bounded = level.bounded
-    asked = f'by={by!r}' if to is None else f'to={to!r}'
     site, named = _binding_site(bounded.node, bounded.joint)
     return JointRangeError(
         f"{_where(site)}: {named} -- the "
         f"coordinate '{bounded.coordinate}' -- declares a {bounded.side} "
         f'bound of {bounded.bound.evaluate(held)} '
-        f"{bounded.unit or 'units'}, and the request "
-        f"move('{input_id}', {asked}) ends with it at "
+        f"{bounded.unit or 'units'}, and {asked} ends with it at "
         f'{bounded.chain.evaluate(held)}, which is outside it. The clip '
         f'read that bound over the bank the request STARTED from; an '
         f'event inside the request committed a state that moved it. The '
@@ -1617,15 +1693,24 @@ class Commit:
     and their targets take their results together, and declaration order
     is not observable between them. `relation` is the relation as
     written where one fired, and the relations joined where several did.
+
+    An event found by a RUN gives, in place of the fraction of one
+    request and the input's value, `time`, the instant it happened, and
+    `signals`, where every input with a signal on its way stood at it,
+    in native units as the bank holds them.
     """
 
-    __slots__ = ('relations', 'fraction', 'value', 'targets')
+    __slots__ = ('relations', 'fraction', 'value', 'targets', 'time',
+                 'signals')
 
-    def __init__(self, relations, fraction, value, targets):
+    def __init__(self, relations, fraction, value, targets, time=None,
+                 signals=None):
         self.relations = tuple(relations)
         self.fraction = fraction
         self.value = value
         self.targets = targets
+        self.time = time
+        self.signals = signals
 
     @property
     def relation(self):
@@ -1634,14 +1719,18 @@ class Commit:
         return ' & '.join(self.relations)
 
     def __repr__(self):
+        if self.time is not None:
+            return (f'<commit {self.relation} at {self.time} s '
+                    f'{self.signals} -> {self.targets}>')
         return (f'<commit {self.relation} at {self.value} '
                 f'({self.fraction:.4f}) -> {self.targets}>')
 
     def __eq__(self, other):
         return (isinstance(other, Commit)
-                and (self.relations, self.fraction, self.value, self.targets)
+                and (self.relations, self.fraction, self.value, self.targets,
+                     self.time, self.signals)
                 == (other.relations, other.fraction, other.value,
-                    other.targets))
+                    other.targets, other.time, other.signals))
 
 
 class Request:
@@ -1690,6 +1779,98 @@ class Request:
                 f'{self.by if self.to is None else self.to}) '
                 f'-> {len(self.commits)} commits, '
                 f'admitted {self.admitted}{stopped}>')
+
+
+class _Signal:
+    """One signal: an input carried straight from where it stood when
+    the signal was sent to its target, over a duration of machine time.
+
+    Its position at an instant is read from the line it was given and
+    never from the bank, so a signal spanning many runs does not drift
+    by the rounding of each run's ends; from its end instant on it stands
+    exactly at its target. Both instants and both values are the bank's,
+    in seconds and in the input's native units.
+    """
+
+    __slots__ = ('input', 'origin', 'began', 'target', 'ends', 'scale',
+                 'status', 'reached')
+
+    def __init__(self, input_id, origin, began, target, ends, scale):
+        self.input = input_id
+        self.origin = origin
+        self.began = began
+        self.target = target
+        self.ends = ends
+        self.scale = scale
+        self.status = 'active'
+        #: Where the input stood when the signal stopped being on its
+        #: way, and `None` while it is.
+        self.reached = None
+
+    def at(self, instant):
+        if instant >= self.ends:
+            return self.target
+        if instant <= self.began:
+            return self.origin
+        return self.origin + (self.target - self.origin) * (
+            (instant - self.began) / (self.ends - self.began))
+
+    def ended(self, status, reached):
+        self.status = status
+        self.reached = reached
+
+    def admitted(self, bank):
+        """The travel since the signal was sent, in DESIGN units."""
+        stood = self.reached if self.reached is not None else bank[self.input]
+        travel = stood - self.origin
+        return travel if self.scale is None else travel * self.scale
+
+    def __repr__(self):
+        return (f'<signal {self.input} {self.origin} -> {self.target}, '
+                f'{self.began} to {self.ends} s, {self.status}>')
+
+
+class _Outcome:
+    """Where one signal got to by the end of a run: its input, its travel
+    since it was sent in design units, and one of `active`, `completed`,
+    `blocked` and `cancelled`."""
+
+    __slots__ = ('input', 'admitted', 'status')
+
+    def __init__(self, input_id, admitted, status):
+        self.input = input_id
+        self.admitted = admitted
+        self.status = status
+
+    def __repr__(self):
+        return (f'<signal {self.input} {self.status}, admitted '
+                f'{self.admitted}>')
+
+    def __eq__(self, other):
+        return (isinstance(other, _Outcome)
+                and (self.input, self.admitted, self.status)
+                == (other.input, other.admitted, other.status))
+
+
+class Run:
+    """What one `run` did: the instant it started at and the one it
+    ended at, the events it found in the order they happened, the stops
+    it met, and where every signal on its way got to."""
+
+    __slots__ = ('origin', 'end', 'commits', 'stops', 'signals')
+
+    def __init__(self, origin, end, commits, stops, signals):
+        self.origin = origin
+        self.end = end
+        self.commits = tuple(commits)
+        self.stops = tuple(stops)
+        self.signals = tuple(signals)
+
+    def __repr__(self):
+        stopped = '' if not self.stops else f', {len(self.stops)} stops'
+        return (f'<run {self.origin} -> {self.end} s: '
+                f'{len(self.commits)} commits{stopped}, '
+                f'{len(self.signals)} signals>')
 
 
 class _ClockInput:
@@ -1772,14 +1953,14 @@ class Clocked:
                      for identifier, declaration in drivers.items()}
         self.bank.update({identifier: declaration.default
                           for identifier, declaration in states.items()})
-        if self.clock:
-            # In SECONDS, initial zero, under the bare qualified id
-            # `time` -- the one global snapshot entry the state delivery
-            # already reserves, so no collision with a driver or a state
-            # is possible: a root-declared one of that name is already
-            # refused at class definition for shadowing the assembly
-            # member (design section 3).
-            self.bank[CLOCK_NAME] = 0.0
+        # Every machine's clock: in SECONDS, initial zero, under the bare
+        # qualified id `time` -- the one global snapshot entry the state
+        # delivery already reserves, so no collision with a driver or a
+        # state is possible: a root-declared one of that name is already
+        # refused at class definition for shadowing the assembly member.
+        # Only a run moves it. `self.clock` says whether the root's
+        # relations may READ it, which is what the elapsed base declares.
+        self.bank[CLOCK_NAME] = 0.0
         #: The free name every published bound reads its own
         #: coordinate's start-of-request value under. `$own` cannot
         #: travel -- the document's expression language admits exactly
@@ -1791,8 +1972,12 @@ class Clocked:
         #: bank taken against one machine is refused against another.
         self.identity = hashlib.sha256(
             self.described().encode()).hexdigest()
-        self.model = (f'{type(node).__name__}'
-                      f'({",".join(sorted(self.bank))})')
+        # The ids the MODEL declares, and the clock where its relations
+        # read it: what a refused snapshot's message names the model by.
+        declared = set(drivers) | set(states)
+        if self.clock:
+            declared.add(CLOCK_NAME)
+        self.model = f'{type(node).__name__}({",".join(sorted(declared))})'
         for identifier, value in (state or {}).items():
             if identifier not in self.bank:
                 known = ', '.join(sorted(self.bank)) or 'none'
@@ -1808,6 +1993,22 @@ class Clocked:
         # must not have to filter out interlocks, so the two rings are
         # two (ADR-108's own reason, taken for the request).
         self._stops = deque(maxlen=record) if record else None
+        #: The instructions' names, which a signal's refusal of a name
+        #: nothing declares lists beside the inputs.
+        self.instruction_names = tuple(sorted(instructions))
+        #: Every signal on its way, by input, in the order sent; and
+        #: every one a later signal replaced since the last run, which
+        #: that run reports.
+        self._signals = {}
+        self._replaced = []
+        #: Per relation and per constraint, the inputs whose motion can
+        #: move its level, the clock included where the relations read
+        #: it: what decides, piece by piece, what is examined at all.
+        self._reads = [frozenset(name for name, jump in relation.jumps.items()
+                                 if jump.shape != 'constant')
+                       for relation in self.relations]
+        self._read = frozenset().union(*(
+            relation.jumps for relation in self.relations))
         self.initial = ClockedSnapshot(self.model, self.bank, self.identity)
         self.pose()
 
@@ -1820,23 +2021,9 @@ class Clocked:
 
     @property
     def time(self):
-        """The instant this simulation stands at, in SECONDS, under the
-        elapsed base -- and refused by name under every other clocked
-        root, naming the base that would give it one.
-
-        The ONE name of ADR-125's refused list this cycle lifts, and
-        only for this base (design section 3).
-        """
-        if self.clock:
-            return self.bank[CLOCK_NAME]
-        raise TypeError(
-            f'time belongs to a simulation with a CLOCK, and '
-            f'{type(self.node).__name__} is CLOCKED and declares no time '
-            f'base: its tree declares a State, and a state moves on '
-            f'requests rather than on a cadence. Declare '
-            f'time = Time.elapsed() on the root -- elapsed seconds that '
-            f'never wrap -- and the clock becomes a banked value '
-            f"sim.move('time', by=<seconds>) moves.")
+        """The instant this simulation stands at, in SECONDS from `0.0`:
+        the banked clock every machine has."""
+        return self.bank[CLOCK_NAME]
 
     @property
     def commits(self):
@@ -1896,6 +2083,8 @@ class Clocked:
         (design section 9, amended 2026-09-17). Cycle 2 is what CLIPS a
         request at a bound instead of refusing it whole.
         """
+        if _COUNTS is not None:
+            _count('poses')
         previous = self.bank
         with clocked_marking(self.marks if marked else ()):
             # During a REQUEST this simulation is the SOLE AUTHORITY for
@@ -2153,6 +2342,8 @@ class Clocked:
         machine never stood at (design section 5).
         """
         _enter()
+        if _COUNTS is not None:
+            _count('requests')
         declaration = self._input(input_id)
         if (by is None) == (to is None):
             raise ValueError(
@@ -2217,6 +2408,8 @@ class Clocked:
             working.update(staged)
             working[input_id] = landing
             fraction = 1.0 if span == 0.0 else (landing - origin) / span
+            if _COUNTS is not None:
+                _count('events')
             commits.append(Commit(
                 [relation.described for relation in firing],
                 fraction, landing, dict(staged)))
@@ -2228,7 +2421,9 @@ class Clocked:
         # events, the only way a compiled constraint can be violated
         # here is a COMMIT -- a state an event wrote, which the clip
         # read at its pre-request value (design section 10).
-        self._judged(levels, working, input_id, by, to)
+        asked = f'by={by!r}' if to is None else f'to={to!r}'
+        self._judged(levels, working,
+                     f"the request move('{input_id}', {asked})")
         # Nothing above touched the bank or the tree: a request that was
         # refused anywhere between here and its first event committed
         # NOTHING, exactly as a refused running tick commits nothing --
@@ -2248,6 +2443,362 @@ class Clocked:
         # not divide by (design section 5).
         return Request(input_id, by, to, origin, target, commits, admitted,
                        stops)
+
+    ##############################################
+    # Signals, and runs that let time pass
+
+    def signal(self, input_id, to=None, by=None, duration=None):
+        """Send one signal: `input_id` carried straight from where it
+        stands now to `to`, or by `by`, both in design units, over
+        `duration` seconds of machine time, one unless told.
+
+        Nothing moves, nothing is committed and nothing is posed: the
+        signal starts at the instant the clock stands at, and only a run
+        lets its time pass. A signal on an input that has one on its way
+        replaces it, from where the input stands. Everything refused is
+        refused here, changing nothing.
+        """
+        declaration = self._signalled(input_id)
+        if (by is None) == (to is None):
+            raise ValueError(
+                f"signal('{input_id}', ...) states exactly one of by= (how "
+                f'far to carry the input) and to= (where to carry it), '
+                f'both in design units; got by={by!r} and to={to!r}.')
+        if duration is None:
+            duration = 1.0
+        elif (isinstance(duration, bool) or not isinstance(duration, Real)
+              or not math.isfinite(duration) or duration < 0):
+            raise ValueError(
+                f"signal('{input_id}', duration={duration!r}): a duration "
+                f'is a finite number of seconds of machine time, zero or '
+                f'more; one second where none is given.')
+        self._refuse_moving_together(input_id, duration)
+        origin = self.bank[input_id]
+        target = (declaration.native(to) if to is not None
+                  else origin + declaration.native(by))
+        now = self.bank[CLOCK_NAME]
+        replaced = self._signals.pop(input_id, None)
+        if replaced is not None:
+            replaced.ended('cancelled', origin)
+            self._replaced.append(replaced)
+        self._signals[input_id] = _Signal(
+            input_id, origin, now, target, now + duration,
+            getattr(declaration, 'scale', None))
+
+    def _signalled(self, input_id):
+        """The declaration of the ONE input a signal may name: a declared
+        driver, refused by name otherwise."""
+        if input_id == CLOCK_NAME:
+            raise ValueError(
+                f"signal('{CLOCK_NAME}', ...) names this machine's clock, "
+                f'and the clock is not a signal: sim.run(seconds) lets '
+                f'machine time pass, and nothing else moves it.')
+        try:
+            return self.drivers[input_id]
+        except KeyError:
+            pass
+        if input_id in self.states:
+            raise ValueError(
+                f"signal('{input_id}', ...) names a State. A state is "
+                f'written by the machine at an event, through the '
+                f'committing relation that names it as a target, and a '
+                f'signal carries an INPUT: name the input whose motion '
+                f'the event is located on.')
+        inputs = ', '.join(sorted(self.drivers)) or 'none'
+        instructions = ', '.join(self.instruction_names) or 'none'
+        raise ValueError(
+            f"signal('{input_id}', ...) names nothing "
+            f'{type(self.node).__name__} declares: a signal names a '
+            f'declared input or a declared instruction by its qualified '
+            f"name -- a joint coordinate's value comes from the pose the "
+            f'inputs and the states produce, never from a signal. '
+            f'Declared inputs: {inputs}; instructions: {instructions}.')
+
+    def _refuse_moving_together(self, input_id, duration):
+        """Refuse a signal that would move two names one event level or
+        one bound reads along one piece of a run, which this engine does
+        not locate. Signals of zero duration move together before the
+        clock starts; the others move with it."""
+        together = {name for name, signal in self._signals.items()
+                    if name != input_id
+                    and (signal.ends == signal.began) == (duration == 0)}
+        if duration > 0 and self.clock:
+            together.add(CLOCK_NAME)
+        if not together:
+            return
+        together.add(input_id)
+        for relation, reads in zip(self.relations, self._reads):
+            if input_id in reads and len(reads & together) > 1:
+                names = ', '.join(sorted(reads & together))
+                raise ClockedError(
+                    f'{relation.described}: its event level reads '
+                    f'{names}, which this signal would move together, and '
+                    f'an event is located on one moving name at a time. '
+                    f"signal('{input_id}', ...) is refused and nothing "
+                    f'changed: let the other signal arrive first.')
+        for bounded in self.bounds:
+            reads = frozenset(bounded.plans)
+            if input_id in reads and len(reads & together) > 1:
+                names = ', '.join(sorted(reads & together))
+                raise ClockedError(
+                    f'{bounded.described}: its level reads {names}, which '
+                    f'this signal would move together, and a stop is '
+                    f'located on one moving name at a time. '
+                    f"signal('{input_id}', ...) is refused and nothing "
+                    f'changed: let the other signal arrive first.')
+
+    def run(self, seconds):
+        """Let `seconds` of machine time pass, as ONE request over a
+        path in time.
+
+        The path runs from the instant the bank stands at to that
+        instant plus `seconds`; along it the clock and every input with
+        a signal on its way move together, and every other bank value
+        stands. It is piecewise straight, breaking where a signal
+        arrives and where a stop halts one; signals of zero duration
+        move first, along a piece of their own at the standing clock.
+        Everything a request does -- the clip, exact events, the
+        far-side landing, synchronous reads, path order, atomicity, one
+        pose at the end -- is done piece by piece, unchanged.
+        """
+        _enter()
+        if _COUNTS is not None:
+            _count('requests')
+        origin = self.bank[CLOCK_NAME]
+        if (isinstance(seconds, bool) or not isinstance(seconds, Real)
+                or not math.isfinite(seconds) or seconds < 0):
+            raise ValueError(
+                f'sim.run({seconds!r}): a run lets a finite number of '
+                f'seconds of machine time pass, zero or more, and this '
+                f'machine stands at {origin!r} seconds. Time never runs '
+                f'backwards: restore a snapshot taken at an earlier instant '
+                f'to stand there again.')
+        end = origin + seconds
+        signals = dict(self._signals)
+        levels = [_Level(bounded, self.bank) for bounded in self.bounds]
+        pieces, stops, halted = self._path(levels, signals, origin, end)
+        working = dict(self.bank)
+        commits = []
+        for first, last, moving in pieces:
+            point = dict(first)
+            working.update(point)
+            while point != last:
+                event = self._next_event_path(working, first, point, last)
+                if event is None:
+                    break
+                landed, name, landing, firing = event
+                # SYNCHRONOUS reads, at the event's own instant: every
+                # input moving on this piece is read where it stands
+                # there, and every state as it stood before the event.
+                at_event = dict(working)
+                at_event.update(landed)
+                staged = {}
+                writers = {}
+                for relation in firing:
+                    written = relation.commit(at_event, name, landing)
+                    for identifier in written:
+                        first_writer = writers.get(identifier)
+                        if first_writer is not None:
+                            raise _two_answers(identifier, first_writer,
+                                               relation, name, landing)
+                        writers[identifier] = relation
+                    staged.update(written)
+                working.update(landed)
+                working.update(staged)
+                if _COUNTS is not None:
+                    _count('events')
+                commits.append(Commit(
+                    [relation.described for relation in firing], None, None,
+                    dict(staged), time=landed[CLOCK_NAME],
+                    signals={input_id: landed[input_id]
+                             for input_id in moving}))
+                point = landed
+            working.update(last)
+        self._judged(levels, working, f'the run sim.run({seconds!r})')
+        self._posed(working, marked=True)
+        # The run stands: what became of each signal is written now, and
+        # not before, so a refused run leaves every signal on its way.
+        outcomes = []
+        for signal in self._replaced:
+            outcomes.append(_Outcome(signal.input, signal.admitted(working),
+                                     signal.status))
+        self._replaced = []
+        for input_id, signal in signals.items():
+            if input_id in halted:
+                signal.ended('blocked', halted[input_id])
+                del self._signals[input_id]
+            elif signal.ends <= end:
+                signal.ended('completed', signal.target)
+                del self._signals[input_id]
+            outcomes.append(_Outcome(input_id, signal.admitted(working),
+                                     signal.status))
+        if self._ring is not None:
+            self._ring.extend(commits)
+            self._stops.extend(stops)
+        return Run(origin, working[CLOCK_NAME], commits, stops, outcomes)
+
+    def _path(self, levels, signals, origin, end):
+        """A run's path as straight pieces `(first, last, moving)`: the
+        point each starts at and the one it ends at, every input with a
+        signal on its way and the clock by name, and the inputs whose
+        signals are on their way along it. Broken where a signal of zero
+        duration has been carried, where a signal arrives and where a
+        stop halts one. Every stop is located here, ONCE, over the bank
+        as the run found it and before the first event, exactly as a
+        request clips its path. Returns the pieces, the stops met and the
+        inputs halted, each where it was halted."""
+        motions = dict(signals)
+        point = {CLOCK_NAME: origin}
+        for input_id in motions:
+            point[input_id] = self.bank[input_id]
+        pieces = []
+        stops = []
+        halted = {}
+        sudden = [signal for signal in motions.values()
+                  if signal.ends == signal.began]
+        if sudden:
+            target = dict(point)
+            for signal in sudden:
+                target[signal.input] = signal.target
+            point = self._piece(levels, point, target, motions, pieces,
+                                stops, halted)
+            for signal in sudden:
+                motions.pop(signal.input, None)
+        instant = origin
+        while instant < end:
+            boundary = end
+            for signal in motions.values():
+                if instant < signal.ends < boundary:
+                    boundary = signal.ends
+            target = {CLOCK_NAME: boundary}
+            for input_id in point:
+                if input_id != CLOCK_NAME:
+                    signal = motions.get(input_id)
+                    target[input_id] = (point[input_id] if signal is None
+                                        else signal.at(boundary))
+            point = self._piece(levels, point, target, motions, pieces,
+                                stops, halted)
+            instant = point[CLOCK_NAME]
+            for input_id, signal in list(motions.items()):
+                if signal.ends <= instant:
+                    del motions[input_id]
+        return pieces, stops, halted
+
+    def _piece(self, levels, point, target, motions, pieces, stops,
+               halted):
+        """One straight piece from `point` toward `target`, clipped at
+        the first stop on it: the piece is appended to `pieces`, the
+        stops met to `stops`, the inputs they halt are taken out of
+        `motions` and into `halted`, and the point the piece ends at is
+        returned."""
+        moving = tuple(motions)
+        reached = self._clip_piece(levels, point, target) if levels else None
+        if reached is None:
+            if target != point:
+                pieces.append((point, target, moving))
+            return target
+        landed, met, names = reached
+        for level, name, values, landing in met:
+            bounded = level.bounded
+            stops.append(Stop(
+                bounded.coordinate, bounded.side,
+                bounded.bound_at(values, name, landing),
+                bounded.value_at(values, name, landing), None, None,
+                time=landed[CLOCK_NAME],
+                signals={input_id: landed[input_id] for input_id in names}))
+        for input_id in names:
+            motions.pop(input_id, None)
+            halted[input_id] = landed[input_id]
+        if landed != point:
+            pieces.append((point, landed, moving))
+        return landed
+
+    def _clip_piece(self, levels, point, target):
+        """The earliest stop on one straight piece: the point it halts
+        the piece at, each constraint met there with the name it was
+        located on, the values it read and the landing, and the inputs
+        halted -- every moving input the met levels read. `None` where
+        the piece is clear."""
+        moving = [name for name in target
+                  if name != CLOCK_NAME and target[name] != point[name]]
+        found = []
+        for level in levels:
+            bounded = level.bounded
+            names = [name for name in moving if bounded.moves_with(name)]
+            if not names:
+                continue
+            name, = names
+            values = dict(level.values)
+            for read in bounded.names:
+                if read in point:
+                    values[read] = point[read]
+            reached = bounded.clip(values, name, point[name],
+                                   target[name] - point[name],
+                                   level.threshold)
+            if reached is None:
+                continue
+            fraction, landing = reached
+            found.append((fraction, _derived(point, target, name, landing),
+                          (level, name, values, landing)))
+        if not found:
+            return None
+        landed = min(found, key=lambda entry: entry[0])[1]
+        met = [entry[2] for entry in found if entry[1] == landed]
+        names = sorted({name for _level, name, _values, _landing in met})
+        return landed, met, names
+
+    def _next_event_path(self, bank, first, point, end):
+        """`_next_event` on the rest of one straight piece of a run, from
+        `point` to `end`: the event that comes first along it, as the
+        whole path point it landed at, the name it landed in, its
+        landing, and every relation that fires there. The point is
+        derived from the piece's own `first` point, so the instant of an
+        event does not depend on how many came before it.
+
+        A relation none of whose moving names moves is not located, and
+        a piece along which only the clock moves examines no relation
+        unless a relation reads the clock. A
+        relation is located by its own `next_event` on the one moving
+        name its level reads and landed in it, so a run with one signal
+        locates exactly what today's request of the same travel does. Two
+        relations are one event exactly when they landed in the same name
+        on the same float; the event that comes first is the one whose
+        landing comes first along the path, compared in the name where
+        both landed in one, and by instant otherwise.
+        """
+        moving = [name for name in end if end[name] != point[name]]
+        if moving == [CLOCK_NAME] and CLOCK_NAME not in self._read:
+            return None
+        earliest = None
+        landings = {}
+        for relation in self.relations:
+            if _COUNTS is not None:
+                _count('relations_examined')
+            names = [name for name in moving if name in relation.jumps]
+            if not names:
+                continue
+            if len(names) > 1:
+                names = [name for name in names
+                         if relation.jumps[name].shape != 'constant']
+                if not names:
+                    continue
+            name, = names
+            found = relation.next_event(bank, name, point[name],
+                                        end[name] - point[name], end[name])
+            if found is None:
+                continue
+            _where, landing = found
+            landed = _derived(first, end, name, landing)
+            landings[id(relation)] = (name, landing)
+            if earliest is None or _sooner(
+                    name, landing, landed, earliest, point, end):
+                earliest = (name, landing, landed)
+        if earliest is None:
+            return None
+        name, landing, landed = earliest
+        firing = [relation for relation in self.relations
+                  if landings.get(id(relation)) == (name, landing)]
+        return landed, name, landing, firing
 
     ##############################################
     # The clip, and the judgement that closes a request
@@ -2281,7 +2832,7 @@ class Clocked:
             landing, (landing - origin) / requested) for level in met)
         return landing, stops
 
-    def _judged(self, levels, bank, input_id, by, to):
+    def _judged(self, levels, bank, asked):
         """Every compiled constraint, over the bank the request ends at.
 
         Made BEFORE the tree is posed, so a refused request never poses
@@ -2292,7 +2843,7 @@ class Clocked:
             held = {name: bank[name] for name in bounded.names}
             held[_OWN] = level.values[_OWN]
             if bounded.level.evaluate(held) > level.threshold:
-                raise _commit_out_of_range(level, held, input_id, by, to)
+                raise _commit_out_of_range(level, held, asked)
 
     def _next_event(self, bank, input_id, current, delta, endpoint):
         """The next event on the remaining path: its landing, and every
@@ -2302,22 +2853,29 @@ class Clocked:
         are the SAME float. No tolerance decides it: a tolerance stated
         as a fraction of the request's travel would make one long
         request merge events that several short requests keep apart.
+
+        The next event is the one whose LANDING comes first along the
+        path, and never the one solved at the smallest fraction: the two
+        orders can disagree by an ulp, and the event chosen by fraction
+        would leave the other's surface behind its landing, lost.
         """
-        earliest = None
+        direction = math.copysign(1.0, delta)
+        landing = None
         landings = {}
         for relation in self.relations:
+            if _COUNTS is not None:
+                _count('relations_examined')
             if not relation.moves_with(input_id):
                 continue
             found = relation.next_event(bank, input_id, current, delta, endpoint)
             if found is None:
                 continue
-            where, landing = found
-            landings[id(relation)] = landing
-            if earliest is None or where < earliest[0]:
-                earliest = (where, landing)
-        if earliest is None:
+            _where, landed = found
+            landings[id(relation)] = landed
+            if landing is None or direction * (landed - landing) < 0.0:
+                landing = landed
+        if landing is None:
             return None
-        landing = earliest[1]
         firing = [relation for relation in self.relations
                   if landings.get(id(relation)) == landing]
         return landing, firing
@@ -2353,6 +2911,35 @@ class Clocked:
             f"driver by its qualified id -- a joint coordinate's value "
             f'comes from the pose the drivers and the states produce, '
             f'never from a request; declared: {known}.')
+
+
+##############################################
+# The arithmetic of a run's path
+
+def _derived(point, end, name, landing):
+    """The whole path point at which the moving `name` stands at
+    `landing`, on the straight piece from `point` to `end`: the landed
+    name exactly, every other name -- the clock included -- at the same
+    fraction of the piece, and the piece's end itself where the landing
+    is its end."""
+    if landing == end[name]:
+        return dict(end)
+    fraction = (landing - point[name]) / (end[name] - point[name])
+    return {other: (landing if other == name else
+                    point[other] + (end[other] - point[other]) * fraction)
+            for other in end}
+
+
+def _sooner(name, landing, landed, earliest, point, end):
+    """Whether an event landed in `name` at `landing` comes before the
+    `earliest` found so far on the piece from `point` to `end`: compared
+    in the name where both landed in one, so no rounding of the instant
+    can reorder them, and by instant otherwise."""
+    other, other_landing, other_landed = earliest
+    if name == other:
+        direction = math.copysign(1.0, end[name] - point[name])
+        return direction * (landing - other_landing) < 0.0
+    return landed[CLOCK_NAME] < other_landed[CLOCK_NAME]
 
 
 ##############################################

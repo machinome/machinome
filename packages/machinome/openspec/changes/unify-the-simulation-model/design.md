@@ -269,6 +269,13 @@ first, in phase 1, red-first on today's request, before anything else.
    then 255 gives 7 (`lost_event.py`). On a 6000 rpm engine run frame by
    frame the defect loses 7 of 499 turns and then 490 of 500 sparks (rate
    spike).
+   As built (21 December 2026): for the first crossing of a path that
+   does not start on a surface. Read behind a surface the path starts
+   on too, as the spike read it, one long request and two short ones
+   disagree on the corpus's `Ceiling`; that case keeps today's rule,
+   and the step it loses is in `workflow/warts.md` (`evidence.md`,
+   1.4). The second correction was reproduced on one input moved by
+   today's `move`, which the spike had not managed.
 2. **The next event is chosen by its landing instant**, not by solved
    fraction (finding 2). `Clocked._next_event`, line 2305
    (`where < earliest[0]`); the viewer's `machine.ts` line 213. Shown only

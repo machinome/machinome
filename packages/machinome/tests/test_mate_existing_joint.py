@@ -87,7 +87,8 @@ class ExistingJointTest(BaseNodeTest):
         sim.move('crank', by=720)
         self.assertEqual(sim.state['count'], 2)
         self.assertEqual(sim.node.mount.value, 72)
-        self.assertEqual(set(sim.state), {'crank', 'count'})
+        # The handle adds no bank entry: drivers, states and the clock.
+        self.assertEqual(set(sim.state), {'crank', 'count', 'time'})
         saved = sim.snapshot()
         sim.move('crank', by=360)
         later = dict(sim.state)

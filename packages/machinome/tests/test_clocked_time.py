@@ -153,15 +153,12 @@ class BankTest(BaseNodeTest):
         sim.reset()
         self.assertEqual(sim.state, {'count': 0, 'engaged': 1, 'time': 0.0})
 
-    def test_a_clocked_root_with_no_base_has_no_clock_in_its_bank(self):
+    def test_a_clocked_root_with_no_base_banks_its_clock_too(self):
+        """Every machine banks its clock; the elapsed base says only
+        that its relations may read it."""
         sim = Sim(Clockless())
-        self.assertNotIn('time', sim.state)
-        with self.assertRaises(TypeError) as caught:
-            sim.time
-        message = str(caught.exception)
-        self.assertIn('time', message)
-        self.assertIn('CLOCKED', message)
-        self.assertIn('Time.elapsed()', message)
+        self.assertEqual(sim.state['time'], 0.0)
+        self.assertEqual(sim.time, 0.0)
 
     def test_a_root_declared_driver_named_time_is_refused(self):
         """The no-collision claim, ASSERTED: a bare bank id belongs only
@@ -754,10 +751,11 @@ class RefusedNamesTest(BaseNodeTest):
     # `trigger` left this list with `play-the-instruction`: an
     # instruction under a clocked root is ONE REQUEST under EVERY time
     # base, so it is refused here no more than `move` is.
-    REFUSED = ('run', 'at', 'every', 'tick', 'rate', 'commands',
+    # `run` is not here: it lets machine time pass on every machine.
+    REFUSED = ('at', 'every', 'tick', 'rate', 'commands',
                'program', 'crossings')
 
-    CALLS = {'run': (0.0,), 'at': (0.0,), 'every': (1.0, print),
+    CALLS = {'at': (0.0,), 'every': (1.0, print),
              'rate': ('engaged', 1.0)}
 
     def test_every_cadence_name_is_still_refused(self):
@@ -775,6 +773,7 @@ class RefusedNamesTest(BaseNodeTest):
     def test_the_clocked_surface_and_the_clock_are_admitted(self):
         sim = Sim(Regulator())
         for name in ('move', 'trigger', 'snapshot', 'restore', 'reset',
-                     'initial', 'state', 'commits', 'stops', 'time'):
+                     'initial', 'state', 'commits', 'stops', 'time',
+                     'signal', 'run'):
             with self.subTest(name=name):
                 self.assertTrue(hasattr(sim, name))

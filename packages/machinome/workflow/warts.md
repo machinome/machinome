@@ -3067,6 +3067,32 @@ event-driven kind as it stands. Neither is triaged.
   taken from the landing and the branch read at the start. Not reproduced
   on a request that moves one input.
 
+## Found building the one simulation model (21 December 2026)
+
+Met on the bench `unified-model` while the first correction of the
+clock-with-inputs spike was built (change `unify-the-simulation-model`,
+`evidence.md`, 1.4). In the engine as it stood before the change, and
+left as it is. Not triaged.
+
+- **A level standing exactly on a surface loses that step when the far
+  side lies beyond the next representable value.** The corpus's `Ceiling`
+  (`tests/clocked_project/calculator.py`, `at = ceil(crank / 360)`) stands
+  at `crank = 0`, on a surface. `ceil` steps from 0 to 1 at the first
+  float whose quotient by 360 is above zero, `8.94e-322`, hundreds of
+  representable values past the start, the division underflowing before
+  it. `Committing.next_event` in `simulation/clocked.py` asks for the far
+  side of a surface the path starts on at the next representable value
+  only, reads the same branch there, and takes the surface as not this
+  request's; the step from 0 to 1 is never an event, on one long request
+  or on two short ones, and the committed corpus records it so. Asking
+  the far-side walk instead would find it, change the corpus's bytes and
+  the viewer's replay with them, and is a change of behaviour nobody has
+  asked for. The correction built with the one model (the branch before
+  the first crossing read at the path's start) was kept away from this
+  case for that reason: applied behind a surface the path starts on, it
+  made `move('crank', by=500)` report two events where `by=1` then
+  `by=499` reported one.
+
 ## Findings from the corpora, met by the `when` cycle (20 December 2026)
 
 Found while the materials campaign's second cycle (`choose-by-a-condition`,

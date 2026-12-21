@@ -490,7 +490,7 @@ class PublishedRemainderTest(BaseNodeTest):
             [{'units': index + 1, 'tens': 0} for index in range(9)]
             + [{'units': 0, 'tens': 1}])
         self.assertEqual(sim.state, {'crank': 3610.0, 'tens': 1,
-                                     'units': 0})
+                                     'time': 0.0, 'units': 0})
 
     def test_an_integer_state_takes_the_nearest_whole_native_unit(self):
         """(2.4c) `State.committed` is Python's `round`: the nearest
@@ -591,7 +591,8 @@ class CompiledForPublicationTest(BaseNodeTest):
         bind_declared_defaults(node)
         machine, initial = clocked_of(node)
         self.assertIsInstance(machine, Clocked)
-        self.assertEqual(initial, {'crank': 0, 'units': 0, 'tens': 0})
+        self.assertEqual(initial, {'crank': 0, 'units': 0, 'tens': 0,
+                                   'time': 0.0})
 
     def test_publication_leaves_a_posed_tree_as_it_found_it(self):
         from machinome.simulation.clocked import clocked_of
@@ -603,7 +604,8 @@ class CompiledForPublicationTest(BaseNodeTest):
         bind_declared_defaults(node)
         sim = Sim(node)
         sim.move('crank', by=750.0)
-        self.assertEqual(sim.state, {'crank': 750.0, 'units': 2, 'tens': 0})
+        self.assertEqual(sim.state, {'crank': 750.0, 'units': 2, 'tens': 0,
+                                     'time': 0.0})
         before_states = self.snapshots(node)
         before_operations = self.operations(node)
 

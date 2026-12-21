@@ -517,11 +517,12 @@ no bisection, no tolerance and no knob:
    the relation, the name whose motion curves it and the primitive, and
    saying an event is solved and never searched.
 2. A crossing SHALL fire only when the step is RISING — `at`'s branch
-   after the crossing greater than its branch before. The branch before
-   SHALL be read at the point from which the path last resumed toward the
-   crossing — the run's start, a piece's start or the previous landing —
-   and never between that point and the crossing; the branch after SHALL
-   be read AT THE LANDING. A falling step SHALL fire nothing; a mechanism
+   after the crossing greater than its branch before. For the first
+   crossing of a path that does not start on a surface, the branch before
+   SHALL be read at the point from which the path resumed — the run's
+   start, a piece's start or the previous landing — and never between
+   that point and the crossing; the branch after SHALL be read AT THE
+   LANDING. A falling step SHALL fire nothing; a mechanism
    that commits on the other edge states it by negating its own level.
    Where the level stands exactly on a surface where the path starts, the
    branch before SHALL be read there and the far side asked for at the next

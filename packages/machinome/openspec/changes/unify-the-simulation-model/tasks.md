@@ -51,37 +51,42 @@ How to read these tasks:
 
 ## 1. Signals and time
 
-- [ ] 1.1 Red: new `tests/test_machine_cost.py` asks a counting context of
+- [x] 1.1 Red: new `tests/test_machine_cost.py` asks a counting context of
   the executor for relations examined, `next_event` calls, level
   evaluations, bound evaluations, quadratic solves and poses over one
   request; fails, there is no seam.
-- [ ] 1.2 Add the counters to `simulation/clocked.py`, private, off unless a
+- [x] 1.2 Add the counters to `simulation/clocked.py`, private, off unless a
   test turns them on, imported by no public module (the spike's `_COUNTS`,
   `_counting`, `_counted` as a pattern). Run a fixed script of today's
   `move` requests over the register, clearing, pawl and counter fixtures of
   `tests/clocked_project/`; write the numbers and the script into the test
   as literals and into the change's `evidence.md`. These are "today's
   numbers" for every later cost task.
-- [ ] 1.3 Red: in `tests/test_clocked_solver.py`, a fixture with
+- [x] 1.3 Red: in `tests/test_clocked_solver.py`, a fixture with
   `at = floor(crank / 36)` (new, in `tests/clocked_project/`) moved to
   `251.99999999999997` then `254.99999999999997` counts 7 teeth; fails
   with 6 (the spike's `lost_event.py`).
-- [ ] 1.4 Read the branch before a crossing at the point the path resumes
+- [x] 1.4 Read the branch before a crossing at the point the path resumes
   from, in `Committing.next_event` (`clocked.py` lines 215-217). 1.3
-  passes; the suite and 1.2's counters are unchanged.
-- [ ] 1.5 Red: two relations whose landings come in the opposite order to
+  passes; the suite and 1.2's counters are unchanged. Built for the first
+  crossing of a path that does not start on a surface: read behind a
+  surface the path starts on as well, as the spike did, one long request
+  and two short ones disagree on the corpus's `Ceiling` (`evidence.md`,
+  1.4). The rule for a path starting on a surface stays as it was, with
+  the step it loses recorded in `workflow/warts.md`; the spec says so.
+- [x] 1.5 Red: two relations whose landings come in the opposite order to
   their solved fractions both fire, in landing order. If one input cannot
   reproduce it, write it with the joint fixture of 1.11 and make it pass
   there. Choose the next event by landing instant in `Clocked._next_event`
   (line 2305).
-- [ ] 1.6 Red, new `tests/test_machine_time.py`: a root with a `State` and
+- [x] 1.6 Red, new `tests/test_machine_time.py`: a root with a `State` and
   no time base has `time` in `sim.state`; `sim.time` reads `0.0`;
   `Sim(model, state={'time': 2.0})` is accepted; snapshot, `restore` and
   `reset` carry it. Each fails today (refused). Implement in
   `Clocked.__init__` and `Clocked.time`; `described()` and `published()`
   are left to phase 4. The pose binds no node's time: `self.time` is
   refused in phase 3 (task 3.7, ruling 14).
-- [ ] 1.7 Red, new `tests/test_machine_signals.py`: `sim.signal` returns
+- [x] 1.7 Red, new `tests/test_machine_signals.py`: `sim.signal` returns
   `None` and moves nothing; no duration means one second; `run(d)` after
   `signal(duration=d)` lands exactly on the target; two signals sent before
   a run start together; a new signal replaces the one on its way from
@@ -92,13 +97,13 @@ How to read these tasks:
   `run(-1)` and `run(nan)` refused naming the instant; refusals of both or
   neither of `to`/`by`, a negative or non-finite duration, a state, `time`,
   an unknown name (listing inputs and instructions).
-- [ ] 1.8 Implement one signal on its way: the signal's motion and exact end
+- [x] 1.8 Implement one signal on its way: the signal's motion and exact end
   instant, the run as one request over a piecewise path, the `Run` of
   design section 3 (ruling 3: `origin`, `end`, `commits` with `relations`, `targets`,
   `time`, `signals`; `stops` with `coordinate`, `side`, `bound`, `time`,
   `signals`; `signals` with `admitted` and `status`), the rings.
   `Sim.signal`, `Sim.run`, `Sim.time` in `simulation/sim.py`.
-- [ ] 1.9 Red then green, `tests/test_machine_cost.py`: 1.2's script as
+- [x] 1.9 Red then green, `tests/test_machine_cost.py`: 1.2's script as
   signals of the same travel, each followed by a run of its duration, gives
   the recorded events, landings, values and banks, and the recorded counts
   of relations examined, `next_event` calls and level evaluations, with one

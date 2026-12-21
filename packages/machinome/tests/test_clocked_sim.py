@@ -35,7 +35,8 @@ class ConstructionTest(BaseNodeTest):
 
     def test_a_clocked_sim_takes_no_dt_and_holds_the_bank(self):
         sim = Sim(Counter())
-        self.assertEqual(sim.state, {'crank': 0, 'tens': 0, 'units': 0})
+        self.assertEqual(sim.state, {'crank': 0, 'tens': 0, 'time': 0.0,
+                                     'units': 0})
         self.assertFalse(sim.running)
         self.assertTrue(sim.clocked)
         # Posed once, at the declared defaults.
@@ -295,13 +296,15 @@ class CadenceRefusalTest(BaseNodeTest):
     # because a clocked model has no clock but it does have stops.
     # `trigger` is not here either, since `play-the-instruction`: an
     # instruction under a clocked root is ONE REQUEST, which is the one
-    # verb of this list with a meaning here.
-    REFUSED = ('run', 'at', 'every', 'time', 'tick', 'rate',
+    # verb of this list with a meaning here. `time` and `run` are not
+    # here either: every machine banks its clock, `sim.time` reads it,
+    # and `sim.run(seconds)` lets machine time pass.
+    REFUSED = ('at', 'every', 'tick', 'rate',
                'commands', 'program', 'crossings')
 
     #: How each refused name is reached: a property is read, and a
     #: method is called with arguments it would otherwise accept.
-    CALLS = {'run': (0.0,), 'at': (0.0,), 'every': (1.0, print),
+    CALLS = {'at': (0.0,), 'every': (1.0, print),
              'rate': ('crank', 1.0)}
 
     def test_every_cadence_name_is_refused(self):
@@ -319,9 +322,12 @@ class CadenceRefusalTest(BaseNodeTest):
     def test_the_clocked_surface_is_admitted(self):
         sim = Sim(Counter())
         for name in ('move', 'trigger', 'snapshot', 'restore', 'reset',
-                     'initial', 'state', 'commits', 'stops'):
+                     'initial', 'state', 'commits', 'stops', 'time',
+                     'signal', 'run'):
             with self.subTest(name=name):
                 self.assertTrue(hasattr(sim, name))
+        self.assertEqual(sim.time, 0.0)
+        self.assertEqual(sim.run(0.0).commits, ())
 
     def test_trigger_is_not_refused_as_a_cadence(self):
         """Task 3.7: `trigger` LEFT this list. A root declaring no
@@ -458,9 +464,12 @@ class NonFiniteCommitTest(BaseNodeTest):
 class TimeTest(BaseNodeTest):
     """Task 6.15: a clocked pose leaves `time` symbolic."""
 
-    def test_time_is_absent_from_the_bank(self):
+    def test_the_banked_clock_is_not_bound_into_the_pose(self):
+        """Every machine banks its clock, and a pose binds no node's
+        time: a model reads none."""
         sim = Sim(Timed())
-        self.assertNotIn('time', sim.state)
+        self.assertEqual(sim.state['time'], 0.0)
+        self.assertIsInstance(sim.node.face.turn.value, GraphValue)
 
     def test_the_pose_reads_the_symbolic_animation_variable(self):
         sim = Sim(Timed())

@@ -723,5 +723,6 @@ class ZeroBehaviourChangeTest(BaseNodeTest):
         self.assertEqual(request.stops, ())
         self.assertEqual([commit.value for commit in request.commits],
                          [360.0, 720.0, 1080.0])
-        self.assertEqual(sim.state, {'crank': 1080.0, 'tens': 0, 'units': 3})
+        self.assertEqual(sim.state, {'crank': 1080.0, 'tens': 0, 'time': 0.0,
+                                     'units': 3})
         self.assertEqual(sim.stops, ())

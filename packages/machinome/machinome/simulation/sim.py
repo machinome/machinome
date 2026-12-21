@@ -338,6 +338,18 @@ class Sim:
     ##############################################
     # The running surface
 
+    def signal(self, name, to=None, by=None, duration=None):
+        """Send a signal: the declared input `name` carried straight from
+        where it stands to `to`, or by `by`, both in design units, over
+        `duration` seconds of machine time -- one second unless told.
+
+        Returns nothing and moves nothing: the signal starts at the
+        instant the clock stands at, and `run(seconds)` lets its time
+        pass. A new signal on an input replaces the one on its way.
+        """
+        self._clocked_only('signal()').signal(name, to=to, by=by,
+                                              duration=duration)
+
     def move(self, input_id, by=None, to=None, duration=None):
         """Move a declared input BY a travel or TO a value.
 
@@ -418,10 +430,10 @@ class Sim:
 
         Under a RUNNING root that is the run's whole bank -- every driver
         AND every joint coordinate of the linked tree -- because under
-        that base the coordinates are the state. Under a CLOCKED root it
-        is every driver AND every state, and `time` is deliberately not
-        in it: a clocked root declares no time base. Under any other
-        root it is the driver bank, exactly as it always was."""
+        that base the coordinates are the state. Under a root whose tree
+        declares a `State` it is every driver, every state and the clock,
+        `time`. Under any other root it is the driver bank, exactly as it
+        always was."""
         if self._clocked is not None:
             return self._clocked.state
         if self._run is not None:
@@ -480,10 +492,8 @@ class Sim:
         `+= dt` drifts off the instant a scenario names (ADR-050's
         reasoning applied to simulation time).
 
-        Under a CLOCKED root it is the BANKED clock of a root declaring
-        `Time.elapsed()`, and refused by name under one declaring no
-        time base (OpenSpec change ``time-without-running``, design
-        section 3).
+        Under a root whose tree declares a `State` it is the banked
+        clock, which only a run moves.
         """
         if self._clocked is not None:
             return self._clocked.time
@@ -600,7 +610,16 @@ class Sim:
             self.node.set_state(**self._binding())
 
     def run(self, duration):
-        """Step for `duration` seconds of simulated time.
+        """Let `duration` seconds of machine time pass.
+
+        Under a root whose tree declares a `State` this is ONE run: the
+        clock and every input with a signal on its way move together,
+        every event on the way is found and committed in the order it
+        happens, the tree is posed once at the end, and the `Run`
+        returned says what happened and where every signal got to.
+
+        Under any other root it steps for `duration` seconds of simulated
+        time.
 
         Actions already due at the current tick run first, so a
         scenario opening with `at(0.0).trigger(...)` takes effect on
@@ -609,7 +628,8 @@ class Sim:
         and only then runs what was scheduled -- an action must see the
         state its tick produced, never the one before it.
         """
-        self._not_clocked('run()')
+        if self._clocked is not None:
+            return self._clocked.run(duration)
         duration = finite_seconds(duration, 'duration')
         if duration < 0:
             raise ValueError(

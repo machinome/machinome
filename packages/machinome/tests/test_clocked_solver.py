@@ -35,6 +35,8 @@ from machinome.units.label import Label
 from .base import BaseNodeTest
 from .clocked_project.counter import Counter, KinkedCounter, Reverse
 from .clocked_project.parts import Dial
+from .clocked_project.landing_order import EARLY, LATE, LandingOrder
+from .clocked_project.teeth import Teeth
 from .clocked_project.ties import (NonStrict, SamePair, Strict, SwappedPair,
                                    T, UP, UlpPair)
 
@@ -323,3 +325,42 @@ class LandingContainmentTest(BaseNodeTest):
         self.assertEqual(values(sim.move('crank', to=360.0)), [360.0])
         self.assertEqual(sim.move('crank', by=0.0).commits, ())
         self.assertEqual(sim.state['units'], 1)
+
+
+class ResumingNearASurfaceTest(BaseNodeTest):
+    """The branch before a crossing is read where the path resumed, never
+    between there and the crossing: a crossing a few ulps past a path's
+    start puts any point between them on the far side, the step reads as
+    not rising, and the event is lost."""
+
+    def test_a_crossing_ulps_past_the_start_fires(self):
+        sim = Sim(Teeth())
+        sim.move('crank', to=251.99999999999997)
+        self.assertEqual(sim.state['teeth'], 6)
+        request = sim.move('crank', to=254.99999999999997)
+        self.assertEqual(len(request.commits), 1)
+        self.assertEqual(sim.state['teeth'], 7)
+
+    def test_it_counts_what_whole_values_count(self):
+        sim = Sim(Teeth())
+        sim.move('crank', to=251.0)
+        sim.move('crank', to=255.0)
+        self.assertEqual(sim.state['teeth'], 7)
+        whole = Sim(Teeth())
+        whole.move('crank', to=254.99999999999997)
+        self.assertEqual(whole.state['teeth'], 7)
+
+
+class LandingOrderTest(BaseNodeTest):
+    """The next event is the one whose landing comes first along the
+    path, never the one solved at the smallest fraction: the two orders
+    can disagree, and the event chosen by fraction would leave the
+    other's surface behind it, lost."""
+
+    def test_both_fire_in_landing_order(self):
+        sim = Sim(LandingOrder())
+        request = sim.move('crank', to=14.0)
+        self.assertEqual(values(request), [EARLY, LATE])
+        self.assertEqual(sim.state['a'], 1)
+        # The floor fired second, reading what the comparison committed.
+        self.assertEqual(sim.state['b'], 11)
