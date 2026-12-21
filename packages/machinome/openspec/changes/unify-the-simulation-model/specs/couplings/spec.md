@@ -134,9 +134,7 @@ The system SHALL refuse by name, naming the relation or level as written and
 what it reads, and changing nothing:
 
 - when a simulation is constructed over the tree: a rate law curved in a
-  source when an event reads the part the rate moves; and a bound whose
-  level reads a part a `rate=` relation moves, or a part composed after
-  it;
+  source when an event reads the part the rate moves;
 - an event whose level is curved in the machine's clock — one reading a
   part positioned by a curved law of a part a `rate=` relation moves, as a
   swing is;

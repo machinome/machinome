@@ -240,8 +240,8 @@ How to read these tasks:
   position bit-exact.
 - [x] 2.5 Red: refused by name, nothing changed: a rate curved in a source
   when an event reads the part; a bound whose level reads a rate part
-  (kept until the count of task 3.4 is brought to the pilot, design "Open
-  Questions", item 1); a
+  (kept until the count of task 3.4 was brought to the pilot; ruling 18
+  then made it a judged range, task 3.5a); a
   cam over a part whose rate glides; a rate multiplying two sources gliding
   together; `R*sin(throttle)` with the throttle gliding; a part running
   against a stop that retreats more slowly than it advances (known point
@@ -298,7 +298,11 @@ How to read these tasks:
   `sim.run`, `sim.every`, `sim.at` work; `sim.identity` exists; the
   counters show one pose per scheduled instant and per run end and nothing
   else. Implement: `Sim.__init__` constructs the engine for every tree.
-- [ ] 3.4 Red, `tests/test_machine_without_state.py`, ruling 13: a range on
+- [x] 3.4 (built by the builder of 3.1 to 3.5; ticked at the review once
+  the count had been put to the pilot and ruling 18 given. The ranges
+  through a curved law in the catalogue stand as 78 candidates of a text
+  search, not confirmed joint by joint; no decision waits on them.)
+  Red, `tests/test_machine_without_state.py`, ruling 13: a range on
   a coordinate the model positions in `simulate()`, and one through a law
   curved in its input, are not compiled as stops; a run that ends with
   either beyond its range, or passes beyond it at a `sim.every` instant, is
@@ -308,6 +312,17 @@ How to read these tasks:
   both cases and, separately, ranges on parts after a part a formula of
   `self.time` turns (the bound of design "Open Questions", item 1); record
   the counts in `evidence.md` and bring the second to the pilot.
+- [ ] 3.5a Ruling 18. Red, `tests/test_machine_rate.py`: a range on a part
+  a `rate=` relation moves, and one on a part driven after it by `ratio=`,
+  no longer refuse the construction; neither is a stop nor halts a signal;
+  a run that ends with the part beyond its range, or stands beyond it at a
+  `sim.every` instant, is refused naming the joint, the side, the bound
+  and the value, and commits nothing; a run that ends inside it stands. A
+  motor whose rate law states the stop (reading its own part) never meets
+  the refusal. The test of task 2.5 that asserted the refusal at
+  construction (`RangedMotor`) is rewritten to this rule and named in the
+  record. Implement where the chain of a bounded coordinate meets a motor
+  (`_Chains._law`): unfollowed, as a range through a curved law is.
 - [x] 3.5 Red: an instruction naming two drivers sends two signals together
   over its duration; the refusal of `compile_clocked` lines 443-465 goes,
   the refusal of a state target stays.

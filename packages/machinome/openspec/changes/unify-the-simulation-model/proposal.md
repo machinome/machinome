@@ -390,6 +390,19 @@ given; `inventory.md` and `design.md` cite them as "ruling n".
     memory at its defaults disagrees with (a crank two turns in and a
     turn counter at zero); the plan shows that case before any project
     depends on it (known point 7).
+18. **A range on a part a motor moves is judged, not refused** (ruled on
+    21 December 2026). A range on a part a `rate=` relation moves,
+    directly or through the relations after it, is treated as ruling 13
+    treats a range the engine cannot follow: it is not a stop and halts
+    no signal; it is checked where a run ends and at each scheduled
+    instant, and a run that ends beyond it is refused. The model is no
+    longer refused when the simulation is built. Put to him with the
+    count: seven ranged joints in four models after a part a formula of
+    `self.time` turns today (Leonardo's rack-and-pinion, pulley block and
+    cam hammer; the Deepseek sawmill), posed machines whose ranges are
+    judged at every pose already, and the Pobeda car's brake freeze,
+    whose starter states the freeze in its rate law. "Yes, judged that
+    way."
 
 ## Known and not solved
 

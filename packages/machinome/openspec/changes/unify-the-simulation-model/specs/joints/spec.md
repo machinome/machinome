@@ -529,8 +529,9 @@ its level reads at the point the coordinate reaches it, each halted signal
 standing there and ending with status `blocked`, while the clock and every
 other signal go on, under the `simulation` capability. Where the engine
 cannot follow it — a coordinate the model positions by its own code in
-`simulate()`, or one reached through a law curved in the input — the range
-SHALL NOT be a stop: it SHALL be judged at the pose a run makes where the
+`simulate()`, one reached through a law curved in the input, or a part a
+`rate=` relation moves, directly or through the relations after it — the
+range SHALL NOT be a stop: it SHALL be judged at the pose a run makes where the
 run ends and at each `sim.every` instant, and a value outside it SHALL
 refuse the run, which then commits nothing. Outside a simulation a range
 refuses a binding and never clamps or stops.

@@ -833,12 +833,11 @@ that reads it SHALL take that same constant.
 **What is refused at construction**, each by name, naming the joint, the
 node and the side, and each saying what to state instead: a chain or a read
 that passes through a law that is not an expression; a `Bound` whose reads
-name a coordinate no chain reaches; a cyclic chain; and a constraint whose
-level reads a part a `rate=` relation moves, saying that the clock cannot
-be halted. A bound on a coordinate the model positions by its own code, or
-through a law curved in an input, SHALL NOT be refused: it is judged as the
-requirement "A range the engine cannot follow is judged where a run ends"
-states.
+name a coordinate no chain reaches; and a cyclic chain. A bound on a
+coordinate the model positions by its own code, or through a law curved in
+an input, or on a part a `rate=` relation moves, directly or through the
+relations after it, SHALL NOT be refused: it is judged as the requirement
+"A range the engine cannot follow is judged where a run ends" states.
 
 **What a run reports.** Each entry of a run's `stops` SHALL name the bounded
 coordinate by its qualified id, the side, the bound EVALUATED at the
@@ -935,11 +934,12 @@ and its runs SHALL report no stop.
   run in turn
 - **THEN** both end at the same value, the last seated tooth
 
-#### Scenario: A constraint reading a motor's part is refused
+#### Scenario: A constraint reading a motor's part is judged, not compiled
 
 - **WHEN** a ranged joint is driven from a part a `rate=` relation moves
-- **THEN** simulation construction is refused naming the joint, the node,
-  the side and the `rate=` relation, saying the clock cannot be halted
+- **THEN** the simulation is constructed, the range halts no signal, and a
+  run that ends with the joint beyond it is refused naming the joint, the
+  side, the bound and the value
 
 #### Scenario: A cyclic chain is refused
 
@@ -973,9 +973,10 @@ and its runs SHALL report no stop.
 ### Requirement: A range the engine cannot follow is judged where a run ends
 
 A declared range on a coordinate the machine cannot follow along a path — a
-coordinate the model positions by its own code in `simulate()`, or one
-positioned through a law curved in an input — SHALL NOT be compiled as a
-stop and SHALL halt no signal. It SHALL be judged over the pose the machine
+coordinate the model positions by its own code in `simulate()`, one
+positioned through a law curved in an input, or a part a `rate=` relation
+moves, directly or through the relations after it — SHALL NOT be compiled
+as a stop and SHALL halt no signal. It SHALL be judged over the pose the machine
 takes where a run ends and at each `sim.every` instant inside it. A position
 beyond it SHALL refuse the run, raising the joint range error naming the
 node, the joint, the side, the bound and the value, and the run SHALL commit
@@ -992,6 +993,16 @@ the signals its level reads, never the clock".
 - **THEN** the run is refused naming the elbow, the side, the bound and the
   value, and the machine stands as it stood before the run; and a target
   inside the range runs, reporting no stop
+
+#### Scenario: A range on a part a motor moves is judged, not refused
+
+- **WHEN** a shaft a `rate=` relation turns declares `range=(0, 90)`, the
+  machine is switched on at `30` units a second and run for two seconds,
+  then for two more
+- **THEN** the simulation is constructed; the first run stands with the
+  shaft at `60` and reports no stop; the second is refused naming the
+  shaft, the side, the bound and the value, and the machine stands as it
+  stood after the first
 
 #### Scenario: A range on a coordinate the model positions is admitted
 
@@ -1216,8 +1227,8 @@ A part a `rate=` relation moves that no event and no bound reads SHALL cost
 a run nothing but its pose.
 
 Refused at simulation construction, with `MachineError`, by name: a rate law
-curved in a source where an event reads the part; a bound whose level
-reads the part; a rate law that reads its own part outside a switch; a
+curved in a source where an event reads the part; a rate law that reads
+its own part outside a switch; a
 rate law that reads a part another relation moves; a rate law that takes a
 remainder; and a switch of a rate law written inside another switch. Refused when the signal that would cause it is sent, by
 name, naming the rate relation and its sources, and changing nothing: a rate

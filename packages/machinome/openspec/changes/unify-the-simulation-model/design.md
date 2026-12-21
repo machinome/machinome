@@ -403,12 +403,14 @@ evaluations, 0 solves at rates 6 and 6000, over one request of 10 s or
 position bit-exact.
 
 Refused at construction, by name: a rate curved in a source when an event
-reads the part (spike `clocked.py:797`); a bound whose level reads a part a
-`rate=` relation moves (the clock cannot be halted, so such a stop has no
-signal to halt; this design's choice, related to the first known point;
-the astrarium states its stop in the rate law, which reads the part). The
-second refusal meets more models now that every motion of the timeline
-becomes a motor; see "Open Questions", item 1.
+reads the part (spike `clocked.py:797`). A bound whose level reads a part a
+`rate=` relation moves was refused too in this design as first written
+(the clock cannot be halted, so such a stop has no signal to halt); by
+ruling 18 it is judged as a range the engine cannot follow is (section 17):
+not compiled as a stop, checked where a run ends and at scheduled instants,
+a run that ends beyond it refused. A model that wants its motor to stand
+against a stop states the stop in the rate law, which may read the part it
+moves (the astrarium; the car's brake freeze).
 
 ### 10. `Play` on the memory
 
@@ -1143,6 +1145,10 @@ ruling 15, keeps its counts in item 2.
    crank and that the range halted, now complete with the brakes seated;
    and a run no longer reports a stop on the crank. The treatment is the
    pilot's, with the count of task 3.4.
+   **Settled by ruling 18 (21 December 2026):** judged as a range the
+   engine cannot follow is, never refused at construction. The count put to
+   him: seven ranged joints in four models after a part a formula of
+   `self.time` turns, and the car's freeze (`evidence.md`, 3.4).
 2. **The swing, settled by ruling 15, and what it leaves to show** (known
    point 6). Counted for this plan on
    20 December 2026 by reading every line of the catalogue's main checkouts

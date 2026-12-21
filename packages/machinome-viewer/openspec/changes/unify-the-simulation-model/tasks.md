@@ -141,9 +141,10 @@ chain).
 - [ ] 2.5 Red: the refusals by name when the signal that would cause them is
   sent, nothing changed (a rate curved in a source when an event reads the
   part; a cam over a part whose rate glides; a rate multiplying two sources
-  gliding together; a rate curved in a gliding source); and at load, a bound
-  whose level reads a part a `rate=` relation moves, as long as the
-  framework keeps that refusal (its "Open Questions", item 1).
+  gliding together; a rate curved in a gliding source). A range on a part
+  a `rate=` relation moves is not refused at load: by the framework's
+  ruling 18 it is judged where a run ends and at scheduled instants, as a
+  range the engine cannot follow is.
 - [ ] 2.6 Group end, as 1.12.
 
 ## 3. Instructions of several drivers
