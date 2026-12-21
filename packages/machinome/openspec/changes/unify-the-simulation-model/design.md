@@ -1271,7 +1271,9 @@ ruling 15, keeps its counts in item 2.
    refuse** (found by the writer of the `simulation` delta; each is
    shown by a test in the phase named before the spec says either way):
    the whole intermediate values of a signal on an integer driver, which
-   the mechanistic ramp guaranteed (phase 1); whether a signal replaced
+   the mechanistic ramp guaranteed (phase 1; shown, and settled by ruling
+   19: the input glides through fractions and stands whole where the
+   signal ends); whether a signal replaced
    between two runs appears as `cancelled` in the next run's `signals`
    (phase 1); one simulation owning a tree, and a released simulation
    refusing to advance, which only the mechanistic run promised

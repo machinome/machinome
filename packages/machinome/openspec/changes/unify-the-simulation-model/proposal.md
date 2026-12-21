@@ -403,6 +403,18 @@ given; `inventory.md` and `design.md` cite them as "ruling n".
     judged at every pose already, and the Pobeda car's brake freeze,
     whose starter states the freeze in its rate law. "Yes, judged that
     way."
+19. **A whole-number input glides through fractions** (ruled on
+    21 December 2026). A signal on an input declared `dtype=int` carries
+    it straight through the values between, fractions included; where the
+    signal ends the input stands at a whole number. A part it places
+    glides; a relation that reads it while the signal is on its way reads
+    the fraction, and a model that must read a whole number at any instant
+    rounds in its own law. The mechanistic engine stepped such an input
+    through whole values, and that promise is not carried. Whole-number
+    inputs counted in the catalogue's models that day: the pascaline demo
+    (ten), Poleni's `setting` (two copies), the Enigma's two switches,
+    which nothing's position reads and which change in zero time; the
+    Curta's setting inputs are plain numbers. "accept".
 
 ## Known and not solved
 

@@ -17,7 +17,11 @@ the driver's design units, and SHALL return nothing, having moved nothing.
 A signal SHALL start at the instant the clock stands at when it is sent,
 from where its input stands then, and SHALL carry the input straight to its
 target over its duration, standing exactly at the target from its end
-instant on. A signal given no duration SHALL take one second. Every signal
+instant on. An input declared a whole number SHALL be carried the same way,
+through the values between, fractions included, and SHALL stand at a whole
+number where its signal ends; whatever reads it while the signal is on its
+way reads the value it stands at then. A signal given no duration SHALL take
+one second. Every signal
 sent before a run SHALL take effect in it together, and a new signal on an
 input SHALL replace the one on its way. `sim.signal(name)` naming a
 declared instruction SHALL send the signals the instruction states, over
