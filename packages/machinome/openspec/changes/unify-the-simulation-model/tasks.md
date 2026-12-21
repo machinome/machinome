@@ -17,25 +17,36 @@ How to read these tasks:
 
 ## 0. Before anything is applied
 
-- [ ] 0.1 The pilot reads `proposal.md`. The thirteen items first left open
+- [ ] 0.1 The pilot reads `proposal.md` (not read by him when the work
+  was resumed on his order, "Rebase from main and resume work", late on
+  20 December 2026). The thirteen items first left open
   and the removal of `self.time` were ruled on 20 December 2026 and are
   written into the plan ("Ruled on 20 December 2026"), with the swing
-  (ruling 15) and, on 21 December, the names of a run (ruling 16) and
+  (ruling 15) and, later the same day, the names of a run (ruling 16) and
   `set_state` (ruling 17). Nothing a developer writes is left unsettled.
-- [ ] 0.2 Ask him how the phases are committed. The framework-change
+- [x] 0.2 Ask him how the phases are committed. The framework-change
   procedure makes one planning commit and one completion commit; this
   change is built in six phases over weeks, and the Curta and the Enigma
   are migrated against the branch after phase 2. Smallest: a commit at the
-  end of each phase, never amended. Record the answer here.
-- [ ] 0.3 Write the spec deltas, capability by capability, from
+  end of each phase, never amended. Record the answer here. Not asked:
+  taken from what he had said, "leave things commited" and his standing
+  rule that a cycle's commit is never amended, so each phase and each
+  step of the planning is its own commit; told to him, his to overrule.
+- [x] 0.3 Write the spec deltas, capability by capability, from
   `inventory.md` (every row whose fate is not "kept"), and run
-  `openspec validate unify-the-simulation-model --strict`.
-- [ ] 0.4 The companion changes of the same name are written by others in
+  `openspec validate unify-the-simulation-model --strict`. Done on
+  21 December 2026 by three Opus writers, 27 capabilities; the table and
+  the deltas agree row by row (`inventory.md`, "How it was searched",
+  item 6).
+- [x] 0.4 The companion changes of the same name are written by others in
   `packages/machinome-viewer/openspec/changes/`,
   `packages/machinome-movie/openspec/changes/` and
   `packages/machinome-studio/openspec/changes/`, from section 25 of
-  `design.md`; each validates strictly.
-- [ ] 0.5 With the pilot's authority only: the planning commit on branch
+  `design.md`; each validates strictly. Done the same day by three Opus
+  writers. What each found that is the pilot's to say is in its own
+  proposal: four things about a page and three open changes of the
+  viewer; the films of known point 3 and a field of the take document.
+- [x] 0.5 With the pilot's authority only: the planning commit on branch
   `unified-model`.
 
 ## 1. Signals and time

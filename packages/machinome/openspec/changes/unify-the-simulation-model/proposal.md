@@ -368,10 +368,10 @@ given; `inventory.md` and `design.md` cite them as "ruling n".
 16. **`Run`, `Commit`, `Stop` and `TooManyEvents` are imported from
     nowhere.** They are what `sim.run` returns and raises. No file of the
     catalogue's main checkouts imports any of the four (counted
-    21 December 2026), and `TooManyEvents` is a `MachineError`, so a test
+    20 December 2026), and `TooManyEvents` is a `MachineError`, so a test
     catches it under that name. One is added to `machinome.simulation`
     when a project needs it by name. "accept recommendation"
-    (21 December 2026).
+    (20 December 2026).
 17. **`set_state` says where the inputs stand when the machine starts.**
     `node.set_state(crank=30)` stays a test's word: nothing has moved, no
     signal is sent and no time has passed; the values take the place of
@@ -382,11 +382,11 @@ given; `inventory.md` and `design.md` cite them as "ruling n".
     `set_state(time=3600.0, rod_turns=0.0)` is the clock started with the
     rod at 0 and run for an hour, and `set_state(time=t)` alone is
     `set_keyframe(t)`. `clear_keyframe()` stays and returns the tree to
-    rest. Counted in the catalogue's main checkouts on 21 December 2026:
+    rest. Counted in the catalogue's main checkouts on 20 December 2026:
     `.set_state(` on 1875 lines in 568 files, 1490 naming inputs and no
     time, 319 naming `time` with inputs, 66 `time` alone;
     `clear_keyframe(` on 3 lines. "accept recommendation"
-    (21 December 2026). Told to him with it as not checked: a start the
+    (20 December 2026). Told to him with it as not checked: a start the
     memory at its defaults disagrees with (a crank two turns in and a
     turn counter at zero); the plan shows that case before any project
     depends on it (known point 7).
@@ -404,10 +404,14 @@ about each:
    part to take the stop's speed while they touch; nothing more is built.
 2. **A cam read by a part whose rate glides.** Refused by name. Nothing
    more is built.
-3. **Films of machines positioned from the old timeline.** Four film
-   wrappers and the films' "normalized-loop" mode depend on the loop that
-   goes, and the machines they film are rewritten with motors in their
-   projects. The films' companion change brings the pilot a choice before
+3. **Films of machines positioned from the old timeline.** Seventeen
+   films of the catalogue depend on the loop that goes (thirteen Python
+   movies that declare a `Loop`, four YAML episodes in the films'
+   "normalized-loop" mode; counted by the writer of the films'
+   companion, where the plan first said four), with the films' own test
+   fixture, and the machines they film are rewritten with motors in
+   their projects. The options are laid out in the films' companion,
+   `design.md`, "Open Questions". The films' companion change brings the pilot a choice before
    any of them is touched; this plan removes nothing of the films until
    then.
 4. **How a slider follows the hand**, by his idea of 20 December 2026: "the

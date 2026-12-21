@@ -388,7 +388,10 @@ pickups in a chain).
 
 Between two captures a signal moves its input one way, so the follower is a
 plain formula of the source and of where it was held when the signal
-started: `max(source + low, min(source + high, held))`. A chain of plays
+started: `max(source - high, min(held, source - low))`, the play keeping
+`source - follower` between `low` and `high` as it does today (the
+baseline's `Play(low=-329, high=3)`: the source at 1590 holds the follower
+at 1587). A chain of plays
 stays exact, each output moving one way too. `held` is captured at every
 capture instant of the source (section 8). The source may only be a driver
 or another play's output in one chain (today's rule, `concepts/running.rst`
@@ -822,12 +825,12 @@ builder's.
 | `ConvexProfile(...)`, `profile_overlap(...)` | their constructors | a rule of the machine's position, as the event-driven Curta's lever (`held_off_rest`), or a `Bound` |
 | a position law reading the coordinate it drives | construction of the `Sim` | a `State` and `commits` |
 | a dependency cycle | construction of the `Sim` | a `State` and `commits` |
-| `RampProgram`, `RunConflict`, `UnsupportedLaw`, `TooManyCrossings`, `Crossing` | `machinome.simulation.__getattr__` | `Instruction` and `sim.signal`; the signal's `status`; `MachineError`; `TooManyEvents`; `Commit` |
+| `RampProgram`, `RunConflict`, `UnsupportedLaw`, `TooManyCrossings`, `Crossing` | `machinome.simulation.__getattr__` | `Instruction` and `sim.signal`; the signal's `status`; `MachineError`; `MachineError`, which is what too many events is caught as; the `commits` of what `sim.run` returns (ruling 16: `TooManyEvents` and `Commit` are imported from nowhere, so no message tells a developer to import them) |
 | `machinome.simulation.clocked`, `ClockedError`, `ClockedSnapshot` | an import of the old module | `from machinome.simulation import MachineError, MachineSnapshot` |
 | `@testing_steps(n)` with no `end=` | the decorator | `@testing_steps(n, end=seconds)` |
-| `machinome export --fps`, `--frames` | the command | nothing: the viewer runs the machine; `--time` for an instant |
+| `machinome export --fps`, `--frames` | the command | nothing: the viewer runs the machine (`machinome export` has no `--time`; an instant belongs to `snapshot --time`, `?t=` and `:t:`) |
 | `?autoplay=`, `:autoplay:` | the export page, the Sphinx directive | nothing: a machine runs from the moment it is loaded; `?t=`, `:t:` for an instant |
-| a document of version 2 to 14 | the viewer's loader | export again |
+| a document of version 2 to 16 | the viewer's loader | export again |
 | `viewer.setSpeed(0)` | the viewer's companion | `machine().stop()` (ruling 1) |
 | the page and app words | the viewer's companion | `machine().signal`, `machine().run()`, `machine().stop()`, `useMachine`, `usePlayer` |
 
@@ -881,8 +884,12 @@ The note's list, each with the smallest honest treatment.
 3. **Films of machines positioned from the old timeline.** The movie's
    `normalized-loop` mode
    (`machinome-movie/machinome/movie/document.py`, `TIME_MODES`) films a
-   posed loop from `$t` in 0..1; four film wrappers in the catalogue (the
-   Lumière, two of the kossel, the Metamaquina2) and the take transport's
+   posed loop from `$t` in 0..1; seventeen films in the catalogue (thirteen
+   Python movies declaring a `Loop`: nine of Leonardo's sawmill, two of
+   the kossel, the Metamaquina2, the Enigma's proof; four YAML episodes
+   in `normalized-loop`: three of the Lumière and one of Leonardo's;
+   counted by the writer of the films' companion, the plan having first
+   said four), the films' own fixture `tour` and the take transport's
    "posed loop is the trivial take" depend on it. Treatment: the films'
    companion (phase 5) states the options and brings the pilot the choice
    before any of them changes; until then nothing of `normalized-loop` is
@@ -958,8 +965,10 @@ Written after the pilot has read this plan, each in its own package's
   on the on-demand mount ("keep it", 20 December 2026); the take surface
   of the player stops time with `machine().stop()`; known point 3.
 - **`machinome-studio`** (phase 6): `shop-skills/machinome-api/SKILL.md`
-  (2,888 lines; its import block at lines 55-75, "Clocked simulations" from
-  line 2315, the running and stepped sections, `Time` at lines 594-647)
+  (2,964 lines on main `d6814812`; "Clocked simulations" from line 2391,
+  the running and stepped sections, `Time` at lines 597-647; 177 of its
+  lines name one of the three ways or a removed word, 40 in
+  `shop-skills/machinome/SKILL.md`, by the companion's count)
   states the one model, a model that reads no time among it, under the
   Studio's own process, with its `CHANGELOG.md`.
 
@@ -1185,4 +1194,39 @@ ruling 15, keeps its counts in item 2.
    maker would see less than today.
 5. **The films of machines positioned from the old timeline** (known
    point 3) keep a time mode that distinguishes a loop from a take; the
-   plan leaves it until he chooses.
+   plan leaves it until he chooses. The films' companion lays out three
+   options in its own "Open Questions".
+6. **What the document does not yet say** (found by the writers of the
+   spec text, 20 and 21 December 2026; none is a word a developer writes
+   in a model, a test, a page or an app, and each is settled in phase 4
+   with its failing test first, the `export` and `viewer-package` deltas
+   being completed then):
+   - where a control's domain and unit are published, the `program`
+     block that held its coordinate's being gone;
+   - how a commit names a source that is a part a `rate=` relation
+     moves, its sources being drivers, states and the clock today;
+   - whether a range the engine cannot follow (ruling 13) is published,
+     so that a page judges it as a test does; as written, the viewer has
+     nothing to judge it by and its spec says nothing of it;
+   - the keys of a `rates` entry and of a `plays` entry, of which
+     section 19 states the content and not the names;
+   - whether the corpus (section 20) has a step that takes a snapshot,
+     its `restore` step needing one.
+7. **Promises of today's specs the plan does not carry and does not
+   refuse** (found by the writer of the `simulation` delta; each is
+   shown by a test in the phase named before the spec says either way):
+   the whole intermediate values of a signal on an integer driver, which
+   the mechanistic ramp guaranteed (phase 1); whether a signal replaced
+   between two runs appears as `cancelled` in the next run's `signals`
+   (phase 1); one simulation owning a tree, and a released simulation
+   refusing to advance, which only the mechanistic run promised
+   (phase 3); a number given as `rate=` on a relation of several
+   sources, `rate=` on a broadcast and a negative or non-finite instant
+   given to `set_keyframe` (phases 2 and 3; a refusal by name is the
+   smallest).
+8. **Where the hub's preview and the films read what a run gives.** A
+   film's recorded `stops[].value` is read from the stop's `signals`,
+   where each halted input stood (section 3). The Studio's hub
+   photographs a model with `snapshot --time 0.1`, which becomes a tenth
+   of a second from rest; the Studio's companion keeps it as its own
+   open question.

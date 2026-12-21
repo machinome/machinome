@@ -1,0 +1,411 @@
+## MODIFIED Requirements
+
+### Requirement: A chapter's narration is one take
+
+A document SHALL group shots into chapters, each with its own narration,
+optional speech offset (default 0.2 s), optional direction and its own
+elements. `speech` SHALL generate one take per chapter from the narration
+alone, before anything in the document is resolved, and place it at the
+chapter's start plus its speech offset. Before it requests or reads any
+take, `speech` on a document, and `build` without `--silent`, MUST make
+every check of the film's load that needs no take, and refuse what it
+refuses in the load's words and order: the document's format, schema and
+rules; the export's manifest, the source it records and the pinned
+revision; the layers and parts the document names against the export, the
+emphasised tokens against their excerpts, and a take's identity, inputs and
+initial bank against the export; the project repository and the stage
+modules; an export that publishes a `program` block, an export that
+publishes a `machine` block filmed as a loop, a loop of another length, the
+output and the cameras; the evidence files; the source excerpts against the
+pinned revision; and the stills and clips. Only the refusals made on the
+resolved film, whose times come from the takes, MAY follow generation. The
+take MUST fit its chapter, ending at least 0.1 s before the chapter's last
+shot does; a take that does not is refused after caching, naming the
+chapter and its measurement. Captions SHALL follow the chapter's recorded
+alignment. A spoken reveal or source emphasis in a shot SHALL read its
+chapter's narration and take, at the instant the take starts relative to
+that shot.
+
+#### Scenario: A paragraph across a cut
+- **WHEN** the `drive` chapter's narration spans the shots `wheel`, `coupling`
+  and `stroke`
+- **THEN** it is synthesized once, heard without a restart at either cut, and
+  its captions follow the one take.
+
+#### Scenario: Emphasis in a later shot of the chapter
+- **WHEN** `coupling`, the second shot of `drive`, emphasizes `waterwheel`,
+  `drives` and `crankshaft` on the source panel as they are spoken
+- **THEN** each token lights at its word's measured onset in the chapter's
+  take, counted from the shot's own start.
+
+#### Scenario: An export made from another revision, before any take is bought
+- **WHEN** the author runs `speech` on a document none of whose takes is
+  cached, and its export's manifest records a `source.revision` other than
+  the document's `model.sourceRevision`
+- **THEN** `speech` refuses naming `model.sourceRevision` and both
+  revisions, in the words `check` uses, and nothing is requested from the
+  provider.
+
+#### Scenario: A take recorded on another machine, before any take is bought
+- **WHEN** the author runs `speech` on a take document whose `take.identity`
+  differs from the `machine.identity` its export publishes
+- **THEN** `speech` refuses naming `take.identity` and `machine.identity`,
+  and nothing is requested from the provider.
+
+#### Scenario: Source that no longer matches its revision, before any take is bought
+- **WHEN** a source excerpt's file in the project differs from the file at
+  the document's pinned revision, and the author runs `speech` or `build`
+- **THEN** the command refuses naming the file, and nothing is requested
+  from the provider.
+
+#### Scenario: A document its load accepts
+- **WHEN** the document and its project pass every check that needs no take,
+  and no chapter's take is cached
+- **THEN** `speech` requests one take per chapter, loads the film against
+  the takes it cached, and fits, captions and mixes them.
+
+### Requirement: A take is recorded in the document
+
+A document that films a `Take` SHALL say `model.timeMode: "take"` and
+carry a `take` block: the machine `identity` its export publishes;
+`initial`, the bank before the first step, every id the machine's bank
+holds (every driver and state by qualified id, the clock `time`, and the
+ids the framework mints for what it keeps of a `rate=` relation or a
+`Play`); `steps` in play order, each with a slug `id`, its `at` in take
+seconds (the sum of the durations before it), its `duration`, the `input`
+it moves, exactly one of `to` and `by`, and what the framework's run of the
+step gave (`origin`, `end`, `admitted`, `commits` with `fraction`, `value`,
+`targets` and `relations`, and `stops`); and `banks`, the recorded bank at
+every mark, each holding the clock `time` the machine stood at there. Its
+`expectedDurationSeconds` SHALL be the take's length, the last step's `at`
+plus its `duration`; its `marks` SHALL name take seconds, each 0 or the end
+of a step; a shot's model time (`from`, `to`, a key's `seconds`, a mark
+with its `plus`) SHALL be take seconds within the take. Every one of these
+sums SHALL be exact: each duration is the decimal its shortest form writes,
+and a step's `at`, the length and a mark are the number nearest the exact
+sum of the durations before it (an integer when the sum is whole), so three
+steps of 1.2 s end at 3.6. The clock a bank holds SHALL be the machine's
+own, added as the machine adds it, and is not held to the exact sum. A
+`normalized-loop` document carries no `take` block.
+
+Before any take of speech is read, both runtimes MUST refuse, naming what
+is at fault: a `timeMode` that is neither `normalized-loop` nor `take`; a
+`take` document without a `take` block, naming `model.timeMode`; a loop
+document with one; given the export's manifest, an export that publishes no
+`machine` block, naming the export and that the model must be exported
+again, an `identity` that differs from the export's (naming `take.identity`
+and `machine.identity`), a step whose `input` the export does not declare
+(naming `take.steps[i]`, the step's id, `input` and the name), and an
+`initial` bank whose ids are not the ids the export's `machine` block
+banks; steps that do not play end to end from 0, a step with both or
+neither of `to` and `by`, a step id used twice; a length that is not the
+take's; a mark that is not 0 or the end of a step, or that has no bank; and
+a shot whose model time is outside the take, naming the chapter, the shot,
+the field and `outside the take`. A step's `at`, the length and a mark
+MUST equal the exact sum they stand for, with no tolerance: a document
+whose sums were made in floats is refused naming the field.
+
+#### Scenario: The counter's document
+- **WHEN** the fixture movie `count` evaluates
+- **THEN** its document says `"timeMode": "take"`,
+  `"expectedDurationSeconds": 8`, marks `one` 2, `nine` 6 and `ten` 8, and
+  a `take` block whose identity is the counter export's `machine.identity`
+  and whose banks hold `time` 0 at the start and 2, 6 and 8 at the marks.
+
+#### Scenario: A step naming an input the export lacks
+- **WHEN** a take document's first step moves `cranky`
+- **THEN** both runtimes refuse it naming `take.steps[0]`, `step-1`,
+  `input` and `cranky`.
+
+#### Scenario: Model time past the take
+- **WHEN** a shot of a take document runs model time to 9 and the take
+  lasts 8 s
+- **THEN** both runtimes refuse it naming the chapter, the shot, `model.to`
+  and `outside the take`.
+
+#### Scenario: A take document without its take
+- **WHEN** a document says `"timeMode": "take"` and has no `take` block
+- **THEN** both runtimes refuse it naming `model.timeMode`, `take` and
+  `missing`.
+
+#### Scenario: Another machine's identity
+- **WHEN** a take document's identity differs from the one its export's
+  `machine` block publishes
+- **THEN** both runtimes refuse it naming `take.identity` and
+  `machine.identity`.
+
+#### Scenario: A take on an export made before the one form
+- **WHEN** a take document's export carries no `machine` block
+- **THEN** both runtimes refuse it naming the export and `machine`, and
+  saying to export the model again.
+
+#### Scenario: An initial bank without the clock
+- **WHEN** a take document's `take.initial` holds every driver and state of
+  the counter and no `time`
+- **THEN** both runtimes refuse it naming `take.initial` and `time`.
+
+#### Scenario: A mark summed in floats
+- **WHEN** a take document's three steps last 1.2 s each, start at 0, 1.2
+  and 2.4, its length is 3.6, and its last mark `ten` is written
+  `3.5999999999999996`, the float sum
+- **THEN** both runtimes refuse it naming `marks.ten` and `end of a step`.
+
+### Requirement: Both runtimes replay a take and hold its banks to the record
+
+Both runtimes SHALL replay a take document's steps from `initial`: before a
+step the bank is the one the step before it ended with; a step ends with
+its input at `end`, the `targets` of every commit written, and the clock
+`time` at the `time` it started with plus the step's `duration`, added in
+floating point as the machine adds it. At every mark, the bank the replay
+gives (the initial bank at 0, otherwise the bank the step ending there
+ended with) MUST equal the recorded bank in `banks` exactly, id by id, or
+the document MUST be refused naming `take.banks.<mark>`, the mark and the
+first differing id. The Python side makes this check on every document it
+evaluates or checks; the Node side makes it among the static checks, so
+`check` refuses such a document before any take of speech is read and no
+frame of it is resolved.
+
+#### Scenario: A bank that differs from the replay
+- **WHEN** the bank recorded at `ten` says `units` 1 and the steps replayed
+  from `initial` leave `units` at 0
+- **THEN** both runtimes refuse the document naming `take.banks.ten`, `ten`
+  and `units`.
+
+#### Scenario: A clock that differs from the replay
+- **WHEN** the bank recorded at `ten` says `time` 9 and the steps replayed
+  from `initial` leave it at 8
+- **THEN** both runtimes refuse the document naming `take.banks.ten`, `ten`
+  and `time`.
+
+#### Scenario: Three steps of 1.2 s
+- **WHEN** a take of three moves of 1.2 s each is evaluated and checked
+- **THEN** the bank at its last mark, 3.6, holds the clock the machine
+  added to, `3.5999999999999996`, the replay gives the same float, and the
+  document is accepted.
+
+#### Scenario: The evaluated take replays to its record
+- **WHEN** the fixture movie `count` is evaluated, and its document is
+  checked by Node
+- **THEN** the replay of its steps gives exactly the bank recorded at
+  `one`, `nine` and `ten`, so the document is accepted.
+
+### Requirement: The commands film a take, and refuse an export they cannot film
+
+`check`, `preview`, `render` and `build` SHALL load a document whose
+`model.timeMode` is `take` and whose export publishes the `machine` block
+its `take` block was recorded on, resolve it against its cached takes of
+speech as any document, and film it. A document whose `model.timeMode` is
+`normalized-loop` MUST be refused when its export publishes a `machine`
+block, naming `model.timeMode` and the export's `machine` block, and an
+export that publishes a `program` block MUST be refused for either time
+mode, naming `program` and saying to export the model again. A YAML
+episode is loaded and refused as before.
+
+#### Scenario: The counter on the commands
+- **WHEN** `check` runs on the fixture movie `count`
+- **THEN** it passes, and `preview` and `render` film it.
+
+#### Scenario: An export of the one form filmed as a loop
+- **WHEN** a document says `"timeMode": "normalized-loop"` and its export's
+  manifest has a `machine` block
+- **THEN** the load refuses it naming `model.timeMode` and `machine`.
+
+#### Scenario: An export with a program
+- **WHEN** a document's export has a `program` block
+- **THEN** the load refuses it naming `program` and saying to export the
+  model again.
+
+### Requirement: A view on a take is posed by the bank of its take time
+
+In a take document, the frame SHALL give each placed view element `bank`,
+the machine's whole bank at the view's take time, and no loop `time`. The
+take time is the shot's model time at that instant, its marks and keys
+resolved in take seconds. The bank at a take time `t` SHALL be: `initial`
+for `t` at or before 0; otherwise, for the step with `at < t ≤ at +
+duration` and `f = (t − at) / duration`, the bank before that step with its
+input at `origin + f · (end − origin)` (exactly `end` at `f = 1`), its
+clock `time` at the bank's `time` before the step plus `t − at` (exactly
+the `time` the step ends with, by the replay's addition, at `f = 1`), and
+the `targets` of every commit whose `fraction ≤ f` written; past the last
+step, the bank it ended with. A step's end, `at + duration`, SHALL be read
+as the document writes it, the next step's `at` or, for the last step, the
+take's length, never added again in floats. The bank SHALL be computed from
+the document alone, the same instant twice giving the same bank.
+
+#### Scenario: Inside a step
+- **WHEN** the counter's frame is resolved at take time 4, half-way through
+  `step-2` (crank 360 to 3240 over 4 s, a commit every eighth)
+- **THEN** its view's bank has crank 1800, units 5 and `time` 4, the commit
+  at fraction 0.5 written and the one at 0.625 not.
+
+#### Scenario: At a mark
+- **WHEN** the counter's frame is resolved at take time 6, the mark `nine`
+- **THEN** its view's bank is exactly `take.banks.nine`.
+
+#### Scenario: A commit at the very end of a step
+- **WHEN** a step's only commit is at fraction 1, as each of the Curta's
+  strokes is
+- **THEN** no target of it is written before the step's end, and at its end
+  every one is.
+
+#### Scenario: A mark the float sum would miss
+- **WHEN** a take's third step of 1.2 s starts at 2.4 and ends at the mark
+  3.6, and its fourth step has a commit at fraction 0
+- **THEN** the bank at take time 3.6 is the one the third step ended with,
+  and the fourth step's commit is not written until the instant after.
+
+### Requirement: Preview and render hold the viewer to the take
+
+Before the first frame of a session, `preview` and `render` SHALL replay
+each step of a take document on the viewer: restore the bank before the
+step on the viewer's machine with the take's identity, send the step's
+signal on that machine (`machine().signal(input, {to|by, duration})` for a
+move, `machine().signal(instruction)` for a trigger), let the step's
+duration pass with `machine().run(seconds)` on the stage's on-demand mount,
+and compare what the viewer's run gives with the record exactly, in the
+record's own terms: `origin`, `end`, the number of commits and each
+commit's `fraction`, `value` and `targets`. On any difference they MUST
+stop before capturing, naming the step (its id and `take.steps[i]`) and the
+field. At every posed frame, the bank the stage reports for a view on a
+take MUST be exactly the frame's, and at a frame whose take time is a mark
+exactly the recorded bank at that mark, or the session MUST stop naming the
+view, the shot, the time, the mark when there is one, and the first
+differing id.
+
+#### Scenario: A viewer that writes another digit
+- **WHEN** the viewer's run of `step-2` writes units 7 at its first commit
+  where the take records 2
+- **THEN** `preview` stops before capturing, naming `step-2`,
+  `take.steps[1]` and `commits[0].targets.units`.
+
+#### Scenario: The fixture counter on the real viewer
+- **WHEN** the fixture movie `count` is previewed with a bundle of the
+  Viewer API a film on a take requires
+- **THEN** every step's run on the viewer equals the record, and the bank
+  at the marks `one` and `nine`, where shots begin, equals the record.
+
+### Requirement: `check` reports a continuation that crosses a mark
+
+In a take document, a shot that a dissolve, a wipe, a slide or the first
+half of a fade still shows past its end keeps running its take time at the
+rate it ended with. Resolution SHALL follow each such shot through the
+output frames on which its outgoing join shows it, by the frame's own
+model-time rule, and SHALL record a **crossing** when the take time posed
+on the last of those frames lies past a mark that the shot's take time at
+its end reached or had not yet reached (a mark `m` with `end ≤ m <
+reached`). The crossing SHALL name the first such mark and the step the
+take runs into there, the step whose `at` is the mark. A step boundary
+that is not a mark MUST NOT be reported, nor a continuation that only
+reaches a mark, nor a shot whose model stands still at its end (held, or
+eased to rest). A reframe shows no outgoing shot and crosses nothing; a
+`normalized-loop` document records no crossing.
+
+The resolved document SHALL carry each crossing on the outgoing shot's
+`model` as `crossing`: the join's `kind` as `join` and its `duration`, the
+incoming shot's id as `into`, the `mark`, the `step`'s id, the take time
+`reaches` posed on the join's last frame of the shot, how far `past` the
+mark it is, and the `report`, the sentence `check` prints; a shot that
+crosses no mark SHALL be resolved as before. For each crossing, in film
+order, `check` SHALL print the report after the take's line: the shot, the
+join and its length, the incoming shot, the mark, the take time reached
+and how far past the mark, the step with its input and its `to` or `by`,
+and what to do: hold the shot at the mark before it ends, or ease its
+model to rest there. A crossing is a report: `check` MUST still pass. A
+continuation that would pass the take's last second MUST still be refused
+as before, naming the outgoing shot, the take time it would reach and the
+export's length.
+
+#### Scenario: The counter's nine dissolves past its mark
+- **WHEN** `check` passes on the fixture movie `count`, whose shot `nine`
+  ends on the mark `nine` at 6 s still moving and dissolves for 0.5 s into
+  `carry` at 10 fps
+- **THEN** it prints, after the take's line, `Continuation: shot nine runs
+  on through the 0.5 s dissolve into shot carry and crosses the mark nine:
+  its last frame there poses take time 6.76 s, 0.76 s past the mark, inside
+  step-3, which moves crank by 360; hold the shot at the mark before it
+  ends, or ease its model to rest there`, and the resolved `nine` carries
+  the same crossing on its `model`, with `mark` `nine` and `step`
+  `step-3`.
+
+#### Scenario: The Curta's read-23 before its hold
+- **WHEN** the Curta film's `read-23` runs its take time from 5.2 s to the
+  mark `added_23` and dissolves into `set-145`
+- **THEN** `check` names `read-23`, the dissolve into `set-145`, the mark
+  `added_23` and the step after it, which moves the units slide to 5.
+
+#### Scenario: Held at the mark
+- **WHEN** a shot's model keys reach the mark before its end and hold it
+  there, as the Curta's `read-23` does since its hold
+- **THEN** nothing is reported for it, and its resolved model carries no
+  crossing.
+
+#### Scenario: A step boundary that is not a mark
+- **WHEN** a continuation runs past the end of a step at which no mark is
+  declared
+- **THEN** nothing is reported.
+
+#### Scenario: Ending before a mark and running past it
+- **WHEN** a shot ends its take time before a mark, still moving, and the
+  frames of its join pose take times past the mark
+- **THEN** `check` reports the crossing of that mark.
+
+#### Scenario: A fade shows the outgoing shot for half its length
+- **WHEN** the join is a fade
+- **THEN** only the frames of its first half are followed, and a mark the
+  shot would pass only in the second half is not reported.
+
+#### Scenario: Past the take's end
+- **WHEN** a continuation would run past the take's last second
+- **THEN** the document is refused with the words of the existing refusal,
+  and no crossing is reported.
+
+### Requirement: `check` reports the measured text of each shot
+
+When `check` measures a movie document's set layouts, it SHALL, on the same
+page, at the output size and before any take is read, also measure the
+text each shot shows: for every shot that places a source panel, the font
+size its code is drawn at; for every shot that places a title one of its
+cues shows, the number of lines the title's text wraps to and, with a
+subtitle, the number of lines of the subtitle. Each element SHALL be
+measured wholly shown (a title with all its words, a source panel with its
+whole excerpt typed), in its slot of the shot's set. `check` SHALL print one
+line per such shot naming the shot and, for each element, its kind, its
+key and its slot, with a source panel's size in CSS pixels and in vw of the
+output width and a title's lines. It SHALL NOT apply a threshold and SHALL
+NOT refuse on what it measured. A movie document that places a source panel
+or shows a title, and whose layout `check` does not measure, SHALL be
+reported in one line as not measured, saying why; no browser is opened for
+it.
+
+#### Scenario: The tour's text
+- **WHEN** `check` runs on the fixture tour at 1280×720
+- **THEN** it prints `Shot question: title opening.title in headline on 1
+  line, its subtitle on 1 line`, a line for `rise` and `rhythm` giving their
+  titles' lines, and for `source` and `push` the code panel
+  `balance.code` at `13.1 px (1.02 vw)`.
+
+#### Scenario: A headline that wraps
+- **WHEN** the tour's headline slot is narrowed by its stylesheet so that no
+  two words fit beside each other
+- **THEN** `check` prints that `tip.heading` (*Rise and fall*) is on 3 lines
+  in `rise` and `tip.beat` (*Up. Down.*) on 2 lines in `rhythm`, and refuses
+  nothing.
+
+#### Scenario: Addition's code size
+- **WHEN** `check` runs on *Addition*, whose split set draws its source
+  panels at `--vm-source-size: .9vw` in a 1920-pixel film
+- **THEN** it prints for each of `inputs`, `turn` and `commit` its panel at
+  `17.3 px (0.90 vw)`.
+
+#### Scenario: A document check opens no browser for
+- **WHEN** `check` runs on the take fixture `count`, which shows no
+  picture, has no reframe and places a source panel
+- **THEN** it launches no browser and prints that the text was not measured
+  and why.
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: A clocked take is recorded in the document`
+- TO: `### Requirement: A take is recorded in the document`
+- FROM: `### Requirement: The commands film a clocked take, and refuse a running machine`
+- TO: `### Requirement: The commands film a take, and refuse an export they cannot film`
