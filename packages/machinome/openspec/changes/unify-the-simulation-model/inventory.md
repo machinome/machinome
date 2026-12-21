@@ -79,6 +79,12 @@ and not solved".
    deltas and this table were then compared row by row by a script:
    every row that is not `kept` has its entry, and no delta holds an
    entry the table does not list.
+7. On 21 December 2026 the viewer's three changes left open were
+   archived by the pilot's rulings. Two were already in the baselines and
+   were moved as they stood. `scripted-camera` was not: its two
+   requirements entered `viewer-package` then, one kept and one removed by
+   this change, which are the two rows added to the viewer's table (116
+   to 118 rows there, 316 to 318 in all).
 
 How sure: the framework's `simulation`, `export`, `couplings` and
 `convex-profile-contact` and the viewer's `viewer-package` were read
@@ -98,16 +104,17 @@ point 3.
 | machinome | removed | 41 |
 | machinome | replaced | 22 |
 | machinome | **all** | **172** |
+| machinome-viewer | kept | 1 |
 | machinome-viewer | modified | 59 |
-| machinome-viewer | removed | 38 |
+| machinome-viewer | removed | 39 |
 | machinome-viewer | replaced | 19 |
-| machinome-viewer | **all** | **116** |
+| machinome-viewer | **all** | **118** |
 | machinome-movie | kept | 2 |
 | machinome-movie | modified | 21 |
 | machinome-movie | **all** | **23** |
 | machinome-studio | modified | 5 |
 | machinome-studio | **all** | **5** |
-| **all** | | **316** |
+| **all** | | **318** |
 
 ## `machinome`
 
@@ -406,6 +413,8 @@ point 3.
 | `viewer-package` | A part is drawn in its published look | 6220 | modified | the scenario drawing an existing version 14 build goes: such a build is refused by name (ruling 9) |
 | `viewer-package` | A look chosen by state follows the standing pose | 6277 | modified | no "from version 16 on": the one form carries it |
 | `viewer-package` | A document of version 16 is read | 6294 | replaced | the viewer reads only the one form, version 17, and refuses every older version by name (ruling 9) |
+| `viewer-package` | Scripted viewpoints preserve the machine | 6324 | kept | entered the baseline on 21 December 2026 with the archiving of `scripted-camera`; `setView` names no kind and changes no time |
+| `viewer-package` | Offline posed capture can avoid idle rendering | 6340 | removed | entered the baseline the same way; it speaks of a posed model and of the host changing time, and refuses a machine with instructions on demand; "An on-demand viewer poses and draws a machine" covers every machine |
 
 ## `machinome-movie`
 

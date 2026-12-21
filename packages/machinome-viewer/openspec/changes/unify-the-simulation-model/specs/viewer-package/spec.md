@@ -3753,6 +3753,17 @@ what version 16 added; the execution kinds this requirement named go.
 **Migration**: "The viewer reads only the one document form"; the look's
 shape is stated in "A look chosen by state follows the standing pose".
 
+### Requirement: Offline posed capture can avoid idle rendering
+
+**Reason**: It speaks of a posed model and of the host changing time, and
+refuses, on an on-demand mount, a machine that runs or has instructions.
+There is one machine model, a page no longer changes time, and every
+machine is posed and drawn on demand.
+
+**Migration**: "An on-demand viewer poses and draws a machine": the host
+restores a saved bank or calls `machine().run(seconds)`, or changes the
+view, and the viewer draws before the call returns, with no frame loop.
+
 ## RENAMED Requirements
 
 - FROM: `### Requirement: A clocked machine the viewer cannot execute is refused by name`

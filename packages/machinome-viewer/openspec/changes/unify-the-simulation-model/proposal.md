@@ -278,7 +278,13 @@ this change; what becomes of each is the pilot's to say.
   posed model, of the host changing time, and refuses a running or clocked
   document on demand; this change removes changing time from the page and
   runs every on-demand machine with `machine().run(seconds)`. Archived as it
-  stands it would add a requirement naming kinds of machine.
+  stands it would add a requirement naming kinds of machine. **Ruled on
+  21 December 2026 ("ok, accept it"):** archived as it stands on this
+  branch (`archive/2026-12-21-scripted-camera`), its two requirements
+  entering the baseline as written and built; this change removes the
+  second by name and keeps the first. He asked first whether a film could
+  still be previewed in the viewer: yes, by `setView` and the on-demand
+  mount, which stay.
 
 ## Impact
 
