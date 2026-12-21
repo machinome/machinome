@@ -9,11 +9,12 @@
 
 // The helper a model's app imports, `@machinome/viewer/app` (OpenSpec
 // `show-a-models-own-app`, design Decision 7 and Decision 15, H1 to H6;
-// `give-an-app-hooks-for-any-model`, design Decision 9, L, P and Q): real
-// React and React DOM, rendered by the helper's own `start` into a FAKE
-// host whose handle is written by hand -- the clocked `machine()`, the
-// running `run()`, the layers and `navigation()`, the drivers and the
-// posed `trigger()` -- so what is proved is the helper's reading of the
+// `give-an-app-hooks-for-any-model`, design Decision 9, L and Q;
+// `unify-the-simulation-model`, the model-app delta): real React and React
+// DOM, rendered by the helper's own `start` into a FAKE host whose handle is
+// written by hand -- one machine on every document, its `state()` and its
+// `signal()` answering a promise the test settles, the layers and
+// `navigation()` -- so what is proved is the helper's reading of the
 // contract, not the viewer's.
 
 import { useState } from 'react';
@@ -22,22 +23,21 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import * as helper from './index';
-import { Viewport, useMachine, usePlay, useViewer } from './index';
+import { Viewport, useMachine, useViewer } from './index';
 import { start } from './start';
-
-type Kind = 'posed' | 'clocked' | 'running';
 
 interface FakeLayer { readonly key: string; readonly label: string }
 
-/** One posed play the fake handle started: its `cancel` records itself
- * and resolves `done`, as the handle's does. */
-interface FakePlay {
+interface Entry { input: string; status: string; admitted: number }
+
+/** One signal the fake machine was sent: its promise and what settles it,
+ * as the viewer's handle answers a signal. */
+interface FakeSignal {
   name: string;
-  drivers: readonly string[];
-  done: Promise<void>;
-  cancel: ReturnType<typeof vi.fn>;
-  /** Resolve `done`, as the play landing does. */
-  land(): void;
+  inputs: readonly string[];
+  answer: Promise<Entry[]>;
+  /** Settle the promise, every entry with `status`. */
+  settle(status: string): void;
   ended: boolean;
 }
 
@@ -48,62 +48,78 @@ interface FakeHost {
     viewport: HTMLElement;
     viewer: any;
     refuse: ReturnType<typeof vi.fn>;
+    end: ReturnType<typeof vi.fn>;
   };
   /** Replace the bank the fake machine answers, without notifying. */
   set(bank: Record<string, number>): void;
-  setDrawing(drawing: boolean): void;
   /** Replace the declared layers, as a republish does: a shown layer the
    * list no longer declares is reset to the whole machine. No notice. */
   setLayers(layers: readonly FakeLayer[]): void;
   /** Name the layer the document holds (its top-level `layer`), or null
    * for a whole one. No notice. */
   setExported(key: string | null): void;
-  /** Turn the model into another kind, as a republish does. No notice. */
-  setKind(kind: Kind): void;
   notify(): void;
   notifyAssembly(): void;
   listeners(): number;
   assemblyListeners(): number;
-  driverListeners(): number;
-  /** Set several drivers and only then announce each, as a played frame. */
-  frame(values: Record<string, number>): void;
-  /** Reconcile the declared drivers as a republish does: values kept,
-   * a new driver given its default, nothing announced. */
-  declare(drivers: Record<string, { default: number; range: [number, number] | null }>): void;
-  trigger: ReturnType<typeof vi.fn>;
   state: ReturnType<typeof vi.fn>;
-  refusal: Error;
-  /** The handle's own `trigger`, on a posed model. */
-  handleTrigger: ReturnType<typeof vi.fn>;
-  plays: FakePlay[];
-  /** What the handle was asked, in order: `trigger:<name>`, `cancel:<name>`. */
+  /** The machine's `signal`. */
+  signal: ReturnType<typeof vi.fn>;
+  signals: FakeSignal[];
+  /** What the machine was sent and ended, in order: `signal:<name>`,
+   * `end:<name>`. */
   log: string[];
   showRefusal: Error;
   shown: ReturnType<typeof vi.fn>;
 }
 
-/** The posed instructions the fake declares, by the drivers each moves. */
+/** The instructions the fake declares, by the inputs each moves. */
 const INSTRUCTIONS: Record<string, readonly string[]> = {
   Reach: ['shoulder', 'elbow'],
   Stand: ['wrist'],
   Wave: ['shoulder', 'elbow'],
 };
 
-function fakeHost(options: { kind?: Kind } = {}): FakeHost {
-  let kind: Kind = options.kind ?? 'clocked';
+function fakeHost(): FakeHost {
   const listeners = new Set<() => void>();
   const assemblyListeners = new Set<() => void>();
-  const driverListeners = new Set<(id: string, value: number) => void>();
-  let bank: Record<string, number> = { 'w0.digit': 0, crank: 0 };
-  let drawing = false;
-  const refusal = new Error("the machine refuses the instruction 'Nope'");
+  // A machine that declares no state: its bank is its drivers and the clock.
+  let bank: Record<string, number> = {
+    shoulder: 0, elbow: 0, wrist: 0, time: 0,
+  };
   const state = vi.fn(() => ({ ...bank }));
-  const trigger = vi.fn((name: string) => {
-    if (name === 'Nope') throw refusal;
-    bank = { ...bank, crank: bank.crank + 360 };
-    return { input: 'crank', admitted: 360 };
+  const signals: FakeSignal[] = [];
+  const log: string[] = [];
+  const signal = vi.fn((name: string, words?: object) => {
+    const inputs = INSTRUCTIONS[name] ?? (name in bank ? [name] : undefined);
+    if (inputs === undefined || (name in INSTRUCTIONS && words !== undefined)) {
+      throw new Error(`there is no input or instruction '${name}'; the inputs `
+                      + 'are elbow, shoulder, wrist and the instructions Reach, '
+                      + 'Stand, Wave');
+    }
+    log.push(`signal:${name}`);
+    // A signal on an input replaces the one on its way: a signal whose
+    // every input this one carries is answered, `cancelled`, as the
+    // handle answers it.
+    for (const earlier of signals) {
+      if (!earlier.ended && earlier.inputs.every((one) => inputs.includes(one))) {
+        earlier.settle('cancelled');
+      }
+    }
+    let resolve: (entries: Entry[]) => void = () => undefined;
+    const answer = new Promise<Entry[]>((done) => { resolve = done; });
+    const sent: FakeSignal = {
+      name, inputs, answer, ended: false,
+      settle(status: string) {
+        if (sent.ended) return;
+        sent.ended = true;
+        resolve(inputs.map((input) => ({ input, status, admitted: 0 })));
+      },
+    };
+    signals.push(sent);
+    return answer;
   });
-  const machine = { state, drawing: () => drawing, trigger };
+  const machine = { state, signal };
   let layers: readonly FakeLayer[] = Object.freeze([
     Object.freeze({ key: 'electrical', label: 'Electrical path' }),
     Object.freeze({ key: 'mechanical', label: 'Rotor stepping' }),
@@ -121,51 +137,12 @@ function fakeHost(options: { kind?: Kind } = {}): FakeHost {
     shownKey = layer === null ? null : layer.key;
     notifyAssembly();
   });
-  let declared: Record<string, { default: number; range: [number, number] | null }> = {
-    shoulder: { default: 0, range: [-90, 90] },
-    elbow: { default: 0, range: [-90, 90] },
-    wrist: { default: 0, range: [-90, 90] },
-  };
-  const values: Record<string, number> = { shoulder: 0, elbow: 0, wrist: 0 };
-  const announce = (id: string) => {
-    for (const listener of [...driverListeners]) listener(id, values[id]);
-  };
-  const plays: FakePlay[] = [];
-  const log: string[] = [];
-  const handleTrigger = vi.fn((name: string) => {
-    const moves = INSTRUCTIONS[name];
-    if (moves === undefined) {
-      throw new Error(`no instruction '${name}' in this document; declared: `
-                      + Object.keys(INSTRUCTIONS).sort().join(', '));
-    }
-    log.push(`trigger:${name}`);
-    // A play whose every driver this one moves is taken over: its `done`
-    // resolves, as a landing does.
-    for (const earlier of plays) {
-      if (!earlier.ended && earlier.drivers.every((id) => moves.includes(id))) {
-        earlier.land();
-      }
-    }
-    let resolve = (): void => undefined;
-    const done = new Promise<void>((settle) => { resolve = settle; });
-    const play: FakePlay = {
-      name,
-      drivers: moves,
-      done,
-      ended: false,
-      land() { play.ended = true; resolve(); },
-      cancel: vi.fn(() => { log.push(`cancel:${name}`); play.land(); }),
-    };
-    plays.push(play);
-    return { done: play.done, cancel: play.cancel };
-  });
   const viewer = {
     onMachineChange(listener: () => void) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
-    machine: () => (kind === 'clocked' ? machine : null),
-    run: () => (kind === 'running' ? {} : null),
+    machine: () => machine,
     layers: () => layers,
     exported: () => layers.find((one) => one.key === exportedKey) ?? null,
     navigation: () => {
@@ -178,57 +155,37 @@ function fakeHost(options: { kind?: Kind } = {}): FakeHost {
       assemblyListeners.add(listener);
       return () => { assemblyListeners.delete(listener); };
     },
-    drivers: () => Object.fromEntries(Object.entries(declared).map(
-      ([id, one]) => [id, { ...one, unit: 'deg' }])),
-    driver: (id: string) => values[id],
-    setDriver(id: string, value: number) {
-      if (Object.is(values[id], value)) return;
-      values[id] = value;
-      announce(id);
-    },
-    onDriverChange(listener: (id: string, value: number) => void) {
-      driverListeners.add(listener);
-      return () => { driverListeners.delete(listener); };
-    },
-    trigger: handleTrigger,
+    instructions: () => Object.fromEntries(Object.entries(INSTRUCTIONS).map(
+      ([name, inputs]) => [name, { by: Object.fromEntries(
+        inputs.map((input) => [input, 10])), duration: 1 }])),
   };
+  // The viewer's end of a signal where it stands: what the signal's call
+  // still carries is ended `cancelled`, its promise answered.
+  const end = vi.fn((answer: Promise<Entry[]>) => {
+    const sent = signals.find((one) => one.answer === answer);
+    if (sent === undefined || sent.ended) return;
+    log.push(`end:${sent.name}`);
+    sent.settle('cancelled');
+  });
   const element = document.createElement('div');
   document.body.append(element);
   const viewport = document.createElement('div');
   viewport.className = 'machinome-viewport';
   return {
-    host: { contract: 1, element, viewport, viewer, refuse: vi.fn() },
+    host: { contract: 1, element, viewport, viewer, refuse: vi.fn(), end },
     set(next) { bank = next; },
-    setDrawing(next) { drawing = next; },
     setLayers(next) {
       layers = next;
       if (!next.some((one) => one.key === shownKey)) shownKey = null;
     },
     setExported(key) { exportedKey = key; },
-    setKind(next) { kind = next; },
     notify() { for (const listener of [...listeners]) listener(); },
     notifyAssembly,
     listeners: () => listeners.size,
     assemblyListeners: () => assemblyListeners.size,
-    driverListeners: () => driverListeners.size,
-    frame(next) {
-      Object.assign(values, next);
-      for (const id of Object.keys(next)) announce(id);
-    },
-    declare(next) {
-      declared = next;
-      for (const id of Object.keys(values)) {
-        if (!(id in next)) delete values[id];
-      }
-      for (const [id, one] of Object.entries(next)) {
-        if (!(id in values)) values[id] = one.default;
-      }
-    },
-    trigger,
     state,
-    refusal,
-    handleTrigger,
-    plays,
+    signal,
+    signals,
     log,
     showRefusal,
     shown,
@@ -267,9 +224,9 @@ afterEach(() => {
 });
 
 describe('H1: useMachine re-renders on a notification, and only then changes', () => {
-  it('H1: a notification gives a new frozen snapshot; a render for another reason gives the same one', async () => {
+  it('H1: a notification gives a new frozen reading of the bank; a render for another reason gives the same one', async () => {
     const fake = fakeHost();
-    const seen: Array<{ bank: Readonly<Record<string, number>>; drawing: boolean }> = [];
+    const seen: Array<{ bank: Readonly<Record<string, number>> }> = [];
     let bump = (): void => undefined;
     function App() {
       const [count, setCount] = useState(0);
@@ -279,9 +236,8 @@ describe('H1: useMachine re-renders on a notification, and only then changes', (
       return (
         <div>
           <Viewport />
-          <span className="digit">{machine.bank['w0.digit']}</span>
+          <span className="shoulder">{machine.bank.shoulder}</span>
           <span className="count">{count}</span>
-          <span className="drawing">{String(machine.drawing)}</span>
         </div>
       );
     }
@@ -289,25 +245,30 @@ describe('H1: useMachine re-renders on a notification, and only then changes', (
     await settle();
     expect(fake.listeners(), 'one subscription per host').toBe(1);
     const first = seen[seen.length - 1];
-    expect(first.bank).toEqual({ 'w0.digit': 0, crank: 0 });
+    expect(first.bank).toEqual({ shoulder: 0, elbow: 0, wrist: 0, time: 0 });
     expect(Object.isFrozen(first)).toBe(true);
     expect(Object.isFrozen(first.bank)).toBe(true);
 
     flushSync(() => bump());
     expect(fake.host.element.querySelector('.count')!.textContent).toBe('1');
-    expect(seen[seen.length - 1], 'no notification, the same snapshot').toBe(first);
+    expect(seen[seen.length - 1], 'no notification, the same reading').toBe(first);
 
-    fake.set({ 'w0.digit': 3, crank: 0 });
-    fake.setDrawing(true);
+    // Time alone moves, and nothing is told of it: the same reading.
+    fake.set({ shoulder: 0, elbow: 0, wrist: 0, time: 2.5 });
+    flushSync(() => bump());
+    expect(seen[seen.length - 1]).toBe(first);
+
+    fake.set({ shoulder: 30, elbow: 0, wrist: 0, time: 3 });
+    const renders = seen.length;
     fake.notify();
     await settle();
+    expect(seen.length, 'one render for one notification').toBe(renders + 1);
     const second = seen[seen.length - 1];
     expect(second).not.toBe(first);
-    expect(second).toEqual({ bank: { 'w0.digit': 3, crank: 0 }, drawing: true });
-    expect(fake.host.element.querySelector('.digit')!.textContent).toBe('3');
-    expect(fake.host.element.querySelector('.drawing')!.textContent).toBe('true');
+    expect(second).toEqual({ bank: { shoulder: 30, elbow: 0, wrist: 0, time: 3 } });
+    expect(fake.host.element.querySelector('.shoulder')!.textContent).toBe('30');
 
-    // A notification with nothing changed is still a new snapshot: it
+    // A notification with nothing changed is still a new reading: it
     // says what was read may be stale, and the hook reads again.
     fake.notify();
     await settle();
@@ -327,42 +288,46 @@ describe('H2: a change between the first render and the subscription is not lost
     let reads = 0;
     fake.state.mockImplementation(() => {
       reads += 1;
-      return reads === 1 ? { 'w0.digit': 0 } : { 'w0.digit': 7 };
+      return reads === 1 ? { wrist: 0 } : { wrist: 7 };
     });
     function App() {
       const { bank } = useMachine();
-      return <div><Viewport /><span className="digit">{bank['w0.digit']}</span></div>;
+      return <div><Viewport /><span className="wrist">{bank.wrist}</span></div>;
     }
     show(App, fake);
     await settle();
-    expect(fake.host.element.querySelector('.digit')!.textContent).toBe('7');
+    expect(fake.host.element.querySelector('.wrist')!.textContent).toBe('7');
   });
 });
 
-describe('H3: usePlay plays an instruction and rethrows its refusal', () => {
-  it('H3: play(name) calls trigger(name), answering its request; a refusal is the machine\'s own error', async () => {
+describe('H3: usePose and usePlay are refused in the app\'s place, naming what to write', () => {
+  it('H3: an app calling usePose() is refused naming useMachine()', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const fake = fakeHost();
-    let answered: unknown = null;
-    let caught: unknown = null;
     function App() {
-      const play = usePlay();
-      return (
-        <div>
-          <Viewport />
-          <button className="stroke" onClick={() => { answered = play('Stroke'); }}>Stroke</button>
-          <button className="nope" onClick={() => {
-            try { play('Nope'); } catch (error) { caught = error; }
-          }}>Nope</button>
-        </div>
-      );
+      (helper as any).usePose();
+      return <Viewport />;
     }
     show(App, fake);
-    fake.host.element.querySelector<HTMLButtonElement>('.stroke')!.click();
-    expect(fake.trigger).toHaveBeenCalledWith('Stroke');
-    expect(answered).toEqual({ input: 'crank', admitted: 360 });
-    fake.host.element.querySelector<HTMLButtonElement>('.nope')!.click();
-    expect(caught).toBe(fake.refusal);
-    expect(fake.host.refuse).not.toHaveBeenCalled();
+    expect(fake.host.refuse).toHaveBeenCalledTimes(1);
+    const reason = String(fake.host.refuse.mock.calls[0][0]);
+    expect(reason).toMatch(/usePose\(\)/);
+    expect(reason).toMatch(/useMachine\(\)/);
+  });
+
+  it('H3: an app calling usePlay() is refused naming usePlayer()', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const fake = fakeHost();
+    function App() {
+      (helper as any).usePlay();
+      return <Viewport />;
+    }
+    show(App, fake);
+    expect(fake.host.refuse).toHaveBeenCalledTimes(1);
+    const reason = String(fake.host.refuse.mock.calls[0][0]);
+    expect(reason).toMatch(/usePlay\(\)/);
+    expect(reason).toMatch(/usePlayer\(\)/);
+    expect(fake.signal).not.toHaveBeenCalled();
   });
 });
 
@@ -407,48 +372,28 @@ describe('H5: an app that fails as it renders is refused with its message', () =
   });
 });
 
-describe('H6: the machine hooks refuse a model that is not a clocked machine', () => {
-  it('H6: useMachine on a handle with no machine refuses by name', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const fake = fakeHost({ kind: 'posed' });
-    function App() {
-      useMachine();
-      return <Viewport />;
-    }
-    show(App, fake);
-    expect(fake.host.refuse).toHaveBeenCalledTimes(1);
-    expect(fake.host.refuse).toHaveBeenCalledWith(
-      "this model is not a clocked machine; useMachine() reads a clocked machine's bank");
-  });
-
-  it('H6: usePlay on a handle with no machine refuses by name', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const fake = fakeHost({ kind: 'posed' });
-    function App() {
-      usePlay();
-      return <Viewport />;
-    }
-    show(App, fake);
-    expect(fake.host.refuse).toHaveBeenCalledTimes(1);
-    expect(fake.host.refuse).toHaveBeenCalledWith(
-      "this model is not a clocked machine; usePlay() plays a clocked machine's instructions");
-  });
-
-  it('H6: useViewer answers the handle on any model', () => {
-    const fake = fakeHost({ kind: 'posed' });
+describe('H6: every hook on a machine that declares no state', () => {
+  it('H6: useViewer, useLayers, useMachine and usePlayer refuse nothing', async () => {
+    const fake = fakeHost();
     let viewer: unknown = null;
+    let reading: { bank: Readonly<Record<string, number>> } | null = null;
     function App() {
       viewer = useViewer();
+      (helper as any).useLayers();
+      reading = useMachine();
+      (helper as any).usePlayer();
       return <Viewport />;
     }
     show(App, fake);
+    await settle();
     expect(viewer).toBe(fake.host.viewer);
+    expect(reading!.bank).toEqual({ shoulder: 0, elbow: 0, wrist: 0, time: 0 });
     expect(fake.host.refuse).not.toHaveBeenCalled();
   });
 });
 
-describe('H7: useMachine answers no layers', () => {
-  it('H7: on a document declaring two layers, the reading has no layers key', async () => {
+describe('H7: useMachine answers the bank alone', () => {
+  it('H7: on a document declaring two layers, the reading holds the bank and nothing else', async () => {
     const fake = fakeHost();
     expect(fake.host.viewer.layers()).toHaveLength(2);
     const seen: object[] = [];
@@ -458,15 +403,15 @@ describe('H7: useMachine answers no layers', () => {
     }
     show(App, fake);
     await settle();
-    expect('layers' in seen[seen.length - 1]).toBe(false);
+    expect(Object.keys(seen[seen.length - 1])).toEqual(['bank']);
     fake.notify();
     await settle();
-    expect(Object.keys(seen[seen.length - 1]).sort()).toEqual(['bank', 'drawing']);
+    expect(Object.keys(seen[seen.length - 1])).toEqual(['bank']);
   });
 });
 
-// The new hooks are read through the module's namespace, so this file
-// loads where the helper does not export them.
+// The hooks read through the module's namespace, so this file loads where
+// the helper does not export one of them.
 const hooks = helper as any;
 
 const ELECTRICAL = 'Electrical path';
@@ -491,7 +436,7 @@ function layersApp(fake: FakeHost) {
 
 describe('L: useLayers answers the layers and the shown one, on any model', () => {
   it('L1: the handle\'s list, and the shown layer as the list\'s own object', async () => {
-    const fake = fakeHost({ kind: 'posed' });
+    const fake = fakeHost();
     const app = layersApp(fake);
     await settle();
     const viewer = fake.host.viewer;
@@ -516,7 +461,7 @@ describe('L: useLayers answers the layers and the shown one, on any model', () =
   });
 
   it('L2: a notification that moves neither the list nor the shown layer gives the same reading and no render', async () => {
-    const fake = fakeHost({ kind: 'posed' });
+    const fake = fakeHost();
     const app = layersApp(fake);
     await settle();
     fake.host.viewer.show(fake.host.viewer.layers()[1]);
@@ -532,7 +477,7 @@ describe('L: useLayers answers the layers and the shown one, on any model', () =
   });
 
   it('L3: a republish relabelling the shown layer answers the new object; one dropping it answers null', async () => {
-    const fake = fakeHost({ kind: 'posed' });
+    const fake = fakeHost();
     const app = layersApp(fake);
     await settle();
     fake.host.viewer.show(fake.host.viewer.layers()[0]);
@@ -558,7 +503,7 @@ describe('L: useLayers answers the layers and the shown one, on any model', () =
   });
 
   it('L4: the hook\'s show is the handle\'s, refusals included, its identity stable', async () => {
-    const fake = fakeHost({ kind: 'posed' });
+    const fake = fakeHost();
     const app = layersApp(fake);
     await settle();
     const first = app.last();
@@ -575,7 +520,7 @@ describe('L: useLayers answers the layers and the shown one, on any model', () =
   });
 
   it('L5: a change between the first render and the subscription is not lost', async () => {
-    const fake = fakeHost({ kind: 'posed' });
+    const fake = fakeHost();
     let reads = 0;
     fake.host.viewer.navigation = () => {
       reads += 1;
@@ -588,19 +533,22 @@ describe('L: useLayers answers the layers and the shown one, on any model', () =
     expect(app.last().shown).toBe(fake.host.viewer.layers()[0]);
   });
 
-  it('L6: on a clocked and on a running model the hook answers, refusing nothing', async () => {
-    for (const kind of ['clocked', 'running'] as const) {
-      const fake = fakeHost({ kind });
-      const app = layersApp(fake);
-      await settle();
-      expect(fake.host.refuse).not.toHaveBeenCalled();
-      expect(app.last().layers).toBe(fake.host.viewer.layers());
-      expect(app.last().shown).toBeNull();
-    }
+  it('L6: on a machine that declares no state the hook answers, refusing nothing', async () => {
+    const fake = fakeHost();
+    const app = layersApp(fake);
+    await settle();
+    expect(fake.host.refuse).not.toHaveBeenCalled();
+    expect(app.last().layers).toBe(fake.host.viewer.layers());
+    expect(app.last().shown).toBeNull();
+    // A change of the bank alone tells the hook nothing.
+    const renders = app.seen.length;
+    fake.notify();
+    await settle();
+    expect(app.seen.length).toBe(renders);
   });
 
   it('L7: unmounting unsubscribes', async () => {
-    const fake = fakeHost({ kind: 'posed' });
+    const fake = fakeHost();
     const app = layersApp(fake);
     await settle();
     expect(fake.assemblyListeners()).toBe(1);
@@ -611,14 +559,14 @@ describe('L: useLayers answers the layers and the shown one, on any model', () =
 
   // OpenSpec `export-one-layer` (viewer), design Decision 7, L8.
   it('L8: exported is the list\'s own object on a one-layer document and null on a whole one', async () => {
-    const whole = fakeHost({ kind: 'posed' });
+    const whole = fakeHost();
     const wholeApp = layersApp(whole);
     await settle();
     expect(wholeApp.last().exported).toBeNull();
     wholeApp.dispose();
     disposers.splice(0);
 
-    const fake = fakeHost({ kind: 'posed' });
+    const fake = fakeHost();
     fake.setExported('mechanical');
     const app = layersApp(fake);
     await settle();
@@ -671,134 +619,6 @@ describe('L: useLayers answers the layers and the shown one, on any model', () =
   });
 });
 
-function poseApp(fake: FakeHost) {
-  const seen: any[] = [];
-  function App() {
-    const pose = hooks.usePose();
-    const viewer = useViewer();
-    seen.push(pose);
-    return (
-      <div>
-        <Viewport />
-        <button className="raise" onClick={() => viewer.setDriver('shoulder', 120)}>Raise</button>
-        <span className="shoulder">{pose.shoulder}</span>
-      </div>
-    );
-  }
-  const dispose = show(App, fake);
-  return {
-    seen, dispose,
-    last: () => seen[seen.length - 1],
-    shoulder: () => fake.host.element.querySelector('.shoulder')!.textContent,
-  };
-}
-
-describe('P: usePose answers a posed model\'s driver values', () => {
-  it('P1: every declared driver\'s value, frozen; a driver change re-renders; an assembly notice changing nothing keeps the reading', async () => {
-    const fake = fakeHost({ kind: 'posed' });
-    const app = poseApp(fake);
-    await settle();
-    const first = app.last();
-    expect(first).toEqual({ shoulder: 0, elbow: 0, wrist: 0 });
-    expect(Object.isFrozen(first)).toBe(true);
-    expect(fake.host.refuse).not.toHaveBeenCalled();
-
-    fake.host.viewer.setDriver('shoulder', 30);
-    await settle();
-    expect(app.shoulder()).toBe('30');
-    const second = app.last();
-    expect(second).toEqual({ shoulder: 30, elbow: 0, wrist: 0 });
-
-    const renders = app.seen.length;
-    fake.notifyAssembly();
-    await settle();
-    expect(app.last()).toBe(second);
-    expect(app.seen.length).toBe(renders);
-
-    app.dispose();
-    disposers.splice(0);
-    expect(fake.driverListeners()).toBe(0);
-    expect(fake.assemblyListeners()).toBe(0);
-  });
-
-  it('P2: a played frame moving three drivers, from outside a React event, gives one render', async () => {
-    const fake = fakeHost({ kind: 'posed' });
-    const app = poseApp(fake);
-    await settle();
-    const renders = app.seen.length;
-    fake.frame({ shoulder: 10, elbow: 20, wrist: 30 });
-    await settle();
-    expect(app.seen.length).toBe(renders + 1);
-    expect(app.last()).toEqual({ shoulder: 10, elbow: 20, wrist: 30 });
-  });
-
-  it('P3: the app\'s own setDriver in a click is in the next render, unclamped, with no read by the app', async () => {
-    const fake = fakeHost({ kind: 'posed' });
-    const app = poseApp(fake);
-    await settle();
-    // 120 lies outside the declared range [-90, 90]: the hook limits nothing.
-    fake.host.element.querySelector<HTMLButtonElement>('.raise')!.click();
-    await settle();
-    expect(app.shoulder()).toBe('120');
-    expect(app.last().shoulder).toBe(120);
-  });
-
-  it('P4: a republish adding a driver, followed by an assembly notice only, answers its default', async () => {
-    const fake = fakeHost({ kind: 'posed' });
-    const app = poseApp(fake);
-    await settle();
-    fake.declare({
-      shoulder: { default: 0, range: [-90, 90] },
-      elbow: { default: 0, range: [-90, 90] },
-      wrist: { default: 0, range: [-90, 90] },
-      gripper: { default: 5, range: null },
-    });
-    fake.notifyAssembly();
-    await settle();
-    expect(app.last()).toEqual({ shoulder: 0, elbow: 0, wrist: 0, gripper: 5 });
-  });
-
-  it('P7: a republish removing a driver, followed by an assembly notice only, answers without it', async () => {
-    const fake = fakeHost({ kind: 'posed' });
-    const app = poseApp(fake);
-    await settle();
-    fake.host.viewer.setDriver('shoulder', 30);
-    await settle();
-    fake.declare({
-      shoulder: { default: 0, range: [-90, 90] },
-      elbow: { default: 0, range: [-90, 90] },
-    });
-    fake.notifyAssembly();
-    await settle();
-    expect(app.last()).toEqual({ shoulder: 30, elbow: 0 });
-    expect('wrist' in app.last()).toBe(false);
-  });
-
-  it('P5: a change between the first render and the subscription is not lost', async () => {
-    const fake = fakeHost({ kind: 'posed' });
-    let reads = 0;
-    fake.host.viewer.driver = (id: string) => {
-      if (id !== 'shoulder') return 0;
-      reads += 1;
-      return reads === 1 ? 0 : 7;
-    };
-    const app = poseApp(fake);
-    await settle();
-    expect(app.shoulder()).toBe('7');
-  });
-
-  it('P6: on a clocked and on a running model the app is refused by name', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    for (const kind of ['clocked', 'running'] as const) {
-      const fake = fakeHost({ kind });
-      poseApp(fake);
-      expect(fake.host.refuse).toHaveBeenCalledTimes(1);
-      expect(fake.host.refuse).toHaveBeenCalledWith(
-        "this model is not posed; usePose() reads a posed model's drivers");
-    }
-  });
-});
-
 function playerApp(fake: FakeHost) {
   const app = { player: null as any };
   function App() {
@@ -823,81 +643,108 @@ function playerApp(fake: FakeHost) {
   };
 }
 
-describe('Q: usePlayer plays a posed model\'s instructions', () => {
+describe('Q: usePlayer plays the machine\'s instructions as named signals', () => {
   // The player's state is set outside any event (a play's end, a call from
   // the test): every wait here lets React's scheduler run.
   const settle = idle;
-  it('Q1: play calls trigger, playing names it until it ends, and the answer is ended', async () => {
-    const fake = fakeHost({ kind: 'posed' });
+  it('Q1: play sends the named signal, playing names it until it ends, and the answer is ended', async () => {
+    const fake = fakeHost();
     const app = playerApp(fake);
     await settle();
     expect(app.playing()).toBe('none');
     const reach = app.play('Reach');
     await settle();
-    expect(fake.handleTrigger).toHaveBeenCalledWith('Reach');
+    expect(fake.signal).toHaveBeenCalledTimes(1);
+    expect(fake.signal.mock.calls[0]).toEqual(['Reach']);
     expect(app.playing()).toBe('Reach');
     expect(app.app.player.playing).toBe('Reach');
     expect(reach.value).toBe('pending');
-    fake.plays[0].land();
+    fake.signals[0].settle('completed');
     await settle();
     expect(app.playing()).toBe('none');
     expect(reach.value).toBe('ended');
-    expect(fake.plays[0].cancel).not.toHaveBeenCalled();
+    expect(fake.host.end).not.toHaveBeenCalled();
   });
 
-  it('Q2: stop cancels the play, playing is null, and the answer is stopped', async () => {
-    const fake = fakeHost({ kind: 'posed' });
+  it('Q1: a play halted by a stop also answers ended', async () => {
+    const fake = fakeHost();
+    const app = playerApp(fake);
+    await settle();
+    const reach = app.play('Reach');
+    await settle();
+    fake.signals[0].settle('blocked');
+    await settle();
+    expect(reach.value).toBe('ended');
+    expect(app.playing()).toBe('none');
+  });
+
+  it('Q2: stop ends the play\'s signals where they stand, playing is null, and the answer is stopped', async () => {
+    const fake = fakeHost();
     const app = playerApp(fake);
     await settle();
     const reach = app.play('Reach');
     await settle();
     app.app.player.stop();
     await settle();
-    expect(fake.plays[0].cancel).toHaveBeenCalledTimes(1);
+    expect(fake.host.end).toHaveBeenCalledTimes(1);
+    expect(fake.host.end.mock.calls[0][0]).toBe(fake.signals[0].answer);
     expect(app.playing()).toBe('none');
     expect(reach.value).toBe('stopped');
   });
 
-  it('Q3: a second play starts before the first is cancelled, which answers stopped and leaves the second playing', async () => {
-    const fake = fakeHost({ kind: 'posed' });
+  it('Q3: a second play is sent before the first is ended, which answers stopped and leaves the second playing', async () => {
+    const fake = fakeHost();
     const app = playerApp(fake);
     await settle();
     const reach = app.play('Reach');
     await settle();
     const stand = app.play('Stand');
     await settle();
-    expect(fake.log).toEqual(['trigger:Reach', 'trigger:Stand', 'cancel:Reach']);
-    // Reach's `done` resolved through its cancel; Stand plays on.
+    // Stand carries the wrist alone: Reach's signals are ended by the player.
+    expect(fake.log).toEqual(['signal:Reach', 'signal:Stand', 'end:Reach']);
     expect(reach.value).toBe('stopped');
     expect(app.playing()).toBe('Stand');
     expect(stand.value).toBe('pending');
-    fake.plays[1].land();
+    fake.signals[1].settle('completed');
     await settle();
     expect(stand.value).toBe('ended');
     expect(app.playing()).toBe('none');
   });
 
+  it('Q3: a second play replacing every signal of the first answers the first stopped', async () => {
+    const fake = fakeHost();
+    const app = playerApp(fake);
+    await settle();
+    const reach = app.play('Reach');
+    await settle();
+    const wave = app.play('Wave');
+    await settle();
+    expect(reach.value).toBe('stopped');
+    expect(app.playing()).toBe('Wave');
+    expect(wave.value).toBe('pending');
+  });
+
   it('Q4: a refused instruction throws the handle\'s own error and changes nothing', async () => {
-    const fake = fakeHost({ kind: 'posed' });
+    const fake = fakeHost();
     const app = playerApp(fake);
     await settle();
     const reach = app.play('Reach');
     await settle();
     let caught: unknown = null;
     try { app.app.player.play('Nope'); } catch (error) { caught = error; }
-    const thrown = fake.handleTrigger.mock.results[fake.handleTrigger.mock.results.length - 1];
+    const thrown = fake.signal.mock.results[fake.signal.mock.results.length - 1];
     expect(thrown.type).toBe('throw');
     expect(caught).toBe(thrown.value);
-    expect(String((caught as Error).message)).toContain("no instruction 'Nope'");
+    expect(String((caught as Error).message)).toContain("'Nope'");
     await settle();
-    expect(fake.plays[0].cancel).not.toHaveBeenCalled();
+    expect(fake.host.end).not.toHaveBeenCalled();
     expect(app.playing()).toBe('Reach');
     expect(reach.value).toBe('pending');
   });
 
-  it('Q5: unmounting cancels the play, which answers stopped, and sets no state after', async () => {
+  it('Q5: unmounting ends the play, which answers stopped, and sets no state after', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const fake = fakeHost({ kind: 'posed' });
+    const fake = fakeHost();
     const app = playerApp(fake);
     await settle();
     const reach = app.play('Reach');
@@ -905,14 +752,14 @@ describe('Q: usePlayer plays a posed model\'s instructions', () => {
     app.dispose();
     disposers.splice(0);
     await settle();
-    expect(fake.plays[0].cancel).toHaveBeenCalledTimes(1);
+    expect(fake.host.end).toHaveBeenCalledTimes(1);
     expect(reach.value).toBe('stopped');
     expect(errors).not.toHaveBeenCalled();
   });
 
-  it('Q8: a play asked after unmounting starts nothing and answers stopped', async () => {
+  it('Q8: a play asked after unmounting sends nothing and answers stopped', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const fake = fakeHost({ kind: 'posed' });
+    const fake = fakeHost();
     const app = playerApp(fake);
     await settle();
     const player = app.app.player;
@@ -923,45 +770,27 @@ describe('Q: usePlayer plays a posed model\'s instructions', () => {
     player.play('Reach').then((value: string) => { answer.value = value; });
     player.stop();
     await settle();
-    expect(fake.handleTrigger).not.toHaveBeenCalled();
+    expect(fake.signal).not.toHaveBeenCalled();
     expect(answer.value).toBe('stopped');
     expect(errors).not.toHaveBeenCalled();
   });
 
-  it('Q6: on a clocked and on a running model the app is refused by name; a model turned clocked refuses the play', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const sentence = "this model is not posed; usePlayer() plays a posed model's instructions";
-    for (const kind of ['clocked', 'running'] as const) {
-      const fake = fakeHost({ kind });
-      playerApp(fake);
-      expect(fake.host.refuse).toHaveBeenCalledTimes(1);
-      expect(fake.host.refuse).toHaveBeenCalledWith(sentence);
-    }
-    const fake = fakeHost({ kind: 'posed' });
+  it('Q7: a signal sent on the handle is not reported, and a play it takes over answers ended', async () => {
+    const fake = fakeHost();
     const app = playerApp(fake);
     await settle();
-    expect(fake.host.refuse).not.toHaveBeenCalled();
-    fake.setKind('clocked');
-    expect(() => app.app.player.play('Reach')).toThrow(sentence);
-    expect(fake.handleTrigger).not.toHaveBeenCalled();
-  });
-
-  it('Q7: a play started on the handle is not reported, and a play it takes over answers ended', async () => {
-    const fake = fakeHost({ kind: 'posed' });
-    const app = playerApp(fake);
-    await settle();
-    fake.host.viewer.trigger('Wave');
+    void fake.host.viewer.machine().signal('Wave');
     await settle();
     expect(app.playing()).toBe('none');
 
     const reach = app.play('Reach');
     await settle();
     expect(app.playing()).toBe('Reach');
-    // Wave moves every driver Reach moves: the handle resolves Reach's done.
-    fake.host.viewer.trigger('Wave');
+    // Wave carries every input Reach carries: the handle answers Reach.
+    void fake.host.viewer.machine().signal('Wave');
     await settle();
     expect(reach.value).toBe('ended');
     expect(app.playing()).toBe('none');
-    expect(fake.plays[1].cancel).not.toHaveBeenCalled();
+    expect(fake.host.end).not.toHaveBeenCalled();
   });
 });

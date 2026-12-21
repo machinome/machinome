@@ -20,9 +20,23 @@ export interface AppHost {
   viewport: HTMLElement;
   viewer: ViewerHandle;
   refuse(reason: string): void;
+  /** End where they stand the signals of the call that answered `answer`
+   * still on their way (the player's stop). */
+  end(answer: Promise<unknown>): void;
 }
 
 export const HostContext = createContext<AppHost | null>(null);
+
+/** The removed hooks of `@machinome/viewer/app`: the reason an app that
+ * calls one is not shown. Spelled here and not in the viewer's table of
+ * refusals (`src/refusals.ts`): an app's bundle reads no file of the
+ * viewer outside `app/`. */
+export const APP_REFUSALS = {
+  usePose: 'usePose() is no longer a hook of @machinome/viewer/app: read the '
+    + "machine's bank with useMachine(), whose bank holds every driver's value",
+  usePlay: 'usePlay() is no longer a hook of @machinome/viewer/app: play an '
+    + 'instruction with usePlayer(), whose play(name) sends it as a named signal',
+};
 
 /** A refusal the helper states itself, passed to the viewer verbatim. */
 export class AppRefusal extends Error {}

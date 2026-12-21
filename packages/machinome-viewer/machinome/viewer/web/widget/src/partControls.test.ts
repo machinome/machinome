@@ -31,32 +31,21 @@ const ENTRY = {
   default: 0, range: null, unit: 'digit', dtype: null, scale: null,
 };
 
-/** The acceptance document's own shape, cut down to one column: a joint
- * node posed by `units.input.turn` with the dial a leaf below it. */
+/** The acceptance document's own shape, cut down to one column, in the one
+ * form (version 17): a joint node posed by the input `units_entry` through
+ * the ratio its turn publishes, with the dial a leaf below it. */
 const TREE = node('root', [], [
   node('units', [], [
-    node('input', [['r', 'units.input.turn', [1, 0, 0]]], [
+    node('input', [['r', '(-36.0 * units_entry)', [1, 0, 0]]], [
       node('dial', []),
       node('ratchet', []),
     ]),
-    node('drum', [['r', 'units.drum.turn', [1, 0, 0]]], [
+    node('drum', [['r', '(36.0 * units_entry)', [1, 0, 0]]], [
       node('numbers', []),
     ]),
     node('lid', []),
   ]),
 ]);
-
-const PROGRAM = {
-  coordinates: {
-    units_entry: { kind: 'input', initial: 0, unit: 'digit', domain: null },
-    'units.input.turn': {
-      kind: 'coordinate', initial: 0, unit: 'deg', domain: 'rotational',
-    },
-    'units.drum.turn': {
-      kind: 'coordinate', initial: 0, unit: 'deg', domain: 'rotational',
-    },
-  },
-};
 
 const BUTTON = {
   kind: 'button',
@@ -64,6 +53,8 @@ const BUTTON = {
   instruction: 'Add one',
   joint: ['units', 'input'],
   coordinate: 'units.input.turn',
+  unit: 'deg',
+  domain: 'rotational',
   axis: [1, 0, 0],
   origin: [0, 0, 0],
 };
@@ -75,6 +66,8 @@ const TURN = {
   per_unit: -36.0,
   joint: ['units', 'input'],
   coordinate: 'units.input.turn',
+  unit: 'deg',
+  domain: 'rotational',
   axis: [1, 0, 0],
   origin: [0, 0, 0],
 };
@@ -82,13 +75,18 @@ const TURN = {
 function document(controls: unknown, root: ManifestNode = TREE): Manifest {
   return {
     format: 'machinome-export',
-    version: 5,
-    animation: { fps: 30, frames: 360 },
+    version: 17,
     drivers: { units_entry: ENTRY },
     instructions: { 'Add one': { targets: { units_entry: 1 }, duration: 1 } },
     controls,
     root,
   } as unknown as Manifest;
+}
+
+/** `readControls` as the loader calls it: the coordinates read off the
+ * table itself. */
+function read(manifest: Manifest, url = '/m.json') {
+  return readControls(manifest, url, controlCoordinates(manifest, url));
 }
 
 /** One control, spread over the shared shapes above. */
@@ -97,11 +95,9 @@ function one(overrides: Record<string, unknown> = {},
   return { 'turn units': { ...base, ...overrides } };
 }
 
-function refusal(controls: unknown, root: ManifestNode = TREE,
-                 program: unknown = PROGRAM): string {
+function refusal(controls: unknown, root: ManifestNode = TREE): string {
   try {
-    readControls(document(controls, root), '/m.json',
-                 program as never);
+    read(document(controls, root));
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
@@ -153,7 +149,7 @@ describe('readControls refuses a table it cannot resolve (D1)', () => {
   it('refuses a part naming an ambiguous node', () => {
     const twins = node('root', [], [
       node('units', [], [
-        node('input', [['r', 'units.input.turn', [1, 0, 0]]], [
+        node('input', [['r', '(-36.0 * units_entry)', [1, 0, 0]]], [
           node('dial', []), node('dial', []),
         ]),
       ]),
@@ -195,14 +191,6 @@ describe('readControls refuses a table it cannot resolve (D1)', () => {
     expect(message).toContain('units_entry');
   });
 
-  it('refuses a coordinate the program does not publish, naming what it '
-     + 'does', () => {
-    const message = refusal(one({ coordinate: 'units.carry.turn' }));
-    expect(message).toContain('turn units');
-    expect(message).toContain('units.carry.turn');
-    expect(message).toContain('units.input.turn');
-  });
-
   it('refuses a per_unit that is missing, not finite, or zero', () => {
     for (const bad of [undefined, null, 'thirty-six', Number.NaN,
                        Number.POSITIVE_INFINITY, 0, -0]) {
@@ -229,28 +217,27 @@ describe('readControls refuses a table it cannot resolve (D1)', () => {
   });
 
   it('refuses a joint whose leading operations are not the placement', () => {
-    // A rotation over another coordinate entirely.
+    // A span over a rotation another input poses.
     const other = node('root', [], [
       node('units', [], [
-        node('input', [['r', 'units.drum.turn', [1, 0, 0]]],
+        node('input', [['r', '(-36.0 * tens_entry)', [1, 0, 0]]],
              [node('dial', [])]),
       ]),
     ]);
-    const message = refusal(one(), other);
+    const message = refusal(one({ operation_span: [0, 1] }), other);
     expect(message).toContain('turn units');
-    expect(message).toContain('units/input');
     expect(message).toContain('units.input.turn');
-    expect(message).toContain('units.drum.turn');
+    expect(message).toContain('units_entry');
 
-    // A rotation that is not the FIRST rotation of the leading run.
-    const behind = node('root', [], [
+    // A span over a rotation the input poses at another ratio.
+    const geared = node('root', [], [
       node('units', [], [
-        node('input', [['r', '90', [0, 1, 0]],
-                       ['r', 'units.input.turn', [1, 0, 0]]],
+        node('input', [['r', '(36.0 * units_entry)', [1, 0, 0]]],
              [node('dial', [])]),
       ]),
     ]);
-    expect(refusal(one(), behind)).toContain('turn units');
+    expect(refusal(one({ operation_span: [0, 1] }), geared))
+      .toContain('-36');
 
     // No rotation at all: a joint node that poses nothing.
     const still = node('root', [], [
@@ -277,7 +264,7 @@ describe('readControls refuses a table it cannot resolve (D1)', () => {
     manifest.drivers = { ...manifest.drivers, other_entry: ENTRY };
     let message = '';
     try {
-      readControls(manifest, '/same-joint.json', PROGRAM as never);
+      read(manifest, '/same-joint.json');
     } catch (error) {
       message = error instanceof Error ? error.message : String(error);
     }
@@ -299,25 +286,20 @@ describe('readControls refuses a table it cannot resolve (D1)', () => {
 
   it('still refuses two slides on one part', () => {
     const tree = node('root', [], [node('units', [], [
-      node('input', [['t', ['units.input.lift', '0', '0']]], [
+      node('input', [['t', ['units_entry', '0', '0']]], [
         node('dial', []),
       ]),
     ])]);
     const slide = { kind: 'slide', part: ['units', 'input', 'dial'],
       input: 'units_entry', per_unit: 1, joint: ['units', 'input'],
-      coordinate: 'units.input.lift', axis: [1, 0, 0], origin: [0, 0, 0],
-      operation_span: [0, 1] };
+      coordinate: 'units.input.lift', unit: 'mm', domain: 'translational',
+      axis: [1, 0, 0], origin: [0, 0, 0], operation_span: [0, 1] };
     const manifest = document({
       'slide units': slide, 'slide units again': { ...slide },
     }, tree);
-    const program = { coordinates: { ...PROGRAM.coordinates,
-      'units.input.lift': {
-        kind: 'coordinate', initial: 0, unit: 'mm', domain: 'translational',
-      },
-    } };
     let message = '';
     try {
-      readControls(manifest, '/two-slides.json', program);
+      read(manifest, '/two-slides.json');
     } catch (error) {
       message = error instanceof Error ? error.message : String(error);
     }
@@ -326,19 +308,13 @@ describe('readControls refuses a table it cannot resolve (D1)', () => {
     expect(message).toContain('units/input/dial');
   });
 
-  it('refuses a controls table on a document that carries no program', () => {
-    const message = refusal(one(), TREE, null);
-    expect(message).toContain('/m.json');
-    expect(message).toContain('controls');
-    expect(message).toContain('program');
-  });
 });
 
 describe('readControls accepts what the producer publishes (D1, D6)', () => {
   it('accepts two turns on one visible part when they select distinct joints', () => {
     const tree = node('root', [], [node('units', [], [
-      node('input', [['r', 'units.input.turn', [1, 0, 0]]], [
-        node('dial', [['r', 'units.dial.swivel', [0, 0, -1]]]),
+      node('input', [['r', '(-36.0 * units_entry)', [1, 0, 0]]], [
+        node('dial', [['r', '(-36.0 * loop_deployment)', [0, 0, -1]]]),
       ]),
     ])]);
     const controls = {
@@ -350,12 +326,7 @@ describe('readControls accepts what the producer publishes (D1, D6)', () => {
     };
     const manifest = document(controls, tree);
     manifest.drivers = { ...manifest.drivers, loop_deployment: ENTRY };
-    const program = { coordinates: { ...PROGRAM.coordinates,
-      'units.dial.swivel': {
-        kind: 'coordinate', initial: 0, unit: 'deg', domain: 'rotational',
-      },
-    } };
-    const loaded = readControls(manifest, '/two-joints.json', program);
+    const loaded = read(manifest, '/two-joints.json');
     expect(loaded.map(one => [one.name, one.input, one.joint])).toEqual([
       ['turn units', 'units_entry', ['units', 'input']],
       ['deploy dial', 'loop_deployment', ['units', 'input', 'dial']],
@@ -365,16 +336,11 @@ describe('readControls accepts what the producer publishes (D1, D6)', () => {
   it('answers [] for a document carrying no controls key', () => {
     const manifest = document(undefined);
     delete (manifest as { controls?: unknown }).controls;
-    expect(readControls(manifest, '/m.json', PROGRAM as never)).toEqual([]);
-    // And for a document carrying no program either, which is every
-    // version 1 to 4 document.
-    expect(readControls(manifest, '/m.json', null)).toEqual([]);
+    expect(read(manifest)).toEqual([]);
   });
 
   it('accepts a button and a turn on ONE part, which is the dial', () => {
-    const loaded = readControls(
-      document({ 'units dial': BUTTON, 'turn units': TURN }),
-      '/m.json', PROGRAM as never);
+    const loaded = read(document({ 'units dial': BUTTON, 'turn units': TURN }));
     expect(loaded.map((control) => control.name))
       .toEqual(['units dial', 'turn units']);
     expect(loaded[0].kind).toBe('button');
@@ -388,23 +354,19 @@ describe('readControls accepts what the producer publishes (D1, D6)', () => {
   it('keeps a turn and a slide on one part as distinct kinds', () => {
     const tree = node('root', [], [node('units', [], [
       node('input', [
-        ['t', ['units.input.lift', '0', '0']],
-        ['r', 'units.input.turn', [1, 0, 0]],
+        ['t', ['lift_entry', '0', '0']],
+        ['r', '(-36.0 * units_entry)', [1, 0, 0]],
       ], [node('dial', [])]),
     ])]);
     const manifest = document({
       'turn units': { ...TURN, operation_span: [1, 2] },
       'slide units': { kind: 'slide', part: TURN.part,
-        input: 'units_entry', per_unit: 1, joint: TURN.joint,
-        coordinate: 'units.input.lift', axis: [1, 0, 0], origin: [0, 0, 0],
-        operation_span: [0, 1] },
+        input: 'lift_entry', per_unit: 1, joint: TURN.joint,
+        coordinate: 'units.input.lift', unit: 'mm', domain: 'translational',
+        axis: [1, 0, 0], origin: [0, 0, 0], operation_span: [0, 1] },
     }, tree);
-    const program = { coordinates: { ...PROGRAM.coordinates,
-      'units.input.lift': {
-        kind: 'coordinate', initial: 0, unit: 'mm', domain: 'translational',
-      },
-    } };
-    expect(readControls(manifest, '/turn-slide.json', program).map(one => one.kind))
+    manifest.drivers = { ...manifest.drivers, lift_entry: ENTRY };
+    expect(read(manifest, '/turn-slide.json').map(one => one.kind))
       .toEqual(['turn', 'slide']);
   });
 
@@ -416,14 +378,13 @@ describe('readControls accepts what the producer publishes (D1, D6)', () => {
     const offset = node('root', [], [
       node('units', [], [
         node('input', [['t', ['0', '-3', '0']],
-                       ['r', 'units.input.turn', [1, 0, 0]],
+                       ['r', '(-36.0 * units_entry)', [1, 0, 0]],
                        ['t', ['0', '3', '0']]],
              [node('dial', [])]),
       ]),
     ]);
-    const loaded = readControls(
-      document(one({ origin: [0, 3, 0] }), offset), '/m.json',
-      PROGRAM as never);
+    const loaded = read(document(
+      one({ origin: [0, 3, 0], operation_span: [0, 3] }), offset));
     expect(loaded).toHaveLength(1);
     expect(loaded[0].origin).toEqual([0, 3, 0]);
     // The entry's origin IS the negated leading translation: that is
@@ -434,48 +395,45 @@ describe('readControls accepts what the producer publishes (D1, D6)', () => {
     expect(loaded[0].origin).toEqual(leading.map((value) => -value + 0));
   });
 
-  it('reads the committed `touched` fixture: six entries, key order, every '
+  it('reads the framework\'s `columns` export: four entries, key order, every '
      + 'field carried through', () => {
-    const fixture = JSON.parse(readFileSync(
-      new URL('../../../../../tests/fixtures/touched/viewer.json', import.meta.url),
-      'utf8')) as Manifest & { program: { coordinates: object } };
-    const loaded = readControls(fixture, 'viewer.json', fixture.program as never);
+    const url = new URL(
+      '../../../../../tests/fixtures/direct-motion/columns/manifest.json',
+      import.meta.url);
+    const fixture = JSON.parse(readFileSync(url, 'utf8')) as Manifest;
+    expect(fixture.version).toBe(17);
+    const loaded = read(fixture, url.href);
 
     expect(loaded.map((control) => control.name)).toEqual([
-      'hundreds dial', 'tens dial', 'turn hundreds', 'turn tens',
-      'turn units', 'units dial',
+      'tens dial', 'turn tens', 'turn units', 'units dial',
     ]);
     expect(loaded.map((control) => control.kind)).toEqual([
-      'button', 'button', 'turn', 'turn', 'turn', 'button',
+      'button', 'turn', 'turn', 'button',
     ]);
-    expect(loaded[4]).toEqual({
+    expect(loaded[2]).toEqual({
       name: 'turn units',
       kind: 'turn',
-      part: ['units', 'input', 'dial'],
+      part: ['units', 'dial'],
       instruction: null,
       input: 'units_entry',
       perUnit: -36.0,
-      joint: ['units', 'input'],
-      coordinate: 'units.input.turn',
+      joint: ['units'],
+      coordinate: 'units.turn',
       axis: [1, 0, 0],
       origin: [0, 0, 0],
     });
-    expect(loaded[5]).toEqual({
+    expect(loaded[3]).toEqual({
       name: 'units dial',
       kind: 'button',
-      part: ['units', 'input', 'dial'],
+      part: ['units', 'dial'],
       instruction: 'Add one',
       input: null,
       perUnit: null,
-      joint: ['units', 'input'],
-      coordinate: 'units.input.turn',
+      joint: ['units'],
+      coordinate: 'units.turn',
       axis: [1, 0, 0],
       origin: [0, 0, 0],
     });
-    // Three columns, each with one button and one turn on its dial.
-    expect(new Set(loaded.map((control) => control.part.join('/')))).toEqual(
-      new Set(['units/input/dial', 'tens/input/dial',
-               'hundreds/input/dial']));
   });
 });
 

@@ -1,16 +1,21 @@
 {
   "format": "machinome-export",
-  "version": 5,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "setting": {
       "default": 0.0,
       "range": null,
       "unit": "step",
       "dtype": null,
+      "scale": null
+    }
+  },
+  "states": {
+    "detents": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
       "scale": null
     }
   },
@@ -34,6 +39,8 @@
         "selector"
       ],
       "coordinate": "selector.travel",
+      "unit": "mm",
+      "domain": "translational",
       "axis": [
         0.0,
         1.0,
@@ -61,6 +68,8 @@
         "selector"
       ],
       "coordinate": "selector.travel",
+      "unit": "mm",
+      "domain": "translational",
       "axis": [
         0.0,
         1.0,
@@ -77,80 +86,59 @@
       ]
     }
   },
-  "program": {
-    "identity": "7adbe5262da1bd230cd0a2276d11658dd86f02f9f96f1c5b30e03127e9bd26a5",
+  "machine": {
+    "identity": "9949ef917ee4197b7d71a42f24ad3102590b45b298069eba4557bbbef191b670",
     "clock": "time",
-    "coordinates": {
-      "setting": {
-        "kind": "input",
-        "initial": 0.0,
-        "domain": null
-      },
-      "selector.travel": {
-        "kind": "coordinate",
-        "initial": 0.0,
-        "unit": "mm",
-        "domain": "translational"
-      }
-    },
-    "intermediates": [],
-    "edges": [
+    "own": "_own",
+    "commits": [
       {
-        "kind": "law",
-        "needs": [
-          "setting"
+        "sources": [
+          "setting",
+          "detents"
         ],
-        "gives": [
-          "selector.travel"
+        "targets": [
+          "detents"
         ],
-        "description": "setting drives selector.travel",
-        "stated_by": "Selector",
-        "expressions": [
-          "(6.0 * setting)"
+        "at": {
+          "primitive": "floor",
+          "level": "setting"
+        },
+        "law": [
+          "(detents + 1)"
         ],
-        "affine": [
-          true
-        ],
-        "plans": [
-          null
-        ]
+        "shapes": {
+          "setting": "affine"
+        },
+        "description": "(setting, detents) commits detents",
+        "stated_by": "Selector"
       }
     ],
-    "spans": {},
-    "sources": {
-      "selector.travel": [
-        "setting"
-      ],
-      "setting": [
-        "setting"
-      ]
-    },
+    "bounds": [],
     "limits": {
       "crossing_tolerance": 1e-12,
-      "subdivisions": 64,
-      "bisection_rounds": 64,
-      "max_crossings": 1000,
-      "agreement": 1e-09
-    }
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
   },
   "root": {
     "name": "Selector",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1789467080.9858892,
+    "mtime": 1797850132.4298415,
     "operations": [],
     "children": [
       {
         "name": "selector",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1789467080.9858892,
+        "mtime": 1797850132.4298415,
         "operations": [
           [
             "t",
             [
               "0",
-              "selector.travel",
+              "(6.0 * setting)",
               "0"
             ]
           ]
@@ -160,10 +148,10 @@
             "name": "knob",
             "type": "LeafNode",
             "color": null,
-            "mtime": 1789467080.9858892,
+            "mtime": 1797797141.9324133,
             "operations": [],
             "model": "models/running_project/parts-Dial-9f2c3557d753.stl",
-            "piece": "bea480af5d27"
+            "piece": "09bf024e82f3"
           }
         ]
       }
@@ -171,7 +159,7 @@
   },
   "pieces": [
     {
-      "id": "bea480af5d27",
+      "id": "09bf024e82f3",
       "name": "Dial",
       "sources": [
         "running_project/parts.py"
@@ -188,5 +176,9 @@
       "volume": 5389.0709211860885,
       "watertight": true
     }
-  ]
+  ],
+  "source": {
+    "revision": "e081ba1329f999865401f6b2f953c438a0f1a8fe",
+    "dirty": false
+  }
 }

@@ -48,21 +48,15 @@ SPELLED = frozenset((
 #: Names another package's committed files still hold, by the file of
 #: this one that spells them: the page of the manual a chapter is and the
 #: manual's pages the examples and the viewer's section list, the class
-#: of the viewer's panel a page is read for, the old block's name the
-#: viewer's seam is read for, and the folder and receipt field of the
-#: viewer's `materials` fixtures. Each goes when the manual, the viewer's
-#: page and seam, and those fixtures are written for the one document.
+#: of the viewer's panel a page is read for, and the old block's name the
+#: viewer's seam is read for. Each goes when the manual and the viewer's
+#: page and seam are written for the one document.
 PINNED = {
     'tests/test_docs_structure.py':
         r'\b09-clock' r'ed\b|\'clock' r'ed\'',
     # The seam's test reads the viewer's seam for the old block's name.
     'tests/test_viewer_report.py': r"\('clock" r"ed', ",
     'tests/test_model_app.py': r'\bclock' r'ed-controls\b',
-    # The folder and receipt field of the viewer's `materials` fixtures,
-    # which no test of this package reads and this change does not
-    # regenerate.
-    'tests/materials_project/export_fixtures.py':
-        r"'clock" r"ed'(?: in result)?",
 }
 
 #: Files whose text is not read: binaries, and JSON documents.

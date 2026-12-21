@@ -190,6 +190,11 @@ export interface SignalsAndRuns {
   /** Let `seconds` of machine time pass, as ONE request over a path in
    * time, and answer what happened. */
   run(seconds: number): Run;
+  /** End the signal on its way on each of `inputs` where its input stands
+   * now, `cancelled`, as a replaced signal ends. The viewer's own
+   * operation, for a player's stop and a released jog: no page and no
+   * model writes it. */
+  end(inputs: Iterable<string>): void;
 }
 
 export interface MachineOptions {
@@ -1205,6 +1210,31 @@ ClockedMachine & SignalsAndRuns {
       return withExpressions(() => {
         checkedSeconds(seconds);
         return runTo(bank[CLOCK] + seconds, `the run machine.run(${seconds})`);
+      });
+    },
+
+    end(inputs: Iterable<string>): void {
+      withExpressions(() => {
+        const ending = new Set<string>();
+        for (const inputId of inputs) {
+          const signal = signals.get(inputId);
+          if (signal === undefined) continue;
+          signals.delete(inputId);
+          signal.status = 'cancelled';
+          signal.reached = bank[inputId];
+          // A signal a run listed on its way is listed `cancelled` by the
+          // next run, as a replaced one is.
+          if (signal.listed) replaced.set(inputId, signal);
+          ending.add(inputId);
+        }
+        if (ending.size > 0 && memorised) {
+          // A motor whose rate reads an input that stops here, and a play
+          // whose chain it starts, change course here: captured where the
+          // machine stands.
+          const next = { ...bank };
+          capture(bank, next, bank[CLOCK], ending);
+          posed(next);
+        }
       });
     },
   };

@@ -56,16 +56,15 @@ def main():
                'source': 'packages/machinome/tests/materials_project/model.py',
                'documents': {}}
     for name, cls in (('posed', Cabin),
-                      ('clocked', CountingCabin)):
+                      ('counting', CountingCabin)):
         node = cls()
         bind_declared_defaults(node)
         result = export_node(node, str(destination / name), widget=False)
-        assert result['version'] == 16, (name, result['version'])
+        assert result['version'] == 17, (name, result['version'])
         document = destination / name / 'manifest.json'
         receipt['documents'][name] = {
             'version': result['version'],
-            'program': 'program' in result,
-            'clocked': 'clocked' in result,
+            'machine': 'machine' in result,
             'sha256': hashlib.sha256(document.read_bytes()).hexdigest(),
             'models': {str(p.relative_to(document.parent)):
                        hashlib.sha256(p.read_bytes()).hexdigest()

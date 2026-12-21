@@ -272,7 +272,7 @@ version 17). This is the framework's task 4.6.
   what to write (design, decision 4); `speed` accepted; an on-demand mount
   given no `animation` and no `autoplay` accepted. Implement the refusals in
   one module.
-- [ ] 4.7 Red, `widget/app/app.test.tsx` and `tests/test_model_app.py`:
+- [x] 4.7 Red, `widget/app/app.test.tsx` and `tests/test_model_app.py`:
   `useMachine()` answers `{bank}` with no `drawing` on a machine with and
   without a `State`, re-renders once per frame in which the bank moved and
   not for a frame in which only `time` moved, and loses no change made
@@ -283,13 +283,13 @@ version 17). This is the framework's task 4.6.
   machine; an app calling `usePose()` or `usePlay()` is refused in its
   place, the notice naming `useMachine()` or `usePlayer()`. Implement the
   helper and the runtime's end of a signal where it stands.
-- [ ] 4.8 Red, `src/partControls.test.ts` and `src/selectedControls.test.ts`
+- [x] 4.8 Red, `src/partControls.test.ts` and `src/selectedControls.test.ts`
   on the framework's control fixtures exported at version 17: a `Button`, a
   `Turn` and a `Slide` on a machine with no `State` are touchable; a press
   sends the button's named signal; a turn sends signals on its input,
   measured through the published `per_unit`; the part follows the bank and
   never the pointer. Implement controls on every machine.
-- [ ] 4.9 Red, the panel's tests (`src/clockedControls.test.ts`,
+- [x] 4.9 Red, the panel's tests (`src/clockedControls.test.ts`,
   `src/runControls.test.ts`, `src/drivers.test.ts`, `src/playback.test.ts`,
   rewritten as the panel of one machine): the panel's instruction buttons,
   typed values and nudges send signals; a nudge sends one signal `by` the
@@ -335,7 +335,7 @@ version 17). This is the framework's task 4.6.
   identity keeps the bank, the clock and a signal on its way; a different
   identity loads the new machine at rest and the page says it was reset.
   Implement.
-- [ ] 4.15 Red, `src/inspector.test.ts`: the inspector's machine chrome has
+- [x] 4.15 Red, `src/inspector.test.ts`: the inspector's machine chrome has
   no descendant-focus buttons and no Reset button on every machine; a plain
   viewer keeps both. Implement.
 - [ ] 4.16 Rename (design, decision 12): the runtime's directory,

@@ -36,8 +36,7 @@ import { bindingTable } from './bindings';
 import { clockedScope } from './clocked/pose';
 import type { Manifest, ManifestNode } from './types';
 import posedFixture from '../../../../../tests/fixtures/materials/posed/manifest.json';
-import runningFixture from '../../../../../tests/fixtures/materials/running/manifest.json';
-import clockedFixture from '../../../../../tests/fixtures/materials/clocked/manifest.json';
+import countingFixture from '../../../../../tests/fixtures/materials/counting/manifest.json';
 import receipt from '../../../../../tests/fixtures/materials/receipt.json';
 
 const C = colorModule as any;
@@ -246,34 +245,22 @@ describe('a part that lets light through (Decision 2)', () => {
 // ---------------------------------------------------------------------
 // Design Decision 5: admission, the chosen look and inheritance.
 
-describe('a document of version 16 (Decision 5)', () => {
+describe('a document of the one form (Decision 5)', () => {
   it.each([
-    ['posed', posedFixture, false, false],
-    ['running', runningFixture, false, true],
-    ['clocked', clockedFixture, true, false],
-  ])('reads the standard-produced %s document as its own kind', (_name, raw, clocked, running) => {
-    const loaded = assertRenderable(structuredClone(raw) as unknown as Manifest, '/cabin.json');
-    expect(loaded.machine !== null).toBe(clocked);
-    expect(loaded.program !== null).toBe(running);
+    ['posed', posedFixture],
+    ['counting', countingFixture],
+  ])('reads the standard-produced %s document with its machine', (_name, raw) => {
+    const document = structuredClone(raw) as unknown as Manifest;
+    expect(document.version).toBe(17);
+    const loaded = assertRenderable(document, '/cabin.json');
+    expect(loaded.machine).not.toBeNull();
   });
 
-  it('refuses a look object in a document declaring version 15, naming the version and the node', () => {
-    const document = { ...posed(), version: 15 };
-    expect(() => assertRenderable(document, '/cabin.json')).toThrow(/node floor.*version 16.*15|node floor.*15.*version 16/);
-  });
-
-  it('refuses a choice with a look-object side below version 16, naming the version and the node', () => {
-    const document = posed();
-    for (const name of ['floor', 'seat', 'knob', 'front', 'rear', 'filmed', 'trim']) {
-      nodeAt(document, [name]).color = name === 'trim' ? null : '#112233';
+  it('refuses a document of a version before 17 by its version, before its looks are read', () => {
+    for (const version of [14, 15, 16]) {
+      expect(() => assertRenderable({ ...posed(), version } as never, '/cabin.json'),
+        `version ${version}`).toThrow(new RegExp(`version ${version}.*17`));
     }
-    nodeAt(document, ['trim', 'glass']).color = '#112233';
-    for (const version of [14, 15]) {
-      expect(() => assertRenderable({ ...document, version }, '/cabin.json'),
-        `version ${version}`).toThrow(new RegExp(`node lens.*(version 16.*${version}|${version}.*version 16)`));
-    }
-    // The same document at 16 is read.
-    expect(() => assertRenderable({ ...document, version: 16 }, '/cabin.json')).not.toThrow();
   });
 
   it.each([
@@ -457,8 +444,14 @@ describe('the look a part shows (Decision 5)', () => {
 
   it('a flexible part switches between see-through and opaque on the same body', async () => {
     const document: Manifest = {
-      format: 'machinome-export', version: 16, animation: { fps: 30, frames: 360 },
+      format: 'machinome-export', version: 17,
       drivers: { powered: { default: 0, range: null, unit: null, scale: null, dtype: null } },
+      states: {},
+      machine: {
+        identity: 'spring', clock: 'time', own: '_own', commits: [], bounds: [],
+        limits: { crossing_tolerance: 1e-12, max_crossings: 1000 },
+        rates: [], plays: [],
+      },
       root: { name: 'root', type: 'assembly', operations: [],
         color: { when: 'powered', on: CHROME, off: GLASS },
         children: [{ name: 'spring', type: 'part', color: null, operations: [], flexible: {

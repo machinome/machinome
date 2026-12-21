@@ -25,7 +25,7 @@ export const apiVersion = API_VERSION;
 
 function autoMount(): void {
   const params = new URLSearchParams(window.location.search);
-  const options: ViewerOptions = { animation: 'inline' };
+  const options: ViewerOptions = {};
   const time = Number(params.get('t'));
   if (params.has('t') && !Number.isNaN(time)) {
     options.time = time;

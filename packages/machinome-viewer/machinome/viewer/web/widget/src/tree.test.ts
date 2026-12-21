@@ -28,7 +28,6 @@ vi.mock('./evaluator', async (importOriginal) => {
 import { evalExpr } from './evaluator';
 import { FLAT_PASS, flatPassMetrics } from './expressions';
 import { bindingTable, EMPTY_BINDINGS } from './bindings';
-import { controlPlan } from './options';
 import { clockedScope } from './clocked/pose';
 import {
   assemblyPathKey, liftAlongNormals, liftDecal, MARKING_LIFT, materialForColor,
@@ -549,9 +548,7 @@ describe('WidgetTree driver-aware updates', () => {
     // document itself: the bob's pose reads the free name `time` -- a
     // BANK id in seconds -- and nothing in it reads `$t`, which is a
     // 0..1 animation variable and is never seconds (ADR-128 §10). So
-    // `animated` is false, `controlPlan` builds no bar, and the clock's
-    // transport is the only transport such a document has: there is
-    // nothing for a maker to confuse it with.
+    // `animated` is false.
     const document = regulator as unknown as Manifest;
     const tree = new WidgetTree(document.root, './', null,
                                 bindingTable(document, 'regulator'));
@@ -561,7 +558,6 @@ describe('WidgetTree driver-aware updates', () => {
     expect((document as unknown as { clocked: { clock: string } })
       .clocked.clock).toBe('time');
     expect(tree.animated).toBe(false);
-    expect(controlPlan('inline', tree.animated).bar).toBe(false);
   });
 
   it('IS animated where a document reads BOTH, and the two advance '
@@ -582,7 +578,6 @@ describe('WidgetTree driver-aware updates', () => {
     ]), '/build/');
     await both.loaded;
     expect(both.animated).toBe(true);
-    expect(controlPlan('inline', both.animated).bar).toBe(true);
 
     const matrices = () => both.children.map(
       (child) => child.group.matrix.elements.slice());

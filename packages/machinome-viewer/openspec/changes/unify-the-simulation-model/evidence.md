@@ -2056,3 +2056,487 @@ is the page's tree update. The scenario is reworded when the group ends.
 An event's instant differs by one representable value between a run and
 the same seconds split over several runs, in both runtimes alike (seen
 before in the framework's task 3.15); nothing promises otherwise.
+
+## The page, second part: the app's hooks, the controls, the panel
+
+Bench at `e081ba13`, the tree clean. The widget's suite at the start, the
+waiting list in force: **61 files, 1601 tests passed**.
+
+### 4.7 The app's hooks on every machine
+
+**Red**, `app/app.test.tsx` rewritten on a fake host of ONE machine (its
+`state()`, its `signal()` answering a promise the test settles, and the
+host's `end`): H1 `useMachine()` answers `{bank}` frozen, the same reading
+after a render for another reason and after time alone moved, one render
+for one notification; H2 a change before the subscription kept; H3 an app
+calling `usePose()` refused naming `useMachine()`, one calling `usePlay()`
+refused naming `usePlayer()`; H6 every hook on a machine with no `State`,
+refusing nothing; H7 the reading holds `bank` alone; L the layers (L6 now
+on a machine with no `State`, a change of the bank alone telling the hook
+nothing); Q `usePlayer()`: a play sends the named signal and resolves
+`'ended'` when its signals end (completed or blocked), `stop()` ends its
+signals where they stand through the host and resolves `'stopped'`, a
+second play is sent before the first is ended (`signal:Reach`,
+`signal:Stand`, `end:Reach`), a refused instruction throws the handle's own
+error and ends nothing, unmounting ends the play, a play after unmounting
+sends nothing, a signal sent on the handle is not reported and a play it
+takes over resolves `'ended'` with nothing ended. P (`usePose` on a posed
+model) deleted: its subject is removed; H3 holds its refusal.
+
+    npx --no-install vitest run app/app.test.tsx
+    × H1 ... → AssertionError: one subscription per host: expected +0 to be 1   (TypeError: machine.drawing is not a function)
+    × H3 ... usePose() → expected 'this model is not posed; usePose() re…' to match /useMachine\(\)/
+    × H6, H7, Q1 to Q8 → AppRefusal: this model is not posed; usePlayer() plays a posed model's instructions
+    Tests  15 failed | 11 passed (26)
+
+`src/machine-change.test.ts` rewritten on the corpus's documents of the
+one form (version 17): M1 a host signal notifies once in each frame it
+moves its input, the arriving frame included, none after; a named signal
+(`Calculator`'s `Set four`) likewise; M3 a refused signal and a refused
+`run(1)` (`Conflict`) notify nobody; M4 sixty frames at rest notify
+nobody; M5 a republish of another machine at the same address and a
+republish keeping it, and a reload; M6 a throwing listener; M7 dispose;
+M8 a machine with no `State` (`Soroban`); M9 the viewer's end of a signal
+where it stands, reached through what the viewer hands an app's host (the
+module `./app` mocked to catch it). M1 to M8 passed at once (what a frame
+tells a page was built at 4.4); M9 red:
+
+    npx --no-install vitest run src/machine-change.test.ts
+    × M9 (three tests) → Error: the app host carries no end
+    Tests  3 failed | 10 passed (13)
+
+**Built**:
+
+- the runtime (`clocked/machine.ts`) gains `end(inputs)`: each input's
+  signal on its way ends where the input stands, `cancelled`, kept for the
+  next run to list once if a run had listed it (as a replaced signal is);
+  a motor whose rate reads such an input, and a play whose chain it
+  starts, is captured there. Kept off the page's handle (`machine()`
+  leaves it out with `signal` and `run`).
+- the page (`viewer.ts`): each promise a signal answers keeps its group;
+  `endSignal(answer)` ends, through the runtime's `end`, the inputs that
+  call still carries -- an input another call has taken over since is left
+  alone -- and answers them `cancelled` with their travel. It is handed to
+  the app's host as `end` (`src/app.ts`, `app/host.tsx`: `AppHost.end`, a
+  member of the contract between the viewer and the helper, which no app
+  writes; the design's "viewer-internal operation with no page member").
+- the helper (`app/index.tsx`): `useMachine()` answers `{bank}` from
+  `state()`, frozen, on every machine, re-read on each notification;
+  `usePlayer()` plays by `machine().signal(name)` and stops by the host's
+  `end`, on every machine; `usePose()` and `usePlay()` throw an
+  `AppRefusal` naming `useMachine()` and `usePlayer()`. Their texts are in
+  `app/host.tsx` and not in `src/refusals.ts`: an app's bundle may read no
+  viewer file outside `app/` (found below).
+
+**Found: the helper cannot import the viewer's table of refusals.** Put
+first in `src/refusals.ts`, the hooks' refusals made every app refused at
+bundling: `app_project/app/index.tsx reads .../widget/src/refusals.ts,
+which is outside the project ...; an app's files are the project's own`
+(`app-build.mjs` admits the helper's own `app/` and React only). So the
+two removed hook names are spelled in `app/host.tsx` too, beside the
+viewer's one table: the renames' test (4.16) is to admit both.
+
+**`tests/test_model_app.py`** (the framework's): its app
+(`tests/app_project/app/index.tsx`) used `usePlay()` and
+`useMachine().drawing`, and failed in the review's run (x1, x2: "the app's
+hooks"). Ported to `usePlayer()` (`playing` disables the keys,
+`player.play(name)`) and `useMachine().bank`. x2 then passed; x1 failed
+waiting for the app because the export page mounted with
+`animation: 'inline'`, refused at mount since 4.6: `widget.ts` now mounts
+with no such option (one line, 4.12's file, as `develop.ts` was given one
+line at 4.6; `?t=` and `?autoplay=` are left to 4.12). The bundle rebuilt
+with `node build.mjs`. `tests/test_model_app.py`: **44 passed, 18
+subtests** (x1: the export page shows the app, `Set four` then `Stroke`
+keep the keys disabled more than a second, the window reads 4).
+
+**Green**: `app/app.test.tsx` 26 passed, `src/machine-change.test.ts` 13
+passed; both type checks clean; both files off the waiting list. The
+widget's whole suite: **63 files, 1640 tests passed**. No manual entry was
+needed (`documentation.test.ts` reads no hook).
+
+### 4.8 Controls on every machine
+
+**The fixtures, regenerated.** `tests/fixtures/direct-motion/{columns,
+selector,crank,tilted,register}/manifest.json` written again by the
+framework's own `tools/generate_control_fixtures.py` (run from
+`packages/machinome` on the bench's venv, into the scratchpad, then the
+five manifests copied over; the `models/` trees came out byte-equal and
+were left): each now version 17, its machine block and its controls
+naming a coordinate by its part's path (`crank.turn`), each joint posed by
+the INPUT the control moves (`(360.0 * rotation)`, `(6.0 * setting)`).
+The `touched` fixture (a version 5 probe build of a project, which no
+generator here writes) is left for the browser tests that read it (4.19);
+the widget's test that read it now reads the `columns` export.
+
+**Red.** `src/selectedControls.test.ts`, its producer exports read as the
+loader reads them (`controlCoordinates`, no `program`) and its hand-written
+document put in the one form (the joint posed by `(360 * rotation)` and
+`lift`, each entry its `unit` and `domain`):
+
+    npx --no-install vitest run src/selectedControls.test.ts
+    × reads columns → ... the control "tens dial" whose joint tens is not posed by "tens.turn" as the leading run of its own operations ...; it is posed by "((36.0 * tens_entry) + ...)"
+    × reads selector / crank / tilted / register → ... whose operation span [0,1] is not the complete placement of "selector.travel"
+    × reads independent slide and turn controls on one body, and three more
+    Tests  9 failed | 16 passed (25)
+
+This is the placement check the loader's builder left a note on: it
+compared a joint's operations with the coordinate's name, which a
+coordinate named by its path never appears in.
+
+`src/document-controls.test.ts` (off the waiting list) rewritten on the
+five exports: each read through `assertRenderable` in its key order; the
+`crank` export as its twin with no `State` publishes it (`states: {}` and
+no relation, which `tests/machine_project/controls.py` says is the only
+difference; the generator writes only the twins with a `State`) reads its
+slide, turn and button; the refusals (an unknown part, an undeclared
+instruction naming the declared one, a ratio of zero, a span its input
+does not pose at the published ratio, the table read before the tree).
+Passed once the reader was changed (below).
+
+New `src/part-signals.test.ts`, on the real mount (the bench of
+`machine-change.test.ts`), over the `columns` and `selector` exports as
+their twins with no `State`: a press on the units dial sends `Add one` as
+its named signal (time stopped: nothing moves, then `run(1)` lists
+`units_entry` completed at 1); a drag round the units dial sends quanta of
+`units_entry` (the pointer goes round with time stopped and the bank does
+not move; let run, it stands at a whole nonzero number and `tens_entry`
+has not moved); a drag along the selector's rail does the same for
+`setting`. Written once the part's press and turn were wired, so its red
+was shown by putting back the `() => null` the page's part surface had
+(`trigger`, `move`), then restored:
+
+    npx --no-install vitest run src/part-signals.test.ts
+    × on a machine with no State, the press is the instruction's signal → expected [] to deeply equal [ { input: 'units_entry', …(2) } ]
+    × a turn sends quanta ... → expected 0 to be greater than 0
+    × a slide sends quanta ... → expected 0 to be greater than 0
+
+**Built**:
+
+- `partControls.ts`, `readControls`' placement check for the one form: a
+  span's block is the complete placement of its freedom posed by an
+  INPUT, affine with no offset -- a turn's or a slide's own input at its
+  published `per_unit` (a translation's components along the axis times
+  the ratio), a button, which states no ratio, by any one input of the
+  document's; a joint with no span ends its leading run in a rotation.
+  The unit and the domain are the control's own entry's
+  (`controlCoordinates`, built with the loader).
+- `viewer.ts`: one door for every signal (`sendSignal`), which the
+  handle's `signal`, the parts and the panel take; a gesture's signal
+  (`gestureSignal`) is reported where it was made -- `active` at once,
+  then what its entries say (blocked if any input was, cancelled if any
+  was ended otherwise, completed; every entry kept), or the machine's
+  refusal -- at the panel's control and, for a part, beside the pointer.
+  The part surface's press sends the instruction's named signal, its turn
+  and slide a signal `by` one quantum of the input over the pace the
+  model's instruction states for that input (`gestureSeconds`), the
+  quantum the panel's nudge amount for that input.
+
+**Tests rewritten to the new rule** (`src/partControls.test.ts`): the
+document helper is version 17, its joints posed by `(-36.0 *
+units_entry)`, each entry its unit and domain, read through
+`controlCoordinates`; "refuses a joint whose leading operations are not
+the placement" is a span posed by another input, a span posed at another
+ratio, and a joint with no rotation; deleted "refuses a coordinate the
+program does not publish" and "refuses a controls table on a document that
+carries no program" (a coordinate is any name the control states and no
+program exists); "reads the committed `touched` fixture" reads the
+`columns` export instead (four entries, every field carried).
+
+**Green**: `selectedControls.test.ts` 25, `partControls.test.ts` 52,
+`document-controls.test.ts` 12, `part-signals.test.ts` 3; the widget's
+whole suite **65 files, 1653 tests passed**; both type checks clean.
+
+**Not tested here, for the browser**: the outcome's label beside the
+pointer and the camera held while a gesture is engaged are the part
+surface's, unchanged (`partSurface.test.ts`); the Python browser test of
+the direct-motion exports (`tests/test_direct_motion.py`) reads the
+regenerated manifests and is 4.19's.
+
+### 4.9 The panel of one machine
+
+**Red.** `src/clockedControls.test.ts` rewritten as the panel's data: no
+clock shown (neither a handle nor an elapsed readout, its `follow` neither);
+the speed ladder offered on every machine and no transport (the layer's
+keys `breadcrumb, children, inputs, instructions, present, readouts,
+refusal, speed`); a refused run carried across the panel; a nudge as one
+signal `by` the amount over the pace the model states (`Turn crank`, `by`
+360 over 2 s: 90 over 0.5 s) or 0.2 s; a typed value as one signal `to`
+it at the input's pace; a jog toward the end of the range at the nudge's
+speed (at 20 of 0..100, nudge 1 over 0.2 s: `to` 100 over 16 s), nothing
+at or past the end, and on an input with no range a stretch of
+`JOG_SECONDS` of that speed; the outcome's words for `active`,
+`cancelled`, `blocked` and a signal of several inputs; K3 lists no clock.
+
+    npx --no-install vitest run src/clockedControls.test.ts
+    × shows no clock / offers the speed ladder on every machine, and no transport / carries a refused run across the panel
+    × sends a nudge ... / sends a typed value ... / jogs toward the end of the range ...   (panel.nudgeSignal is not a function)
+    × says what became of a signal ... / does not follow the clock / K3 x3
+    Tests  11 failed | 15 passed (26)
+
+New `src/panel.test.ts` (21 tests) on the real mount over the corpus's
+`Calculator`, `Counter`, `Bench`, `Soroban` (no `State`) and `Conflict`:
+there is nothing to play (each input's row has its nudges, amount, two
+jogs and its value; the instruction buttons; the speed; snapshot, restore
+and reset; no play, pause, step, transport, clock, elapsed readout, bar or
+posed panel; on `Calculator` and on `Soroban`); nothing on the panel stops
+time (every button of it pressed, time still runs); a nudge of 90 on
+`Calculator`'s crank lists `active` 45 after 0.25 s and `completed` 90
+after 0.5 s, reported `moved 90 deg`; `Counter`'s crank nudged down lists
+-0.5 after 0.1 s and -1 after 0.2 s; editing the amount moves nothing; a
+held jog on `Soroban`'s bead (0..4) lists `active` 2 after 0.4 s and its
+release ends the signal there, `cancelled after 2`, the next run listing
+it once; a jog on `Counter`'s unranged crank keeps going over 200 frames
+(past one stretch) and stops where it stands on release; a jog ends on a
+lost capture, a cancelled pointer, the window's blur and a hidden page; a
+pressed `Stroke` indicates (`aria-busy`) until its signal completes at 360;
+an instruction a reset ends is reported cancelled; a value committed in
+`operand`'s editor (Enter) is one signal to 4, Escape sends nothing; a
+drag of a slider's thumb sends nothing and moves nothing, the thumb back
+where the input stands; a slider and a readout follow a signal frame by
+frame; a state (`units`) is a readout with no handle; snapshot, restore
+and reset operate the bank; the speed ladder sets the speed; a run
+`Conflict` refuses is reported across the panel and its time stops.
+Against today's panel (the panel's data module as it was):
+
+    npx --no-install vitest run src/panel.test.ts
+    × (19 tests) e.g. → expected  to have a length of 2 but got +0 (no jogs); Error: nothing matches .clocked-snapshot; expected [] to deeply equal [ { input: 'crank', …(2) } ] (a nudge sent nothing); expected null to be 'true' (no busy button); Error: nothing matches .clocked-refusal
+    Tests  19 failed | 2 passed (21)
+
+**Built.**
+
+- `clockedControls.ts`: the layer has no `transport` and no clock readout;
+  `speed: {speed, ladder}` and `refusal` instead; `nudgeSignal`,
+  `valueSignal`, `jogSignal` and `JOG_SECONDS` (1 s of the machine's time);
+  `GESTURE_SECONDS` and `gestureSeconds` read in machine seconds;
+  `formatClockedOutcome` speaks `running…`, `cancelled after`, `blocked
+  after` and every entry of a signal of several inputs.
+- `viewer.ts`, the panel (`rebuildClockedChrome`, `buildClockedChrome`,
+  `buildClockedRow`): each input a handle -- where it declares a range, a
+  slider that SHOWS where it stands; a passive readout of its design value
+  which, activated, is a text editor whose Enter or blur commits one signal
+  `to` the value at the input's pace (Escape sends nothing; a field being
+  edited is not rewritten); a nudge pair `by` the amount at the pace the
+  model states; the editable amount; a jog pair, held (pointer capture,
+  and five ways of letting go: pointerup, pointercancel, lost capture, the
+  window's blur, the page hidden). States are readouts. Instruction buttons
+  send the named signal and stay `aria-busy` until it ends. The speed
+  ladder (a select), Snapshot, Restore (enabled once a snapshot is kept)
+  and Reset; a refused run is shown across the panel (`stopped: ...`).
+  The panel follows the bank field by field from the pose hook, never
+  rebuilt per frame. A jog on an input with no range is kept going by the
+  frame (`keepJogging`): before a frame whose run would carry its signal to
+  its end, the next stretch, long enough for the frame, is sent from where
+  the input stands, replacing it; release ends it through `endSignal`
+  (4.7's). Only the last signal a control sent speaks at it, so a jog's
+  stretch replaced by the next is not reported `cancelled`.
+- **The slider's drag**, not ruled: `slid(id, slider)` in
+  `rebuildClockedChrome` is its one place -- the thumb is written back to
+  where the input stands, nothing sent (tasks 4.10 and 4.11 replace it).
+- **Deleted** from `viewer.ts`: the drawn transitions (`drawFrame`,
+  `landDrawing`, `startDrawing`, `drawingFrame`, `judging`, `drawnBank`),
+  the old request path (`noRequest`, `clockedRequest`, `clockedPlay`,
+  `publishJudged`), the slider press (`SliderPress`, `beginPress`,
+  `askPosition`, `endPress`, `dropPress`, `releasePress`, `pressFrame`),
+  the posed driver chrome (`buildDriverChrome`, `buildDriverRow`,
+  `buildInstructionButton`, `rebuildDriverChrome`, `driveTo`), the
+  timeline (`setTime`, `buildControls`, `playing`, `animation`,
+  `cycleSeconds`, the animation bar) and the clock transport's DOM
+  (`buildClockTransport`). `src/clocked/drawing.ts` and
+  `src/clocked/drawing.test.ts` deleted with `rm` (off the waiting list).
+  `options.ts`: the resolved `animation`, `time`, `autoplay` and `run`
+  (`dt`, `record`, `autostart`, `nudge`, `jog`) and `controlPlan`,
+  `showsDriverChrome` deleted, the options still refused at mount by
+  `refusals.ts`. `drivers.ts`: the store keeps the declared tables and
+  `toNative`; its values, ramps, triggers and listeners deleted.
+  `playback.ts`: the speed ladder and `assertSpeed`; the timeline and the
+  elapsed readout deleted. `runControls.ts`: a part's quantum
+  (`NudgePlan`) and its report (`OutcomeReport`, `formatOutcome`); the run
+  panel's data deleted.
+
+**Decided where the ruling and the delta say nothing** (today's panel
+taken, or the smallest choice, each for the pilot to see):
+
+- a typed value's duration: the travel at the input's pace, as today's
+  panel drew a typed value over `gestureSeconds`;
+- the labels and glyphs: the nudge `-`/`+` and the jog `◂`/`▸` of today's
+  panels; `Snapshot`, `Restore`, `Reset` (`Reset` today's; the first two
+  new, the delta asking for them); the refusal line `stopped: <message>`;
+- the panel's Restore and Reset let a machine whose time a refused run
+  stopped run again (and clear the report); a time the page stopped stays
+  stopped. Nothing else on the panel touches time;
+- `JOG_SECONDS`, the length of one stretch of a jog on an input with no
+  range, is 1 s of the machine's time, lengthened to cover a long frame.
+
+**Tests rewritten to the new rule**: `src/clockedControls.test.ts` (as
+above: "makes a CLOCK a readout too" now "shows no clock"; the transport's
+four tests now the speed and the refusal; "takes a step AMOUNT" deleted,
+there is no step; "follows a CLOCK as a readout" now "does not follow the
+clock"); `src/drivers.test.ts` (the store's values, notifications and ramps
+deleted, their subject the posed driver state the handle refuses; the
+tables and `toNative` kept); `src/playback.test.ts` (the timeline's
+`timelineStep`, `cycleSecondsFor`, `advance`, `formatMachineTime` and the
+elapsed readout's `formatElapsed` deleted; `ladderFor`, `assertSpeed`
+kept); `src/runControls.test.ts` (the run panel's `runControlLayer`,
+`transportPlan` and K2 deleted; `formatOutcome` kept); `src/options.test.ts`
+(`controlPlan` and `showsDriverChrome` deleted, the timeline bar and the
+posed panel gone); `src/tree.test.ts` (two assertions on `controlPlan`'s
+bar removed, the trees' `animated` kept); `src/app.test.ts` (off the
+list: its document the one form, a fan turned by the wheel and not by
+`$t`; A1, A7, A9 expect no animation bar); `src/layers.test.ts` (off the
+list: its documents the one form, no `autoplay` at mount; V16 the one
+panel's call site; V17, the running panel's, deleted with that panel).
+
+**Green**: `clockedControls.test.ts` 26, `panel.test.ts` 21,
+`app.test.ts` 29, `layers.test.ts` 53. The widget's whole suite **68
+files, 1691 tests passed**; both type checks clean; the corpus test (56)
+and `counters.test.ts` (28) green with their numbers unchanged.
+
+### 4.15 The inspector's machine chrome
+
+The inspector hides, by its own stylesheet, the panel's descent buttons
+and their separators and its Reset (`inspector.ts`). Every machine now has
+the one panel, whose classes are the `clocked-` ones until the renames
+(4.16); the rule also named the descent of the posed panel and of the
+running panel, which no machine has any more.
+
+**Red**, `src/inspector.test.ts`, "suppresses chrome controls the
+inspector navigator and host API make redundant": the stylesheet hides
+`.machinome-inspector :is(.clocked-descend, .clocked-descend-separator)`
+and `.machinome-inspector .clocked-reset`, and no rule names
+`.driver-descend` or `.run-descend`:
+
+    npx --no-install vitest run src/inspector.test.ts
+    × suppresses chrome controls ... → expected '\n.machinome-inspector {\n  --machino…' to contain '.machinome-inspector :is(.clocked-des…'
+    Tests  1 failed | 21 passed (22)
+
+**Built**: the rule reads the one panel's classes alone. **Green**: 22
+passed. A plain viewer keeps both on every machine: `panel.test.ts` finds
+`.clocked-reset` on `Calculator` and on `Soroban` (no `State`), and
+`layers.test.ts` V16 finds the `chassis ▸` descent of a whole document's
+panel. The handle's `reset()` is unchanged (`machine-handle.test.ts`). The
+test reads the stylesheet's text, as it did: jsdom computes no `:is()`.
+
+### The `materials` fixtures at version 17 (`src/look.test.ts`, no task)
+
+**The script.** `packages/machinome/tests/materials_project/export_fixtures.py`
+asserted version 16 and wrote the folder `clocked` and the receipt fields
+`program` and `clocked`, which `tests/test_machine_names.py` exempted for
+it in `PINNED`. It now asserts 17 and writes the folders `posed` (`Cabin`)
+and `counting` (`CountingCabin`), and the receipt field `machine` (every
+document of the one form carries one). The exemption is removed from
+`PINNED`, and the comment above it no longer names the fixtures. **Red**:
+with the exemption gone and the script as it was,
+
+    pytest tests/test_machine_names.py
+    AssertionError: ... "tests/materials_project/export_fixtures.py:59: ('clocked', CountingCabin)):", "tests/materials_project/export_fixtures.py:68: 'clocked': 'clocked' in "
+
+and with the script renamed: 5 passed, 6 subtests.
+
+**Regenerated** with that script (`python -m
+tests.materials_project.export_fixtures` from `packages/machinome` on the
+bench's venv): `tests/fixtures/materials/posed/` and the new
+`tests/fixtures/materials/counting/`, and `receipt.json`, both documents
+version 17 with their `machine`. **Deleted** with `rm`: the folders
+`clocked` (the same cabin at version 16, now `counting`) and `running`
+(the cabin as a mechanistic program, a capability gone, which the script
+no longer wrote). The fixtures' `README.md` states the two exports and
+version 17 in place.
+
+**`src/look.test.ts`** (off the waiting list) reads `posed` and
+`counting`; rewritten to the new rule: "reads the standard-produced %s
+document as its own kind" (posed, running, clocked: `machine`, `program`)
+is now "reads the standard-produced %s document with its machine" (posed,
+counting); "refuses a look object in a document declaring version 15" and
+"refuses a choice with a look-object side below version 16" are now one
+test, "refuses a document of a version before 17 by its version, before
+its looks are read" (14, 15, 16), the loader refusing every older version;
+the hand-written flexible document of "a flexible part switches between
+see-through and opaque" is the one form. **Green**: 41 passed.
+
+The framework's tests reading those fixtures or that script:
+`tests/test_machine_names.py tests/test_material_document.py` **41
+passed, 20 subtests**. The viewer's browser test of the materials
+(`tests/test_material_drawing.py`) reads the folders `running` and
+`clocked` and `capture.py`'s `carries_clocked`/`carries_program`: it is
+left for the capture (4.13) and the group's end (4.19).
+
+## The waiting list, as the page's second part leaves it
+
+| file | task | why |
+|---|---|---|
+| `src/follow-the-slider.test.ts` | 4.11 | the drag of ADR-081, rewritten to the pilot's answer of 4.10 |
+| `src/draw-on-change.test.ts` | 4.9, left | it imports the deleted `run/runtime` and mounts twelve documents of versions 2 to 14, four of them committed fixtures no generator here writes at 17 (`touched`, `spinner`, `marked`, `calculator`); its moving cases (M1 to M7, W1, G1) are ramps, the timeline, the clock transport, the run and drawn presses, to be written again as signals and motors. What it pinned of the one machine is held elsewhere: the frame at rest and a frame a motor moves (`machine-handle.test.ts`), a page told per frame (`machine-change.test.ts`), the panel (`panel.test.ts`) |
+| `src/develop.test.ts` | 4.14 | expects the development page to mount with `animation` and `autoplay` |
+
+**The end of this part**: the widget's whole suite, the list in force,
+**69 files, 1732 tests passed**; both type checks clean; the corpus `cmp`
+equal to the framework's, all 44 machines replayed
+(`clocked-corpus.test.ts` 56); `counters.test.ts` 28, `TODAY`, `RECORDS`,
+1.11's and 2.4's numbers unchanged. The bundle rebuilt with `node
+build.mjs`; the framework's `tests/test_model_app.py` x1 and x2 pass on it.
+
+### Left for the next builders
+
+- **The export page** (`widget.ts`, 4.12) now mounts with no option of
+  its own; `?t=` still sets the refused `time` and `?autoplay=0` the
+  refused `autoplay`, each refused at mount until 4.12.
+- **The capture** (4.13): `capture.py` stages `animation`, `time`,
+  `autoplay`; the viewer's `tests/test_material_drawing.py` reads the
+  deleted `materials/running` and `materials/clocked` and
+  `carries_clocked`/`carries_program`.
+- **The development page** (4.14): `develop.test.ts` is on the list.
+- **The browser tests of the package** (4.19) that drive the panel by
+  class: the one panel keeps the `clocked-` classes, but `.clocked-value`
+  is now the passive readout (a `span`, role `button`) and
+  `.clocked-value-editor` the text editor it opens; there is no
+  `.clocked-play`, `.clocked-step`, `.clocked-step-amount`,
+  `.clocked-elapsed`, `.clocked-transport`, `.clocked-clock`,
+  `.driver-controls`, `.run-controls` or `.animation-controls`;
+  `.clocked-jog`, `.clocked-snapshot`, `.clocked-restore`,
+  `.clocked-session`, `.clocked-speed` and `.clocked-refusal` are new.
+  The direct-motion manifests are version 17 now (`test_direct_motion.py`).
+- **The renames** (4.16): the panel's classes and `clockedControls.ts`;
+  the helper's two removed hook names are spelled in `app/host.tsx`
+  (`APP_REFUSALS`) besides `src/refusals.ts`, an app's bundle reading no
+  viewer file outside `app/`; `AppHost.end` is the contract's.
+- **The slider's drag** (4.10, 4.11): its one place is `slid` in
+  `rebuildClockedChrome`.
+- Comments in `viewer.ts` outside what this part rewrote still speak of
+  requests in places; the API version is unchanged (4.17).
+
+## Review of the page, second part (21 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree
+(the index untouched). Outside `packages/machinome-viewer/` it changed
+three files of the framework's tests, each as its assignment or a task of
+its own named: the app of `tests/app_project` (ported to `usePlayer`, task
+4.7), the materials fixtures' script and the names test's exemption for
+it.
+
+Run again: the widget's whole suite with the waiting list in force, **69
+files, 1732 tests passed**; both type checks clean; the corpus the
+framework's byte for byte, all 44 machines replaying; the framework's
+`test_machine_names`, `test_material_document`, `test_when` and
+`test_state_color`, 100 passed.
+
+Accepted as built. The waiting list holds three files:
+`src/follow-the-slider.test.ts` (4.11, the pilot's answer),
+`src/develop.test.ts` (4.14) and `src/draw-on-change.test.ts`, which the
+builder left with its reason (twelve documents of versions 2 to 14, four
+of them fixtures with no generator here, its moving cases all of the old
+ways): it goes to the builder of the third part.
+
+Text to bring in line when the group ends, the delta having been written
+before the code: a control's placement check (a span posed by the
+control's input at its `per_unit`, where the delta says "over that
+coordinate"); the frame at rest (no tree update, where the scenario says
+no pose is counted); what a blocked signal's outcome shows (the page's
+promise carries no stop).
+
+For the pilot, with the slider on a real page (task 4.10): what the panel
+shows, input by input, is in the builder's section above, with the four
+things it decided that he has not ruled: a typed value takes the input's
+pace, as today's panel did; the glyphs and the words "Snapshot",
+"Restore" and "stopped: ..."; Restore and Reset start again the time a
+refused run stopped; a jog on an input with no range goes on in stretches
+of one second.

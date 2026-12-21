@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 5,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "elevation": {
       "default": 0.0,
@@ -18,6 +14,15 @@
       "range": null,
       "unit": "turn",
       "dtype": null,
+      "scale": null
+    }
+  },
+  "states": {
+    "turns": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
       "scale": null
     }
   },
@@ -42,6 +47,8 @@
         "crank"
       ],
       "coordinate": "crank.lift",
+      "unit": "mm",
+      "domain": "translational",
       "axis": [
         0.0,
         0.0,
@@ -69,6 +76,8 @@
         "crank"
       ],
       "coordinate": "crank.turn",
+      "unit": "deg",
+      "domain": "rotational",
       "axis": [
         0.0,
         0.0,
@@ -95,6 +104,8 @@
         "crank"
       ],
       "coordinate": "crank.turn",
+      "unit": "deg",
+      "domain": "rotational",
       "axis": [
         0.0,
         0.0,
@@ -111,111 +122,53 @@
       ]
     }
   },
-  "program": {
-    "identity": "b025f913c01177fb68bd1e24e9c3e09f195a419bca65d0abcebc2db2db2fd87c",
+  "machine": {
+    "identity": "b88bf3c7f861be4e1c8fd2efc603f128645e7cf7f064fa3ad703f6ce591ef892",
     "clock": "time",
-    "coordinates": {
-      "elevation": {
-        "kind": "input",
-        "initial": 0.0,
-        "domain": null
-      },
-      "rotation": {
-        "kind": "input",
-        "initial": 0.0,
-        "domain": null
-      },
-      "crank.lift": {
-        "kind": "coordinate",
-        "initial": 0.0,
-        "unit": "mm",
-        "domain": "translational"
-      },
-      "crank.turn": {
-        "kind": "coordinate",
-        "initial": 0.0,
-        "unit": "deg",
-        "domain": "rotational"
-      }
-    },
-    "intermediates": [],
-    "edges": [
+    "own": "_own",
+    "commits": [
       {
-        "kind": "law",
-        "needs": [
-          "rotation"
+        "sources": [
+          "rotation",
+          "turns"
         ],
-        "gives": [
-          "crank.turn"
+        "targets": [
+          "turns"
         ],
-        "description": "rotation drives crank.turn",
-        "stated_by": "Crank",
-        "expressions": [
-          "(360.0 * rotation)"
+        "at": {
+          "primitive": "floor",
+          "level": "rotation"
+        },
+        "law": [
+          "(turns + 1)"
         ],
-        "affine": [
-          true
-        ],
-        "plans": [
-          null
-        ]
-      },
-      {
-        "kind": "law",
-        "needs": [
-          "elevation"
-        ],
-        "gives": [
-          "crank.lift"
-        ],
-        "description": "elevation drives crank.lift",
-        "stated_by": "Crank",
-        "expressions": [
-          "(8.0 * elevation)"
-        ],
-        "affine": [
-          true
-        ],
-        "plans": [
-          null
-        ]
+        "shapes": {
+          "rotation": "affine"
+        },
+        "description": "(rotation, turns) commits turns",
+        "stated_by": "Crank"
       }
     ],
-    "spans": {},
-    "sources": {
-      "crank.lift": [
-        "elevation"
-      ],
-      "crank.turn": [
-        "rotation"
-      ],
-      "elevation": [
-        "elevation"
-      ],
-      "rotation": [
-        "rotation"
-      ]
-    },
+    "bounds": [],
     "limits": {
       "crossing_tolerance": 1e-12,
-      "subdivisions": 64,
-      "bisection_rounds": 64,
-      "max_crossings": 1000,
-      "agreement": 1e-09
-    }
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
   },
   "root": {
     "name": "Crank",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1789467080.9858892,
+    "mtime": 1797850132.4298415,
     "operations": [],
     "children": [
       {
         "name": "crank",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1789467080.9858892,
+        "mtime": 1797850132.4298415,
         "operations": [
           [
             "t",
@@ -227,7 +180,7 @@
           ],
           [
             "r",
-            "crank.turn",
+            "(360.0 * rotation)",
             [
               0,
               0,
@@ -247,7 +200,7 @@
             [
               "0",
               "0",
-              "crank.lift"
+              "(8.0 * elevation)"
             ]
           ],
           [
@@ -264,10 +217,10 @@
             "name": "handle",
             "type": "LeafNode",
             "color": null,
-            "mtime": 1789467080.9858892,
+            "mtime": 1797797141.9324133,
             "operations": [],
             "model": "models/running_project/parts-Dial-9f2c3557d753.stl",
-            "piece": "bea480af5d27"
+            "piece": "09bf024e82f3"
           }
         ]
       }
@@ -275,7 +228,7 @@
   },
   "pieces": [
     {
-      "id": "bea480af5d27",
+      "id": "09bf024e82f3",
       "name": "Dial",
       "sources": [
         "running_project/parts.py"
@@ -292,5 +245,9 @@
       "volume": 5389.0709211860885,
       "watertight": true
     }
-  ]
+  ],
+  "source": {
+    "revision": "e081ba1329f999865401f6b2f953c438a0f1a8fe",
+    "dirty": false
+  }
 }

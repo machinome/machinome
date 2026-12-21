@@ -4,14 +4,18 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
-// The CLOCKED chrome, decided as pure data (OpenSpec
-// `execute-the-commit`, design §13).
+// The panel of one machine, decided as pure data (OpenSpec
+// `execute-the-commit`, design §13; `unify-the-simulation-model`, "A maker
+// operates the machine on screen"): handles with their nudges and jogs,
+// states as readouts, instruction buttons, the speed ladder, and no clock,
+// transport or elapsed readout. Every gesture is a signal; what each sends
+// is decided here.
 
 import { describe, expect, it } from 'vitest';
+import * as panel from './clockedControls';
 import {
   clockedControlLayer, clockedFollowing, clockedInputControl,
-  clockStepAmount, DEFAULT_CLOCK_STEP, DEFAULT_NUDGE, formatClockedOutcome,
-  GESTURE_SECONDS, gestureSeconds,
+  DEFAULT_NUDGE, formatClockedOutcome, GESTURE_SECONDS, gestureSeconds,
 } from './clockedControls';
 import type { ClockedMachineView, ClockedOutcome } from './clockedControls';
 import type { ManifestInstruction } from './types';
@@ -92,18 +96,14 @@ describe('the clocked chrome', () => {
     });
     const count = layer.readouts.find((one) => one.id === 'count');
     expect(count?.readout).toBe('5');
-    const clock = layer.readouts.find((one) => one.kind === 'clock');
-    expect(clock?.readout).toBe('5.2500');
   });
 
-  it('makes a CLOCK a readout too, never a handle', () => {
+  it('shows no clock: neither a handle nor a readout of elapsed time', () => {
     const layer = clockedControlLayer({
-      machine: { ...MACHINE, clock: 'time' }, values: { time: 0 },
+      machine: { ...MACHINE, clock: 'time' }, values: { time: 12.5 },
       focus: null,
     });
-    const clock = layer.readouts.find((one) => one.kind === 'clock');
-    expect(clock?.id).toBe('time');
-    expect(clock?.unit).toBe('s');
+    expect(layer.readouts.map((one) => one.id)).not.toContain('time');
     expect(layer.inputs.map((one) => one.id)).not.toContain('time');
   });
 
@@ -143,60 +143,26 @@ describe('the clocked chrome', () => {
     for (const input of layer.inputs) expect(input.outcome).toBe(null);
   });
 
-  it('has NO transport over its DRIVERS, and none at all for a machine '
-     + 'that declares no clock', () => {
+  it('offers the speed ladder on every machine, and no transport', () => {
     const layer = clockedControlLayer({
-      machine: MACHINE, values: {}, focus: null,
-    });
+      machine: MACHINE, values: {}, focus: null, speed: 60,
+    } as Parameters<typeof clockedControlLayer>[0]);
     expect(Object.keys(layer).sort()).toEqual(
       ['breadcrumb', 'children', 'inputs', 'instructions', 'present',
-       'readouts', 'transport']);
-    // A clocked machine has no cadence for a transport over its drivers
-    // to run, step or speed, and a machine with no CLOCK has nothing for
-    // one to advance either.
-    expect(layer.transport).toBe(null);
+       'readouts', 'refusal', 'speed']);
+    const speed = (layer as unknown as { speed: { speed: number; ladder: number[] } }).speed;
+    expect(speed.speed).toBe(60);
+    expect(speed.ladder).toContain(3600);
+    expect((layer as unknown as { refusal: string | null }).refusal).toBe(null);
   });
 
-  it('is absent for a document carrying no machine at all', () => {
-    const layer = clockedControlLayer({ machine: null, values: {},
-                                        focus: null });
-    expect(layer.transport).toBe(null);
-  });
-
-  it('offers a TRANSPORT exactly where the machine declares a clock',
-     () => {
+  it('carries a refused run across the panel, not at a control', () => {
     const layer = clockedControlLayer({
-      machine: { ...MACHINE, clock: 'time' },
-      values: { time: 12.5 },
-      focus: null,
-      clockPlaying: true,
-      speed: 60,
-    });
-    const transport = layer.transport;
-    expect(transport).not.toBe(null);
-    expect(transport?.id).toBe('time');
-    expect(transport?.playing).toBe(true);
-    expect(transport?.seconds).toBe(12.5);
-    // Elapsed SECONDS, in the form a run's own elapsed readout takes:
-    // they never wrap, and they only grow.
-    expect(transport?.elapsed).toBe('0:12.50');
-    expect(transport?.speed).toBe(60);
-    expect(transport?.ladder).toContain(3600);
-    expect(transport?.step).toBe(DEFAULT_CLOCK_STEP);
-    expect(transport?.refusal).toBe(null);
-  });
-
-  it('carries the refusal that PAUSED it, rather than repeating the '
-     + 'request', () => {
-    const layer = clockedControlLayer({
-      machine: { ...MACHINE, clock: 'time' },
-      values: { time: 3 },
-      focus: null,
-      clockPlaying: false,
-      clockRefusal: 'would cross 3600 surfaces',
-    });
-    expect(layer.transport?.playing).toBe(false);
-    expect(layer.transport?.refusal).toBe('would cross 3600 surfaces');
+      machine: MACHINE, values: {}, focus: null,
+      refusal: 'two relations write count at one event',
+    } as Parameters<typeof clockedControlLayer>[0]);
+    expect((layer as unknown as { refusal: string | null }).refusal)
+      .toBe('two relations write count at one event');
   });
 
   it("states how long a drawn GESTURE takes: the TEMPO its input's "
@@ -278,19 +244,60 @@ describe('the clocked chrome', () => {
     }
   });
 
-  it('takes a step AMOUNT and never a negative one: the clock has no '
-     + 'reverse', () => {
-    expect(clockStepAmount(2.5, DEFAULT_CLOCK_STEP)).toBe(2.5);
-    // A setting refused, which is not the same as repairing a request:
-    // the amount stays where it was.
-    expect(clockStepAmount(-2, 5)).toBe(5);
-    expect(clockStepAmount(0, 5)).toBe(5);
-    expect(clockStepAmount(Number.NaN, 5)).toBe(5);
-    const layer = clockedControlLayer({
-      machine: { ...MACHINE, clock: 'time' }, values: {}, focus: null,
-      clockStep: 2,
-    });
-    expect(layer.transport?.step).toBe(2);
+  it('sends a nudge as one signal `by` the amount over the pace the model states', () => {
+    const tempo: Record<string, ManifestInstruction> = {
+      'Turn crank': { by: { crank: 360 }, duration: 2 },
+    };
+    // The Curta's `Turn crank`, `by` 360 over 2 s: a nudge of 90 is half a
+    // second of the machine's time.
+    expect(panel.nudgeSignal('crank', 90, tempo)).toEqual({ by: 90, duration: 0.5 });
+    expect(panel.nudgeSignal('crank', -90, tempo)).toEqual({ by: -90, duration: 0.5 });
+    // Where no instruction states a pace: a fifth of a second.
+    expect(panel.nudgeSignal('setting', 1, tempo)).toEqual({ by: 1, duration: 0.2 });
+    expect(panel.nudgeSignal('setting', 1, {})).toEqual({ by: 1, duration: 0.2 });
+  });
+
+  it('sends a typed value as one signal `to` it, at the input\'s pace', () => {
+    const tempo: Record<string, ManifestInstruction> = {
+      'Turn crank': { by: { crank: 360 }, duration: 2 },
+    };
+    expect(panel.valueSignal('crank', 720, 0, tempo)).toEqual({ to: 720, duration: 4 });
+    expect(panel.valueSignal('setting', 3, 1, {})).toEqual({ to: 3, duration: 0.2 });
+  });
+
+  it('jogs toward the end of the range at the nudge\'s pace, and on and on where there is none', () => {
+    const ranged = { ...FREE, range: [0, 100] as [number, number] };
+    // At 20 of 0..100, the nudge 1 over 0.2 s: 5 a second, 16 s to 100.
+    expect(panel.jogSignal('lever', ranged, 20, 1, 1, {}))
+      .toEqual({ to: 100, duration: 16 });
+    expect(panel.jogSignal('lever', ranged, 20, -1, 1, {}))
+      .toEqual({ to: 0, duration: 4 });
+    // At or past the end in that direction: nothing to send.
+    expect(panel.jogSignal('lever', ranged, 100, 1, 1, {})).toBe(null);
+    expect(panel.jogSignal('lever', ranged, 120, 1, 1, {})).toBe(null);
+    // No range: a stretch of the pace, which the panel sends on while held.
+    const tempo: Record<string, ManifestInstruction> = {
+      'Turn crank': { by: { crank: 360 }, duration: 2 },
+    };
+    expect(panel.jogSignal('crank', FREE, 0, 1, 90, tempo))
+      .toEqual({ by: 180 * panel.JOG_SECONDS, duration: panel.JOG_SECONDS });
+    expect(panel.jogSignal('crank', FREE, 0, -1, 90, tempo))
+      .toEqual({ by: -180 * panel.JOG_SECONDS, duration: panel.JOG_SECONDS });
+    // A nudge of nothing has no pace to jog at.
+    expect(panel.jogSignal('crank', FREE, 0, 1, 0, tempo)).toBe(null);
+  });
+
+  it('says what became of a signal: on its way, cancelled, blocked, and every input', () => {
+    const base = { admitted: 2, unit: 'deg', message: null, stops: [] };
+    expect(formatClockedOutcome({ ...base, status: 'active' })).toBe('running…');
+    expect(formatClockedOutcome({ ...base, status: 'cancelled' }))
+      .toBe('cancelled after 2 deg');
+    expect(formatClockedOutcome({ ...base, status: 'blocked' }))
+      .toBe('blocked after 2 deg');
+    expect(formatClockedOutcome({ ...base, status: 'completed', entries: [
+      { input: 'a', status: 'completed', admitted: 2, unit: 'deg' },
+      { input: 'b', status: 'blocked', admitted: 1, unit: null },
+    ] })).toBe('a moved 2 deg; b blocked after 1');
   });
 
   it('keeps `range` presentation and never a clamp', () => {
@@ -392,20 +399,19 @@ describe('what a drawn frame rewrites in the panel', () => {
     expect(following.readouts).toEqual([]);
   });
 
-  it('follows a CLOCK as a readout, never as a handle', () => {
+  it('does not follow the clock: no elapsed time is shown', () => {
     const clocked: ClockedMachineView = {
       ...MACHINE, clock: 'time',
     };
     const following = clockedFollowing(clocked, { time: 2.5 }, ['time']);
     expect(following.inputs).toEqual([]);
-    expect(following.readouts[0].id).toBe('time');
-    expect(following.readouts[0].readout).toBe('2.5000');
+    expect(following.readouts).toEqual([]);
   });
 });
 
 // OpenSpec `export-one-layer` (viewer), design Decision 5 and K3: with
-// `unscoped`, the clocked chrome lists every input, state readout, clock
-// and instruction by its whole id and offers no descent. The flag goes
+// `unscoped`, the panel lists every input, state readout and instruction
+// by its whole id and offers no descent. The flag goes
 // through a cast, so this file loads on a build that does not know it.
 describe('K3: an unscoped clocked control layer', () => {
   const NESTED: ClockedMachineView = {
@@ -426,10 +432,8 @@ describe('K3: an unscoped clocked control layer', () => {
         .toEqual(['crank', 'a.b.setting']);
       expect(layer.inputs.map((one) => one.label))
         .toEqual(['crank', 'a.b.setting']);
-      expect(layer.readouts.map((one) => one.id))
-        .toEqual(['w0.digit', 'time']);
-      expect(layer.readouts.map((one) => one.label))
-        .toEqual(['w0.digit', 'time']);
+      expect(layer.readouts.map((one) => one.id)).toEqual(['w0.digit']);
+      expect(layer.readouts.map((one) => one.label)).toEqual(['w0.digit']);
       expect(layer.instructions.map((one) => one.label)).toEqual(['a.Turn']);
       expect(layer.children).toEqual([]);
       expect(layer.present).toBe(true);

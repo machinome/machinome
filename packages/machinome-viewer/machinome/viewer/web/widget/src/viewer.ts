@@ -15,21 +15,15 @@ import {
 } from './assembly';
 import {
   assertFrameLoop, assertOnDemandDocument,
-  controlPlan, resolveBaseUrl, resolveOptions, showsDriverChrome,
+  resolveBaseUrl, resolveOptions,
   showsPartControls, showsRunControls,
 } from './options';
 import {
-  BreadcrumbSegment, ControlLayer, controlLayer, DriverControl,
-  driverControl, formatDisplay, formatReadout,
+  BreadcrumbSegment, displayValue, formatDisplay,
 } from './controls';
-import {
-  DriverListener, DriverStore, TriggerHandle, toNative,
-} from './drivers';
-import {
-  Animation, advance, assertSpeed, cycleSecondsFor, formatMachineTime,
-  ladderFor, timelinePosition, timelineTime,
-} from './playback';
-import { DEFAULT_NUDGE, formatOutcome } from './runControls';
+import { DriverListener, DriverStore } from './drivers';
+import { assertSpeed, ladderFor } from './playback';
+import { formatOutcome } from './runControls';
 import type { NudgePlan, OutcomeReport } from './runControls';
 import { EvalScope, freeVariables, TIME_ID } from './evaluator';
 import {
@@ -48,15 +42,14 @@ import type {
   ClockedMachine, ClockedRequest, ClockedSnapshot, Outcome, Run,
   SignalsAndRuns, SignalWords,
 } from './clocked/machine';
-import { drawing, drawingClock } from './clocked/drawing';
-import type { Drawing, DrawingClock, DrawnFrame } from './clocked/drawing';
 import {
-  clockedControlLayer, clockedFollowing, clockedInputControl, clockStepAmount,
-  DEFAULT_CLOCK_STEP, formatClockedOutcome, gestureSeconds,
+  clockedControlLayer, clockedFollowing, clockedInputControl, DEFAULT_NUDGE,
+  formatClockedOutcome, gestureSeconds, JOG_SECONDS, jogSignal, nudgeSignal,
+  valueSignal,
 } from './clockedControls';
 import type {
   ClockedControlLayer, ClockedInputControl, ClockedInstructionControl,
-  ClockedOutcome, ClockTransportPlan, FollowedInput, Following,
+  ClockedOutcome, FollowedInput, Following,
 } from './clockedControls';
 import { evaluatesTech, knownTechnologies, specRefusal } from './flexible';
 import {
@@ -523,26 +516,10 @@ export async function mount(
   // already runs before that update -- so no node can read a value
   // memoized against a table it no longer carries.
   let bindingsTable: BindingTable = EMPTY_BINDINGS;
-  let time = resolved.time;
-  let playing = false;
-  let slider: HTMLInputElement | undefined;
-  let controlElements: HTMLElement[] = [];
-  let cycleSeconds = 1;
-  // Real-time playback (OpenSpec `real-time-playback`): the document's
-  // animation block as last loaded, the maker's or host's speed, and the
-  // bar's speed control and machine-time readout when the block carries
-  // a loop. `speed` survives a republish exactly as `time` does.
-  let animation: Animation = { fps: 30, frames: 360 };
+  // The instant `$t` reads: a document of the one form reads none.
+  const time = 0;
   let speed = resolved.speed;
-  let speedControl: HTMLSelectElement | undefined;
-  let readout: HTMLElement | undefined;
   let disposed = false;
-  // The driver chrome, rebuilt whenever the focused layer or the
-  // document changes and updated in place while values move.
-  let driverChrome: DriverChrome | undefined;
-  // True while a control of ours is writing a value, so the change we
-  // hear back does not fight the input the maker is dragging.
-  let drivingFromChrome = false;
   const assemblyNavigation = new AssemblyNavigation();
   // The layers the installed document declares, frozen, replaced only
   // when a document whose list differs is installed (OpenSpec
@@ -656,13 +633,21 @@ export async function mount(
   // input: the signal's group (one promise per call of `signal`), its place
   // in the group, where its input stood when it was sent and the input's
   // scale, so a replaced signal is answered with the travel it made.
+  interface OwedGroup {
+    inputs: readonly string[];
+    entries: (Outcome | null)[];
+    resolve: (list: Outcome[]) => void;
+  }
   interface Owed {
-    group: { entries: (Outcome | null)[]; resolve: (list: Outcome[]) => void };
+    group: OwedGroup;
     index: number;
     origin: number;
     scale: number | null;
   }
   const owed = new Map<string, Owed>();
+  // The group each promise a signal answered belongs to, so the viewer can
+  // end that call's signals where they stand (`endSignal`).
+  const groups = new WeakMap<Promise<Outcome[]>, OwedGroup>();
   const answerOwed = (input: string, status: Outcome['status'],
                       admitted: number): void => {
     const one = owed.get(input);
@@ -696,50 +681,158 @@ export async function mount(
       }
     }
   };
-  let clockStep = DEFAULT_CLOCK_STEP;
+  /** Send a signal to `started`: the one door of the handle, the panel and
+   * the parts, so a signal sent on screen and one a page sends are the same
+   * to the machine. Refused when sent, by name, changing nothing; otherwise
+   * answers the promise of one entry per input it moved, resolved when every
+   * one has ended. */
+  const sendSignal = (started: ClockedMachine & SignalsAndRuns, name: string,
+                      words?: SignalWords): Promise<Outcome[]> => {
+    const declared = loadedMachine?.instructions[name];
+    const inputs = declared === undefined ? [name]
+      : Object.keys((declared.by ?? declared.targets) as Record<string, number>);
+    const standing = started.snapshot().bank;
+    // Refused when sent, changing nothing.
+    started.signal(name, words);
+    // A signal on an input replaces the one on its way, which is answered
+    // `cancelled` now with the travel it made.
+    cancelOwed(inputs, standing);
+    let resolve: (list: Outcome[]) => void = () => undefined;
+    const answered = new Promise<Outcome[]>((done) => { resolve = done; });
+    const group: OwedGroup = { inputs, entries: inputs.map(() => null), resolve };
+    groups.set(answered, group);
+    inputs.forEach((input, index) => {
+      owed.set(input, {
+        group, index, origin: standing[input],
+        scale: loadedMachine?.drivers[input]?.scale ?? null,
+      });
+    });
+    return answered;
+  };
+  /** End where they stand, `cancelled`, the signals of the call that
+   * answered `answer` still on their way: a player's stop and a released
+   * jog. A signal another call has replaced since is that call's, and is
+   * left alone. The viewer's own operation, no member of the page's
+   * handle. */
+  const endSignal = (answer: Promise<Outcome[]>): void => machineOperation(() => {
+    const started = machine;
+    const group = groups.get(answer);
+    if (started === undefined || group === undefined) return;
+    const mine = group.inputs.filter((input) => owed.get(input)?.group === group);
+    if (mine.length === 0) return;
+    const standing = started.snapshot().bank;
+    started.end(mine);
+    cancelOwed(mine, standing);
+  });
+
+  /** What a signal's entries say at the control that sent it: one status
+   * for the gesture -- blocked if any input was, cancelled if any was ended
+   * otherwise, completed when all arrived -- and every entry, in the input's
+   * own unit. */
+  const reportOf = (entries: readonly Outcome[]): ClockedOutcome => {
+    const status = entries.some((one) => one.status === 'blocked') ? 'blocked'
+      : entries.some((one) => one.status === 'cancelled') ? 'cancelled'
+        : 'completed';
+    const first = entries[0];
+    return {
+      status,
+      admitted: first === undefined ? null : first.admitted,
+      unit: first === undefined ? null
+        : loadedMachine?.drivers[first.input]?.unit ?? null,
+      message: null,
+      stops: [],
+      entries: entries.map((one) => ({
+        ...one, unit: loadedMachine?.drivers[one.input]?.unit ?? null,
+      })),
+    };
+  };
+
+  /** The last signal each control sent, by its key. */
+  const latest = new Map<string, Promise<Outcome[]>>();
+
+  /** A restore and a reset, whoever asked: every signal on its way ends
+   * `cancelled` where its input stood, a held jog lets go, and the panel
+   * reads the new bank. */
+  const restoreMachine = (started: ClockedMachine & SignalsAndRuns,
+                          state: ClockedSnapshot): void => machineOperation(() => {
+    const standing = started.snapshot().bank;
+    started.restore(state);
+    jogs.clear();
+    cancelOwed(owed.keys(), standing);
+    rebuildClockedChrome();
+  });
+  const resetMachine = (started: ClockedMachine & SignalsAndRuns): void =>
+    machineOperation(() => {
+      const standing = started.snapshot().bank;
+      started.reset();
+      jogs.clear();
+      cancelOwed(owed.keys(), standing);
+      rebuildClockedChrome();
+    });
+
+  /** Write what became of a gesture's signal where it was made: at the
+   * panel's control `key` (an input or an instruction) and, for a part,
+   * beside the pointer `at`. */
+  const reportGesture = (key: string, report: ClockedOutcome,
+                         at: Point | null): void => {
+    clockedOutcomes[key] = report;
+    clockedChrome?.report(key, report);
+    if (at !== null) partLabel.show(report, at);
+  };
+
+  /** Send a gesture's signal through the one door and report it where it
+   * was made: `active` at once, then what its entries say, or the
+   * machine's refusal. Answers the promise, or null when it was refused or
+   * no machine stands. */
+  const gestureSignal = (key: string, name: string,
+                         words: SignalWords | undefined,
+                         at: Point | null = null): Promise<Outcome[]> | null => {
+    const started = machine;
+    if (started === undefined) return null;
+    const unit = loadedMachine?.drivers[key]?.unit ?? null;
+    let answer: Promise<Outcome[]>;
+    try {
+      answer = machineOperation(() => sendSignal(started, name, words));
+    } catch (error) {
+      reportGesture(key, {
+        status: 'refused', admitted: null, unit, stops: [],
+        message: error instanceof Error ? error.message : String(error),
+      }, at);
+      return null;
+    }
+    latest.set(key, answer);
+    reportGesture(key, {
+      status: 'active', admitted: null, unit, message: null, stops: [],
+    }, at);
+    // Only the last signal a control sent speaks there: one it replaced
+    // itself, a jog's next stretch, says nothing over it.
+    void answer.then((entries) => {
+      if (latest.get(key) === answer) reportGesture(key, reportOf(entries), at);
+    });
+    return answer;
+  };
+
+  /** A part's gesture, as the part surface asks for it: the signal's
+   * report once it has ended, or null when it was refused. */
+  const partSignal = (key: string, name: string, words: SignalWords | undefined,
+                      at: Point): Promise<OutcomeReport | null> | null => {
+    const answer = gestureSignal(key, name, words, at);
+    return answer === null ? null : answer.then(reportOf);
+  };
   let clockRefusal: string | null = null;
-  let clockWidth = 0;
-  // The DRAWING of one request (OpenSpec `play-the-instruction`, design
-  // §3; `draw-every-request`, design D1). At most ONE runs at a time and
-  // it is the only authority over the pose while it does: the machine
-  // was solved once, at the gesture, and every frame here is a POSE of a
-  // transition that has already happened. `drawnBank` is what the model
-  // is SHOWING, which is what every scope must read while a drawing
-  // runs -- the machine's own bank stands at the transition's end from
-  // the instant of the request.
-  //
-  // `name` is an INDICATOR KEY and not the request: an instruction
-  // BUTTON carries `aria-busy` because nothing else on it moves, while a
-  // handle's gesture passes `null` and indicates by the thing the maker
-  // is watching -- its own reading and thumb sweeping under `follow`.
-  //
-  // `clock` starts at the drawing's FIRST DRAWN FRAME (OpenSpec
-  // `draw-a-press-from-its-first-frame`, design D3): the wall delta that
-  // frame carries spans the press, and is not taken from the motion.
-  let clockedDrawing: { name: string | null; drawn: Drawing;
-                        clock: DrawingClock } | null = null;
-  let drawnBank: Record<string, number> | null = null;
-  // True only while a request the viewer will DRAW is being made
-  // (`draw-a-press-from-its-first-frame`, design D1): the machine's pose
-  // hook then JUDGES the request's final pose and shows none of it. Set
-  // and cleared in a `try`/`finally` around that one request, so it is
-  // false on every exit of every door.
-  let judging = false;
-  // The PRESS on a clocked slider, if one lasts (OpenSpec
-  // `follow-the-slider-as-it-is-dragged`, design Decisions 1 to 7): at
-  // most one. `released` is the slider whose press was let go since the
-  // last animation frame, whose own `change` is then not a request
-  // (design Decision 1). `following` is the pose hook's third mode, true
-  // only while a followed position is asked: the tree is updated and
-  // nothing is drawn, the frame loop drawing it (design Decisions 3 and
-  // 6); `followed` is what that request posed.
-  let press: SliderPress | null = null;
-  let released: HTMLInputElement | null = null;
-  let following = false;
-  let followed: { bank: Record<string, number>; moved: string[] } | null = null;
-  // What a maker has typed into a part's nudge is a REQUEST setting, not
-  // a coordinate: it survives a republish and moves nothing by itself.
-  const nudgeSettings: Record<string, NudgePlan> = {};
+  // Whether the machine's time was stopped by a run it refused, rather
+  // than by the page: the panel's restore and reset let it run again.
+  let refusalStopped = false;
+  // The panel's snapshot, kept for its restore.
+  let panelSnapshot: ClockedSnapshot | null = null;
+  // The jogs held on the panel, by input: the promise of the signal on its
+  // way, the direction, and, on an input with no range, the instant of the
+  // machine's time at which the panel sends the next stretch.
+  const jogs = new Map<string, { answer: Promise<Outcome[]> | null;
+                                 direction: number; next: number | null }>();
+  // The instructions whose signals are on their way, by name, so their
+  // buttons indicate until they end.
+  const busy = new Map<string, Promise<Outcome[]>>();
 
   // The PART controls (OpenSpec `drive-the-run-by-touch`). Everything
   // here is empty and inert for a document that declares none, which is
@@ -783,54 +876,19 @@ export async function mount(
     }
   };
 
-  // The machine's BANK poses the geometry.
+  // The machine's BANK poses the geometry: the whole bank, the memory a
+  // motor keeps included, which a motor's part is placed by.
   const scope = (): EvalScope => {
     const poseBindings = bindingsTable;
-    // Under a CLOCKED root the BANK poses the geometry and `$t` SWEEPS:
-    // a version 8 document publishes the ordinary `animation` object, so
-    // a geometry that is a formula of `$t` animates while the bank
-    // stands (design §10).
     if (machine !== undefined) {
-      // While a drawing runs, the bank the model SHOWS is the drawing's
-      // -- not the machine's, which stands at the transition's end. One
-      // scope, so the timeline's own `$t` frames pose from the same
-      // values the drawing does.
-      return clockedScope(drawnBank ?? machine.snapshot().bank, time,
-                          bindingsTable);
+      return clockedScope(machine.snapshot().bank, time, bindingsTable);
     }
     return { time, drivers: drivers.scope(), get bindings() { return poseBindings.roots(); } };
   };
 
-  // One door for a driver value, whether the maker moved a slider or
-  // the host called setDriver: identical store semantics, identical
-  // re-evaluation, and a listener cannot tell the two apart.
-  const driveTo = (id: string, value: number) => {
-    drivers.setDriver(id, value);
-    // The set is answered this frame: only the operations naming this
-    // driver are re-evaluated, and the rest keep the matrices they
-    // have.
-    tree?.update(scope(), { time: false, drivers: drivers.tick() });
-    drawPicture();
-  };
-
-  const setTime = (next: number) => {
-    time = Math.min(Math.max(next, 0), 1);
-    if (slider) {
-      slider.value = String(timelinePosition(time, animation.frames));
-    }
-    if (readout && animation.loop !== undefined) {
-      readout.textContent = formatMachineTime(time * animation.loop, animation.loop);
-    }
-    tree?.update(scope(), { time: true, drivers: EMPTY });
-    drawPicture();
-  };
-
   const setSpeed = (next: number) => {
     speed = assertSpeed(next);
-    cycleSeconds = cycleSecondsFor(animation, speed);
-    if (speedControl && speedControl.value !== String(speed)) {
-      fillSpeedControl(speedControl, speed);
-    }
+    clockedChrome?.speed(speed);
   };
 
   // -------------------------------------------------------------------
@@ -1019,11 +1077,18 @@ export async function mount(
         line.origin[1] + line.axis[1], line.origin[2] + line.axis[2]]);
       return { x: b.x - a.x, y: b.y - a.y };
     },
-    nudge: (id: string) => nudgeSettings[id] ?? DEFAULT_NUDGE,
-    // A part's press and turn were requests of the deleted run; they send
-    // signals once controls are read on every machine.
-    trigger: () => null,
-    move: () => null,
+    // A turn's quantum is the input's nudge amount on the panel, over the
+    // pace the model's own instruction states for that input.
+    nudge: (id: string) => {
+      const amount = clockedNudge[id] ?? DEFAULT_NUDGE;
+      return { amount, seconds: gestureSeconds(
+        id, amount, loadedMachine?.instructions ?? {}) };
+    },
+    // A press sends the part's instruction as its named signal, and a turn
+    // sends signals on its input, through the door every signal takes.
+    trigger: (name: string, at: Point) => partSignal(name, name, undefined, at),
+    move: (input: string, by: number, seconds: number, at: Point) =>
+      partSignal(input, input, { by, duration: seconds }, at),
   });
 
   /** Rebuild the mesh -> control map from the tree, at each of the
@@ -1270,22 +1335,18 @@ export async function mount(
    * and nothing shown -- the drawing shows the transition from where the
    * scene stands. */
   const startMachine = (loaded: LoadedMachine | null) => {
-    // A press on the old machine is dropped with nothing asked: no
-    // request reaches a machine that is gone or one the maker did not
-    // drag (`follow-the-slider-as-it-is-dragged`, design Decision 5).
-    dropPress();
     loadedMachine = loaded;
     clockedOutcomes = {};
-    // A republish rebuilds the machine at its initial bank, so a drawing
-    // of the old one is over: there is nothing left for it to draw.
-    clockedDrawing = null;
-    drawnBank = null;
+    panelSnapshot = null;
+    // A jog held on the old machine lets go: its signal goes with it.
+    jogs.clear();
     // The signals of the machine replaced are over.
     if (machine !== undefined) cancelOwed(owed.keys(), machine.snapshot().bank);
     // A machine's time runs from the moment it is loaded, on a mount whose
     // frames run it.
     timeRuns = continuous;
     clockRefusal = null;
+    refusalStopped = false;
     if (loaded === null) {
       machine = undefined;
       return;
@@ -1304,18 +1365,6 @@ export async function mount(
         // What a page reads moved: a bank value other than the clock (the
         // memory a motor keeps is not the page's).
         const shown = moved.some((id) => id !== CLOCK && loaded.order.includes(id));
-        if (judging) {
-          // A request the viewer will DRAW: its final pose is JUDGED --
-          // every refusal a pose would make, with the same message --
-          // and not shown. The scene stays at the bank the request
-          // started from, which is where the drawing begins, and nothing
-          // is rendered: the drawing's first frame is the next picture.
-          tree?.admit(clockedScope(next, time, bindingsTable), posed(moved));
-          // Accepted: the machine assigns this bank as the hook returns
-          // (OpenSpec `show-a-models-own-app`, design Decision 6).
-          if (shown) markMachineChanged();
-          return;
-        }
         const changes = posed(moved);
         // A frame poses only where the tree reads what moved: a frame at
         // rest, where only the clock moved and nothing reads it, poses
@@ -1323,320 +1372,20 @@ export async function mount(
         if (!framing || (tree?.reads(changes) ?? false)) {
           tree?.update(clockedScope(next, time, bindingsTable), changes);
         }
-        if (shown) markMachineChanged();
-        if (following) {
-          // A FOLLOWED position of a dragged slider
-          // (`follow-the-slider-as-it-is-dragged`, design Decisions 3 and
-          // 6): posed and not drawn. The update raised the picture's
-          // revision, so the frame loop's one draw shows it.
-          followed = { bank: next, moved };
-          return;
+        if (shown) {
+          markMachineChanged();
+          // The panel's handles and readouts follow the bank, field by
+          // field: the bank at each frame is the motion a maker watches.
+          clockedChrome?.follow(clockedFollowing(loaded, next, moved));
         }
         // A frame's pose is drawn by the frame loop, which draws a picture
         // that changed.
         if (framing) return;
-        // A request is a gesture, and a gesture that changed the pose
-        // must reach the screen -- whether it came from the panel or
-        // straight off the `machine()` handle a host holds.
+        // A run made by a call -- `run(seconds)`, a restore, a reset --
+        // that changed the pose reaches the screen before it returns.
         drawPicture();
       },
     });
-  };
-
-  /** POSE one frame of a drawing, and take the panel with it (OpenSpec
-   * `play-the-instruction`, design §3, §9).
-   *
-   * What a frame costs is this: `tree.update` over the ids the frame
-   * moved, and one narrow write per field that changed. The machine is
-   * not called, and the panel is not rebuilt. A frame that moves no id
-   * poses nothing (`draw-a-press-from-its-first-frame`, design D4): it
-   * sets `drawnBank` and the tree is left as it stands. */
-  const drawFrame = (frame: DrawnFrame) => {
-    drawnBank = frame.bank;
-    if (frame.moved.length > 0) {
-      tree?.update(clockedScope(frame.bank, time, bindingsTable),
-                   posed(frame.moved));
-    }
-    if (loadedMachine !== null && clockedChrome !== undefined) {
-      clockedChrome.follow(clockedFollowing(loadedMachine, frame.bank,
-                                            frame.moved));
-    }
-  };
-
-  /** LAND the running drawing, if there is one: the drawn pose takes the
-   * transition's end -- which is where the machine's bank already stands
-   * -- and the drawing is over (design §8).
-   *
-   * A drawing owns the pose while it runs, so EVERY other thing that
-   * would move or repose the machine calls this first. Landing loses
-   * nothing: the transition already happened, and the alternative is a
-   * maker who cannot act for two seconds. */
-  const landDrawing = (): void => machineOperation(() => {
-    const running = clockedDrawing;
-    if (running === null) return;
-    clockedDrawing = null;
-    // A drawing ended (OpenSpec `show-a-models-own-app`, design
-    // Decision 6); inside a gesture this folds into its one notification.
-    markMachineChanged();
-    drawFrame(running.drawn.land());
-    drawnBank = null;
-    if (running.name !== null) clockedChrome?.indicate(running.name, false);
-  });
-
-  /** Issue ONE request, report its outcome AT THE CONTROL that made it
-   * (design §13) whatever the machine answers, and DRAW the transition
-   * it reports where `draw` says so (OpenSpec `draw-every-request`,
-   * design D3). A gesture an interlock holds is REPORTED, not swallowed.
-   *
-   * ONE DOOR with `clockedPlay`, in the same order for the same reason
-   * (OpenSpec `draw-a-press-from-its-first-frame`, design D1, D2): land,
-   * take the bank, make the request, write the outcome, start the
-   * drawing, rebuild the panel ONCE, and render only if nothing is drawn.
-   * A request that will be drawn is JUDGED (`judging`), so its end is
-   * never shown and the scene stands at the transition's ORIGIN; the
-   * panel is rebuilt after the drawing's state is set, so it reads that
-   * origin at the first paint; and the press renders nothing, the
-   * drawing's first frame being the next picture. A judged request that
-   * starts no drawing but moved something -- a gesture whose tempo is
-   * zero -- is published here with one `tree.update`, and rendered.
-   *
-   * `draw` is WHETHER, not how long: how long is `gestureSeconds`, and
-   * it cannot be known before the request is made because it scales with
-   * the travel the machine ADMITTED (OpenSpec
-   * `draw-at-the-declared-tempo`, design D1, D5). So the seconds are
-   * computed HERE, from the answer, between the rebuild and the drawing.
-   *
-   * `draw` is false for the CLOCK's own requests -- a played frame and a
-   * step -- which land at once: a clock has seconds to spend per frame,
-   * and a drawn step would be a transport control that pauses the
-   * transport (design D4). */
-  /** A request of the machine's old request path, which the runtime no
-   * longer has: the panel's buttons, nudges and slider still make one and
-   * are refused here, by name, until they send signals. */
-  const noRequest = (asked: string): ClockedRequest => {
-    throw new Error(
-      `${asked} is a request, and a machine is moved by signals: send ` +
-      'machine().signal(...) and let time run.');
-  };
-  const clockedRequest = (id: string, request: { by?: number; to?: number },
-                          draw = false, pressed = false): ClockedOutcome | null =>
-    machineOperation(() => clockedRequestNow(id, request, draw, pressed));
-  const clockedRequestNow = (id: string, request: { by?: number; to?: number },
-                             draw: boolean, pressed: boolean): ClockedOutcome | null => {
-    // `pressed` is a press's own drawn jump (OpenSpec
-    // `follow-the-slider-as-it-is-dragged`, design Decision 3): it does
-    // not end the press it belongs to, and its rebuild is replaced by the
-    // row's report, so the slider the pointer holds stays in the page.
-    // Every other request ends a press first, its last position asked.
-    if (!pressed) endPress();
-    const started = machine;
-    if (started === undefined) return null;
-    // A gesture LANDS a running drawing and then acts, on a bank the
-    // maker can read (design §8).
-    landDrawing();
-    const unit = loadedMachine?.drivers[id]?.unit ?? null;
-    // The bank the machine stands at BEFORE the request: what a drawing
-    // draws from. Taken only where one will be drawn, so the transport's
-    // sixty requests a second cost no copy they cannot use.
-    const before = draw ? started.state() : null;
-    let report: ClockedOutcome;
-    let answered: ClockedRequest | null = null;
-    try {
-      // A drawn request is JUDGED, not posed: its end is shown by the
-      // drawing's landing.
-      judging = draw;
-      try {
-        answered = noRequest(`move('${id}', ...)`);
-      } finally {
-        judging = false;
-      }
-      report = {
-        status: 'completed',
-        admitted: answered.admitted,
-        unit,
-        message: null,
-        stops: answered.stops,
-      };
-    } catch (error) {
-      report = {
-        status: 'refused',
-        admitted: null,
-        unit,
-        message: error instanceof Error ? error.message : String(error),
-        stops: [],
-      };
-    }
-    clockedOutcomes[id] = report;
-    let drawingStarted = false;
-    let published: { bank: Record<string, number>; moved: string[] } | null = null;
-    if (answered !== null && before !== null) {
-      // THE TEMPO its own input's declared instruction states, in the
-      // proportion the ADMITTED travel bears to the declared one, or the
-      // viewer's own short duration where the document declares no
-      // travel on this input.
-      drawingStarted = startDrawing(
-        null, answered, before,
-        gestureSeconds(id, answered.admitted,
-                       loadedMachine?.instructions ?? {}), id);
-      if (!drawingStarted) {
-        const after = started.state();
-        published = { bank: after, moved: publishJudged(before, after) };
-      }
-    }
-    if (pressed) {
-      clockedChrome?.report(id, report);
-      // A press's jump that starts no drawing -- a tempo of zero seconds --
-      // has no drawn frame to carry the panel, and no rebuild: what it
-      // published is written in place, the held thumb excepted.
-      if (published !== null && published.moved.length > 0
-          && loadedMachine !== null) {
-        clockedChrome?.follow(clockedFollowing(loadedMachine, published.bank,
-                                              published.moved));
-      }
-    } else {
-      rebuildClockedChrome();
-    }
-    if (!drawingStarted) drawPicture();
-    return report;
-  };
-
-  /** PUBLISH the bank a JUDGED request committed when no drawing will show
-   * it (OpenSpec `draw-a-press-from-its-first-frame`, design D1): one
-   * `tree.update` over the ids that differ from `before`, nothing when
-   * none does. It repeats the evaluation the judgement accepted under
-   * the same scope, so it cannot refuse. It answers the ids it published. */
-  const publishJudged = (before: Record<string, number>,
-                         after: Record<string, number>): string[] => {
-    const moved = Object.keys(after).filter((id) => after[id] !== before[id]);
-    if (moved.length === 0) return moved;
-    tree?.update(clockedScope(after, time, bindingsTable), posed(moved));
-    return moved;
-  };
-
-  /** PLAY a declared instruction: ONE request, made once and before the
-   * first frame, and the transition it describes DRAWN over the declared
-   * duration (OpenSpec `play-the-instruction`, design §1, §7).
-   *
-   * One door for the panel's button and the host's own
-   * `machine().trigger(name)`: identical semantics, and the panel
-   * follows whoever pressed. The request is made in THIS task. Where the
-   * instruction declares a duration above zero its final pose is JUDGED
-   * and not shown (OpenSpec `draw-a-press-from-its-first-frame`, design
-   * D1, D2): the end pose ADR-125's atomicity requires is checked, every
-   * refusal it would make is made, and the scene stays at the
-   * transition's origin, where the drawing begins. The panel is rebuilt
-   * once, after the drawing's state is set, and nothing is rendered: the
-   * drawing's first frame is the next picture. An instruction of zero
-   * duration is posed and rendered by the machine's hook, as before. */
-  const clockedPlay = (name: string): ClockedRequest =>
-    machineOperation(() => clockedPlayNow(name));
-  const clockedPlayNow = (name: string): ClockedRequest => {
-    endPress();
-    const started = machine as ClockedMachine;
-    landDrawing();
-    const declared = loadedMachine?.instructions[name];
-    const stated = declared === undefined
-      ? undefined : declared.by ?? declared.targets;
-    const inputId = stated === undefined
-      ? null : Object.keys(stated)[0] ?? null;
-    const unit = inputId === null
-      ? null : loadedMachine?.drivers[inputId]?.unit ?? null;
-    // The bank the machine stands at BEFORE the request: what the
-    // drawing draws from. Taken here, because `trigger` moves it.
-    const before = started.state();
-    const duration = declared?.duration ?? 0;
-    const drawn = duration > 0;
-    let answered: ClockedRequest;
-    try {
-      // A drawn instruction is JUDGED, not posed: its end is shown by the
-      // drawing's landing.
-      judging = drawn;
-      try {
-        answered = noRequest(`trigger('${name}')`);
-      } finally {
-        judging = false;
-      }
-    } catch (error) {
-      clockedOutcomes[name] = {
-        status: 'refused',
-        admitted: null,
-        unit,
-        message: error instanceof Error ? error.message : String(error),
-        stops: [],
-      };
-      rebuildClockedChrome();
-      drawPicture();
-      throw error;
-    }
-    clockedOutcomes[name] = {
-      status: 'completed',
-      admitted: answered.admitted,
-      unit,
-      message: null,
-      stops: answered.stops,
-    };
-    const drawingStarted = startDrawing(name, answered, before, duration,
-                                        inputId);
-    if (drawn && !drawingStarted) publishJudged(before, started.state());
-    // The panel is rebuilt ONCE, here, after the drawing's state is set,
-    // carrying the report and reading the origin; the frames that follow
-    // only rewrite the fields they move.
-    rebuildClockedChrome();
-    if (drawingStarted) clockedChrome?.indicate(name, true);
-    else drawPicture();
-    return answered;
-  };
-
-  /** Begin drawing `answered` from `before` over `duration` wall
-   * seconds, and say whether a drawing started.
-   *
-   * Nothing is drawn where there is nothing to draw: a request admitted
-   * at zero travel that committed nothing has no transition, and a
-   * duration of zero lands the transition in one pose. Frame 0 is set at
-   * once: it is the origin, where the scene already stands, so it poses
-   * nothing (OpenSpec `draw-a-press-from-its-first-frame`, design D2, D4)
-   * and only puts `drawnBank` at the origin for the panel the caller
-   * rebuilds next. The caller rebuilds the panel and indicates; this
-   * neither rebuilds nor indicates nor renders. */
-  const startDrawing = (name: string | null, answered: ClockedRequest,
-                        before: Record<string, number>, duration: number,
-                        inputId: string | null): boolean => {
-    if (!(duration > 0)) return false;
-    if (answered.origin === answered.end && answered.commits.length === 0) {
-      return false;
-    }
-    const integer = inputId !== null
-      && loadedMachine?.drivers[inputId]?.dtype === 'int';
-    const drawn = drawing(answered, before, duration, integer);
-    clockedDrawing = { name, drawn, clock: drawingClock() };
-    // A drawing started (OpenSpec `show-a-models-own-app`, design
-    // Decision 6): one notification with the request that started it.
-    markMachineChanged();
-    drawFrame(drawn.advance(0));
-    return true;
-  };
-
-  /** ONE POSE per rendered frame while a drawing runs (design §3),
-   * advanced on the wall seconds the loop already knows. The machine is
-   * not called at all. The drawing's clock starts at the first frame
-   * drawn here (OpenSpec `draw-a-press-from-its-first-frame`, design
-   * D3): that frame stands at the origin whatever wall time it carries,
-   * the declared duration is counted from it, and every later frame
-   * advances by its own wall delta. */
-  const drawingFrame = (elapsedWallSeconds: number) => {
-    const running = clockedDrawing;
-    if (running === null) return;
-    const frame = running.drawn.advance(
-      running.clock.frame(elapsedWallSeconds));
-    drawFrame(frame);
-    if (frame.done) {
-      clockedDrawing = null;
-      drawnBank = null;
-      // The drawing's last frame ends it (OpenSpec
-      // `show-a-models-own-app`, design Decision 6).
-      markMachineChanged();
-      if (running.name !== null) clockedChrome?.indicate(running.name, false);
-    }
   };
 
   /** ONE run per rendered frame while the machine's time runs: the wall
@@ -1650,11 +1399,18 @@ export async function mount(
     if (started === undefined || !timeRuns || !handed) return;
     const by = clockAdvance(elapsedWallSeconds, speed);
     if (by === 0) return;
+    keepJogging(started, by);
     framing = true;
     try {
       settleOwed(started.run(by));
+      if (clockRefusal !== null) {
+        // Time passed without a refusal: the report across the panel goes.
+        clockRefusal = null;
+        rebuildClockedChrome();
+      }
     } catch (error) {
       timeRuns = false;
+      refusalStopped = true;
       clockRefusal = error instanceof Error ? error.message : String(error);
       rebuildClockedChrome();
     } finally {
@@ -1663,201 +1419,83 @@ export async function mount(
   };
 
   // -------------------------------------------------------------------
-  // A DRAGGED clocked slider is FOLLOWED (OpenSpec
-  // `follow-the-slider-as-it-is-dragged`).
+  // The panel of one machine (OpenSpec `unify-the-simulation-model`,
+  // design Decision 6; page item 4, ruled on 21 December 2026). Every
+  // gesture is a signal through the door a page's `machine().signal`
+  // takes, reported where it was made.
 
-  /** The window's listeners for the press's pointer: its movement, its
-   * release wherever it is let go, and its cancellation, in the capture
-   * phase. Added when a press begins and removed when it ends or is
-   * dropped, so that nothing stands on the window while no slider is held
-   * (design Decision 5, and "Corrected in review"). */
-  const onPressMove = (event: PointerEvent): void => {
-    if (press !== null && press.held && event.pointerId === press.pointerId) {
-      press.moved = true;
-    }
-  };
-  const onPressEnd = (event: PointerEvent): void => {
-    if (press !== null && press.held && event.pointerId === press.pointerId) {
-      releasePress();
-    }
-  };
-  const addPressListeners = (): void => {
-    window.addEventListener('pointermove', onPressMove, true);
-    window.addEventListener('pointerup', onPressEnd, true);
-    window.addEventListener('pointercancel', onPressEnd, true);
-  };
-  const removePressListeners = (): void => {
-    window.removeEventListener('pointermove', onPressMove, true);
-    window.removeEventListener('pointerup', onPressEnd, true);
-    window.removeEventListener('pointercancel', onPressEnd, true);
+  /** The design-unit value an input stands at now. */
+  const standsAt = (id: string): number => {
+    const declared = loadedMachine?.drivers[id];
+    const value = machine?.state()[id] ?? declared?.default ?? 0;
+    return declared === undefined ? value : displayValue(value, declared);
   };
 
-  /** A press begins on `slider` (design Decision 1). The bank is read
-   * once: the input's banked value, from which the drag's travel is
-   * reported, and whether the input stands outside the slider's range as
-   * the model shows it (the drawing's bank while one runs, Decision 7). */
-  const beginPress = (id: string, slider: HTMLInputElement,
-                      pointerId: number): void => {
-    const started = machine;
-    const driver = loadedMachine?.drivers[id];
-    if (started === undefined || driver === undefined) return;
-    const bank = started.state();
-    const shown = drawnBank ?? bank;
-    press = {
-      id, slider, pointerId, held: true, moved: false, positions: 0,
-      pending: null, asked: null, start: bank[id], scale: driver.scale ?? 1,
-      pinned: clockedInputControl(id, driver, shown[id]).pinned,
-      drawing: null, report: null, machine: started,
-    };
-    clockedChrome?.hold(id);
-    addPressListeners();
-  };
-
-  /** ASK a followed position: ONE request, posed through the hook's
-   * third mode and not drawn, the panel written in place (design
-   * Decisions 2, 3, 4). A running drawing that is not the press's own is
-   * landed first, as every gesture lands one (ADR-064). The row reports
-   * the drag as a whole: the travel admitted since the press, with the
-   * latest request's stops, or its refusal; a refusal that follows a
-   * refusal of the same press leaves the report as it stands (design
-   * Decision 4; evidence.md, "Departures"). */
-  const askPosition = (pressed: SliderPress, position: number): void =>
-    machineOperation(() => askPositionNow(pressed, position));
-  const askPositionNow = (pressed: SliderPress, position: number): void => {
-    const started = machine;
-    if (started === undefined || started !== pressed.machine) return;
-    landDrawing();
-    const unit = loadedMachine?.drivers[pressed.id]?.unit ?? null;
-    let report: ClockedOutcome;
-    followed = null;
-    try {
-      let answered: ClockedRequest;
-      following = true;
-      try {
-        answered = noRequest(`move('${pressed.id}', ...)`);
-      } finally {
-        following = false;
-      }
-      const bank = followed === null ? started.state()
-        : (followed as { bank: Record<string, number> }).bank;
-      report = {
-        status: 'completed',
-        admitted: (bank[pressed.id] - pressed.start) * pressed.scale,
-        unit,
-        message: null,
-        stops: answered.stops,
-      };
-    } catch (error) {
-      report = {
-        status: 'refused',
-        admitted: null,
-        unit,
-        message: error instanceof Error ? error.message : String(error),
-        stops: [],
-      };
-    }
-    pressed.asked = position;
-    const repeated = report.status === 'refused' && pressed.report !== null
-      && pressed.report.status === 'refused';
-    if (!repeated) {
-      pressed.report = report;
-      clockedOutcomes[pressed.id] = report;
-      clockedChrome?.report(pressed.id, report);
-    }
-    const posedNow = followed as { bank: Record<string, number>;
-                                   moved: string[] } | null;
-    followed = null;
-    if (posedNow !== null && posedNow.moved.length > 0
-        && loadedMachine !== null && clockedChrome !== undefined) {
-      clockedChrome.follow(clockedFollowing(loadedMachine, posedNow.bank,
-                                            posedNow.moved));
+  /** Begin a jog on `id` in `direction`: one signal toward the end of its
+   * range at the nudge's pace, or, on an input with no range, the first
+   * stretch of that pace, the frames sending the next for as long as it is
+   * held (`keepJogging`). */
+  const startJog = (id: string, direction: number): void => {
+    stopJog(id);
+    const declared = loadedMachine?.drivers[id];
+    if (declared === undefined) return;
+    const words = jogSignal(id, declared, standsAt(id), direction,
+                            clockedNudge[id] ?? DEFAULT_NUDGE,
+                            loadedMachine?.instructions ?? {});
+    const jog = { answer: null as Promise<Outcome[]> | null, direction,
+                  next: null as number | null };
+    jogs.set(id, jog);
+    if (words === null) return;
+    jog.answer = gestureSignal(id, id, words);
+    if ('by' in words && machine !== undefined) {
+      jog.next = machine.state()[CLOCK] + words.duration;
     }
   };
 
-  /** END the press, if one lasts (design Decision 5): its own drawn jump
-   * landed, its last position asked unless it was asked already, the
-   * hold cleared and the thumb written once where the machine stands as
-   * the model shows it, pinned at an end where that is outside the
-   * range. Every door that would move or repose the machine or replace
-   * the panel calls this before it acts. */
-  const endPress = (): void => {
-    const ended = press;
-    if (ended === null) return;
-    press = null;
-    removePressListeners();
-    if (machine === ended.machine) {
-      if (ended.drawing !== null && clockedDrawing === ended.drawing) {
-        landDrawing();
-      }
-      if (ended.pending !== null && ended.pending !== ended.asked) {
-        askPosition(ended, ended.pending);
-      }
-    }
-    clockedChrome?.hold(null);
-    if (loadedMachine !== null && machine !== undefined
-        && clockedChrome !== undefined) {
-      clockedChrome.follow(clockedFollowing(
-        loadedMachine, drawnBank ?? machine.state(), [ended.id]));
+  /** Keep each held jog on an input with no range going: before a frame
+   * whose run would carry its signal to its end, the next stretch is sent
+   * from where the input stands, long enough for the frame, replacing it. */
+  const keepJogging = (started: ClockedMachine & SignalsAndRuns,
+                       by: number): void => {
+    if (jogs.size === 0) return;
+    const now = started.state()[CLOCK];
+    for (const [id, jog] of jogs) {
+      if (jog.next === null || now + by < jog.next) continue;
+      const declared = loadedMachine?.drivers[id];
+      if (declared === undefined) continue;
+      const words = jogSignal(id, declared, standsAt(id), jog.direction,
+                              clockedNudge[id] ?? DEFAULT_NUDGE,
+                              loadedMachine?.instructions ?? {});
+      if (words === null || !('by' in words)) continue;
+      const stretch = (JOG_SECONDS + by) / JOG_SECONDS;
+      const sent = { by: words.by * stretch, duration: words.duration * stretch };
+      jog.answer = gestureSignal(id, id, sent);
+      jog.next = now + sent.duration;
     }
   };
 
-  /** DROP the press with nothing asked: its machine is replaced, or the
-   * viewer disposed (design Decision 5). */
-  const dropPress = (): void => {
-    if (press === null) return;
-    press = null;
-    released = null;
-    removePressListeners();
-    clockedChrome?.hold(null);
+  /** Let go of the jog on `id`, if one is held: its signal ends where the
+   * input stands, `cancelled`. */
+  const stopJog = (id: string): void => {
+    const jog = jogs.get(id);
+    if (jog === undefined) return;
+    jogs.delete(id);
+    if (jog.answer !== null) endSignal(jog.answer);
   };
 
-  /** The press's pointer is let go, cancelled or loses its capture: its
-   * own `change` is ignored until the next frame, and the press ends --
-   * unless its own drawn jump is still being drawn, which goes on, the
-   * frame it lands in then ending the press (design Decision 5). */
-  const releasePress = (): void => {
-    const ended = press;
-    if (ended === null) return;
-    ended.held = false;
-    released = ended.slider;
-    removePressListeners();
-    if (ended.drawing !== null && clockedDrawing === ended.drawing) return;
-    endPress();
-  };
-
-  /** The press's step in the frame loop, after the drawing's frame
-   * (design Decisions 3 and 6): the release's marker is cleared; while
-   * the press's own drawn jump runs nothing is asked; then, if a position
-   * is pending and differs from the last one asked, ONE request for it.
-   * A released press whose jump has landed ends here. */
-  const pressFrame = (): void => {
-    released = null;
-    const current = press;
-    if (current === null) return;
-    if (current.drawing !== null) {
-      if (clockedDrawing === current.drawing) return;
-      current.drawing = null;
+  /** A restore or a reset from the panel: the time a refused run stopped
+   * runs again, and the report across the panel goes. */
+  const resumeAfterRefusal = (): void => {
+    clockRefusal = null;
+    if (refusalStopped) {
+      refusalStopped = false;
+      timeRuns = continuous;
     }
-    if (!current.held) {
-      endPress();
-      return;
-    }
-    const position = current.pending;
-    if (position === null) return;
-    current.pending = null;
-    if (position !== current.asked) askPosition(current, position);
   };
 
   function rebuildClockedChrome(preserveScroll = true): void {
-    // Nothing replaces the panel while a press lasts: the press ends first
-    // (`follow-the-slider-as-it-is-dragged`, design Decision 2), so that a
-    // door added later cannot replace a held slider.
-    endPress();
-    // A clocked gesture rebuilds the panel to carry the request's outcome.
-    // The panel is its own scrollport, so replacing it without carrying this
-    // position throws the maker back to the first handle after every slider,
-    // nudge or typed value. A deliberate focus change starts its new layer at
-    // the top; every other rebuild keeps the place the maker was operating.
+    // The panel is its own scrollport: a rebuild keeps the place the maker
+    // was operating, and a deliberate focus change starts at the top.
     const scrollTop = preserveScroll
       ? clockedChrome?.element.scrollTop ?? 0
       : 0;
@@ -1865,166 +1503,79 @@ export async function mount(
     clockedChrome = undefined;
     // A model's own app stands in the panel's place (OpenSpec
     // `show-a-models-own-app`, design Decision 5).
-    if (showsApp()) {
-      placeFullscreenControl();
-      return;
-    }
-    if (machine === undefined || loadedMachine === null) {
-      // The clocked panel never contributes to full-screen placement --
-      // it lives in the side rail, not a bottom bar (design D2) -- but a
-      // rebuild is still the moment to re-assert wherever the button
-      // currently belongs.
-      placeFullscreenControl();
-      return;
-    }
-    // The same switch as the posed chrome's, gating the PIXELS only: a
-    // host that suppresses them keeps the whole machine API.
-    if (!showsRunControls(resolved.driverControls, true)) {
+    if (showsApp() || machine === undefined || loadedMachine === null
+        || !showsRunControls(resolved.driverControls, true)) {
       placeFullscreenControl();
       return;
     }
     const layer = clockedControlLayer({
       machine: loadedMachine,
-      // What the panel reads is what the model is SHOWING: while a
-      // drawing runs that is the drawing's own bank, not the machine's,
-      // which stands at the transition's end from the press (design §9).
-      values: drawnBank ?? machine.state(),
+      values: machine.state(),
       focus: assemblyNavigation.root(),
       rootLabel: tree?.name ?? 'root',
       unscoped: documentExported !== null,
       nudge: clockedNudge,
       outcomes: clockedOutcomes,
-      // The panel's transport offers no play or pause: time runs.
-      clockPlaying: false,
-      clockStep,
       speed,
-      clockRefusal,
-      clockWidth,
+      refusal: clockRefusal,
     });
-    // The readout widens once and never narrows, so the digits stand
-    // still as the clock grows.
-    clockWidth = Math.max(clockWidth, layer.transport?.elapsed.length ?? 0);
-    // The machine this panel was built for: a slider of it asks nothing
-    // once a republish has replaced the machine, until the panel is
-    // rebuilt (`follow-the-slider-as-it-is-dragged`, design Decision 5).
-    const builtFor = machine;
     clockedChrome = buildClockedChrome(container, layer, {
-      // EVERY request a maker's gesture makes on an input is DRAWN
-      // (OpenSpec `draw-every-request`): the number field's commit, the
-      // slider's, and the nudge pair. A handle declares no duration, so
-      // the viewer takes one from the DOCUMENT where the document states
-      // one -- the tempo of a declared instruction stating a travel on
-      // this same input -- and states its own where it does not
-      // (`draw-at-the-declared-tempo`). How long cannot be decided here:
-      // it scales with the travel the machine admits, which is not known
-      // until the request is made, so `clockedRequest` decides it.
-      move(id: string, to: number) {
-        clockedRequest(id, { to }, true);
+      commit(id: string, to: number) {
+        gestureSignal(id, id, valueSignal(id, to, standsAt(id),
+                                          loadedMachine?.instructions ?? {}));
       },
-      nudge(id: string, amount: number) {
-        clockedRequest(id, { by: amount }, true);
+      nudge(id: string, by: number) {
+        gestureSignal(id, id, nudgeSignal(id, by,
+                                          loadedMachine?.instructions ?? {}));
       },
       setNudge(id: string, amount: number) {
         clockedNudge[id] = amount;
       },
-      trigger(name: string) {
-        // A refusal is REPORTED at the button, not thrown at the page:
-        // `clockedPlay` has already written it into the outcome table
-        // and rebuilt the panel.
-        try {
-          clockedPlay(name);
-        } catch (error) {
-          void error;
-        }
+      jog: startJog,
+      release: stopJog,
+      slid(id: string, slider: HTMLInputElement) {
+        // How a slider's signals follow the hand is not ruled (tasks 4.10
+        // and 4.11): until it is, a drag of the thumb sends nothing and
+        // moves nothing, and the thumb goes back to where the input stands.
+        const declared = loadedMachine?.drivers[id];
+        if (declared === undefined) return;
+        const plan = clockedInputControl(id, declared,
+                                         machine?.state()[id] ?? declared.default);
+        if (plan.slider !== null) slider.value = String(plan.slider.position);
+      },
+      play(name: string) {
+        const answer = gestureSignal(name, name, undefined);
+        if (answer === null) return;
+        busy.set(name, answer);
+        clockedChrome?.indicate(name, true);
+        void answer.then(() => {
+          if (busy.get(name) !== answer) return;
+          busy.delete(name);
+          clockedChrome?.indicate(name, false);
+        });
+      },
+      snapshot() {
+        if (machine !== undefined) panelSnapshot = machine.snapshot();
+        rebuildClockedChrome();
+      },
+      restore() {
+        const started = machine;
+        if (started === undefined || panelSnapshot === null) return;
+        restoreMachine(started, panelSnapshot);
+        resumeAfterRefusal();
+        rebuildClockedChrome();
       },
       reset() {
-        machineOperation(() => {
-          endPress();
-          landDrawing();
-          machine?.reset();
-          tree?.update(scope());
-          clockedOutcomes = {};
-          clockRefusal = null;
-          rebuildClockedChrome();
-          drawPicture();
-        });
-      },
-      // Nothing on the panel stops time; the button goes with the
-      // transport's other controls.
-      play() {},
-      step() {
-        machineOperation(() => {
-          endPress();
-          const clock = loadedMachine?.clock ?? null;
-          if (machine === undefined || clock === null) return;
-          // A STEP is ONE request of a stated number of seconds, made
-          // whether or not the transport is playing.
-          const report = clockedRequest(clock, { by: clockStep });
-          clockRefusal = report !== null && report.status === 'refused'
-            ? report.message : null;
-          if (clockRefusal !== null) delete clockedOutcomes[clock];
-          rebuildClockedChrome();
-          drawPicture();
-        });
-      },
-      setStep(amount: number) {
-        endPress();
-        clockStep = clockStepAmount(amount, clockStep);
+        const started = machine;
+        if (started === undefined) return;
+        resetMachine(started);
+        resumeAfterRefusal();
         rebuildClockedChrome();
       },
       setSpeed,
       focus: focusOn,
-      // A press begins with the primary button or contact on a slider of
-      // this panel while no clock's transport plays; a second pointer on
-      // a held slider is ignored; a press on another slider ends the
-      // first (design Decisions 1 and 5).
-      pressSlider(id: string, slider: HTMLInputElement, event: PointerEvent) {
-        if (machine !== builtFor || machine === undefined) return;
-        if (event.button !== 0) return;
-        if (press !== null && press.held && press.slider === slider
-            && event.pointerId !== press.pointerId) return;
-        endPress();
-        beginPress(id, slider, event.pointerId);
-      },
-      // A position of the press: DRAWN, as one request in this task, when
-      // it is the press's first and either its pointer has not moved since
-      // the press (a press on the track) or the input stood outside the
-      // range (a pinned thumb); FOLLOWED otherwise, asked in the next
-      // frame. An `input` outside a press asks nothing, as before.
-      slide(id: string, slider: HTMLInputElement) {
-        const current = press;
-        if (current === null || !current.held || current.slider !== slider) return;
-        const position = slider.valueAsNumber;
-        if (!Number.isFinite(position)) return;
-        const first = current.positions === 0;
-        current.positions += 1;
-        if (first && (!current.moved || current.pinned)) {
-          current.asked = position;
-          current.report = clockedRequest(id, { to: position }, true, true);
-          current.drawing = clockedDrawing;
-          return;
-        }
-        current.pending = position;
-      },
-      // A slider's `change` is ignored while its press lasts and in the
-      // task of its release; every other is one drawn request, as before.
-      commitSlider(id: string, slider: HTMLInputElement) {
-        if (machine !== builtFor) return;
-        if (press !== null && press.slider === slider) return;
-        if (released === slider) return;
-        clockedRequest(id, { to: Number(slider.value) }, true);
-      },
-      loseSlider(_id: string, slider: HTMLInputElement, event: PointerEvent) {
-        if (press !== null && press.held && press.slider === slider
-            && event.pointerId === press.pointerId) releasePress();
-      },
-      // A key on the held slider ends its press; a key also clears the
-      // release's marker, so the key's own `change` is a request.
-      keySlider(_id: string, slider: HTMLInputElement) {
-        if (released === slider) released = null;
-        if (press !== null && press.slider === slider) endPress();
-      },
-    });
+    }, panelSnapshot !== null);
+    for (const name of busy.keys()) clockedChrome.indicate(name, true);
     clockedChrome.element.scrollTop = scrollTop;
     placeFullscreenControl();
   }
@@ -2088,6 +1639,7 @@ export async function mount(
     const next = mountApp({
       record: wanted, baseUrl, container, viewport: place, viewer: appHandle,
       moved: () => { drawn = null; },
+      end: endSignal,
     });
     shownApp = next;
     await next.ready;
@@ -2116,11 +1668,6 @@ export async function mount(
         if (!disposed) {
           drivers.reconcile(document.drivers ?? {}, document.instructions ?? {});
           bindingsTable = table;
-          // A reload is a door (`follow-the-slider-as-it-is-dragged`,
-          // design Decision 5): a press goes on while the document loads,
-          // and ends here, its last position asked of the machine the
-          // maker dragged, before that machine is replaced.
-          endPress();
           hadMachine = machine !== undefined;
           startMachine(loaded);
           if (!disposed) next.update(scope());
@@ -2175,52 +1722,9 @@ export async function mount(
     assertOnDemandDocument(resolved.renderMode, document);
   }
 
-  const refreshControls = (document: Manifest) => {
-    endPress();
-    controlElements.forEach((element) => element.remove());
-    controlElements = [];
-    slider = undefined;
-    const plan = controlPlan(resolved.animation, tree!.animated);
-    playing = tree!.animated && !plan.hostDriven && resolved.autoplay;
-    // A document of the one form carries no animation block: nothing in
-    // it reads `$t`, and the timeline keeps the block it starts with.
-    animation = document.animation ?? { fps: 30, frames: 360 };
-    cycleSeconds = cycleSecondsFor(animation, speed);
-    speedControl = undefined;
-    readout = undefined;
-    animationBarElement = undefined;
-    // No bar while a model's own app is shown; `$t` still plays as the
-    // options say (OpenSpec `show-a-models-own-app`, design Decision 5).
-    if (plan.bar && !showsApp()) {
-      const built = buildControls(
-        container,
-        animation,
-        speed,
-        plan,
-        () => playing,
-        (nextPlaying) => { playing = nextPlaying; },
-        setTime,
-        setSpeed,
-      );
-      slider = built.slider;
-      speedControl = built.speedControl;
-      readout = built.readout;
-      controlElements = built.elements;
-      slider.value = String(timelinePosition(time, animation.frames));
-      if (readout && animation.loop !== undefined) {
-        readout.textContent = formatMachineTime(time * animation.loop, animation.loop);
-      }
-      // Only the inline, STYLED bar is a "permanent" control surface
-      // (design D2): a toggled bar starts hidden, and a control inside it
-      // would not be.
-      if (plan.styled) {
-        animationBarElement = built.bar;
-      }
-    }
-    // After the store and the navigation have reconciled, so the chrome
-    // reflects the values that survived the republish and a focus the
-    // update may have reset (design D10).
-    rebuildDriverChrome();
+  const refreshControls = (_document: Manifest) => {
+    // After the navigation has reconciled, so the panel reflects a focus
+    // the update may have reset (design D10).
     placeFullscreenControl();
     rebuildClockedChrome();
   };
@@ -2234,9 +1738,7 @@ export async function mount(
       throw new Error('Viewer assembly is unavailable');
     }
     assemblyNavigation.setRoot(tree, path);
-    endPress();
     applyFrame(null);
-    rebuildDriverChrome();
     placeFullscreenControl();
     rebuildClockedChrome(false);
     drawPicture();
@@ -2246,60 +1748,6 @@ export async function mount(
     // above for an unknown path, before any of this runs.
     notifyAssemblyChange();
   };
-
-  const nativeValues = (): Record<string, number> => {
-    const values: Record<string, number> = {};
-    for (const id of Object.keys(drivers.drivers())) {
-      values[id] = drivers.driver(id);
-    }
-    return values;
-  };
-
-  function rebuildDriverChrome(): void {
-    driverChrome?.remove();
-    driverChrome = undefined;
-    // A model's own app stands in the panel's place (OpenSpec
-    // `show-a-models-own-app`, design Decision 5).
-    if (showsApp()) return;
-    const table = drivers.drivers();
-    // A document carrying a CLOCKED machine has none: its declared
-    // inputs are moved by REQUESTS over the machine's bank and their
-    // chrome is `clockedControls.ts`. A posed panel beside it would
-    // offer a second control over the same input that writes the driver
-    // straight past the machine, and -- both being anchored at the
-    // container's corner -- would stand behind the clocked one.
-    if (loadedMachine !== null) {
-      return;
-    }
-    if (!showsDriverChrome(resolved.driverControls,
-                           Object.keys(table).length > 0)) {
-      return;
-    }
-    driverChrome = buildDriverChrome(container, controlLayer({
-      drivers: table,
-      instructions: drivers.instructions(),
-      values: nativeValues(),
-      focus: assemblyNavigation.root(),
-      rootLabel: tree?.name ?? 'root',
-      // A one-layer document lists every input by its whole id and offers
-      // no descent its tree cannot take (OpenSpec `export-one-layer`,
-      // design Decision 5).
-      unscoped: documentExported !== null,
-    }), {
-      setDriver(id: string, value: number) {
-        // Marked so the change we hear back does not write over the
-        // input the maker is still dragging.
-        drivingFromChrome = true;
-        try {
-          driveTo(id, value);
-        } finally {
-          drivingFromChrome = false;
-        }
-      },
-      trigger: (name: string) => drivers.trigger(name),
-      focus: focusOn,
-    });
-  }
 
   // The initial load: retains the shared expression table (D8)
   // ONLY once it has succeeded (mountRetained above), so a refused
@@ -2326,7 +1774,6 @@ export async function mount(
   try { await mountRetained(() => replaceTree(resolved.view)); }
   catch (error) {
     renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
-    drivers.dispose();
     partSurface.dispose();
     fullscreen.dispose();
     controls.dispose();
@@ -2334,13 +1781,6 @@ export async function mount(
     renderer.dispose();
     throw error;
   }
-
-  // The public channel, subscribed once per mount: a ramp moving a
-  // driver reaches its slider exactly the way it reaches a host's
-  // listener, with no private path into the store (design D7).
-  const unsubscribeDrivers = drivers.onDriverChange((id, value) => {
-    driverChrome?.apply(id, value, drivingFromChrome);
-  });
 
   const resize = () => {
     if (disposed) {
@@ -2371,11 +1811,10 @@ export async function mount(
     : resize);
   observer.observe(container);
 
-  // Whether something moves (design Decision 5): while it does, every
-  // frame is drawn as before, the frame it stops in included.
-  const moving = (): boolean => playing || drivers.ramping()
-    || clockedDrawing !== null
-    || partSurface.engaged();
+  // Whether a gesture on a part is engaged (design Decision 5): while it
+  // is, every frame is drawn, the frame it ends in included. A frame a
+  // signal or a motor moved is drawn because its pose changed the picture.
+  const moving = (): boolean => partSurface.engaged();
   // Whether the picture can have changed since the last draw (design
   // Decision 2, points 1 to 4): never drawn or forced, another tree shown,
   // the revision moved, or the camera moved, compared by value.
@@ -2402,49 +1841,15 @@ export async function mount(
       ? 0 : (timestamp - lastTimestamp) / 1000;
     lastTimestamp = timestamp;
     const wasMoving = moving();
-    // Ramps advance on wall-clock elapsed time, in the same loop: their
-    // endpoints and duration are exact, and only the sampling between
-    // them varies with the frame rate (design D4 -- this is an
-    // animation, and determinism stays with the Python simulation).
-    const movedDrivers = drivers.tick();
     // At most ONE hover cast per animation frame, and none at all
     // while a gesture is engaged or for a document that declares no
     // control (design D5).
     partSurface.pollHover();
-    // The CLOCK's own cadence, in the same loop and for the same reason
-    // (OpenSpec `run-the-clock`, design §5): ONE request per rendered
-    // frame, for the wall seconds since the last one times the speed.
-    // It poses through the machine's own hook, so nothing here renders
-    // twice; and `$t` keeps advancing beside it, because the timeline
-    // and the transport advance different values and neither moves the
-    // other's.
-    //
-    // The three are ONE operation of the machine's (OpenSpec
-    // `show-a-models-own-app`, design Decision 6): a frame that advanced
-    // the clock, ended a drawing or followed a slider notifies once, at
-    // its end.
-    machineOperation(() => {
-      runFrame(elapsed);
-      // And the DRAWING of a pressed instruction, in the same loop and on
-      // the same wall seconds (OpenSpec `play-the-instruction`, design
-      // §3). What this costs is a POSE of the ids the frame moved: the
-      // machine was solved once, at the press, and is not called here.
-      drawingFrame(elapsed);
-      // And a DRAGGED slider's latest position, ONE request a frame, after
-      // the drawing's frame so that a drawn jump landing in this frame is
-      // followed in it (OpenSpec `follow-the-slider-as-it-is-dragged`,
-      // design Decisions 3 and 6). It poses without drawing; the draw
-      // below shows it.
-      pressFrame();
-    });
-    if (playing) {
-      setTime(advance(time, elapsed, cycleSeconds));
-    }
-    // An update whose change set names nothing writes nothing, for every
-    // kind of document, and is skipped (design Decision 4).
-    if (playing || movedDrivers.size > 0) {
-      tree?.update(scope(), { time: playing, drivers: movedDrivers });
-    }
+    // ONE run of the machine per frame, for the wall seconds since the
+    // last one times the speed, posing through the machine's own hook: one
+    // operation of the machine's, so a frame that moved the bank notifies
+    // once (OpenSpec `show-a-models-own-app`, design Decision 6).
+    machineOperation(() => { runFrame(elapsed); });
     if (wasMoving || moving() || changed()) drawPicture();
   });
 
@@ -2477,17 +1882,14 @@ export async function mount(
       if (continuous) {
         document.removeEventListener('visibilitychange', onVisibilityChange);
       }
-      clockedDrawing = null;
-      drawnBank = null;
-      dropPress();
+      jogs.clear();
       observer.disconnect();
       controls.dispose();
-      unsubscribeDrivers();
       // Releases every subscription; disposal itself notifies nobody
       // (design D5, mirroring drivers.dispose()).
       assemblyChanges.dispose();
-      driverChrome?.remove();
-      driverChrome = undefined;
+      clockedChrome?.remove();
+      clockedChrome = undefined;
       // The pointer surface, the highlight and the transient label all
       // go with the mount (design D13).
       partSurface.dispose();
@@ -2499,9 +1901,6 @@ export async function mount(
       partMeshes = new Map();
       partOf = new Map();
       loadedControls = [];
-      // Nothing will advance the ramps again, so their promises settle
-      // here rather than never.
-      drivers.dispose();
       for (const pending of pendingTrees) pending.dispose();
       tree?.dispose();
       // Empty by now; disposes anything still held.
@@ -2570,7 +1969,7 @@ export async function mount(
         const keepMachine = incomingMachine !== null && machine !== undefined
           && loadedMachine?.identity === incomingMachine.identity;
         const candidateScope = (): EvalScope =>
-          clockedScope(keepMachine ? drawnBank ?? machine!.snapshot().bank
+          clockedScope(keepMachine ? machine!.snapshot().bank
             : incomingMachine.initial, time, table);
         await tree?.reconcile(document.root, baseUrl, null, table, candidateScope, () => {
           partSurface.clear();
@@ -2679,7 +2078,7 @@ export async function mount(
       // signals and runs are not this handle's: a page's signal answers
       // a promise and its run is refused while time runs, which the
       // handle of one machine gives them.
-      const { signal: _signal, run: _run, ...requests } = started;
+      const { signal: _signal, run: _run, end: _end, ...requests } = started;
       const run = (seconds?: number): Run | void => {
         if (seconds === undefined) {
           assertFrameLoop(resolved.renderMode, 'machine().run()',
@@ -2695,69 +2094,26 @@ export async function mount(
             'machine().stop() first.');
         }
         return machineOperation(() => {
-          endPress();
-          landDrawing();
           const ran = structuredClone(started.run(seconds));
           settleOwed(ran);
-          rebuildClockedChrome();
           return ran;
         });
       };
       return {
         ...requests,
-        signal: (name: string, words?: SignalWords): Promise<Outcome[]> => {
-          const declared = loadedMachine?.instructions[name];
-          const inputs = declared === undefined ? [name]
-            : Object.keys((declared.by ?? declared.targets) as Record<string, number>);
-          const standing = started.snapshot().bank;
-          // Refused when sent, changing nothing.
-          started.signal(name, words);
-          // A signal on an input replaces the one on its way, which is
-          // answered `cancelled` now with the travel it made.
-          cancelOwed(inputs, standing);
-          let resolve: (list: Outcome[]) => void = () => undefined;
-          const answered = new Promise<Outcome[]>((done) => { resolve = done; });
-          const group = { entries: inputs.map(() => null), resolve };
-          inputs.forEach((input, index) => {
-            owed.set(input, {
-              group, index, origin: standing[input],
-              scale: loadedMachine?.drivers[input]?.scale ?? null,
-            });
-          });
-          return answered;
-        },
+        signal: (name: string, words?: SignalWords): Promise<Outcome[]> =>
+          sendSignal(started, name, words),
         stop: () => { timeRuns = false; },
         run: run as MachineHandle['run'],
-        // Every READOUT follows the COMMITTED bank, whoever moved it: a
-        // host driving the handle directly must not leave the panel --
-        // the states, the drivers and the clock's own seconds -- showing
-        // an instant the machine has left. The panel is pure data
-        // rendered whole, so this is the same rebuild a gesture makes.
-        // Every one of these LANDS a running drawing first (OpenSpec
-        // `play-the-instruction`, design §8): a drawing is the only
-        // authority over the pose while it runs, and the transition it
-        // draws has already happened, so landing it loses nothing and
-        // every gesture acts on a bank the maker can read.
-        // Each verb is one operation of the machine's, notified once at
+        // The panel reads the bank they leave, whoever called them. Each
+        // verb is one operation of the machine's, notified once at
         // its end (OpenSpec `show-a-models-own-app`, design Decision 6).
         // A restore and a reset end every signal on its way, `cancelled`.
-        restore: (state) => machineOperation(() => {
-          endPress();
-          landDrawing();
-          const standing = started.snapshot().bank;
-          started.restore(state);
-          cancelOwed(owed.keys(), standing);
-          rebuildClockedChrome();
-        }),
-        reset: () => machineOperation(() => {
-          endPress();
-          landDrawing();
-          const standing = started.snapshot().bank;
-          started.reset();
-          cancelOwed(owed.keys(), standing);
+        restore: (state) => restoreMachine(started, state),
+        reset: () => {
           clockRefusal = null;
-          rebuildClockedChrome();
-        }),
+          resetMachine(started);
+        },
         ...MACHINE_REFUSALS,
       };
     },
@@ -3118,7 +2474,8 @@ export function partSurfaceWith(host: PartSurfaceHost): PartSurface {
     const freedoms = naming.filter(one => one.kind !== 'button');
     const turn = freedoms.length === 1 ? freedoms[0] : null;
     const turnId = turn?.input ?? null;
-    const plan = turnId === null ? DEFAULT_NUDGE : host.nudge(turnId);
+    const plan = turnId === null
+      ? { amount: DEFAULT_NUDGE, seconds: 0 } : host.nudge(turnId);
     const reader = turn === null || turn.perUnit === null
       ? null : host.reader(turn, event.clientX, event.clientY);
     gesture = {
@@ -3835,26 +3192,20 @@ function resolveContainer(target: HTMLElement | string): HTMLElement {
 }
 
 // ---------------------------------------------------------------------
-// The driver chrome's DOM (ADR-056 stage 3c). Everything below RENDERS a
-// `ControlLayer` and calls back through the same driving API a host
-// uses; it decides nothing itself, because there is no DOM test
-// framework in this bench and an untestable decision is a decision
-// nobody checks (design D1). Its proof is the live browser drive.
-
-interface DriverChromeActions {
-  setDriver(id: string, value: number): void;
-  trigger(name: string): TriggerHandle;
-  focus(path: AssemblyPath | null): void;
-}
-
-interface DriverChrome {
-  /** A driver moved: update its readout, and its input unless the
-   * maker's own hand is what moved it. */
-  apply(id: string, value: number, fromChrome: boolean): void;
-  remove(): void;
-}
-
-type ControlUpdate = (value: number, fromChrome: boolean) => void;
+// The panel's DOM (OpenSpec `execute-the-commit`, design §13;
+// `unify-the-simulation-model`, design Decision 6). Everything here
+// RENDERS a `ClockedControlLayer` and calls back through the mount's
+// actions; it decides nothing itself: what a gesture sends is decided in
+// `clockedControls.ts`.
+//
+// An input is a HANDLE: where it declares a range, a slider that shows
+// where it stands; a passive readout of its design-unit value which, when
+// activated, becomes an editor whose committed value is one signal; a
+// nudge in each direction with its editable amount; and a jog in each
+// direction, held. A state is a follow-only READOUT. An instruction is a
+// BUTTON. Below them the speed ladder and the snapshot, restore and reset
+// of the bank, and a refused run reported across the panel. There is no
+// clock, transport, play, pause, step or elapsed time.
 
 const PANEL_STYLE =
   'position:absolute;left:0;top:0;display:flex;flex-direction:column;' +
@@ -3868,49 +3219,8 @@ const BUTTON_STYLE =
   'color:inherit;cursor:pointer;border-radius:4px;padding:2px 8px;' +
   'font:inherit;';
 
-function buildDriverChrome(
-  container: HTMLElement,
-  layer: ControlLayer,
-  actions: DriverChromeActions,
-): DriverChrome {
-  const panel = document.createElement('div');
-  panel.className = 'driver-controls';
-  panel.style.cssText = PANEL_STYLE;
-
-  panel.append(buildBreadcrumb(layer.breadcrumb, layer.children,
-                               actions.focus, 'driver'));
-
-  if (layer.instructions.length > 0) {
-    const row = document.createElement('div');
-    row.className = 'driver-instructions';
-    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
-    layer.instructions.forEach((entry) => {
-      row.append(buildInstructionButton(entry.name, entry.label, actions));
-    });
-    panel.append(row);
-  }
-
-  const updates = new Map<string, ControlUpdate>();
-  layer.drivers.forEach((control) => {
-    panel.append(buildDriverRow(control, actions, updates));
-  });
-
-  container.append(panel);
-
-  return {
-    apply(id: string, value: number, fromChrome: boolean) {
-      updates.get(id)?.(value, fromChrome);
-    },
-    remove() {
-      panel.remove();
-    },
-  };
-}
-
-// One breadcrumb, for either chrome: the posed one and the running one
-// follow the SAME focused layer, so they navigate it through the same
-// element rather than through two that could drift apart. `prefix`
-// keeps the class names each chrome's own.
+// The panel's breadcrumb over the focused layer; `prefix` names its
+// classes.
 function buildBreadcrumb(
   trail: BreadcrumbSegment[],
   children: string[],
@@ -3980,211 +3290,6 @@ function separator(mark: string): HTMLElement {
   return span;
 }
 
-function buildInstructionButton(
-  name: string,
-  label: string,
-  actions: DriverChromeActions,
-): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.className = 'driver-instruction';
-  button.textContent = label;
-  button.setAttribute('aria-label', `Run ${label}`);
-  button.style.cssText = BUTTON_STYLE;
-  // Which run this button is showing. A re-press is the ratified
-  // last-wins replacement, so the older run's `done` -- which settles
-  // when the new one takes its drivers over -- must not clear the busy
-  // state the newer press owns. Nothing is debounced: the maker asked
-  // twice and the machine obeys twice.
-  let latest = 0;
-  button.addEventListener('click', () => {
-    const run = ++latest;
-    button.setAttribute('aria-busy', 'true');
-    button.style.cssText = BUTTON_STYLE + 'background:rgba(127,209,255,0.35);';
-    actions.trigger(name).done.then(() => {
-      if (run !== latest) {
-        return;
-      }
-      button.removeAttribute('aria-busy');
-      button.style.cssText = BUTTON_STYLE;
-    });
-  });
-  return button;
-}
-
-function buildDriverRow(
-  control: DriverControl,
-  actions: DriverChromeActions,
-  updates: Map<string, ControlUpdate>,
-): HTMLElement {
-  const row = document.createElement('div');
-  row.className = 'driver-control';
-  row.style.cssText = 'display:flex;align-items:center;gap:8px;';
-
-  const name = document.createElement('span');
-  name.textContent = control.label;
-  name.style.cssText = 'min-width:5em;';
-
-  const input = document.createElement('input');
-  input.setAttribute('aria-label', control.unit === null
-    ? control.label : `${control.label} (${control.unit})`);
-  if (control.slider !== null) {
-    input.type = 'range';
-    input.min = String(control.slider.min);
-    input.max = String(control.slider.max);
-    // An integer driver stops on whole native units; a float one is
-    // continuous, and 'any' is how that is spelled.
-    input.step = control.slider.step === null
-      ? 'any' : String(control.slider.step);
-    input.value = String(control.slider.position);
-    input.style.cssText = 'flex:1;margin:0;min-width:120px;';
-  } else {
-    // No declared range, so no bounds to travel between: a number field
-    // is the honest control, rather than a slider spanning a guess.
-    input.type = 'number';
-    input.value = formatDisplay(control.display);
-    input.style.cssText = 'width:8em;font:inherit;';
-  }
-
-  // A readout that holds still under a drag. The number and the unit
-  // are separate elements so the alignment box is the NUMBER's: writing
-  // them as one right-aligned string pins the unit and lets the digits
-  // walk about underneath it. Tabular figures make every digit the same
-  // width -- the panel's system font is otherwise proportional, so even
-  // a constant digit count would shift -- and that is also what makes
-  // the `ch` reservation exact, since `ch` is the width of `0`. Ten:
-  // sign, four integer digits, point, four decimals. The passive form uses
-  // a minimum; the temporary editor occupies the same stable box.
-  const readout = document.createElement('span');
-  readout.className = 'driver-readout';
-
-  // A bounded driver keeps the old passive number beside its range input.
-  // Activating that number temporarily opens an exact-entry text field. It
-  // is deliberately not type=number: native spinner arrows are visual noise
-  // here, and range remains a presentation bound only, so there are no
-  // min/max attributes to copy to the editor.
-  const exact = control.slider === null
-    ? null : document.createElement('input');
-  const figure = document.createElement('span');
-  figure.className = 'driver-readout-value';
-  figure.style.cssText = 'display:inline-block;min-width:10ch;text-align:right;'
-    + 'font-variant-numeric:tabular-nums;';
-  if (exact !== null) {
-    figure.tabIndex = 0;
-    figure.setAttribute('role', 'button');
-    figure.setAttribute('aria-label', control.unit === null
-      ? `Edit ${control.label} exact value`
-      : `Edit ${control.label} exact value (${control.unit})`);
-    exact.className = 'driver-readout-editor';
-    exact.type = 'text';
-    exact.inputMode = 'decimal';
-    exact.style.cssText = 'display:none;box-sizing:border-box;width:10ch;'
-      + 'text-align:right;font:inherit;font-variant-numeric:tabular-nums;'
-      + 'background:transparent;color:inherit;border:0;padding:0;';
-    exact.setAttribute('aria-label', control.unit === null
-      ? `${control.label} exact value`
-      : `${control.label} exact value (${control.unit})`);
-  }
-
-  // The separating space lives in the text, not in a flex gap, so the
-  // readout still READS as "12.3457 mm" to a screen reader and to
-  // anyone who copies it. A single space is a constant width, so it
-  // costs the alignment nothing.
-  const unit = document.createElement('span');
-
-  readout.append(figure);
-  if (exact !== null) {
-    readout.append(exact);
-  }
-  readout.append(unit);
-
-  let current = control;
-  const show = (state: DriverControl) => {
-    current = state;
-    figure.textContent = formatReadout(state.display);
-    if (exact !== null && document.activeElement !== exact) {
-      exact.value = formatReadout(state.display);
-    }
-    unit.textContent = state.unit === null ? '' : ` ${state.unit}`;
-    // Pinned thumb, truthful readout: the value is outside the declared
-    // travel and the chrome says so instead of hiding it.
-    readout.style.color = state.pinned ? '#ffd166' : 'inherit';
-    readout.title = state.pinned
-      ? 'outside the declared range' : '';
-  };
-  show(control);
-
-  const write = (source: HTMLInputElement) => {
-    const design = source.valueAsNumber;
-    if (!Number.isFinite(design)) {
-      return;
-    }
-    // Through the same conversion an instruction target takes and into
-    // the same store call the host API makes -- one door, so a value
-    // set on screen and one set programmatically are the same event.
-    actions.setDriver(control.id, toNative(design, control.driver));
-  };
-  input.addEventListener('input', () => write(input));
-  input.addEventListener('change', () => write(input));
-  if (exact !== null) {
-    let cancelEdit = false;
-    const beginEdit = () => {
-      exact.value = formatReadout(current.display);
-      figure.style.display = 'none';
-      exact.style.display = 'inline-block';
-      exact.focus();
-      exact.select();
-    };
-    const commitEdit = () => {
-      const text = exact.value.trim();
-      const design = text === '' ? Number.NaN : Number(text);
-      if (Number.isFinite(design)) {
-        actions.setDriver(control.id, toNative(design, control.driver));
-      }
-    };
-    const finishEdit = () => {
-      exact.style.display = 'none';
-      figure.style.display = 'inline-block';
-      exact.value = formatReadout(current.display);
-    };
-    figure.addEventListener('click', beginEdit);
-    figure.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        beginEdit();
-      }
-    });
-    exact.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        exact.blur();
-      } else if (event.key === 'Escape') {
-        event.preventDefault();
-        cancelEdit = true;
-        exact.blur();
-      }
-    });
-    exact.addEventListener('blur', () => {
-      if (!cancelEdit) {
-        commitEdit();
-      }
-      cancelEdit = false;
-      finishEdit();
-    });
-  }
-
-  updates.set(control.id, (value: number, fromChrome: boolean) => {
-    const state = driverControl(control.id, control.driver, value);
-    show(state);
-    if (!(fromChrome && document.activeElement === input)) {
-      input.value = state.slider === null
-        ? formatDisplay(state.display) : String(state.slider.position);
-    }
-  });
-
-  row.append(name, input, readout);
-  return row;
-}
-
 function fillSpeedControl(select: HTMLSelectElement, speed: number): void {
   select.replaceChildren();
   for (const value of ladderFor(speed)) {
@@ -4194,113 +3299,6 @@ function fillSpeedControl(select: HTMLSelectElement, speed: number): void {
     select.append(option);
   }
   select.value = String(speed);
-}
-
-function buildControls(
-  container: HTMLElement,
-  animation: Animation,
-  speed: number,
-  plan: ReturnType<typeof controlPlan>,
-  isPlaying: () => boolean,
-  setPlaying: (playing: boolean) => void,
-  setTime: (time: number) => void,
-  setSpeed: (speed: number) => void,
-): {
-  slider: HTMLInputElement;
-  speedControl?: HTMLSelectElement;
-  readout?: HTMLElement;
-  elements: HTMLElement[];
-  bar: HTMLElement;
-} {
-  const frames = animation.frames;
-  const bar = document.createElement('div');
-  bar.className = 'animation-controls';
-  if (plan.styled) {
-    bar.style.cssText =
-      'position:absolute;left:0;right:0;bottom:0;display:flex;' +
-      'align-items:center;gap:8px;padding:6px 10px;' +
-      'background:rgba(30,33,38,0.65);color:#fff;' +
-      'font:13px system-ui,sans-serif;';
-  }
-
-  const button = document.createElement('button');
-  if (plan.styled) {
-    button.style.cssText =
-      'background:none;border:none;color:inherit;cursor:pointer;' +
-      'font-size:15px;padding:0 4px;line-height:1;';
-  }
-  const updateButton = () => {
-    button.textContent = isPlaying() ? '⏸' : '▶';
-    button.title = isPlaying() ? 'Pause' : 'Play';
-  };
-  updateButton();
-  button.addEventListener('click', () => {
-    setPlaying(!isPlaying());
-    updateButton();
-  });
-
-  const slider = document.createElement('input');
-  slider.type = 'range';
-  slider.min = '0';
-  slider.max = String(Math.max(frames - 1, 0));
-  slider.step = '1';
-  slider.value = '0';
-  if (plan.styled) {
-    slider.style.cssText = 'flex:1;margin:0;';
-  }
-  slider.addEventListener('input', () => {
-    setPlaying(false);
-    updateButton();
-    setTime(timelineTime(Number(slider.value), frames));
-  });
-
-  bar.append(button, slider);
-  // A declared loop earns two more elements: the speed the maker
-  // watches at, and the machine time the slider stands at. Without a
-  // loop the bar is exactly the one it always was.
-  let speedControl: HTMLSelectElement | undefined;
-  let readout: HTMLElement | undefined;
-  if (animation.loop !== undefined) {
-    readout = document.createElement('span');
-    readout.className = 'machine-time';
-    readout.setAttribute('aria-live', 'off');
-    if (plan.styled) {
-      readout.style.cssText =
-        'font-variant-numeric:tabular-nums;min-width:6ch;text-align:right;';
-    }
-    speedControl = document.createElement('select');
-    speedControl.className = 'playback-speed';
-    speedControl.setAttribute('aria-label', 'Playback speed');
-    speedControl.title = 'Playback speed, as a multiple of real time';
-    if (plan.styled) {
-      speedControl.style.cssText =
-        'background:none;border:1px solid rgba(255,255,255,0.4);' +
-        'border-radius:3px;color:inherit;font:inherit;padding:1px 4px;';
-    }
-    fillSpeedControl(speedControl, speed);
-    speedControl.addEventListener('change', () => {
-      setSpeed(Number(speedControl!.value));
-    });
-    bar.append(readout, speedControl);
-  }
-  const elements: HTMLElement[] = [bar];
-  if (plan.toggle) {
-    const toggle = document.createElement('button');
-    toggle.className = 'timeline-toggle';
-    toggle.textContent = 'Timeline';
-    toggle.setAttribute('aria-expanded', 'false');
-    bar.hidden = true;
-    toggle.addEventListener('click', () => {
-      bar.hidden = !bar.hidden;
-      toggle.setAttribute('aria-expanded', String(!bar.hidden));
-    });
-    container.append(toggle);
-    elements.unshift(toggle);
-  }
-  container.append(bar);
-  return {
-    slider, speedControl, readout, elements, bar,
-  };
 }
 
 const RUN_FIELD_STYLE =
@@ -4313,117 +3311,52 @@ const RUN_LEGEND_STYLE = 'opacity:0.6;font-size:11px;';
 const RUN_OUTCOME_STYLE =
   'opacity:0.85;font-size:11px;min-height:13px;max-width:32em;';
 
-// ---------------------------------------------------------------------
-// The CLOCKED chrome's DOM (OpenSpec `execute-the-commit`, design §13).
-// Everything here RENDERS a `ClockedControlLayer` and calls back through
-// the same `machine()` handle a host uses; it decides nothing itself,
-// because every decision lives in `clockedControls.ts` where plain node
-// can test it. Its proof is the live browser (the acceptance in
-// `tests/test_calculator_document.py`).
-//
-// A driver is a HANDLE -- an editable design-unit readout, a pair of
-// nudges and, where the driver declares a `range`, a slider. A state is
-// a follow-only READOUT, and so is the clock. An instruction is LISTED
-// and DISABLED. There is no transport over the DRIVERS -- a clocked
-// machine has no cadence -- and there IS one over the CLOCK where the
-// machine declares one: play/pause, a step of a stated number of
-// seconds, and the speed ladder. No scrub and no reverse.
 
 interface ClockedChromeActions {
-  /** One request landing the driver AT a design-unit value. */
-  move(id: string, to: number): void;
-  /** One request travelling BY a design-unit amount. */
-  nudge(id: string, amount: number): void;
+  /** A value committed in an input's editor, in design units. */
+  commit(id: string, to: number): void;
+  /** A nudge `by` the signed amount, in design units. */
+  nudge(id: string, by: number): void;
   setNudge(id: string, amount: number): void;
-  /** PLAY a declared instruction: one request, drawn over its declared
-   * duration (OpenSpec `play-the-instruction`). */
-  trigger(name: string): void;
+  /** A jog held in `direction`, and let go. */
+  jog(id: string, direction: number): void;
+  release(id: string): void;
+  /** A slider's thumb moved by a hand. */
+  slid(id: string, slider: HTMLInputElement): void;
+  /** A declared instruction pressed. */
+  play(name: string): void;
+  snapshot(): void;
+  restore(): void;
   reset(): void;
-  /** The CLOCK's transport (OpenSpec `run-the-clock`, design §5): start
-   * or stop it, advance it by the stated seconds, change the amount, and
-   * change how fast it is watched. */
-  play(): void;
-  step(): void;
-  setStep(amount: number): void;
   setSpeed(speed: number): void;
   focus(path: AssemblyPath | null): void;
-  /** A slider's own events, which decide whether it is DRAGGED (OpenSpec
-   * `follow-the-slider-as-it-is-dragged`, design Decisions 1 and 5): a
-   * pointer pressed on it, a value it reported, a value it committed, the
-   * capture of its pointer lost, and a key pressed on it. Each acts only
-   * while its slider is in the page. */
-  pressSlider(id: string, slider: HTMLInputElement, event: PointerEvent): void;
-  slide(id: string, slider: HTMLInputElement): void;
-  commitSlider(id: string, slider: HTMLInputElement): void;
-  loseSlider(id: string, slider: HTMLInputElement, event: PointerEvent): void;
-  keySlider(id: string, slider: HTMLInputElement): void;
 }
 
 interface ClockedChrome {
   /** The panel's scrollport, retained across data-driven rebuilds. */
   element: HTMLElement;
-  /** Rewrite the fields a drawn frame moved, and nothing else (design
-   * §9). The panel is NOT rebuilt per frame: the Curta's is 23 inputs
-   * and 18 readouts, and this cycle claims a frame costs a pose. */
+  /** Rewrite the fields the bank moved, and nothing else: the panel is not
+   * rebuilt per frame. */
   follow(following: Following): void;
-  /** Mark an instruction's button busy for as long as its drawing runs,
-   * on the running chrome's own `aria-busy` treatment. */
+  /** Mark an instruction's button busy while its signals are on their way. */
   indicate(name: string, busy: boolean): void;
-  /** Write an input row's outcome line, and only where its text changes
-   * (`follow-the-slider-as-it-is-dragged`, design Decision 2): a drag
-   * reports through it without the panel being rebuilt. */
-  report(id: string, outcome: ClockedOutcome | null): void;
-  /** Name the row whose thumb a pointer holds, or none: no writer touches
-   * that thumb while it is held (design Decision 2). */
-  hold(id: string | null): void;
+  /** Write a control's outcome line, by input id or instruction name. */
+  report(key: string, outcome: ClockedOutcome | null): void;
+  /** Show the speed a host set. */
+  speed(speed: number): void;
   remove(): void;
-}
-
-/** The ONE press on a clocked slider (OpenSpec
- * `follow-the-slider-as-it-is-dragged`, design Decisions 1 to 7). */
-interface SliderPress {
-  id: string;
-  /** The element the pointer holds: the panel is not rebuilt while the
-   * press lasts, so it stays the element it holds. */
-  slider: HTMLInputElement;
-  pointerId: number;
-  /** False once its pointer is let go, while its own drawn jump is still
-   * being drawn; the press is over when that drawing lands. */
-  held: boolean;
-  /** Whether a `pointermove` of its pointer has been seen since the
-   * `pointerdown`: the order of events is what tells a jump from a drag. */
-  moved: boolean;
-  /** How many positions the press has reported. */
-  positions: number;
-  /** The latest followed position not yet asked, in design units. */
-  pending: number | null;
-  /** The last position asked, in design units. */
-  asked: number | null;
-  /** The input's banked native value at the press, and its scale: the
-   * drag's travel is `(bank - start) x scale`. */
-  start: number;
-  scale: number;
-  /** Whether the input, as the model showed it at the press, stood
-   * outside the slider's range. */
-  pinned: boolean;
-  /** The drawing of its own drawn jump, while that drawing runs. */
-  drawing: object | null;
-  /** What the row says about the drag. */
-  report: ClockedOutcome | null;
-  /** The machine the press asks. */
-  machine: ClockedMachine;
 }
 
 const CLOCKED_PANEL_STYLE = PANEL_STYLE;
 
-/** What one field of the panel does when a drawn frame moves it. */
+/** What one field of the panel does when the bank moves it. */
 type FieldWriter = (moved: FollowedInput) => void;
 
 function buildClockedRow(control: ClockedInputControl,
                          actions: ClockedChromeActions,
                          fields: Map<string, FieldWriter>,
                          reports: Map<string, (text: string) => void>,
-                         held: () => string | null): HTMLElement {
+                         releasers: Set<() => void>): HTMLElement {
   const row = document.createElement('div');
   row.className = 'clocked-input';
   row.dataset.input = control.id;
@@ -4435,36 +3368,103 @@ function buildClockedRow(control: ClockedInputControl,
   name.style.cssText = 'min-width:5em;';
   row.append(name);
 
-  // The banked position, in DESIGN units, as an EDITABLE readout: a
-  // clocked driver IS positional, and committing a value here is one
-  // `move(id, {to})` from where the bank stands.
-  const field = document.createElement('input');
-  field.type = 'number';
-  field.className = 'clocked-value';
-  field.dataset.input = control.id;
-  field.value = formatDisplay(control.display);
-  field.style.cssText = 'width:7em;font:inherit;';
-  field.setAttribute('aria-label', control.unit === null
-    ? control.label : `${control.label} (${control.unit})`);
-  field.addEventListener('change', () => {
-    const asked = Number(field.value);
-    if (Number.isFinite(asked)) actions.move(control.id, asked);
-  });
-  row.append(field);
-
-  if (control.unit !== null) {
-    const unit = document.createElement('span');
-    unit.textContent = control.unit;
-    unit.style.cssText = RUN_LEGEND_STYLE;
-    row.append(unit);
+  let slider: HTMLInputElement | null = null;
+  if (control.slider !== null) {
+    // `range` is PRESENTATION and never a clamp: the thumb is pinned at an
+    // end while the readout stays truthful.
+    slider = document.createElement('input');
+    slider.type = 'range';
+    slider.className = 'clocked-slider';
+    slider.dataset.input = control.id;
+    slider.min = String(control.slider.min);
+    slider.max = String(control.slider.max);
+    slider.step = control.slider.step === null
+      ? 'any' : String(control.slider.step);
+    slider.value = String(control.slider.position);
+    slider.style.cssText = 'flex:1;margin:0;min-width:120px;';
+    slider.setAttribute('aria-label', `${control.label} slider`);
+    const thumb = slider;
+    thumb.addEventListener('input', () => { actions.slid(control.id, thumb); });
+    thumb.addEventListener('change', () => { actions.slid(control.id, thumb); });
+    row.append(thumb);
   }
 
-  // The amount box is made BEFORE the buttons so a press reads the
-  // amount the maker just typed, not the one the row was built with: a
-  // maker who types 360 and presses `+` gets 360 the first time (the
-  // stale-amount finding of ADR-065, closed here). The remembered
-  // amount is still written through `setNudge`, so a rebuilt row shows
-  // it.
+  // A readout that holds still while its value moves: the number and the
+  // unit are separate elements, tabular figures in a reserved width (ten:
+  // sign, four integer digits, point, four decimals). Activated, it becomes
+  // a text editor with no spinner arrows; Enter or leaving it commits a
+  // finite number as one signal, Escape or anything else leaves the input.
+  const readout = document.createElement('span');
+  readout.className = 'clocked-readout-box';
+  const figure = document.createElement('span');
+  figure.className = 'clocked-value';
+  figure.dataset.input = control.id;
+  figure.tabIndex = 0;
+  figure.setAttribute('role', 'button');
+  figure.setAttribute('aria-label', control.unit === null
+    ? `Edit ${control.label} exact value`
+    : `Edit ${control.label} exact value (${control.unit})`);
+  figure.style.cssText = 'display:inline-block;min-width:10ch;text-align:right;'
+    + 'font-variant-numeric:tabular-nums;cursor:text;';
+  figure.textContent = control.readout;
+  const editor = document.createElement('input');
+  editor.className = 'clocked-value-editor';
+  editor.dataset.input = control.id;
+  editor.type = 'text';
+  editor.inputMode = 'decimal';
+  editor.style.cssText = 'display:none;box-sizing:border-box;width:10ch;'
+    + 'text-align:right;font:inherit;font-variant-numeric:tabular-nums;'
+    + 'background:transparent;color:inherit;border:0;padding:0;';
+  editor.setAttribute('aria-label', control.unit === null
+    ? `${control.label} exact value`
+    : `${control.label} exact value (${control.unit})`);
+  const unit = document.createElement('span');
+  unit.textContent = control.unit === null ? '' : ` ${control.unit}`;
+  readout.append(figure, editor, unit);
+  const pinned = (isPinned: boolean): void => {
+    readout.style.color = isPinned ? '#ffd166' : 'inherit';
+    readout.title = isPinned ? 'outside the declared range' : '';
+  };
+  pinned(control.pinned);
+  row.append(readout);
+
+  let cancelEdit = false;
+  const beginEdit = (): void => {
+    editor.value = figure.textContent ?? '';
+    figure.style.display = 'none';
+    editor.style.display = 'inline-block';
+    editor.focus();
+    editor.select();
+  };
+  const finishEdit = (): void => {
+    const text = editor.value.trim();
+    const asked = text === '' ? Number.NaN : Number(text);
+    editor.style.display = 'none';
+    figure.style.display = 'inline-block';
+    if (!cancelEdit && Number.isFinite(asked)) actions.commit(control.id, asked);
+    cancelEdit = false;
+  };
+  let editing = false;
+  figure.addEventListener('click', () => { editing = true; beginEdit(); });
+  figure.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      editing = true;
+      beginEdit();
+    }
+  });
+  editor.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    event.preventDefault();
+    cancelEdit = event.key === 'Escape';
+    if (editing) { editing = false; finishEdit(); }
+  });
+  editor.addEventListener('blur', () => {
+    if (editing) { editing = false; finishEdit(); }
+  });
+
+  // The amount box is read when a nudge is pressed, so a maker who types an
+  // amount and presses gets that amount; editing it moves nothing.
   const amount = document.createElement('input');
   amount.type = 'number';
   amount.className = 'clocked-nudge';
@@ -4474,7 +3474,9 @@ function buildClockedRow(control: ClockedInputControl,
   amount.setAttribute('aria-label', `${control.label} nudge amount`);
   amount.addEventListener('change', () => {
     const asked = Number(amount.value);
-    if (Number.isFinite(asked)) actions.setNudge(control.id, asked);
+    if (Number.isFinite(asked) && amount.value !== '') {
+      actions.setNudge(control.id, asked);
+    }
   });
   const currentAmount = (): number => {
     const typed = Number(amount.value);
@@ -4487,6 +3489,7 @@ function buildClockedRow(control: ClockedInputControl,
     button.className = sign < 0 ? 'clocked-minus' : 'clocked-plus';
     button.dataset.input = control.id;
     button.textContent = sign < 0 ? '-' : '+';
+    button.setAttribute('aria-label', `Nudge ${control.label} ${sign < 0 ? 'down' : 'up'}`);
     button.style.cssText = 'font:inherit;min-width:2em;';
     button.addEventListener('click', () => {
       actions.nudge(control.id, sign * currentAmount());
@@ -4495,42 +3498,45 @@ function buildClockedRow(control: ClockedInputControl,
   }
   row.append(amount);
 
-  if (control.slider !== null) {
-    // `range` is PRESENTATION and never a clamp: the thumb is pinned at
-    // an end while the readout stays truthful, and a request past the
-    // range is admitted exactly as the framework admits one.
-    const slider = document.createElement('input');
-    slider.type = 'range';
-    slider.className = 'clocked-slider';
-    slider.dataset.input = control.id;
-    slider.min = String(control.slider.min);
-    slider.max = String(control.slider.max);
-    slider.step = control.slider.step === null
-      ? 'any' : String(control.slider.step);
-    slider.value = String(control.slider.position);
-    slider.style.cssText = 'flex:1;margin:0;min-width:120px;';
-    slider.setAttribute('aria-label', `${control.label} slider`);
-    // Whether a change of this slider is a DRAG, followed, or a gesture
-    // drawn as one request, is decided by the mount from the order of
-    // these events (OpenSpec `follow-the-slider-as-it-is-dragged`, design
-    // Decision 1). A slider a rebuild has taken out of the page asks
-    // nothing (design Decision 5).
-    slider.addEventListener('pointerdown', (event) => {
-      if (slider.isConnected) actions.pressSlider(control.id, slider, event);
+  // A jog, held: pressed, it sends a signal toward the end of the range at
+  // the nudge's pace; let go -- or the pointer cancelled, its capture lost,
+  // the window's focus or the page gone -- the signal ends where the input
+  // stands. A jog left engaged is the failure that damages trust.
+  for (const sign of [-1, 1]) {
+    const way = sign < 0 ? 'down' : 'up';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'clocked-jog';
+    button.dataset.input = control.id;
+    button.dataset.direction = sign < 0 ? '-' : '+';
+    button.textContent = sign < 0 ? '◂' : '▸';
+    button.setAttribute('aria-label', `Jog ${control.label} ${way}`);
+    button.title = `Hold to move ${control.label} ${way} at the nudge's pace`;
+    button.style.cssText = BUTTON_STYLE;
+    let held = false;
+    const release = (): void => {
+      if (!held) return;
+      held = false;
+      button.style.cssText = BUTTON_STYLE;
+      actions.release(control.id);
+    };
+    releasers.add(release);
+    button.addEventListener('pointerdown', (event: PointerEvent) => {
+      event.preventDefault();
+      if (held) return;
+      held = true;
+      button.style.cssText = BUTTON_STYLE + 'background:rgba(127,209,255,0.35);';
+      try {
+        button.setPointerCapture(event.pointerId);
+      } catch {
+        // A browser that cannot capture still releases on pointerup.
+      }
+      actions.jog(control.id, sign);
     });
-    slider.addEventListener('input', () => {
-      if (slider.isConnected) actions.slide(control.id, slider);
-    });
-    slider.addEventListener('change', () => {
-      if (slider.isConnected) actions.commitSlider(control.id, slider);
-    });
-    slider.addEventListener('lostpointercapture', (event) => {
-      if (slider.isConnected) actions.loseSlider(control.id, slider, event);
-    });
-    slider.addEventListener('keydown', () => {
-      if (slider.isConnected) actions.keySlider(control.id, slider);
-    });
-    row.append(slider);
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('lostpointercapture', release);
+    row.append(button);
   }
 
   const outcome = document.createElement('div');
@@ -4539,40 +3545,29 @@ function buildClockedRow(control: ClockedInputControl,
   outcome.style.cssText = `${RUN_OUTCOME_STYLE}flex-basis:100%;`;
   outcome.textContent = formatClockedOutcome(control.outcome);
   row.append(outcome);
-  // A drag's report, written in place and only when its text changes
-  // (`follow-the-slider-as-it-is-dragged`, design Decision 2).
   reports.set(control.id, (text) => {
     if (outcome.textContent !== text) outcome.textContent = text;
   });
-  // The one narrow write a drawn frame makes to this row (design §9):
-  // the field's reading and, where there is one, the thumb. A maker's
-  // own focus and selection survive it, which a rebuild would destroy.
   fields.set(control.id, (moved) => {
-    // A maker editing the field is not overwritten mid-keystroke; every
-    // other frame writes the reading the rebuilt panel would have shown.
-    if (document.activeElement !== field) {
-      field.value = formatDisplay(moved.display);
-    }
-    // Nor is the thumb a pointer holds: it stays under the pointer
-    // (`follow-the-slider-as-it-is-dragged`, design Decision 2).
-    const thumb = row.querySelector('.clocked-slider');
-    if (thumb instanceof HTMLInputElement && moved.slider !== null
-        && held() !== control.id) {
-      thumb.value = String(moved.slider.position);
+    figure.textContent = moved.readout;
+    // A field a maker is editing keeps what the maker typed.
+    if (!editing) editor.value = moved.readout;
+    if (slider !== null && moved.slider !== null) {
+      slider.value = String(moved.slider.position);
+      pinned(moved.slider.position !== moved.display);
     }
   });
   return row;
 }
 
-/** One declared instruction, PRESSABLE (OpenSpec `play-the-instruction`,
- * design §9): a button that plays it, and the outcome of the last press
- * reported where it was made. The button INDICATES for as long as its
- * own drawing runs, on the running chrome's own `aria-busy`
- * treatment. */
+/** One declared instruction: a button that sends it as a named signal,
+ * indicating while its signals are on their way, and the outcome of the
+ * last press reported where it was made. */
 function buildClockedInstruction(
   entry: ClockedInstructionControl,
   actions: ClockedChromeActions,
   indicators: Map<string, (busy: boolean) => void>,
+  reports: Map<string, (text: string) => void>,
 ): HTMLElement {
   const cell = document.createElement('div');
   cell.className = 'clocked-instruction-control';
@@ -4586,18 +3581,20 @@ function buildClockedInstruction(
   button.textContent = entry.label;
   button.setAttribute('aria-label', `Play ${entry.label}`);
   button.style.cssText = BUTTON_STYLE;
-  button.addEventListener('click', () => { actions.trigger(entry.name); });
+  button.addEventListener('click', () => { actions.play(entry.name); });
 
   const outcome = document.createElement('div');
   outcome.className = 'clocked-outcome';
   outcome.dataset.instruction = entry.name;
   outcome.setAttribute('aria-live', 'polite');
   outcome.style.cssText = RUN_OUTCOME_STYLE;
-  outcome.textContent = formatClockedOutcome(entry.outcome);
+  const write = (report: string, refused: boolean): void => {
+    outcome.textContent = report;
+    outcome.style.color = refused ? '#ffd166' : '';
+  };
+  write(formatClockedOutcome(entry.outcome), entry.outcome?.status === 'refused');
   outcome.title = entry.outcome?.message ?? '';
-  if (entry.outcome !== null && entry.outcome.status === 'refused') {
-    outcome.style.color = '#ffd166';
-  }
+  reports.set(entry.name, (text) => { write(text, text.startsWith('refused')); });
 
   indicators.set(entry.name, (busy) => {
     if (busy) {
@@ -4614,111 +3611,17 @@ function buildClockedInstruction(
   return cell;
 }
 
-/** The CLOCK's transport, beside its readout (OpenSpec `run-the-clock`,
- * design §5). Words rather than transport glyphs, for the run's own
- * reason: a headless or minimal font renders the glyphs as empty boxes.
- *
- * Deliberately NO SCRUB: a timeline slider implies both directions and
- * the clock refuses one of them, so dragging left would raise a refusal
- * on every pointer move. What replaces it is a STEP -- the driver
- * handles' nudge, minus the minus. */
-function buildClockTransport(plan: ClockTransportPlan,
-                             actions: ClockedChromeActions): HTMLElement {
-  const bar = document.createElement('div');
-  bar.className = 'clocked-transport';
-  bar.dataset.clock = plan.id;
-  bar.style.cssText = 'display:flex;align-items:center;gap:8px;'
-    + 'flex-wrap:wrap;';
-
-  const play = document.createElement('button');
-  play.type = 'button';
-  play.className = 'clocked-play';
-  play.textContent = plan.playing ? 'Pause' : 'Play';
-  play.title = plan.playing
-    ? 'Pause the clock where it stands'
-    : 'Run the clock in real time, times the speed';
-  play.setAttribute('aria-label', plan.playing
-    ? 'Pause the clock' : 'Play the clock');
-  play.style.cssText = BUTTON_STYLE + 'min-width:5em;';
-  play.addEventListener('click', () => { actions.play(); });
-
-  const step = document.createElement('button');
-  step.type = 'button';
-  step.className = 'clocked-step';
-  step.textContent = 'Step';
-  step.title = 'Advance the clock by the stated number of seconds';
-  step.setAttribute('aria-label', 'Step the clock forward');
-  step.style.cssText = BUTTON_STYLE;
-  step.addEventListener('click', () => { actions.step(); });
-
-  const amount = document.createElement('input');
-  amount.type = 'number';
-  amount.className = 'clocked-step-amount';
-  // NO MINUS: elapsed seconds have no reverse, and a control that could
-  // not honour a backwards step must not offer one.
-  amount.min = '0';
-  amount.value = formatDisplay(plan.step);
-  amount.style.cssText = RUN_FIELD_STYLE;
-  amount.setAttribute('aria-label', 'Step the clock by (seconds)');
-  amount.addEventListener('change', () => {
-    actions.setStep(Number(amount.value));
-  });
-
-  const elapsed = document.createElement('span');
-  elapsed.className = 'clocked-elapsed';
-  elapsed.dataset.readout = plan.id;
-  elapsed.setAttribute('aria-label', 'Elapsed seconds');
-  elapsed.setAttribute('aria-live', 'off');
-  elapsed.textContent = plan.elapsed;
-  elapsed.title = `${plan.seconds} s`;
-  elapsed.style.cssText =
-    'font-variant-numeric:tabular-nums;min-width:8ch;text-align:right;';
-
-  const speed = document.createElement('select');
-  speed.className = 'clocked-speed';
-  speed.setAttribute('aria-label', 'Playback speed');
-  speed.title = 'How fast the clock is watched, as a multiple of real '
-    + 'time. Every event inside a frame still fires exactly and in order.';
-  speed.style.cssText =
-    'background:none;border:1px solid rgba(255,255,255,0.4);' +
-    'border-radius:3px;color:inherit;font:inherit;padding:1px 4px;';
-  fillSpeedControl(speed, plan.speed);
-  speed.addEventListener('change', () => {
-    actions.setSpeed(Number(speed.value));
-  });
-
-  bar.append(play, step, label('by'), amount, label('s'), elapsed, speed);
-
-  // A refused frame PAUSES and says so, across the transport rather
-  // than on any one control: no gesture of a maker's made the request.
-  const refusal = document.createElement('div');
-  refusal.className = 'clocked-refusal';
-  refusal.setAttribute('role', 'status');
-  refusal.hidden = plan.refusal === null;
-  refusal.textContent = plan.refusal === null
-    ? '' : `paused: ${plan.refusal}`;
-  refusal.style.cssText =
-    'color:#ffd166;font-size:12px;max-width:40em;flex-basis:100%;';
-  bar.append(refusal);
-  return bar;
-}
-
 function buildClockedChrome(
   container: HTMLElement,
   layer: ClockedControlLayer,
   actions: ClockedChromeActions,
+  restorable: boolean,
 ): ClockedChrome {
-  // The two narrow seams a DRAWING writes through (design §9), mirroring
-  // the running chrome's own `rows`/`reports` maps rather than inventing
-  // a shape: one writer per field, one indicator per instruction.
   const fields = new Map<string, FieldWriter>();
   const readings = new Map<string, (text: string) => void>();
   const indicators = new Map<string, (busy: boolean) => void>();
-  // The drag's two seams (`follow-the-slider-as-it-is-dragged`, design
-  // Decision 2): one outcome writer per row, and the row whose thumb a
-  // pointer holds.
   const reports = new Map<string, (text: string) => void>();
-  let held: string | null = null;
+  const releasers = new Set<() => void>();
 
   const panel = document.createElement('div');
   panel.className = 'clocked-controls';
@@ -4727,13 +3630,12 @@ function buildClockedChrome(
                                actions.focus, 'clocked'));
 
   layer.inputs.forEach((control) => {
-    panel.append(buildClockedRow(control, actions, fields, reports, () => held));
+    panel.append(buildClockedRow(control, actions, fields, reports, releasers));
   });
 
   layer.readouts.forEach((entry) => {
     const row = document.createElement('div');
-    row.className = entry.kind === 'clock'
-      ? 'clocked-clock' : 'clocked-readout';
+    row.className = 'clocked-readout';
     row.dataset.readout = entry.id;
     row.style.cssText = 'display:flex;align-items:center;gap:8px;';
     const name = document.createElement('span');
@@ -4760,25 +3662,67 @@ function buildClockedChrome(
     row.className = 'clocked-instructions';
     row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
     layer.instructions.forEach((entry) => {
-      row.append(buildClockedInstruction(entry, actions, indicators));
+      row.append(buildClockedInstruction(entry, actions, indicators, reports));
     });
     panel.append(row);
   }
 
-  if (layer.transport !== null) {
-    panel.append(buildClockTransport(layer.transport, actions));
-  }
-
+  // The speed ladder, on every machine: how fast the machine's time runs,
+  // as a multiple of real time. Nothing here stops time.
   const session = document.createElement('div');
-  session.style.cssText = 'display:flex;gap:6px;';
-  const reset = document.createElement('button');
-  reset.type = 'button';
-  reset.className = 'clocked-reset';
-  reset.textContent = 'Reset';
-  reset.style.cssText = 'font:inherit;';
-  reset.addEventListener('click', () => actions.reset());
-  session.append(reset);
+  session.className = 'clocked-session';
+  session.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;';
+  const speed = document.createElement('select');
+  speed.className = 'clocked-speed';
+  speed.setAttribute('aria-label', 'Speed');
+  speed.title = 'How fast the machine\'s time runs, as a multiple of real '
+    + 'time. Every event inside a frame still fires exactly and in order.';
+  speed.style.cssText =
+    'background:none;border:1px solid rgba(255,255,255,0.4);' +
+    'border-radius:3px;color:inherit;font:inherit;padding:1px 4px;';
+  fillSpeedControl(speed, layer.speed.speed);
+  speed.addEventListener('change', () => { actions.setSpeed(Number(speed.value)); });
+
+  const sessionButton = (className: string, text: string, title: string,
+                         act: () => void): HTMLButtonElement => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.textContent = text;
+    button.title = title;
+    button.style.cssText = 'font:inherit;';
+    button.addEventListener('click', act);
+    return button;
+  };
+  const restore = sessionButton('clocked-restore', 'Restore',
+    'Put the machine back at the bank the snapshot took', () => actions.restore());
+  restore.disabled = !restorable;
+  session.append(
+    speed,
+    sessionButton('clocked-snapshot', 'Snapshot', 'Take the machine\'s bank',
+                  () => actions.snapshot()),
+    restore,
+    sessionButton('clocked-reset', 'Reset', 'Put the machine back at its defaults',
+                  () => actions.reset()),
+  );
   panel.append(session);
+
+  // A run the machine refused, across the panel rather than at a control:
+  // no gesture of a maker's made it. The machine's time stopped on it.
+  const refusal = document.createElement('div');
+  refusal.className = 'clocked-refusal';
+  refusal.setAttribute('role', 'status');
+  refusal.hidden = layer.refusal === null;
+  refusal.textContent = layer.refusal === null ? '' : `stopped: ${layer.refusal}`;
+  refusal.style.cssText = 'color:#ffd166;font-size:12px;max-width:40em;';
+  panel.append(refusal);
+
+  // The window losing focus and the page ceasing to be shown let go of
+  // every jog held, once for the whole panel.
+  const releaseAll = (): void => { releasers.forEach((release) => release()); };
+  const onVisibility = (): void => { if (document.hidden) releaseAll(); };
+  window.addEventListener('blur', releaseAll);
+  document.addEventListener('visibilitychange', onVisibility);
 
   container.append(panel);
   return {
@@ -4792,13 +3736,18 @@ function buildClockedChrome(
     indicate(name: string, busy: boolean) {
       indicators.get(name)?.(busy);
     },
-    report(id: string, outcome: ClockedOutcome | null) {
-      reports.get(id)?.(formatClockedOutcome(outcome));
+    report(key: string, outcome: ClockedOutcome | null) {
+      reports.get(key)?.(formatClockedOutcome(outcome));
     },
-    hold(id: string | null) {
-      held = id;
+    speed(next: number) {
+      if (speed.value !== String(next)) fillSpeedControl(speed, next);
     },
-    remove: () => panel.remove(),
+    remove: () => {
+      releaseAll();
+      window.removeEventListener('blur', releaseAll);
+      document.removeEventListener('visibilitychange', onVisibility);
+      panel.remove();
+    },
   };
 }
 

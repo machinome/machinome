@@ -7,21 +7,18 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
-// The bench of OpenSpec `show-a-models-own-app`, design Decision 6 and
-// Decision 15 (M1 to M8): the REAL `mount()` in jsdom, on the bench of
-// `follow-the-slider.test.ts` (copied, so that no existing test file
-// changes): three.js's `WebGLRenderer` replaced by a counting renderer, its
-// animation loop kept and driven here frame by frame, `ResizeObserver` and
-// `fetch` stubbed, the documents hand-written.
-//
-// What is proved is the clocked machine's change notification on the mount
-// handle: `onMachineChange(listener)` is called once after every accepted
-// operation that changes the committed bank or starts or ends a drawn
-// transition, whoever made it, and never for a refused request; and
-// `machine().drawing()` answers whether a transition is drawn now. The two
-// members are read through the handle's NAMESPACE, so this file loads on a
-// base that has neither of them, and each test fails there naming the
-// missing member.
+// What a page is told of the machine (OpenSpec `show-a-models-own-app`,
+// design Decision 6; `unify-the-simulation-model`, "A page is told when
+// the machine's bank changes"): the REAL `mount()` in jsdom, three.js's
+// `WebGLRenderer` replaced by a counting renderer, its animation loop kept
+// and driven here frame by frame, `ResizeObserver` and `fetch` stubbed,
+// over the documents of the framework's corpus. `onMachineChange(listener)`
+// is called once in each frame or operation that moved a bank value other
+// than the clock, whoever made it, and never for a refused signal or run,
+// nor for a frame in which only the clock moved.
+
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 import {
   afterEach, beforeEach, describe, expect, it, vi,
@@ -35,10 +32,7 @@ const bench = vi.hoisted(() => ({
   width: 800,
   height: 600,
   loop: undefined as ((timestamp: number) => void) | null | undefined,
-  observers: [] as Array<{
-    callback: (entries: unknown[], observer: unknown) => void;
-    self: unknown; connected: boolean;
-  }>,
+  observers: [] as unknown[],
   documents: new Map<string, string>(),
 }));
 
@@ -97,87 +91,40 @@ vi.mock('three/examples/jsm/loaders/STLLoader.js', async () => {
   };
 });
 
+
+// The model's app is not loaded here: what the viewer hands an app's host
+// is caught, so the viewer's end of a signal where it stands is reached as
+// the helper reaches it.
+const hosted = vi.hoisted(() => ({
+  requests: [] as Array<Record<string, unknown>>,
+}));
+vi.mock('./app', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./app')>();
+  return {
+    ...actual,
+    mountApp: (request: Record<string, unknown>) => {
+      hosted.requests.push(request);
+      return {
+        record: request.record, ready: Promise.resolve(),
+        refusal: () => null, dispose() { /* nothing shown */ },
+      };
+    },
+  };
+});
+
 // ---------------------------------------------------------------------
-// Documents, hand-written (the shapes of `follow-the-slider.test.ts`).
+// The corpus's documents, as the framework publishes them.
 
-const FLOAT = (range: [number, number] | null, unit: string | null = null) => ({
-  default: 0, range, unit, dtype: null, scale: null,
-});
-const INT = (range: [number, number] | null = null) => ({
-  default: 0, range, unit: null, dtype: 'int', scale: null,
-});
-const leaf = (name: string, operations: unknown[]) => ({
-  name, type: 'LeafNode', color: '#8899aa', mtime: 1, operations,
-  model: `models/${name}.stl`,
-});
-const assembly = (name: string, children: unknown[]) => ({
-  name, type: 'AssemblyNode', color: null, mtime: 1, operations: [], children,
-});
+const corpus = JSON.parse(readFileSync(
+  resolve(__dirname, 'clocked-corpus.json'), 'utf8')) as {
+    machines: { name: string; document: Record<string, unknown> }[];
+  };
 
-/** A float input on [0, 2] committing `count` at each whole number, a
- * whole-number input, and two drawn instructions. */
-const CLOCKED = {
-  format: 'machinome-export', version: 8, animation: { fps: 30, frames: 360 },
-  drivers: { press: FLOAT([0, 2], 'mm'), wheel: INT([0, 9]) },
-  states: { count: INT() },
-  instructions: {
-    Push: { by: { press: 0.5 }, duration: 0.5 },
-    Turn: { by: { wheel: 3 }, duration: 1 },
-  },
-  bindings: [],
-  clocked: {
-    identity: 'machine-change', clock: null as string | null, own: '_own',
-    commits: [{
-      sources: ['press', 'count'], targets: ['count'],
-      at: { primitive: 'floor', level: 'press' }, law: ['(count + 1)'],
-      shapes: { press: 'affine' }, description: '(press, count) commits count',
-      stated_by: 'Follow',
-    }],
-    bounds: [],
-    limits: { crossing_tolerance: 1e-12, max_crossings: 1000 },
-  },
-  root: assembly('root', [
-    leaf('block', [['t', ['press', '0', '0']]]),
-    leaf('dial', [['t', ['wheel', 'count', '0']]]),
-  ]),
-};
-
-/** The same machine declaring a clock. */
-const CLOCKED_CLOCK = {
-  ...CLOCKED,
-  clocked: { ...CLOCKED.clocked, identity: 'machine-change-clock', clock: 'time' },
-};
-
-/** The same machine published at version 14, so that a republish whose
- * identity differs REPLACES the machine (`manifestChanged` rebuilds it for
- * version 14 only). */
-const CLOCKED_14 = { ...CLOCKED, version: 14 };
-const CLOCKED_14_REBUILT = {
-  ...CLOCKED_14,
-  clocked: { ...CLOCKED.clocked, identity: 'machine-change-rebuilt' },
-};
-
-/** The same pair at version 15 (OpenSpec `read-a-conditional`, design
- * Decision 1): from version 14 on the payload, not the number, says the
- * kind, so a republish at 15 rebuilds the machine as one at 14 does. */
-const CLOCKED_15 = { ...CLOCKED, version: 15 };
-const CLOCKED_15_REBUILT = { ...CLOCKED_14_REBUILT, version: 15 };
-
-/** A posed document: drivers and an instruction, no machine. */
-const POSED = {
-  format: 'machinome-export', version: 2, animation: { fps: 30, frames: 360 },
-  drivers: { lift: { default: 0, range: [0, 10], unit: 'mm' } },
-  instructions: { Raise: { targets: { lift: 5 }, duration: 0.2 } },
-  root: assembly('root', [leaf('block', [['t', ['0', '0', 'lift']]])]),
-};
-
-const DOCUMENTS: Record<string, string> = {
-  'clocked.json': JSON.stringify(CLOCKED),
-  'clocked-clock.json': JSON.stringify(CLOCKED_CLOCK),
-  'clocked-14.json': JSON.stringify(CLOCKED_14),
-  'clocked-15.json': JSON.stringify(CLOCKED_15),
-  'posed.json': JSON.stringify(POSED),
-};
+function documentOf(name: string): Record<string, unknown> {
+  const found = corpus.machines.find((one) => one.name === name);
+  if (found === undefined) throw new Error(`no corpus machine ${name}`);
+  return JSON.parse(JSON.stringify(found.document)) as Record<string, unknown>;
+}
 
 // ---------------------------------------------------------------------
 // Driving the mount.
@@ -200,58 +147,40 @@ async function frames(count: number, ms = 16): Promise<void> {
   }
 }
 
-async function rested(name: string, options: ViewerOptions = {}): Promise<ViewerHandle> {
-  const viewer = await mount(container, name, options);
+/** The corpus machine `name` published at `url`, mounted, two frames on. */
+async function rested(name: string, options: ViewerOptions = {},
+                      url = `${name}.json`): Promise<ViewerHandle> {
+  bench.documents.set(url, JSON.stringify(documentOf(name)));
+  const viewer = await mount(container, url, options);
   opened.push(viewer);
   await frames(2);
   return viewer;
 }
 
-/** `onMachineChange`, read through the handle's namespace: on a base that
- * has no such member this throws naming it, rather than failing to load. */
-function subscribe(viewer: ViewerHandle, listener: () => void): () => void {
-  const member = (viewer as unknown as Record<string, unknown>).onMachineChange;
-  if (typeof member !== 'function') {
-    throw new Error('the handle has no onMachineChange member');
-  }
-  return (member as (listener: () => void) => () => void).call(viewer, listener);
-}
-
-/** `machine().drawing()`, read the same way. */
-function drawing(viewer: ViewerHandle): boolean {
-  const handle = viewer.machine();
-  if (handle === null) throw new Error('the document carries no machine');
-  const member = (handle as unknown as Record<string, unknown>).drawing;
-  if (typeof member !== 'function') {
-    throw new Error('the machine handle has no drawing member');
-  }
-  return (member as () => boolean).call(handle);
-}
-
-/** What a listener read at each notification: the committed bank and
- * whether a transition was drawn. */
-interface Heard { bank: Record<string, number>; drawing: boolean; identity: string }
+/** What a listener read at each notification: the bank and the machine. */
+interface Heard { bank: Record<string, number>; identity: string }
 
 function listen(viewer: ViewerHandle): Heard[] {
   const heard: Heard[] = [];
-  subscribe(viewer, () => {
+  viewer.onMachineChange(() => {
     const machine = viewer.machine()!;
-    heard.push({ bank: machine.state(), drawing: drawing(viewer),
-                 identity: machine.identity() });
+    heard.push({ bank: machine.state(), identity: machine.identity() });
   });
   return heard;
 }
 
-/** Frames until no drawing runs, then two more; throws if one never ends. */
-async function untilLanded(viewer: ViewerHandle, limit = 400): Promise<void> {
-  for (let i = 0; i < limit; i += 1) {
-    if (!drawing(viewer)) {
-      await frames(2);
-      return;
-    }
+/** Frames, one at a time, each with whether `id` moved in it and how many
+ * notifications it gave. */
+async function watched(viewer: ViewerHandle, heard: Heard[], id: string,
+                       count: number): Promise<Array<[boolean, number]>> {
+  const seen: Array<[boolean, number]> = [];
+  for (let i = 0; i < count; i += 1) {
+    const before = viewer.machine()!.state()[id];
+    const told = heard.length;
     await frames(1);
+    seen.push([viewer.machine()!.state()[id] !== before, heard.length - told]);
   }
-  throw new Error('the drawing never landed');
+  return seen;
 }
 
 beforeEach(() => {
@@ -261,7 +190,8 @@ beforeEach(() => {
   bench.height = 600;
   bench.loop = undefined;
   bench.observers = [];
-  bench.documents = new Map(Object.entries(DOCUMENTS));
+  bench.documents = new Map();
+  hosted.requests = [];
   vi.spyOn(performance, 'now').mockImplementation(() => bench.now);
   vi.stubGlobal('fetch', async (url: string) => {
     const text = bench.documents.get(String(url));
@@ -269,15 +199,9 @@ beforeEach(() => {
     return { ok: true, status: 200, json: async () => JSON.parse(text) };
   });
   vi.stubGlobal('ResizeObserver', class {
-    private readonly entry: { callback: (entries: unknown[], observer: unknown) => void;
-                              self: unknown; connected: boolean };
-    constructor(callback: (entries: unknown[], observer: unknown) => void) {
-      this.entry = { callback, self: this, connected: false };
-      bench.observers.push(this.entry);
-    }
-    observe(): void { this.entry.connected = true; }
-    unobserve(): void { this.entry.connected = false; }
-    disconnect(): void { this.entry.connected = false; }
+    observe(): void { /* no size changes here */ }
+    unobserve(): void { /* nothing observed */ }
+    disconnect(): void { /* nothing observed */ }
   });
   container = document.createElement('div');
   Object.defineProperty(container, 'clientWidth', { get: () => bench.width });
@@ -293,143 +217,86 @@ afterEach(() => {
 });
 
 // ---------------------------------------------------------------------
-// M1 to M8.
+// M1 to M9.
 
-describe('M1: a request on the handle or the panel notifies once, after the bank changed', () => {
-  it('M1: a host move notifies once, reading the bank the move committed', async () => {
-    const viewer = await rested('clocked.json');
+describe('M1: a signal notifies once in each frame it moves its input', () => {
+  it('M1: a host signal, the frame it arrives in included, and no frame after', async () => {
+    const viewer = await rested('Counter');
     const heard = listen(viewer);
-    viewer.machine()!.move('press', { to: 1.2 });
-    expect(heard).toHaveLength(1);
-    expect(heard[0].bank).toEqual({ press: 1.2, wheel: 0, count: 1, time: 0 });
-    expect(heard[0].drawing).toBe(false);
-    // Nothing more arrives while nothing moves.
-    await frames(5);
-    expect(heard).toHaveLength(1);
-    // restore and reset are accepted operations that change the bank.
-    const start = viewer.machine()!.snapshot();
-    viewer.machine()!.move('wheel', { to: 4 });
-    viewer.machine()!.restore(start);
-    viewer.machine()!.reset();
-    expect(heard.map((one) => one.bank)).toEqual([
-      { press: 1.2, wheel: 0, count: 1, time: 0 },
-      { press: 1.2, wheel: 4, count: 1, time: 0 },
-      { press: 1.2, wheel: 0, count: 1, time: 0 },
-      { press: 0, wheel: 0, count: 0, time: 0 },
-    ]);
+    void viewer.machine()!.signal('crank', { by: 36, duration: 0.1 });
+    // Sending moves nothing: no frame has run it yet.
+    expect(heard).toHaveLength(0);
+    const seen = await watched(viewer, heard, 'crank', 12);
+    const moving = seen.filter(([moved]) => moved).length;
+    expect(moving).toBeGreaterThan(3);
+    for (const [moved, told] of seen) expect(told).toBe(moved ? 1 : 0);
+    expect(viewer.machine()!.state().crank).toBe(36);
   });
 
-  it('M1: a gesture on the panel notifies at the request and at the landing', async () => {
-    const viewer = await rested('clocked.json');
+  it('M1: a named signal of an instruction notifies while it moves its input', async () => {
+    const viewer = await rested('Calculator');
     const heard = listen(viewer);
-    const plus = container.querySelector<HTMLButtonElement>(
-      '.clocked-plus[data-input="wheel"]');
-    expect(plus, 'the panel has a nudge for wheel').not.toBeNull();
-    plus!.click();
-    expect(heard.map((one) => one.drawing)).toEqual([true]);
-    expect(heard[0].bank.wheel).toBe(1);
-    await untilLanded(viewer);
-    expect(heard.map((one) => one.drawing)).toEqual([true, false]);
+    const answer = viewer.machine()!.signal('Set four');
+    const seen = await watched(viewer, heard, 'operand', 40);
+    expect(seen.filter(([, told]) => told > 0).length)
+      .toBe(seen.filter(([moved]) => moved).length);
+    expect(await answer).toEqual([
+      { input: 'operand', status: 'completed', admitted: 3 }]);
+    expect(heard[heard.length - 1].bank.operand).toBe(4);
   });
 });
 
-describe('M2: a drawn instruction notifies at the request and at its last frame', () => {
-  it('M2: trigger notifies with drawing() true and the bank at its end, then with drawing() false', async () => {
-    const viewer = await rested('clocked.json');
-    const heard = listen(viewer);
-    expect(drawing(viewer)).toBe(false);
-    viewer.machine()!.trigger('Push');
-    expect(heard).toHaveLength(1);
-    expect(heard[0]).toMatchObject({ drawing: true, bank: { press: 0.5 } });
-    expect(drawing(viewer)).toBe(true);
-    await frames(3);
-    expect(heard, 'the frames between notify nothing').toHaveLength(1);
-    await untilLanded(viewer);
-    expect(heard).toHaveLength(2);
-    expect(heard[1]).toMatchObject({ drawing: false, bank: { press: 0.5 } });
-    await frames(5);
-    expect(heard).toHaveLength(2);
-  });
-
-  it('M2: a later gesture that lands a running drawing notifies once, for itself', async () => {
-    const viewer = await rested('clocked.json');
-    viewer.machine()!.trigger('Push');
-    await frames(3);
-    const heard = listen(viewer);
-    viewer.machine()!.trigger('Turn');
-    expect(heard).toHaveLength(1);
-    expect(heard[0]).toMatchObject({ drawing: true, bank: { press: 0.5, wheel: 3 } });
-    // A host move lands the drawing and moves: one notification for both.
-    viewer.machine()!.move('press', { to: 1.4 });
-    expect(heard).toHaveLength(2);
-    expect(heard[1]).toMatchObject({ drawing: false, bank: { press: 1.4, wheel: 3 } });
-  });
-});
-
-describe('M3: a refused request notifies nobody', () => {
-  it('M3: a refused move and a refused instruction notify nothing and leave the bank', async () => {
-    const viewer = await rested('clocked.json');
+describe('M3: a refused signal and a refused run notify nobody', () => {
+  it('M3: a refused signal notifies nothing and leaves the bank', async () => {
+    const viewer = await rested('Counter');
     const heard = listen(viewer);
     const before = viewer.machine()!.state();
-    expect(() => viewer.machine()!.move('handle', { by: 1 })).toThrow();
-    expect(() => viewer.machine()!.trigger('Nope')).toThrow();
-    expect(heard).toEqual([]);
-    expect(viewer.machine()!.state()).toEqual(before);
-    await frames(5);
-    expect(heard).toEqual([]);
+    expect(() => viewer.machine()!.signal('units', { to: 3 })).toThrow(/units/);
+    expect(() => viewer.machine()!.signal('Nope')).toThrow(/Nope/);
+    expect(heard).toHaveLength(0);
+    expect({ ...viewer.machine()!.state(), time: 0 }).toEqual({ ...before, time: 0 });
+  });
+
+  it('M3: a run the machine refuses notifies nothing and leaves the bank', async () => {
+    const viewer = await rested('Conflict');
+    viewer.machine()!.stop();
+    const heard = listen(viewer);
+    void viewer.machine()!.signal('crank', { by: 200 });
+    expect(() => viewer.machine()!.run(1)).toThrow(/count/);
+    expect(heard).toHaveLength(0);
+    expect(viewer.machine()!.state().crank).toBe(0);
   });
 });
 
-describe('M4: the clock notifies once per played frame', () => {
-  it('M4: a playing clock notifies once for each frame it advanced in', async () => {
-    const viewer = await rested('clocked-clock.json');
+describe('M4: time passing alone notifies nobody', () => {
+  it('M4: a machine at rest is left for many frames', async () => {
+    const viewer = await rested('Counter');
     const heard = listen(viewer);
-    viewer.machine()!.setClockPlaying(true);
-    expect(heard, 'starting the transport moves nothing').toHaveLength(0);
-    await frames(5);
-    expect(heard).toHaveLength(5);
-    const times = heard.map((one) => one.bank.time);
-    expect([...times].sort((a, b) => a - b)).toEqual(times);
-    expect(new Set(times).size).toBe(5);
-    viewer.machine()!.setClockPlaying(false);
-    await frames(5);
-    expect(heard).toHaveLength(5);
+    const then = viewer.machine()!.state().time;
+    await frames(60);
+    expect(viewer.machine()!.state().time).toBeGreaterThan(then);
+    expect(heard).toHaveLength(0);
   });
 });
 
 describe('M5: the subscription belongs to the mount and survives a republish', () => {
-  it('M5: a republish that rebuilds the machine notifies, and the listener hears the new machine', async () => {
-    const viewer = await rested('clocked-14.json');
+  it('M5: a republish of another machine notifies, and the listener hears the new machine', async () => {
+    const viewer = await rested('Counter', {}, 'model.json');
     const heard = listen(viewer);
-    viewer.machine()!.move('press', { to: 1.2 });
+    const first = viewer.machine()!.identity();
+    bench.documents.set('model.json', JSON.stringify(documentOf('KinkedCounter')));
+    await viewer.manifestChanged();
     expect(heard).toHaveLength(1);
-    expect(heard[0].identity).toBe('machine-change');
-    bench.documents.set('clocked-14.json', JSON.stringify(CLOCKED_14_REBUILT));
-    await viewer.manifestChanged();
-    expect(heard).toHaveLength(2);
-    expect(heard[1].identity).toBe('machine-change-rebuilt');
-    // Rebuilt at its initial bank.
-    expect(heard[1].bank).toEqual({ press: 0, wheel: 0, count: 0, time: 0 });
-    viewer.machine()!.move('wheel', { to: 2 });
-    expect(heard).toHaveLength(3);
-    expect(heard[2]).toMatchObject({ identity: 'machine-change-rebuilt',
-                                     bank: { wheel: 2 } });
-  });
-
-  it('M5: a republish at version 15 rebuilds the machine as one at 14 does', async () => {
-    const viewer = await rested('clocked-15.json');
-    const heard = listen(viewer);
-    viewer.machine()!.move('press', { to: 1.2 });
-    expect(heard[0].identity).toBe('machine-change');
-    bench.documents.set('clocked-15.json', JSON.stringify(CLOCKED_15_REBUILT));
-    await viewer.manifestChanged();
-    expect(heard).toHaveLength(2);
-    expect(heard[1].identity).toBe('machine-change-rebuilt');
-    expect(heard[1].bank).toEqual({ press: 0, wheel: 0, count: 0, time: 0 });
+    expect(heard[0].identity).not.toBe(first);
+    expect(heard[0].identity).toBe(viewer.machine()!.identity());
+    void viewer.machine()!.signal('crank', { by: 10, duration: 0.05 });
+    await frames(10);
+    expect(heard.length).toBeGreaterThan(1);
+    expect(heard[heard.length - 1].bank.crank).toBe(10);
   });
 
   it('M5: a republish that keeps the machine notifies too, and so does a reload', async () => {
-    const viewer = await rested('clocked.json');
+    const viewer = await rested('Counter');
     const heard = listen(viewer);
     await viewer.manifestChanged();
     expect(heard).toHaveLength(1);
@@ -440,47 +307,108 @@ describe('M5: the subscription belongs to the mount and survives a republish', (
 
 describe('M6: a throwing listener does not stop the others', () => {
   it('M6: the next listener is still notified, and a cancelled one is not', async () => {
-    const viewer = await rested('clocked.json');
+    const viewer = await rested('Counter');
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    subscribe(viewer, () => { throw new Error('a listener failed'); });
+    viewer.onMachineChange(() => { throw new Error('a listener failed'); });
     let second = 0;
     let third = 0;
-    subscribe(viewer, () => { second += 1; });
-    const cancel = subscribe(viewer, () => { third += 1; });
-    viewer.machine()!.move('press', { to: 0.4 });
-    expect(second).toBe(1);
-    expect(third).toBe(1);
+    viewer.onMachineChange(() => { second += 1; });
+    const cancel = viewer.onMachineChange(() => { third += 1; });
+    void viewer.machine()!.signal('crank', { by: 36, duration: 0.05 });
+    await frames(10);
+    expect(second).toBeGreaterThan(0);
+    expect(third).toBe(second);
     expect(errors).toHaveBeenCalled();
     cancel();
-    viewer.machine()!.move('press', { to: 0.6 });
-    expect(second).toBe(2);
-    expect(third).toBe(1);
+    const before = second;
+    void viewer.machine()!.signal('crank', { by: 36, duration: 0.05 });
+    await frames(10);
+    expect(second).toBeGreaterThan(before);
+    expect(third).toBe(before);
   });
 });
 
 describe('M7: disposing the viewer notifies nobody', () => {
   it('M7: dispose() drops every listener and notifies none of them', async () => {
-    const viewer = await rested('clocked.json');
-    viewer.machine()!.trigger('Push');
+    const viewer = await rested('Calculator');
+    void viewer.machine()!.signal('Stroke');
+    await frames(3);
     let heard = 0;
-    subscribe(viewer, () => { heard += 1; });
+    viewer.onMachineChange(() => { heard += 1; });
     viewer.dispose();
     expect(heard).toBe(0);
   });
 });
 
-describe('M8: a document with no clocked machine never notifies', () => {
-  it('M8: a posed document driven and played notifies nothing', async () => {
-    const viewer = await rested('posed.json');
-    let heard = 0;
-    subscribe(viewer, () => { heard += 1; });
-    expect(viewer.machine()).toBeNull();
-    viewer.setDriver('lift', 3);
-    const ramp = viewer.trigger('Raise');
-    await frames(30);
-    await ramp.done;
-    await viewer.manifestChanged();
-    await viewer.reload();
-    expect(heard).toBe(0);
+describe('M8: a machine that declares no state notifies as any other does', () => {
+  it('M8: a signal on a machine with no State notifies while it moves', async () => {
+    const viewer = await rested('Soroban');
+    expect(viewer.machine()!.states()).toEqual({});
+    const heard = listen(viewer);
+    void viewer.machine()!.signal('earth_2', { to: 2.5, duration: 0.1 });
+    await frames(12);
+    expect(heard.length).toBeGreaterThan(0);
+    expect(heard[heard.length - 1].bank.earth_2).toBe(2.5);
+  });
+});
+
+describe('M9: the viewer ends a signal where it stands for the app it hosts', () => {
+  async function hostedApp(): Promise<{ viewer: ViewerHandle;
+    end: (answer: Promise<unknown>) => void }> {
+    const document = { ...documentOf('Calculator'), app: { script: 'app/index.js' } };
+    bench.documents.set('Calculator.json', JSON.stringify(document));
+    const viewer = await mount(container, 'Calculator.json', {});
+    opened.push(viewer);
+    await frames(2);
+    expect(hosted.requests).toHaveLength(1);
+    const end = hosted.requests[0].end;
+    if (typeof end !== 'function') throw new Error('the app host carries no end');
+    return { viewer, end: end as (answer: Promise<unknown>) => void };
+  }
+
+  it('M9: the signal ends cancelled where its input stands, and stays there', async () => {
+    const { viewer, end } = await hostedApp();
+    const answer = viewer.machine()!.signal('Stroke');
+    let entries: unknown = null;
+    void answer.then((list) => { entries = list; });
+    await frames(20);
+    const stood = viewer.machine()!.state().crank;
+    expect(stood).toBeGreaterThan(0);
+    expect(stood).toBeLessThan(360);
+    end(answer);
+    await settle();
+    expect(entries).toEqual([{ input: 'crank', status: 'cancelled', admitted: stood }]);
+    await frames(20);
+    expect(viewer.machine()!.state().crank).toBe(stood);
+  });
+
+  it('M9: the next run lists a signal a run had listed, cancelled, once', async () => {
+    const { viewer, end } = await hostedApp();
+    const answer = viewer.machine()!.signal('Stroke');
+    await frames(5);
+    viewer.machine()!.stop();
+    end(answer);
+    const stood = viewer.machine()!.state().crank;
+    expect(viewer.machine()!.run(0).signals).toEqual([
+      { input: 'crank', status: 'cancelled', admitted: stood }]);
+    expect(viewer.machine()!.run(0).signals).toEqual([]);
+  });
+
+  it('M9: an answered signal, and one an outside signal took over, are left alone', async () => {
+    const { viewer, end } = await hostedApp();
+    const first = viewer.machine()!.signal('crank', { by: 360, duration: 2 });
+    await frames(5);
+    // Another signal takes the crank over: the first is answered already.
+    const second = viewer.machine()!.signal('crank', { by: 720, duration: 2 });
+    await frames(5);
+    end(first);
+    await frames(5);
+    let answered: unknown = null;
+    void second.then((list) => { answered = list; });
+    await settle();
+    expect(answered).toBeNull();
+    const moving = viewer.machine()!.state().crank;
+    await frames(5);
+    expect(viewer.machine()!.state().crank).toBeGreaterThan(moving);
   });
 });

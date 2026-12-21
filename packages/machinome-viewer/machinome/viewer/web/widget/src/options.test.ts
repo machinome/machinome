@@ -12,7 +12,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   assertFrameLoop, assertOnDemandDocument,
-  controlPlan, resolveBaseUrl, resolveOptions, showsDriverChrome,
+  resolveBaseUrl, resolveOptions,
   showsPartControls, showsRunControls,
 } from './options';
 
@@ -107,82 +107,6 @@ describe('resolveBaseUrl', () => {
     expect(resolveBaseUrl('manifest.json?v=2')).toBe('./');
   });
 });
-
-describe('controlPlan', () => {
-  it('shows the bar inline, as a published export does', () => {
-    const plan = controlPlan('inline', true);
-
-    expect(plan.bar).toBe(true);
-    expect(plan.toggle).toBe(false);
-    expect(plan.collapsed).toBe(false);
-    // A published export renders with no stylesheet of its own
-    expect(plan.styled).toBe(true);
-    expect(plan.hostDriven).toBe(false);
-  });
-
-  it('hides the bar behind a toggle the host styles', () => {
-    const plan = controlPlan('toggle', true);
-
-    expect(plan.bar).toBe(true);
-    expect(plan.toggle).toBe(true);
-    expect(plan.collapsed).toBe(true);
-    expect(plan.styled).toBe(false);
-    expect(plan.hostDriven).toBe(false);
-  });
-
-  it('builds nothing when the host wants no controls', () => {
-    const plan = controlPlan('none', true);
-
-    expect(plan.bar).toBe(false);
-    expect(plan.toggle).toBe(false);
-    expect(plan.hostDriven).toBe(false);
-  });
-
-  it('yields the clock to the host when animation is external', () => {
-    const plan = controlPlan('external', true);
-
-    expect(plan.bar).toBe(false);
-    expect(plan.toggle).toBe(false);
-    expect(plan.hostDriven).toBe(true);
-  });
-
-  it('builds no controls for a model with no $t operation', () => {
-    for (const mode of ['inline', 'toggle', 'none', 'external'] as const) {
-      const plan = controlPlan(mode, false);
-      expect(plan.bar, mode).toBe(false);
-      expect(plan.toggle, mode).toBe(false);
-    }
-  });
-});
-
-describe('showsDriverChrome', () => {
-  it('shows the chrome for a driver-declaring document by default', () => {
-    expect(showsDriverChrome('inline', true)).toBe(true);
-  });
-
-  it('shows nothing when the host suppresses it', () => {
-    expect(showsDriverChrome('none', true)).toBe(false);
-  });
-
-  it('shows nothing for a document that declares no driver', () => {
-    // A version 1 document is pixel-identical to before this change,
-    // whatever the host asked for.
-    expect(showsDriverChrome('inline', false)).toBe(false);
-    expect(showsDriverChrome('none', false)).toBe(false);
-  });
-
-  it('is independent of the animation bar', () => {
-    // A static machine posed only by its drivers has no timeline to
-    // scrub and still has controls to drive.
-    expect(controlPlan('inline', false).bar).toBe(false);
-    expect(showsDriverChrome('inline', true)).toBe(true);
-  });
-});
-
-// ---------------------------------------------------------------------
-// OpenSpec `drive-the-run-on-screen`: the one switch that suppresses both
-// chromes.
-// ---------------------------------------------------------------------
 
 describe('showsRunControls', () => {
   it('shows the running chrome for a document that carries a program', () => {
