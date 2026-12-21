@@ -518,3 +518,31 @@ are a plain sky and ground, with nothing for a clear layer to reflect.
 Carrying the coat would take a fifth look parameter a developer can write,
 a fifth field of the published look and so a new document version and
 viewer API number, and the physical material for coated parts.
+
+**All of Blender's inputs, counted for him.** The pilot asked, the same
+day, whether supporting every input would be complex: "we test with the
+car, but the others are there. it seems weird to implement partial
+interface just because our evidence is limited." Not decided when this was
+written. What the agent counted to answer, on Blender 4.0.2's Principled
+BSDF (28 inputs) and the pinned three.js 0.156.1, read from its installed
+source:
+
+- 4 are carried today.
+- 20 more are plain numbers or colours. Eleven have a counterpart in
+  three.js: IOR (`ior`), Alpha (`opacity`), Specular IOR Level and
+  Specular Tint (`specularIntensity`, `specularColor`), Coat Weight and
+  Coat Roughness (`clearcoat`, `clearcoatRoughness`), Sheen Weight,
+  Roughness and Tint (`sheen`, `sheenRoughness`, `sheenColor`), Emission
+  Color and Strength (`emissive`, `emissiveIntensity`). All but the
+  emission and the opacity need the physical material. Nine have none or
+  cannot be drawn on our meshes: the five subsurface inputs, Coat IOR and
+  Coat Tint, and Anisotropic with its rotation, which three.js draws along
+  a tangent it takes from vertex tangents or texture coordinates, and a
+  part's mesh has neither.
+- 4 are not values: Normal, Coat Normal and Tangent mean something only
+  when a texture or a node feeds them, and Weight is internal.
+
+Blender's list is one version's: 4.0 renamed several inputs and later
+versions add more. An input fed by a texture or another node is a
+different size of work (coordinates on the mesh, images travelling with
+the document, node graphs) and the car has none.
