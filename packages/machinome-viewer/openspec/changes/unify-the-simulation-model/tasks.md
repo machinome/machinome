@@ -146,7 +146,10 @@ nothing but 0.5.
 
 Waits on framework task 2.8 (the corpus gaining a motor read and unread, a
 rate gliding through zero, a position and a rate on one relation, a play
-chain).
+chain) and, as the review of group 1 found, on framework tasks 4.1 to 4.3:
+until the one form the document publishes neither `rates` nor `plays`, so
+this group is built with task 4.1 of this change (the loader of the one
+form) on the corpus regenerated as version 17.
 
 - [ ] 2.1 Red: the regenerated corpus copied byte for byte; its new cases
   fail on the runtime.
