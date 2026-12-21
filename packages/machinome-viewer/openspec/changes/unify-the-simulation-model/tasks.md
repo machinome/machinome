@@ -21,18 +21,13 @@ How to read these tasks:
 ## 0. Before anything is applied
 
 - [ ] 0.1 The pilot reads this change beside the framework's.
-- [ ] 0.2 Bring him the four items of the proposal's "Not stated by the
-  plan: for the pilot" (what `machine().run(seconds)` answers and whether
-  it is refused on a running machine; how a page reads whether time runs;
-  the mount options `time`, `autoplay`, `animation` and `run`; the panel's
-  nudge, jog and clock), each with its smallest option. Record his answers
-  here. Nothing a task below builds on one of them is built before.
-- [ ] 0.3 Bring him the standing of the three open changes of this package
-  (proposal, "The other changes open in this package"):
-  `execute-running-time-drives` and `slide-and-turn-parts` collide,
-  `scripted-camera` collides in its second requirement. Record what he
-  decides for each, and in what order each is archived, rewritten or
-  withdrawn relative to this change.
+- [x] 0.2 Bring him the four items of the proposal's "Not stated by the
+  plan: for the pilot". Ruled on 21 December 2026; his answers are recorded
+  in the proposal, that section, items 1 to 4.
+- [x] 0.3 Bring him the standing of the three open changes of this package.
+  Ruled on 21 December 2026; recorded in the proposal, "The other changes
+  open in this package": all three archived as they stood, before this
+  change.
 - [ ] 0.4 `openspec validate unify-the-simulation-model --strict` from
   `packages/machinome-viewer` passes.
 - [ ] 0.5 With the pilot's authority only: the planning commit on branch
@@ -78,6 +73,23 @@ nothing but 0.5.
   name listing inputs and instructions, `to`, `by` or `duration` on a named
   signal). Implement signals, their exact end instants and the run as one
   request over a piecewise path.
+- [ ] 1.5a Red, `src/clocked/signals.test.ts` (ruling 19): a signal on an
+  input declared `dtype: "int"` from 0 to 10 over one second, run for
+  0.25 s, leaves the bank at 2.5, a part it places where 2.5 puts it and a
+  committing relation reading it reading 2.5; run on, the input stands at
+  exactly 10; a scaled whole-number input ends on its rounded native
+  target. Implement: the target converted once, no rounding of a driver's
+  banked value at a run's end while its signal is on its way.
+- [ ] 1.5b Red, `src/clocked/signals.test.ts` and the corpus as
+  regenerated at framework task 3.16 (its Counter's last step lists no
+  entry for the zero-duration signal no run listed): a signal listed by a run and then replaced a thousand times
+  with no run between is listed by the next run as two entries, the first
+  `cancelled` with its travel and the last on its way, and the machine
+  keeps no more than one replaced signal per input between the two runs; a
+  signal sent and replaced with no run between, or ended by `restore`
+  before any run, is listed by no run; a run of zero seconds lists a signal
+  `active` at 0, and the next lists it `cancelled`; a refused run puts back
+  what it took. Implement the bounded keeping of replaced signals.
 - [ ] 1.6 Red, the corpus's joint cases: one moving name lands in it; two
   land in the clock; two crossings at one instant in different names are
   two events in bank order. Implement the classification of a level per
@@ -100,6 +112,24 @@ nothing but 0.5.
   resume, a signal halted at zero travel ends at once `blocked`; strict and
   non-strict surfaces at a signal's target and at a run's end. Implement
   the halt piece by piece.
+- [ ] 1.9a Red, `src/clocked/events.test.ts`, `src/clocked/split.test.ts`
+  and the corpus (ruling 20, framework task 3.15): a relation counting the
+  turns of a crank signalled 1001 turns over one second commits 1001
+  events; a signal of one second asking a crank across more surfaces of a
+  bound's level than `limits.max_crossings` is halted at the bound, not
+  refused; a relation whose level is `crank > mark` writing `mark = crank`
+  is refused naming it and the maximum, saying what the machine does and
+  not to split the run, nothing committed; a signal of zero duration across
+  more surfaces of one relation than the maximum is refused naming the
+  input and saying to give it a duration; the Counter step of the corpus
+  as regenerated at framework task 3.15 is replayed as that refusal,
+  naming `crank`. Each fails on today's runtime,
+  which refuses the first two by count (`clocked/events.ts`,
+  `found.length > limits.maxCrossings`; `run/jumps.ts`, `span >
+  limits.maxCrossings`). Implement the row of events with no time passing
+  between them per relation, started afresh by each run; drop the count
+  over a run and the caps of a location over a piece with duration; cap a
+  bound's partition only on a piece of no duration.
 - [ ] 1.10 Red, `src/clocked/machine.test.ts`: a snapshot carries the bank
   and not the signals; `restore` and `reset` end every signal on its way
   `cancelled`. Implement.
@@ -129,7 +159,9 @@ chain).
   bank under the ids the document declares, its captures, and the pose
   through the published expression.
 - [ ] 2.3 Red, new `src/clocked/play.test.ts` and the corpus: the follower is
-  `max(source + low, min(source + high, held))` between captures; collected
+  `max(source - high, min(held, source - low))` between captures, as the
+  framework's engine has it (its task 2.7, where the formula first written
+  here was found wrong); collected
   at a flank and released on reversal; a chain of three plays; a stop
   through the chain halts the originating signal. Implement the held memory
   and its captures.
@@ -145,6 +177,14 @@ chain).
   a `rate=` relation moves is not refused at load: by the framework's
   ruling 18 it is judged where a run ends and at scheduled instants, as a
   range the engine cannot follow is.
+- [ ] 2.5a Red, `src/clocked/rate.test.ts` (ruling 20, framework task
+  3.15): a motor whose rate switches at every turn of its own part, run for
+  ten seconds in one run, switches some two thousand times and is admitted,
+  its part where the closed form puts it; the astrarium's motor wound
+  slowly, its switch changing branch at one representable instant after
+  another, is refused naming the rate relation and the level, nothing
+  changed, the message saying what the machine does and not to split the
+  run. Implement the row for each switch of a rate law.
 - [ ] 2.6 Group end, as 1.12.
 
 ## 3. Instructions of several drivers
@@ -163,8 +203,7 @@ signals) and the corpus regenerated after it.
 
 Waits on framework tasks 4.1 to 4.3 (version 17, the `machine` block on
 every machine, controls on every machine, the corpus regenerated as
-version 17) and on the answers of task 0.2 where a task says so. This is the
-framework's task 4.6.
+version 17). This is the framework's task 4.6.
 
 - [ ] 4.1 Red, `src/version.test.ts`, `src/clocked/document.test.ts`,
   `tests/test_version.py` and `tests/test_bundle.py`: a version 17 document
@@ -203,15 +242,33 @@ framework's task 4.6.
   signal it sent has ended; a refused signal throws when it is sent and
   changes nothing; `stop()` stops time and the signals stand, `run()`
   starts it again; `run(seconds)` on a stopped machine lets exactly that
-  many seconds pass and draws once; `state()` holds `time`. What
-  `run(seconds)` answers, and whether it is refused on a running machine,
-  are built only as task 0.2 recorded. Implement the handle.
+  many seconds pass and draws once, and returns at once, not a promise, the
+  run's record as plain data under the producer's names (`origin`, `end`,
+  `commits`, `stops`, `signals`), equal field for field to what the corpus
+  records for the same run; `run(seconds)` on a machine whose time is
+  running is refused naming `machine().stop()`, nothing changed; a page
+  that calls `stop()` as soon as the mount answers gets the machine at rest
+  at time zero, no frame having moved it; `state()` holds `time`.
+  Implement the handle.
+- [ ] 4.5a Red, `src/machine-handle.test.ts` (framework task 3.16): on a
+  stopped machine, a signal replaced by another before time runs has its
+  promise answered `cancelled` when it is replaced; on a running machine,
+  two signals sent on one input between two frames leave the first
+  answered `cancelled` at once; a signal a frame's run listed and that is
+  replaced is answered `cancelled`, the next run listing it once. Fails:
+  today's runtime has no signals, and a promise no run lists would never
+  settle. Implement.
 - [ ] 4.6 Red, new `src/refusals.test.ts`: one test per row of the
   proposal's table "What is removed", asserting that the member throws and
   that the message names what was called and what to write;
   `setSpeed(0)` refused naming `machine().stop()`, a positive speed
-  accepted. Implement the refusals in one module. The mount options of task
-  0.2 are refused or kept as recorded there.
+  accepted; `machine().clockPlaying()` refused saying nothing replaces it.
+  With `src/options.test.ts`: the mount options `animation`, `autoplay`,
+  `time` and `run` carrying `dt`, `record`, `autostart`, `nudge` or `jog`
+  each refused at mount, before anything is loaded, naming the option and
+  what to write (design, decision 4); `speed` accepted; an on-demand mount
+  given no `animation` and no `autoplay` accepted. Implement the refusals in
+  one module.
 - [ ] 4.7 Red, `widget/app/app.test.tsx` and `tests/test_model_app.py`:
   `useMachine()` answers `{bank}` with no `drawing` on a machine with and
   without a `State`, re-renders once per frame in which the bank moved and
@@ -232,10 +289,18 @@ framework's task 4.6.
 - [ ] 4.9 Red, the panel's tests (`src/clockedControls.test.ts`,
   `src/runControls.test.ts`, `src/drivers.test.ts`, `src/playback.test.ts`,
   rewritten as the panel of one machine): the panel's instruction buttons,
-  typed values and nudges send signals; no timeline bar, play button or
-  clock transport is built; the drawn transitions are gone. Implement, and
-  delete `clocked/drawing.ts` and its tests. The nudge and jog are built as
-  task 0.2 recorded.
+  typed values and nudges send signals; a nudge sends one signal `by` the
+  amount shown over the pace the model's own instruction states for that
+  input (the Curta's `Turn crank`, `by` 360 over 2 s: a nudge of 90 over
+  0.5 s of machine time), or over 0.2 s where none states one, the amount
+  editable and moving nothing when edited; a held jog sends a signal toward
+  the end of the input's range at the nudge's pace, keeps going on an input
+  with no range, and its release (or a lost pointer, focus or page) ends
+  the signal where the input stands; the speed ladder is offered on a
+  machine with no `State`; no timeline bar, play or pause, step, clock
+  transport or readout of elapsed time is built, and nothing on the panel
+  stops time; the drawn transitions are gone. Implement, and delete
+  `clocked/drawing.ts` and its tests.
 - [ ] 4.10 **Show the pilot the slider.** On the floor's port, on a scratch
   copy of a real model with a ranged input (the Enigma's case, or the
   Curta's selectors), a working page in which dragging the slider sends a
@@ -304,8 +369,9 @@ Waits on framework phase 6 (task 6.1, the manual).
   manual's own tests and a strict build.
 - [ ] 5.2 The decision records of design decision 13, their index entries,
   the superseded and amended records marked.
-- [ ] 5.3 What the pilot decided at 0.3 for the three open changes is done
-  in the order he gave, before this change is archived.
+- [x] 5.3 What the pilot decided at 0.3 for the three open changes is done:
+  all three were archived on this branch on 21 December 2026, before this
+  change.
 - [ ] 5.4 `openspec validate unify-the-simulation-model --strict`; sync and
   archive with the framework's task 6.6, as the framework-change procedure
   says.

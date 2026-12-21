@@ -883,7 +883,10 @@ relations after it, SHALL NOT be refused: it is judged as the requirement
 "A range the engine cannot follow is judged where a run ends" states.
 
 **What a run reports.** Each entry of a run's `stops` SHALL name the bounded
-coordinate by its qualified id, the side, the bound EVALUATED at the
+coordinate by its part's path of linked names and the joint's, joined by
+dots, with no rule on the path's segments (`Column 9.earth_beads-3.travel`
+for a joint on a repeated part under a node named `Column 9`), the side,
+the bound EVALUATED at the
 landing, the instant, and the signals it halted with where each was halted.
 Several constraints met at ONE landing SHALL be several entries.
 

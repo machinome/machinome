@@ -443,7 +443,11 @@ How to read these tasks:
   `clock time` and a line per rate and play relation; a changed rate law
   changes the identity; a snapshot of another identity is refused.
 - [ ] 4.3 The corpus: regenerated as the new version, renamed; its test
-  pins the bytes; handed to the viewer.
+  pins the bytes; handed to the viewer. It gains the soroban of
+  `tests/machine_project/repeated.py` with a signal halted at a stop on a
+  repeated part, so that both runtimes name that stop by the part's path
+  (task 3.14; nothing pins it in the viewer otherwise), and it holds no
+  run refused at a judged range (design, "Open Questions", item 6).
 - [ ] 4.4 Ruling 10, red first in the command tests and
   `tests/test_sphinx_ext.py`: `machinome snapshot --time`, `machinome
   viewer capture --time`, the export page's `?t=` and the Sphinx

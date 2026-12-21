@@ -107,8 +107,8 @@ companion, its proposal, rulings 1 and 2).
 | machinome | **all** | **172** |
 | machinome-viewer | kept | 1 |
 | machinome-viewer | modified | 59 |
-| machinome-viewer | removed | 39 |
-| machinome-viewer | replaced | 19 |
+| machinome-viewer | removed | 38 |
+| machinome-viewer | replaced | 20 |
 | machinome-viewer | **all** | **118** |
 | machinome-movie | kept | 2 |
 | machinome-movie | modified | 23 |
@@ -345,15 +345,15 @@ companion, its proposal, rulings 1 and 2).
 | `viewer-distribution` | Installed viewer support identifies film annotations | 386 | modified | found by the writer of the spec text: it fixed the document versions at 1 to 13 |
 | `viewer-package` | A host updates only what changed | 48 | modified | "animation clock" becomes the machine's clock |
 | `viewer-package` | One loader reads either published document | 143 | replaced | the loader reads only the new form; older versions refused by name |
-| `viewer-package` | The host chooses how animation is presented | 333 | replaced | no timeline and no play; the speed is a positive timescale and `setSpeed(0)` is refused naming `machine().stop()` (ruling 1); `?autoplay=` goes (ruling 10) |
+| `viewer-package` | The host chooses how animation is presented | 333 | replaced | no timeline and no play; the speed is a positive timescale and `setSpeed(0)` is refused naming `machine().stop()` (ruling 1); `?autoplay=` goes (ruling 10); the mount options `animation`, `autoplay` and `time` are refused at mount naming what to write, and the speed ladder stays on the panel of every machine (the viewer's companion, rulings of 21 December 2026) |
 | `viewer-package` | The viewer declares its API version | 501 | modified | API version rises; Clocked/Run names go |
-| `viewer-package` | A host reads and drives the document's drivers | 647 | replaced | `setDriver`, `driver`, `onDriverChange` go; `machine().signal` |
+| `viewer-package` | A host reads and drives the document's drivers | 647 | replaced | `setDriver`, `driver`, `onDriverChange` go; `machine().signal`; a whole-number input glides through fractions (ruling 19); a signal no run will list has its promise answered `cancelled` when it is replaced (task 3.16) |
 | `viewer-package` | A host triggers declared instructions | 693 | replaced | the viewer's `trigger` goes; `machine().signal(name)` |
 | `viewer-package` | Client evaluation matches producer numerics | 748 | modified | `$t` and program numerics |
 | `viewer-package` | A maker drives the focused layer's drivers and instructions on screen | 887 | modified | the panel sends signals |
 | `viewer-package` | The host chooses how driver controls are presented | 1029 | modified | driver controls are signal controls |
-| `viewer-package` | A maker drives a running machine by requesting movement | 1108 | removed | no running machine |
-| `viewer-package` | A maker runs, steps and resets the machine | 1186 | removed | no run, step or transport |
+| `viewer-package` | A maker drives a running machine by requesting movement | 1108 | replaced | no running panel; the nudge and the jog stay on every input as signals at the pace the model's own instruction states, and `run: {nudge, jog}` is refused at mount (the viewer's companion, 21 December 2026) |
+| `viewer-package` | A maker runs, steps and resets the machine | 1186 | removed | no run, step, transport or readout of elapsed time, and nothing on the panel stops time; reset and the speed ladder stay on the panel of every machine (the viewer's companion, 21 December 2026) |
 | `viewer-package` | A request reports its outcome where it was made | 1230 | modified | every signal's promise answers a list, one `{input, status, admitted}` per input it moved (rulings 4, 5) |
 | `viewer-package` | The viewer evaluates flexible geometry per frame | 1269 | modified | flexible geometry reads the clock's name |
 | `viewer-package` | A repeated subexpression is evaluated once per pass | 1436 | modified | `$t` |
@@ -376,13 +376,13 @@ companion, its proposal, rulings 1 and 2).
 | `viewer-package` | The worker orders a block per piece | 3260 | removed | no blocks |
 | `viewer-package` | Only what moves along a step's path is walked | 3447 | removed | running step path |
 | `viewer-package` | A piecewise-affine quantity is cut at its own kinks | 3551 | modified | kinks cut on the one runtime's pieces |
-| `viewer-package` | The viewer executes a clocked machine's requests | 3692 | replaced | the runtime runs signals through time |
-| `viewer-package` | A request may advance a clocked machine's clock | 3840 | replaced | time advances every frame |
-| `viewer-package` | A declared stop stops a clocked request on its path | 3930 | replaced | a stop halts signals |
+| `viewer-package` | The viewer executes a clocked machine's requests | 3692 | replaced | the runtime runs signals through time; a run is refused only for a row of one relation's events with no time passing between them, never for its length (ruling 20); a replaced signal is listed once and no more than one is kept per input (task 3.16) |
+| `viewer-package` | A request may advance a clocked machine's clock | 3840 | replaced | time advances every frame; `machine().run(seconds)` on a stopped machine answers the run's record at once and is refused naming `machine().stop()` while time runs; a machine stopped as soon as it is loaded stands at rest at time zero (the viewer's companion, 21 December 2026) |
+| `viewer-package` | A declared stop stops a clocked request on its path | 3930 | replaced | a stop halts signals, named by the coordinate's path of linked names (task 3.14); a range on a part a motor turns is not published and halts no signal (ruling 18); a bound's surfaces are capped only on a piece with no duration (ruling 20) |
 | `viewer-package` | A clocked machine the viewer cannot execute is refused by name | 4038 | modified | refusals of the one runtime |
-| `viewer-package` | The two runtimes agree on the clocked corpus | 4114 | replaced | the one corpus |
-| `viewer-package` | A maker operates a clocked machine on screen | 4207 | replaced | the panel signals the machine |
-| `viewer-package` | A maker runs an elapsed clocked machine on screen | 4557 | removed | no clock transport |
+| `viewer-package` | The two runtimes agree on the clocked corpus | 4114 | replaced | the one corpus; its coverage census requires a run refused for a row of events with no time passing between them (ruling 20) |
+| `viewer-package` | A maker operates a clocked machine on screen | 4207 | replaced | the panel signals the machine; a nudge and a jog on every input at the pace the model's own instruction states, in machine time; the speed ladder on every machine; no play, step or readout of elapsed time (the viewer's companion, 21 December 2026) |
+| `viewer-package` | A maker runs an elapsed clocked machine on screen | 4557 | removed | no clock transport, no step and no readout of elapsed time; the speed ladder stays (the viewer's companion, 21 December 2026) |
 | `viewer-package` | The viewer plays a clocked instruction as one drawn transition | 4630 | removed | no drawn transitions |
 | `viewer-package` | On-screen machine controls leave the machine visible | 4849 | modified | on-screen controls without transport |
 | `viewer-package` | The loader accepts current and legacy product formats | 4899 | modified | found by the writer of the spec text: a 0.6 document is refused by its version (ruling 9) |
@@ -390,7 +390,7 @@ companion, its proposal, rulings 1 and 2).
 | `viewer-package` | A malformed play program is refused before execution | 4944 | modified | a malformed play refused by the one runtime |
 | `viewer-package` | Stops replay a play chain from its original input | 4960 | modified | stops through a play chain halt the originating signal |
 | `viewer-package` | The producer corpus pins play parity | 4976 | replaced | the one corpus |
-| `viewer-package` | A maker operates an autonomously powered running machine | 4988 | replaced | a machine powered by a motor (`rate=`) |
+| `viewer-package` | A maker operates an autonomously powered running machine | 4988 | replaced | a machine powered by a motor (`rate=`); a rate switch is refused only for a row of changes with no time passing between them (ruling 20) |
 | `viewer-package` | An autonomous mechanical stop does not stop elapsed time | 5008 | replaced | a stop never stops time: the halt rule |
 | `viewer-package` | Time-drive compatibility is checked before execution | 5034 | removed | time drives go |
 | `viewer-package` | Producer time-drive parity includes browser acceptance | 5059 | removed | time drives go |

@@ -4,14 +4,17 @@
 
 The framework's change `unify-the-simulation-model` is the authority:
 its proposal's "What a developer writes" (a page, an app) and "Ruled on
-20 December 2026" (rulings 1 to 17, cited here as "ruling n"), and its
-`design.md` section 25, the `machinome-viewer` entry, which is this
-change's contract. Its sections 2 to 13 state the engine the viewer's
-runtime mirrors, section 19 the document, section 20 the corpus, section 22
-the refusals and section 23 the cost. Where this design needs something the
-plan does not state, the sentence says "(Not stated by the plan: for the
-pilot.)" and the item is listed in the proposal's section of that name.
-Nothing a page or an app writes is added here.
+20 December 2026" (rulings 1 to 20, the last three of 21 December 2026,
+cited here as "ruling n"), and its `design.md` section 25, the
+`machinome-viewer` entry, which is this change's contract. Its sections 2
+to 13 state the engine the viewer's runtime mirrors, section 17 the names
+of joint coordinates, section 19 the document, section 20 the corpus,
+section 22 the refusals and section 23 the cost; its `evidence.md`,
+sections "3.14" to "3.16, built", the three corrections of the engine the
+runtime must make the same way. What the plan did not state for a page was
+put to the pilot and ruled on 21 December 2026: this change's proposal,
+"Not stated by the plan: for the pilot", items 1 to 4, cited here as
+"page item n". Nothing a page or an app writes is added beyond those.
 
 The evidence is the framework's: the spike `clock-with-inputs` (commit
 `5bfbe857` for the viewer's runtime: "what several moving inputs need is
@@ -37,6 +40,23 @@ takes their findings, never their spellings.
   `snapshot`, `restore`, `reset`, `identity`, `clock`, `order`, `drivers`,
   `states`, and `step` and `rate` refusing) with `clockPlaying`,
   `setClockPlaying` and `drawing` (`MachineHandle`).
+- **The panels.** The panel of a document carrying a `program`
+  (`runControls.ts`) gives each input a
+  readout, a nudge in each direction (`DEFAULT_NUDGE`, 1 design unit over
+  0.2 s, both editable through `run: {nudge}`), a hold-to-jog (`DEFAULT_JOG`,
+  1 unit a second, `run: {jog}`) and a transport: run, pause, step, the
+  speed ladder (`ladderFor`) and an elapsed readout. The panel of a
+  document carrying a `clocked` block (`clockedControls.ts`) gives each
+  input a slider or a typed value and a
+  nudge amount, drawn over `gestureSeconds`: the duration a declared `by=`
+  instruction on that input takes for the travel, or `GESTURE_SECONDS`
+  (0.2 s) where none states one, in wall seconds; and, where the machine
+  declares a clock, a transport with play, pause, a step of the clock, the
+  speed ladder and the clock's readout.
+- **The mount options** (`options.ts`): `animation`, `time` (an instant of
+  the loop, 0 to 1), `autoplay`, `speed` and `run: {dt, record, autostart,
+  nudge, jog}`; an on-demand mount requires `animation: 'external'` and
+  `autoplay: false`.
 - **The frame.** A clock transport advances a declared clock by
   `clockAdvance` (`src/clocked/clock.ts`: wall seconds times the speed,
   capped at four frames' worth); an instruction is one request drawn over
@@ -69,8 +89,9 @@ takes their findings, never their spellings.
 
 **Non-Goals:**
 
-- Any word a page or an app writes beyond the plan's. The items the plan
-  leaves unstated go to the pilot (proposal, "Not stated by the plan").
+- Any word a page or an app writes beyond the plan's and the pilot's
+  rulings on the items the plan left unstated (proposal, "Not stated by the
+  plan", ruled 21 December 2026).
 - A timescale a model declares; the viewer's speed stays the one timescale.
 - Migrating any project's page or app. The catalogue's pages are migrated
   on their worktrees after this lands, outside this change.
@@ -101,6 +122,62 @@ resumes, not at the midpoint (`src/clocked/events.ts`, line 228, the
 warts entry of 19 December 2026); the next event is chosen by its landing
 instant, not by solved fraction (`src/clocked/machine.ts`, line 213).
 
+**What the engine settled on 21 December 2026, done the same way here**
+(framework `evidence.md`, "3.14" to "3.16, built"; rulings 18 to 20):
+
+- *A row of events, never a run's count* (ruling 20, task 3.15). The
+  runtime drops the count of a relation's events over a request and the
+  caps on the surfaces one location enumerates (`clocked/events.ts`,
+  `found.length > limits.maxCrossings` and the refusal in `solved`; in
+  `run/jumps.ts`, which the runtime keeps, `span > limits.maxCrossings` and
+  the other caps of a location over a piece with duration). It keeps, per
+  relation and per switch of a rate law, the instant, the name landed in
+  and the landing of its last event and how many it has fired in a row: an
+  event at the same instant, or landed in the same name at the same value
+  or at the next representable value beyond it, extends the row; anything
+  else starts it at one; a row over `limits.max_crossings` refuses the run,
+  nothing committed. Each run starts every row afresh (the page has no
+  scheduled instants inside a run). A bound's partition of a piece is
+  capped (`clocked/bounds.ts`) only on a piece of no duration, the
+  zero-duration signals at the standing clock. `limits.max_crossings` keeps
+  its key and value. The corpus's Counter step, once a run refused for
+  1111 events over a second, is now a signal of zero duration refused
+  naming `crank`, saying to give it a duration; the replay meets it as a
+  refusal like any other.
+- *The listing of replaced signals* (task 3.16). For each input the
+  runtime keeps the signal on its way and no more than one replaced signal:
+  one a run has listed and that was replaced since, which the next run
+  lists `cancelled` once. A signal sent and replaced with no run between is
+  listed by no run; a signal ended by `restore` or `reset` is kept only if
+  a run listed it. A refused run puts back what it took. On a page a
+  promise must still be answered: a signal replaced while the machine's
+  time is stopped, or sent and replaced with no run between, is answered
+  `cancelled` when it is replaced, since no run will list it.
+- *A joint coordinate named by its path* (task 3.14). The engine keys a
+  joint coordinate by the part's path of linked names with no rule on the
+  segments (`Column 9.earth_beads-3.travel`), the name a stop and a judged
+  range give it, and no published expression names such a coordinate.
+  Nothing is built here for it: the loader takes a bound's `coordinate` as
+  any non-empty string (`clocked/document.ts`, `readBound`), never resolves
+  it as a name, and a stop reports it verbatim (`clocked/machine.ts`). No
+  task is added; the delta's scenario passes on today's loader.
+- *A range on a part a motor turns is judged* (ruling 18). The producer
+  compiles no constraint for it, so the document publishes none; the
+  runtime keeps its refusal at load of a published constraint that reads
+  the clock. The judgement where a run ends is the producer's: the document
+  publishes nothing a page could judge such a range by (the framework's
+  "Open Questions", item 6), so a page halts no signal for it and refuses
+  no run for it. Nothing is built.
+- *A whole-number input glides* (ruling 19). A signal carries an input
+  declared `dtype: "int"` through fractions and stands it on its rounded
+  target where it ends; the runtime converts the target once
+  (`clocked/machine.ts`, `halfToEven` on the target) and never rounds the
+  banked value of a driver at a run's end while its signal is on its way.
+  The panel needs nothing: an input's readout is `formatReadout` of the
+  bank, fixed decimals, and the drawn transition that stepped such an input
+  through whole values (`clocked/drawing.ts`, `integer`) goes with the
+  drawings.
+
 It stays in the page's thread (ADR-062). The worker of ADR-045 goes with
 the runtime it ran. *Not taken:* moving the one runtime into a worker. The
 Curta's page already makes one request a frame in the thread (19 ms with the
@@ -130,10 +207,19 @@ which a bank value other than `time` moved, never for a frame in which
 only `time` moved (the viewer-package delta).
 
 A machine's time runs from the moment it is loaded. `machine().stop()`
-stops it: frames add nothing and signals on their way stand. `machine().run()`
+stops it: frames add nothing and signals on their way stand. A page that
+calls `machine().stop()` as soon as the document is loaded gets the machine
+at rest at time zero, no frame having moved it (page item 3). The frame
+loop starts before the mount answers today (`viewer.ts`,
+`setAnimationLoop`, then `await startWantedApp()` before `return handle`),
+so no frame runs the machine until the mount has answered the handle. `machine().run()`
 starts it again. `machine().run(seconds)` on a stopped machine lets exactly
 that many seconds pass as one run and draws once; it is how an on-demand
-mount (a still, a film's take) brings a machine to an instant.
+mount (a still, a film's take) brings a machine to an instant. It answers
+at once, as plain data and not as a promise, what `sim.run(seconds)`
+answers a test, the same record under the same names: `origin`, `end`,
+`commits`, `stops` and `signals` (page item 1). On a machine whose time is
+running it is refused, naming `machine().stop()` (page item 1).
 
 ### 3. The page's handle
 
@@ -152,13 +238,19 @@ document is loaded. It answers:
   ended by a restore, a reset or a player's stop (`cancelled`) (ruling 4).
   A refusal is thrown when the signal is sent, as the framework refuses it
   when it is sent; *not taken:* a promise rejected later, which would let a
-  page believe a refused signal was sent.
+  page believe a refused signal was sent. A signal no run will list — one
+  replaced while time is stopped, or sent and replaced with no run between —
+  is answered `cancelled` when it is replaced (decision 1).
 - `state()`: the bank, `time` included; `snapshot()`, `restore()`,
   `reset()`: the bank and not the signals, `restore` and `reset` ending
   every signal on its way with status `cancelled` (framework section 8).
 - `run()`, `stop()`, `run(seconds)` (section 2 above).
 - `identity()`, `clock()` (always `'time'`), `order()`, `drivers()`,
   `states()`, as they are.
+
+Nothing tells a page whether the machine's time is running: no member
+replaces `clockPlaying()` (page item 2). A page that stops time knows it
+did, and nothing on the panel stops time (page item 4).
 
 On the viewer: `speed()` and `setSpeed(speed)` with a positive finite
 timescale, `setSpeed(0)` refused naming `machine().stop()` (ruling 1), a
@@ -177,6 +269,19 @@ proposal, "What is removed"). The texts are the builder's; the substance
 is the framework's section 22. They live in one module of the viewer, the
 only place the old words are spelled, as the framework keeps its table of
 refusals in one module.
+
+The mount options that paced the timeline or the stepped run are refused
+the same way, at mount, before anything is loaded (page item 3):
+`animation` and `autoplay` (there is no timeline; a machine runs from the
+moment it is loaded; `machine().stop()`), `time` (`machine().run(seconds)`
+on a stopped machine; the export page's `?t=`), and `run` carrying `dt`
+(there is no step), `record` (what `machine().run(seconds)` answers),
+`autostart` (a machine runs from the moment it is loaded), `nudge` or `jog`
+(nothing replaces them; page item 4). `speed` stays. The on-demand mount
+then requires only that the chrome and the part controls be suppressed,
+which it requires today beside `animation` and `autoplay`.
+`machine().clockPlaying()` is refused saying that nothing replaces it
+(page item 2); `setClockPlaying(b)` names `run()` and `stop()`.
 
 ### 5. The app's hooks
 
@@ -205,6 +310,29 @@ a part sends its instruction's named signal; a turn or a slide sends
 signals on its input. The drawn transitions (`clocked/drawing.ts`) go: the
 bank at each frame is the transition. The panel's exact gestures are the
 viewer-package delta's.
+
+**The nudge, the jog and the speed** (page item 4, ruled 21 December
+2026). Every input keeps a nudge and a jog in each direction, on every
+machine. A nudge sends one signal `by` the amount the panel shows, editable
+as today, over the pace the model's own instruction states for that input,
+or 0.2 s where it states none, in machine time. The pace is today's
+`gestureSeconds` read in machine seconds where it was wall seconds: the
+duration a declared `by=` instruction on that input takes for the nudge's
+travel, the first such instruction the document declares, a `targets=`
+instruction or a travel of zero stating none (`clockedControls.ts`). A jog,
+held, sends a signal toward the end of the input's range in its direction
+at that pace, the speed a nudge moves at (its amount over its duration),
+the signal's duration being the distance to the end at that speed; on an
+input with no range it keeps the input going at that pace for
+as long as it is held, by signals the panel sends on, each replacing the
+last; releasing it, or losing the pointer, the window's focus or the page,
+ends the signal where the input stands, by the same viewer-internal
+operation `usePlayer().stop()` uses, so its outcome reads `cancelled`. One
+pace per input serves both: `runControls.ts`'s `seconds` and `rate`
+settings go, with `run: {nudge, jog}` at mount. The panel keeps the speed
+ladder (`ladderFor`) on every machine; play, pause, step and the readout of
+elapsed time go, and nothing on the panel stops time. The page's
+`machine().stop()` is the only way to stop it.
 
 **The slider.** The pilot's idea of 20 December 2026: "The slider issue, I
 have an idea: the slider moves the input following the time scale. onslide
@@ -300,9 +428,11 @@ records are written: ADR-045 (the run in a worker), ADR-057 (a self-read
 edge), ADR-058 (a block per piece), ADR-060 (a step's path), ADR-064 and
 ADR-065 (drawn requests), ADR-067 (play in the running bank), ADR-068 (time
 drives), ADR-069, ADR-070 and ADR-071 (moving stops, contacts, determined
-sources), ADR-072 (source timing), ADR-073 (a gesture at a declared tempo),
-ADR-074 (path pieces), ADR-075 (`Follow`), ADR-089 (a posed model's hooks).
+sources), ADR-072 (source timing), ADR-074 (path pieces), ADR-075
+(`Follow`), ADR-089 (a posed model's hooks).
 Amended: ADR-047 (one corpus), ADR-048 and ADR-053 (controls send signals),
+ADR-073 (the declared tempo kept as the pace of a nudge and a jog, in
+machine seconds: page item 4),
 ADR-054 (a constraint derived on the one runtime), ADR-061 (kinks on runs),
 ADR-062 (the one runtime in the thread), ADR-063 (the clock in every bank,
 a frame runs time), ADR-077 (an on-demand machine run by seconds), ADR-080
@@ -314,14 +444,18 @@ slider, once the pilot has answered.
 
 ### 14. The other changes open in this package
 
-Stated in the proposal, "The other changes open in this package", as facts
-for the pilot: `execute-running-time-drives` (implemented, synced, not
-archived) and `slide-and-turn-parts` (not started, on the mechanistic run)
-collide with this change; `scripted-camera` collides in its second
-requirement. This change touches none of them; their archiving, rewriting
-or withdrawal is the pilot's decision, and the order matters: archiving
-`execute-running-time-drives` after this change would add back what this
-change removes.
+Ruled on 21 December 2026 and recorded in the proposal, "The other changes
+open in this package": all three are archived as they stood on this branch,
+before this change, and nothing of them is applied a second time.
+`execute-running-time-drives`'s five requirements were already in the
+baselines, and this change removes or replaces each.
+`slide-and-turn-parts` had shipped with its boxes unticked; its gestures are
+rewritten as signals here with the rest of the panel. `scripted-camera`
+entered its two requirements into the baseline: this change keeps
+"Scripted viewpoints preserve the machine" (`setView` changes no time)
+and removes "Offline posed capture can avoid idle
+rendering", whose subject "An on-demand viewer poses and draws a machine"
+covers on every machine.
 
 ## Risks / Trade-offs
 
@@ -340,8 +474,19 @@ change removes.
   motor's angle as it turns is brought to the pilot as a finding, with no
   hook added for it here.
 - [The slider's drag is not built until the pilot answers] → A document
-  with a ranged input keeps its typed value and nudges, which send signals;
-  only the drag waits.
+  with a ranged input keeps its typed value, its nudges and its jogs, which
+  send signals; only the drag waits.
+- [A range the producer judges is not judged on a page] → A range on a part
+  a motor turns, or one the engine cannot follow, halts no signal on either
+  side; the producer refuses a run that ends beyond it and the page does
+  not, the document publishing nothing to judge it by (framework "Open
+  Questions", item 6). A corpus case of such a refusal would fail the
+  replay; it is brought back with that item, not worked around here.
+- [Every page and film host that mounts with `animation`, `autoplay`,
+  `time` or `run` is refused at mount] → Intended (page item 3); the
+  movie's stage and player mount with `animation: 'external'` and
+  `autoplay: false` today and drop them in the movie's companion, which
+  follows what this change makes of the mount options.
 - [Square roots across two runtimes] → Landings never depend on the root;
   the corpus pins parity; the spike measured 29 of 29 bit-identical in node.
 - [Every recorded snapshot and film take is refused once, as every
@@ -358,9 +503,17 @@ before the framework's change does.
 
 ## Open Questions
 
-The items listed in the proposal, "Not stated by the plan: for the pilot":
-what `machine().run(seconds)` answers and whether it is refused on a
-running machine; how a page reads whether time runs; the mount options
-`time`, `autoplay`, `animation` and `run`; the panel's nudge and jog and
-whether it shows the clock. And the slider, by the pilot's idea, shown
-before it is built.
+The four items of the proposal's "Not stated by the plan: for the pilot"
+were ruled on 21 December 2026 and are settled in decisions 2, 3, 4 and 6:
+what `machine().run(seconds)` answers and its refusal while time runs
+(page item 1); no member reading whether time runs (page item 2); the mount
+options refused, `speed` kept, a machine stopped at load standing at rest
+(page item 3); the nudge, the jog and the speed ladder, with no play, step
+or elapsed readout (page item 4). What stays open:
+
+1. **The slider**, by the pilot's idea, shown on a real page before the
+   drag is built (tasks 4.10 and 4.11).
+2. **A range the producer judges** (ruling 18, ruling 13) has nothing in
+   the document a page could judge it by; whether the document publishes
+   one is the framework's "Open Questions", item 6, and a published form
+   would be a document field this change does not invent.

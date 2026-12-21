@@ -541,7 +541,8 @@ Each entry SHALL carry, in this order:
   key of the same document's `drivers` table; and `per_unit`, defined below.
 - `joint`: the LIST of node names of the node the control's coordinate
   poses.
-- `coordinate`: the qualified id of the joint coordinate the control poses.
+- `coordinate`: the name of the joint coordinate the control poses, its
+  part's path of linked names and the joint's, joined by dots.
 - `axis`: the selected joint's axis, as three numbers in its interaction
   frame.
 - `origin`: a point on the selected joint's axis, as three numbers in that
@@ -1411,7 +1412,10 @@ re-derives.
 
 Each `machine.bounds` entry SHALL be ONE COMPILED CONSTRAINT — one side of one
 bounded coordinate's declared range — and SHALL carry `coordinate` (the joint
-coordinate's qualified id), `side` (`"low"` or `"high"`), `unit`, `node` and
+coordinate's name: its part's path of linked names and the joint's, joined
+by dots, with no rule on the path's segments, so that it is a label and
+never a name an expression reads), `side` (`"low"` or `"high"`), `unit`,
+`node` and
 `joint` naming what a stop report must name, and `description`.
 
 `value` SHALL be the CHAIN: one expression over the bank's ids giving that

@@ -87,9 +87,11 @@ every machine. `usePose` and `usePlay` are gone.
   `usePlayer` plays an instruction as a named signal and stops it, ending
   its signals where they stand.
 - **The panel and the parts send signals.** The drawn transitions go: the
-  bank at each frame is the transition. How a slider follows the hand is
-  shown to the pilot on a real page, by his idea, before the panel's drag is
-  built (known point 4).
+  bank at each frame is the transition. Every input keeps a nudge and a
+  jog, and every machine the speed ladder; play, pause, step and the
+  readout of elapsed time go (item 4 of "Not stated by the plan"). How a
+  slider follows the hand is shown to the pilot on a real page, by his
+  idea, before the panel's drag is built (known point 4).
 - **One document form.** The loader reads version 17 alone, with its
   `machine` block on every machine, and refuses every older version by
   name, saying to export again; `$t` is refused with them. The clock is the
@@ -105,8 +107,10 @@ every machine. `usePose` and `usePlay` are gone.
 
 ## What is removed
 
-Every member below is refused where it is called, naming what to write
-(the framework's design, section 22, last rows):
+Every member and option below is refused where it is called or given,
+naming what to write (the framework's design, section 22, last rows; the
+mount options and `clockPlaying()` by items 2 and 3 of "Not stated by the
+plan: for the pilot"):
 
 | Called | What the refusal says to write |
 | --- | --- |
@@ -120,10 +124,15 @@ Every member below is refused where it is called, naming what to write
 | `machine().trigger(name)` | `machine().signal(name)` |
 | `machine().step()` | `machine().run(seconds)` |
 | `machine().rate(input, rate)` | `rate=` on the model's `drives`, switched by a signal |
-| `machine().clockPlaying()`, `setClockPlaying(b)` | `machine().run()`, `machine().stop()` |
+| `machine().clockPlaying()` | nothing: time runs from the moment the machine is loaded until the page calls `machine().stop()` |
+| `machine().setClockPlaying(b)` | `machine().run()`, `machine().stop()` |
 | `machine().drawing()` | nothing: the bank at each frame is the transition; `state()` |
 | `viewer.setSpeed(0)` | `machine().stop()` |
 | `?autoplay=` | nothing: a machine runs from the moment it is loaded; `?t=` for an instant |
+| the mount options `animation`, `autoplay` | nothing: there is no timeline, a machine runs from the moment it is loaded; `machine().stop()` |
+| the mount option `time` | `machine().run(seconds)` on a stopped machine; `?t=` for an instant from rest |
+| the mount option `run: {dt, record, autostart}` | nothing: there is no step (`dt`); what `machine().run(seconds)` answers (`record`); a machine runs from the moment it is loaded (`autostart`) |
+| the mount option `run: {nudge, jog}` | nothing: the panel's nudge and jog take the pace the model's own instruction states |
 | `usePose()` in an app | `useMachine()` |
 | `usePlay()` in an app | `usePlayer()` |
 | a document of a version before 17 | export again |
@@ -154,6 +163,25 @@ The framework proposal's numbering:
 14. A model reads no time; the clock is read by a test as `sim.time` and by
     a page as the machine's time.
 
+## Ruled on 21 December 2026, as they touch the viewer
+
+The framework proposal's numbering, each built in its engine and done the
+same way by this change's runtime (the framework's `evidence.md`, "3.5a",
+"3.15" and "3.16, built"):
+
+18. A range on a part a `rate=` relation moves is judged where a run ends
+    and at scheduled instants, not refused at load; it halts no signal.
+19. A whole-number input glides through fractions while its signal is on
+    its way and stands whole where it ends.
+20. A run is never refused for being long: the limit bounds the events one
+    relation fires in a row with no time passing between them.
+
+Built with them, from the framework's review of its tasks 3.14 to 3.16: a
+joint coordinate is named by its part's path of linked names, as a stop
+reports it; and for each input the machine keeps no more than the signal
+on its way and one replaced signal still to be listed, so a page answers
+the promise of a signal no run will list when it is replaced.
+
 ## Known and not solved
 
 - **How a slider follows the hand** (the framework's known point 4). The
@@ -172,8 +200,9 @@ The framework proposal's numbering:
 
 ## Not stated by the plan: for the pilot
 
-Brought to him before anything they touch is built (task 0.2). None is
-written into the specs of this change.
+Brought to him before anything they touch is built (task 0.2). All four,
+as ruled below, are written into the specs of this change
+(`specs/viewer-package/spec.md`), its design and its tasks.
 
 1. What `machine().run(seconds)` answers on a page, and whether it is
    refused on a machine whose time is running. **Ruled on 21 December
@@ -244,8 +273,9 @@ Every requirement of each is removed, their runtime being deleted:
 
 ## The other changes open in this package
 
-Three changes stand unarchived in `openspec/changes/`. None is touched by
-this change; what becomes of each is the pilot's to say.
+Three changes stood unarchived in `openspec/changes/` when this change was
+written. Each was put to the pilot, and each is archived on this branch as
+he ruled below; this change applies none of them a second time.
 
 - **`execute-running-time-drives`** collides. Its six tasks are done and its
   five requirements are already in the baselines (viewer-package "A maker

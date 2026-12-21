@@ -147,15 +147,58 @@ survive a document republish and a targeted update. Speed SHALL change how
 fast the machine's time passes on the wall, and never what the machine does
 over a given span of its own time.
 
+With the chrome presented, the panel SHALL offer the speed on every
+machine, over a fixed ladder of multiples of real time from slow motion to
+thousands of times real time, a host-set speed outside the ladder being
+offered as well, through the path `setSpeed` takes. The panel SHALL present
+no readout of elapsed time, and nothing on the panel SHALL stop time.
+
 The export page's `?autoplay=` SHALL be refused by name, the message saying
 that a machine runs from the moment it is loaded and that `?t=` states an
 instant in elapsed seconds.
 
+The mount options that paced a timeline or a stepped run SHALL each be
+refused when the viewer is mounted, by name, before anything is loaded, the
+message naming the option and saying what to write: `animation`, saying
+that there is no timeline and that a machine runs from the moment it is
+loaded; `autoplay`, saying the same and naming `machine().stop()`; `time`,
+naming `machine().run(seconds)` on a stopped machine, and the export page's
+`?t=` for an instant from rest; and `run` carrying `dt`, `record` or
+`autostart`, naming the key: `dt`, saying that there is no step; `record`,
+naming what `machine().run(seconds)` answers; `autostart`, saying that a
+machine runs from the moment it is loaded. `run` carrying `nudge` or `jog`
+SHALL be refused with them, saying that nothing replaces either: the
+panel's nudge and jog take the pace the model's own instruction states,
+under the requirement "A maker operates the machine on screen". `speed`
+SHALL stay.
+
 #### Scenario: There is no play button
 
 - **WHEN** any document is mounted with the chrome presented
-- **THEN** no play, pause, timeline or scrubber appears, and the machine's
-  time is already running
+- **THEN** no play, pause, step, timeline, scrubber or readout of elapsed
+  time appears, the speed ladder is offered, and the machine's time is
+  already running
+
+#### Scenario: The panel offers the speed on every machine
+
+- **WHEN** a maker picks 60 on the speed ladder of a machine whose model
+  declares no `State`
+- **THEN** `speed()` reports 60 and the machine's clock advances sixty
+  seconds per wall second, exactly as after `setSpeed(60)`
+
+#### Scenario: A mount option of the timeline is refused
+
+- **WHEN** a host mounts the viewer with `animation: 'external'`,
+  `autoplay: false` or `time: 0.5`
+- **THEN** mounting fails naming that option and what to write, and nothing
+  is loaded
+
+#### Scenario: A mount option of the stepped run is refused
+
+- **WHEN** a host mounts the viewer with `run: {dt: 0.01}` or
+  `run: {nudge: {amount: 5}}`
+- **THEN** mounting fails naming `run` and the key it carries, saying what
+  to write or that nothing replaces it, and nothing is loaded
 
 #### Scenario: The host sets the speed
 
@@ -224,9 +267,11 @@ what to write instead:
   `trigger(name)`, naming `signal(name)`; `step()`, naming `run(seconds)`;
   `rate(input, r)`, naming a motor written
   in the model with `rate=` and a signal on the input that switches it;
-  `clockPlaying()` and `setClockPlaying(playing)`, naming `run()` and
-  `stop()`; and `drawing()`, saying that the bank at each frame is the
-  motion and there is no drawn transition to wait for.
+  `clockPlaying()`, saying that nothing replaces it: a machine's time runs
+  from the moment it is loaded until the page calls `stop()`;
+  `setClockPlaying(playing)`, naming `run()` and `stop()`; and `drawing()`,
+  saying that the bank at each frame is the motion and there is no drawn
+  transition to wait for.
 
 #### Scenario: A machine with no State has a machine
 
@@ -253,6 +298,13 @@ what to write instead:
 - **THEN** the call throws saying that the bank at each frame is the motion,
   and nothing changes
 
+#### Scenario: Nothing answers whether time runs
+
+- **WHEN** a host calls `machine().clockPlaying()`
+- **THEN** the call throws saying that nothing replaces it and that time
+  runs from the moment the machine is loaded until the page stops it, and
+  nothing changes
+
 ### Requirement: A host signals the machine's inputs
 
 The outside world SHALL change a machine's inputs by SIGNALS.
@@ -264,7 +316,11 @@ to the EVEN one. A signal SHALL start at the instant the machine's clock
 stands at when it is sent, from where its input stands then — `by` being
 measured from there —, SHALL carry the input straight to its target over
 its duration in the machine's seconds, and SHALL stand it exactly at the
-target from its end instant on. A signal given no duration SHALL take one
+target from its end instant on. An input declared a whole number SHALL be
+carried the same way, through the values between, fractions included, and
+SHALL stand at a whole number where its signal ends: a part it places, and
+a relation that reads it while the signal is on its way, read the value it
+stands at then. A signal given no duration SHALL take one
 second. A signal sends nothing on its own: the input moves only as the
 machine's time passes, under the requirement "The machine's time advances
 every animation frame". Every signal sent between two runs SHALL take
@@ -279,7 +335,10 @@ input's design units, and `status` one of `active`, `completed`, `blocked`
 and `cancelled`: the words the producer's run reports a signal in. The
 promise SHALL resolve once the signal has ended on every input it moved —
 arrived, halted by a stop, or replaced —, so that a page waiting for it
-before sending the next never sends two that overlap.
+before sending the next never sends two that overlap. A signal replaced
+while the machine's time is stopped, or sent and replaced with no run
+between, is one no run will list: its promise SHALL answer its input
+`cancelled` when it is replaced.
 
 A signal SHALL be refused when it is sent, the call throwing by name and
 changing nothing:
@@ -322,6 +381,21 @@ what halts an input is a declared stop.
 - **THEN** the earlier promise answers its input `cancelled` with the
   travel admitted until then, and the new signal carries the input from
   where it stood when the new one was sent
+
+#### Scenario: A signal replaced while time is stopped is answered at once
+
+- **WHEN** a host calls `machine().stop()`, sends a signal on the crank,
+  and sends another on the crank before time runs again
+- **THEN** the first promise answers its input `cancelled` when the second
+  is sent, and the second carries the crank once time runs
+
+#### Scenario: A whole-number input glides through fractions
+
+- **WHEN** a host stops the machine, signals an input declared a whole
+  number from 0 to 10 over one second, and calls `machine().run(0.25)`
+- **THEN** `machine().state()` holds that input at 2.5 and a part it places
+  stands where 2.5 puts it; and after `machine().run(0.75)` the input
+  stands at exactly 10
 
 #### Scenario: A signal a stop halts says how far it got
 
@@ -443,8 +517,6 @@ piece and without posing anything until it is done:
   root per monotone stretch, the piece split at the parabola's vertex;
   merging crossings no further apart than the machine's published crossing
   tolerance;
-- refuse the run when one relation's level crosses more surfaces than the
-  machine's published maximum;
 - land each crossing on the nearest representable value on the FAR side of
   the surface, in the one moving name its level reads or, where it reads
   none, in the clock, deciding membership by reading the level's branch
@@ -474,11 +546,35 @@ piece and without posing anything until it is done:
   apply no scaling to a committed value;
 - refuse the run when a law produces a value that is not finite.
 
+A run SHALL NOT be refused for the time it covers, nor for the number of
+events that time holds. A run SHALL be refused, as too many events, when
+one committing relation fires more events than the machine's published
+maximum IN A ROW WITH NO TIME PASSING BETWEEN THEM: each at the instant of
+the one before it, or landed in the same name at the same value or at the
+next representable value beyond it. Any other event of that relation SHALL
+start the row again, and each run SHALL start every row afresh. The
+judgement SHALL be made over the events actually located, one by one, and
+never over a count estimated from the travel and the spacing of the
+surfaces. A signal of duration zero that carries its input across more
+surfaces of one relation than that maximum is such a row, its events all
+at one instant: the run SHALL be refused naming the input and saying to
+give the signal a duration. A refusal for too many events SHALL name the
+relation as its author wrote it and the maximum, SHALL say what the machine
+does, and SHALL NOT say to split the run.
+
 The run SHALL then pose the tree ONCE from the resulting bank, the pose
 judged under the requirement "Final rendered transforms are admitted
 atomically". A run the viewer refuses for any reason SHALL leave the bank,
 the clock, every signal on its way, the pose and the model exactly as they
 stood.
+
+A run SHALL list one entry for every signal on its way at any instant of
+it, naming its input, with the travel it admitted since it was sent and its
+status. A signal a run has listed and that is replaced after that run SHALL
+be listed once more, `cancelled`, by the next run; a signal sent and
+replaced with no run between SHALL be listed by no run. The machine SHALL
+keep, for each input, no more than the signal on its way and one replaced
+signal still to be listed, however many signals are sent between two runs.
 
 The viewer SHALL provide session control over that bank: a SNAPSHOT of
 where the machine stands — the bank, the clock and the memory included, and
@@ -538,11 +634,43 @@ input stands, its promise answering `cancelled`.
 
 #### Scenario: A run is refused whole
 
-- **WHEN** a run would produce a value that is not finite, or crosses
-  more surfaces than the machine admits
+- **WHEN** a run would produce a value that is not finite, or one relation
+  would fire more events in a row with no time passing between them than
+  the machine admits
 - **THEN** the run is refused naming what happened, and the bank, the
   clock, the signals, the pose and the model are exactly as they were
   before it
+
+#### Scenario: A long run is not refused for its events
+
+- **WHEN** a machine whose shaft a default-on motor turns sixty times a
+  second, a committing relation counting each turn, is run for sixty
+  seconds in one run
+- **THEN** the run commits 3600 events, each at the instant its turn is
+  reached, and is not refused
+
+#### Scenario: A relation that fires again as soon as it has fired is refused
+
+- **WHEN** a relation whose level is `crank > mark` writes `mark = crank`,
+  and a signal carries the crank on
+- **THEN** the run is refused naming that relation and the maximum, saying
+  what the machine does and not to split the run, and nothing changes
+
+#### Scenario: A signal of zero duration across too many surfaces is refused
+
+- **WHEN** a signal of `duration: 0` carries a crank across more surfaces of
+  one relation than the machine's published maximum
+- **THEN** the run is refused naming the crank and saying to give the
+  signal a duration, and nothing changes
+
+#### Scenario: Signals sent again and again between two runs
+
+- **WHEN** a host stops the machine, sends the crank a signal of two
+  seconds, calls `machine().run(1)`, then sends the crank a thousand
+  signals one after another, and calls `machine().run(1)` again
+- **THEN** the second run lists two entries for the crank, the first signal
+  `cancelled` with the travel it admitted and the last of the thousand on
+  its way, and the machine kept one replaced signal between the two runs
 
 #### Scenario: Two signals moving together are met together
 
@@ -600,12 +728,20 @@ nothing, and the package's own work counters SHALL pin that.
 
 `machine().stop()` SHALL stop time where it stands: frames SHALL then add
 nothing to the clock, every signal on its way SHALL wait where its input
-stands, and nothing moves. `machine().run()` SHALL let time run again from
+stands, and nothing moves. A page that calls `machine().stop()` as soon as
+the document is loaded SHALL get the machine at rest, at time zero, no
+frame having moved it. `machine().run()` SHALL let time run again from
 the instant it stood at. `machine().run(seconds)` on a stopped machine SHALL
 let that many seconds pass at once, as one run, and pose and draw the
-result once. A run of negative or non-finite seconds SHALL be refused
-naming the instant the machine stands at; `run(0)` SHALL be admitted, the
-clock not moving and only the signals of duration zero taking effect.
+result once. It SHALL answer, at once and not as a promise, what the
+producer's run answers a test, as plain data under the same names:
+`origin` and `end`, the run's two instants; `commits`, the events in order;
+`stops`; and `signals`, the run's list of the signals on their way. On a
+machine whose time is running, `machine().run(seconds)` SHALL be refused,
+naming `machine().stop()`, and nothing changes. A run of negative or
+non-finite seconds SHALL be refused naming the instant the machine stands
+at; `run(0)` SHALL be admitted, the clock not moving and only the signals
+of duration zero taking effect.
 
 A run a frame makes that the machine REFUSES SHALL stop time, as
 `machine().stop()` does, and SHALL be reported under the requirement "A
@@ -660,6 +796,29 @@ machine: it stands stopped from its load, and its time passes only by
 - **THEN** the crank stands 360 degrees further on, the clock one second
   later, the model is posed once, and time stays stopped
 
+#### Scenario: A run by a stated span answers what happened
+
+- **WHEN** a host stops a machine that counts the crank's turns, signals the
+  crank by 360, and calls `machine().run(1)`
+- **THEN** the call returns, not a promise, a record whose `origin` and
+  `end` are one second apart, whose `commits` holds the turn counted, whose
+  `stops` is empty, and whose `signals` lists the crank `completed` with
+  360 admitted
+
+#### Scenario: Running by a span is refused while time runs
+
+- **WHEN** a host calls `machine().run(1)` on a machine whose time is
+  running
+- **THEN** the call is refused naming `machine().stop()`, and the clock,
+  the bank and the signals on their way stand where they stood
+
+#### Scenario: A machine stopped as soon as it is loaded stands at rest
+
+- **WHEN** a page calls `machine().stop()` as soon as the document is
+  loaded
+- **THEN** the machine stands at its declared defaults with the clock at
+  zero, no frame having moved it
+
 #### Scenario: Time does not run backwards
 
 - **WHEN** a host calls `machine().run(-1)` on a stopped machine
@@ -710,17 +869,27 @@ SHALL go on, every other signal SHALL go on, and the path SHALL continue,
 so a later constraint may halt another signal in the same run. A signal
 halted at zero travel SHALL end at once, admitted and not refused. Events
 SHALL be located on the halted path only. A constraint whose level reads no
-name that moves on a piece SHALL NOT be examined on it.
+name that moves on a piece SHALL NOT be examined on it. The surfaces one
+constraint's level crosses along a piece SHALL be bounded by the machine's
+published maximum only on a piece along which no time passes; along a piece
+along which time passes they SHALL NOT be bounded.
 
 No constraint SHALL ever stop the clock: a declared range is a MECHANICAL
 stop, and what it halts is the signals that push into it. A published
 constraint whose value, bound, level or per-input classification names the
 clock SHALL be refused at load under the requirement "A machine the viewer
-cannot execute is refused by name".
+cannot execute is refused by name". A declared range the producer judges
+where a run ends rather than compiles as a stop — among them a range on a
+part a motor turns, directly or through the relations after it — is not a
+published constraint, and SHALL halt no signal.
 
 Every constraint met at a halt SHALL be recorded as a STOP naming the
 coordinate, the side, what the bound evaluates to there, what the
 coordinate is worth there, the instant, and where each halted input stood.
+The coordinate SHALL be named as the constraint publishes it: the part's
+path of linked names and the joint's, joined by dots, with no rule on its
+segments, such as `Column 9.earth_beads-3.travel`. That name labels the
+constraint and is never read as a name of an expression.
 
 After the last event and BEFORE the model is posed, the viewer SHALL judge
 every constraint again over the bank the run ends at, through the same
@@ -771,6 +940,22 @@ the bank, the clock, the pose and the model exactly as they stood.
 - **THEN** the whole run is refused naming the joint, the coordinate, the
   side and the bound, nothing is committed, and the model is not posed
 
+#### Scenario: A stop on a repeated part is named by its path
+
+- **WHEN** a mounted document's constraint publishes the coordinate
+  `Column 9.earth_beads-3.travel`, and a signal carries that bead into its
+  stop
+- **THEN** the document loaded, and the stop names
+  `Column 9.earth_beads-3.travel` and the side
+
+#### Scenario: A path past many surfaces is not refused for them
+
+- **WHEN** a signal of one second asks a crank to travel across more
+  surfaces of a bound's level than the machine's published maximum, and
+  the bound halts it on the way
+- **THEN** the signal is halted where the bound is met, `blocked`, and the
+  run is not refused for the surfaces the bound's level crosses
+
 #### Scenario: A stop that follows the clock is refused at load
 
 - **WHEN** a mounted document's compiled constraint reads the clock in the
@@ -816,7 +1001,9 @@ past where a run resumed; the next event chosen by when it happens; a
 refused signal; a signal of duration zero admitted and one refused;
 `run(0)`; a machine with no `State`; a motor read and a motor unread; a
 rate gliding through zero; a position and a rate on one relation; a play
-chain; a level of degree two; and a refused product of degree three.
+chain; a level of degree two; a refused product of degree three; and a run
+refused for more events in a row with no time passing between them than
+the machine admits.
 
 #### Scenario: The engine reproduces the producer's own numbers
 
@@ -877,6 +1064,19 @@ Each gesture SHALL report its outcome under the requirement "A request
 reports its outcome where it was made", and a button SHALL indicate for as
 long as its signals are on their way.
 
+Every input's handle SHALL offer a NUDGE in each direction and a JOG in each
+direction, on every machine. A nudge SHALL send one signal on that input
+`by` the amount the panel shows, signed by the direction pressed, over the
+pace the model's own instruction states for that input, or over 0.2 s where
+it states none, in the machine's seconds. The amount SHALL be editable on
+the panel, and editing it SHALL move nothing. Holding a jog SHALL send a
+signal toward the end of the input's range in its direction, at the
+nudge's pace, and on an input with no range SHALL keep it going at that
+pace for as long as the jog is held; releasing the jog SHALL end the signal
+where the input stands. One pace per input SHALL serve both the nudge and
+the jog. A jog SHALL also end on a cancelled pointer, on lost pointer
+capture, on lost window focus, and when the page stops being displayed.
+
 A state SHALL NOT be presented as a handle and SHALL NOT be the source of
 any signal; its readout SHALL follow the bank. The machine's clock SHALL
 NOT be presented as a handle. A declared range SHALL be presentation only
@@ -888,9 +1088,11 @@ transition SHALL be drawn over it. A control a maker is EDITING SHALL NOT be
 rewritten while the machine moves its input; every other handle and readout
 follows the bank.
 
-The chrome SHALL offer snapshot, restore and reset of the machine's bank.
-It SHALL NOT offer a play button, a transport, a step or a timeline: the
-machine runs from the moment it is loaded.
+The chrome SHALL offer snapshot, restore and reset of the machine's bank,
+and the speed under the requirement "The host chooses how fast the
+machine's time runs". It SHALL NOT offer a play or pause control, a step, a
+transport, a timeline or a readout of elapsed time, and nothing on it SHALL
+stop time: the machine runs from the moment it is loaded.
 
 #### Scenario: A maker enters a value and the machine carries it
 
@@ -927,12 +1129,42 @@ machine runs from the moment it is loaded.
 - **THEN** that field keeps what the maker typed, while the model, the other
   handles and the readouts follow the bank
 
+#### Scenario: A nudge takes the pace the model states
+
+- **WHEN** a model declares an instruction turning the crank `by` 360 over
+  2 s, and a maker sets the crank's nudge amount to 90 and presses the
+  forward nudge
+- **THEN** one signal is sent on the crank `by` 90 over half a second of the
+  machine's time, and at speed 10 it arrives in a twentieth of a second on
+  the wall
+
+#### Scenario: A nudge where the model states no pace
+
+- **WHEN** a maker presses the forward nudge of an input no instruction
+  states a travel for, its amount at 1
+- **THEN** one signal is sent on that input `by` 1 over 0.2 s of the
+  machine's time
+
+#### Scenario: A held jog runs toward the end of the range
+
+- **WHEN** a maker holds the forward jog of an input ranged 0 to 100 that
+  stands at 20, and releases it before the input arrives
+- **THEN** a signal carries the input toward 100 at the nudge's pace, and
+  on release the signal ends where the input stands and the input stays
+  there
+
+#### Scenario: A jog on an input with no range keeps going
+
+- **WHEN** a maker holds the forward jog of an input that declares no range
+- **THEN** the input keeps moving at the nudge's pace for as long as the
+  jog is held, and stops where it stands on release
+
 #### Scenario: There is nothing to play
 
 - **WHEN** a maker opens a machine's export with default options
-- **THEN** the panel holds handles, readouts, instruction buttons and the
-  snapshot, restore and reset controls, and no play, pause, step or
-  timeline
+- **THEN** the panel holds handles with their nudges and jogs, readouts,
+  instruction buttons, the speed ladder and the snapshot, restore and reset
+  controls, and no play, pause, step, timeline or readout of elapsed time
 
 ### Requirement: A play follows its source on the one runtime
 
@@ -1004,6 +1236,14 @@ counters SHALL pin that. A signal of duration zero on an input read only
 by a rate law SHALL be admitted: switching a motor changes its speed, and
 not where its part stands.
 
+A switch of a rate law SHALL be located as an event is, and is not
+reported. A run in which one switch changes branch more times than the machine's
+published maximum in a row with no time passing between the changes — the
+part driven against a stop that retreats more slowly than it advances —
+SHALL be refused naming the rate relation and the level, changing nothing.
+A rate law that switches more times than that over a run whose time holds
+the switches SHALL NOT be refused for their number.
+
 #### Scenario: A motor runs while its signal is on
 
 - **WHEN** a machine states `enabled.drives(shaft.turn, rate=6)` with
@@ -1040,6 +1280,21 @@ not where its part stands.
   at a rate a signal makes glide
 - **THEN** each turn is committed at the instant the part reaches it, the
   level being solved by its square root and landed on the far side
+
+#### Scenario: A rate that switches often over time is admitted
+
+- **WHEN** a motor's rate law switches at every turn of its own part, and
+  the machine is run for ten seconds in one run in which it switches some
+  two thousand times
+- **THEN** the run is admitted and the part stands where the rate puts it
+
+#### Scenario: A part chasing a slower stop is refused
+
+- **WHEN** a motor's rate law stops its part against a stop that retreats
+  more slowly than the part advances, so that the switch changes branch at
+  one representable instant after another
+- **THEN** the run is refused naming the rate relation and the level, and
+  nothing changes
 
 #### Scenario: A snapshot restores a motor exactly
 
@@ -3509,12 +3764,14 @@ the requirement "The viewer reads only the one document form".
 
 **Reason**: There is no timeline and no play: a machine runs from the moment
 it is loaded, the loop and `$t` are gone, and the speed is the one positive
-timescale; autoplay goes.
+timescale; autoplay goes, and the mount options `animation`, `autoplay` and
+`time` are refused.
 
 **Migration**: "The host chooses how fast the machine's time runs" (the
-speed, `setSpeed(0)` refused naming `machine().stop()`, autoplay refused)
-and "The machine's time advances every animation frame" (an initial instant
-in elapsed seconds).
+speed and its ladder, `setSpeed(0)` refused naming `machine().stop()`,
+autoplay and the mount options refused naming what to write) and "The
+machine's time advances every animation frame" (an initial instant in
+elapsed seconds; `machine().stop()` and `machine().run(seconds)`).
 
 ### Requirement: A host reads and drives the document's drivers
 
@@ -3536,19 +3793,24 @@ instruction by name"; `instructions()` stays.
 ### Requirement: A maker drives a running machine by requesting movement
 
 **Reason**: There is no running machine and no running panel: every machine
-is operated by one panel that sends signals.
+is operated by one panel that sends signals. The nudge and the jog stay on
+every input as signals at the pace the model's own instruction states; the
+nudge's duration and the jog's rate are no longer settings, and `run:
+{nudge, jog}` at mount is refused.
 
 **Migration**: "A maker operates the machine on screen".
 
 ### Requirement: A maker runs, steps and resets the machine
 
-**Reason**: There is no run, step or transport: the machine's time runs from
-the moment it is loaded, and there is no play button.
+**Reason**: There is no run, step, transport or readout of elapsed time: the
+machine's time runs from the moment it is loaded, there is no play button,
+and nothing on the panel stops time.
 
-**Migration**: Reset stays on the panel ("A maker operates the machine on
-screen"); a host stops and runs time with `machine().stop()`, `machine().run()`
-and `machine().run(seconds)` ("The machine's time advances every animation
-frame").
+**Migration**: Reset and the speed ladder stay on the panel ("A maker
+operates the machine on screen", "The host chooses how fast the machine's
+time runs"); a host stops and runs time with `machine().stop()`,
+`machine().run()` and `machine().run(seconds)` ("The machine's time
+advances every animation frame").
 
 ### Requirement: The viewer executes a document's published program
 
@@ -3633,20 +3895,23 @@ clock, instead of clipping one request.
 
 ### Requirement: A maker operates a clocked machine on screen
 
-**Reason**: The panel of every machine sends signals; the drawn transitions,
-the tempo of a gesture and the followed drag go, and how a slider follows
-the hand is not settled.
+**Reason**: The panel of every machine sends signals; the drawn transitions
+and the followed drag go, the tempo a declared instruction states becomes
+the pace of a nudge and a jog in the machine's seconds, and how a slider
+follows the hand is not settled.
 
 **Migration**: "A maker operates the machine on screen".
 
 ### Requirement: A maker runs an elapsed clocked machine on screen
 
-**Reason**: There is no clock transport: every machine's time runs from the
-moment it is loaded, and there is no play button.
+**Reason**: There is no clock transport, no step and no readout of elapsed
+time: every machine's time runs from the moment it is loaded, there is no
+play button, and nothing on the panel stops time.
 
 **Migration**: A host stops and runs time with `machine().stop()`,
 `machine().run()` and `machine().run(seconds)`, under "The machine's time
-advances every animation frame".
+advances every animation frame"; the speed ladder stays on the panel, under
+"The host chooses how fast the machine's time runs".
 
 ### Requirement: The viewer plays a clocked instruction as one drawn transition
 

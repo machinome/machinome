@@ -24,10 +24,19 @@ How to read these tasks:
 - [ ] 0.3 Open Questions, item 3 of `design.md` (the YAML form after ruling
   1) goes to the pilot; his answer is recorded here. Nothing of the YAML
   form but its refusal (task 2.3) changes before it.
-- [ ] 0.4 Read what the viewer's companion makes `machine().run(seconds)`
+- [x] 0.4 Read what the viewer's companion makes `machine().run(seconds)`
   answer on a page and whether the on-demand mount's machine is stopped
   (design, decision 7 and Risks); record it here before group 3 is
-  written.
+  written. Read on 21 December 2026, from the viewer's companion as
+  rewritten to the pilot's page rulings of that day: `run(seconds)`
+  answers at once, as plain data, what `sim.run(seconds)` answers a test
+  (`origin`, `end`, `commits`, `stops`, `signals`), and is refused while
+  the machine's time is running, naming `machine().stop()`; a page that
+  calls `machine().stop()` as soon as the document is loaded gets the
+  machine at rest at time zero, no frame having moved it; the mount
+  options `animation`, `autoplay`, `time` and `run` are each refused at
+  mount by name, so the stage and the player mount with none of them
+  (task 3.5).
 
 ## 1. The recorder (waits on framework phase 1; the refusals on phase 3)
 
@@ -149,7 +158,11 @@ How to read these tasks:
   `attachLoop`, no `kind`) and `js/transport/viewer-handle.ts` (the
   handle's `signal`, `run`, `stop`; no `setTime`), `js/player/index.ts`
   (the stop; one take surface) and `js/player/model.ts` (no `kind`, no
-  `Loop` label), the viewer double. Delete the Node tests of the loop
+  `Loop` label), the viewer double. The stage and the player mount the
+  viewer with neither `animation: 'external'` nor `autoplay: false`, each
+  refused at mount by the viewer's companion (task 0.4), red first in
+  3.2's and 3.3's tests with the double refusing them as the bundle
+  does. Delete the Node tests of the loop
   transport, the loop's pose and the loop's surface, and write again on a
   take those that filmed a loop to prove something else (design, decision
   9). 3.1 to 3.4 pass.

@@ -264,8 +264,9 @@ to write instead.
 - On a page (the viewer's companion change): `viewer.run()`, `setDriver`,
   `driver`, `onDriverChange`, `setTime`, the viewer's own `trigger`,
   `machine().move`, `clockPlaying`, `setClockPlaying`, `drawing`,
-  `setSpeed(0)`, `?autoplay=`; in an app, `usePose` and `usePlay`. No player
-  and no play button.
+  `setSpeed(0)`, `?autoplay=`, and the mount options `animation`,
+  `autoplay`, `time` and `run`; in an app, `usePose` and `usePlay`. No
+  player and no play button.
 - In the commands: `machinome export --fps` and `--frames`; in the Sphinx
   directive, `:autoplay:`.
 - In the document: the `program` block, the loop, the timeline, `$t`, the
@@ -503,7 +504,8 @@ about each:
 ## Not ratified: for the pilot
 
 Nothing a developer writes is left unsettled in this plan: the items first
-listed here are rulings 1 to 17 above. An interface the build finds it
+listed here are among rulings 1 to 17 above, and rulings 18 to 20 settle
+what the build met on 21 December 2026. An interface the build finds it
 needs and this plan did not foresee is brought to him before it is
 written.
 

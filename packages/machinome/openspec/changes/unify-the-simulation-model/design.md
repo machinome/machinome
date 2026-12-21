@@ -400,8 +400,9 @@ and its own part, and its own part only to switch (inside a comparison, a
 form between two captures, and it is refused at construction, as are a rate
 reading a part another relation moves, a remainder in a rate law and a
 switch inside a switch. Each switch of a rate law is located as an event is
-and fires either way; it is not reported, and it counts toward the maximum
-of a run, which is how the part driven against a slower stop is refused. An
+and fires either way; it is not reported, and its changes count toward a
+row with no time passing between them (section 1; "Open Questions", item
+3), which is how the part driven against a slower stop is refused. An
 event names a motor's part among its sources only where the motor is stated
 earlier in the same class body; a part after the motor (a gear) is read by
 writing the level over the motor's part. On the stepped and mechanistic
@@ -1013,7 +1014,13 @@ Written after the pilot has read this plan, each in its own package's
   signals; the slider follows the hand by the pilot's idea; the drawn
   transitions (`clocked/drawing.ts`) go, the bank at each frame being the
   transition. `setSpeed(0)` is refused, naming `machine().stop()`, and the
-  speed stays a positive timescale (ruling 1). The export page's `?t=` is
+  speed stays a positive timescale (ruling 1). By the page rulings of
+  21 December 2026 (the companion's proposal): `machine().run(seconds)`
+  answers the run's record at once and is refused while time runs, naming
+  `machine().stop()`; nothing replaces `clockPlaying()`; the mount options
+  `animation`, `autoplay`, `time` and `run` are refused at mount; the
+  panel keeps a nudge and a jog on every input and the speed ladder, with
+  no play, step or readout of elapsed time. The export page's `?t=` is
   elapsed seconds, the machine run from rest to it before the first
   drawing; `?autoplay=` goes (ruling 10). The clock is read as `time` in
   the formulas of a motor's position, and `$t` is refused by the loader
@@ -1088,10 +1095,11 @@ the Studio record their own beside these.
   rewritten in its project's migration with a default-on driver and
   `rate=`, by the shapes counted in "Open Questions", item 2; the 49 clock
   models and the arm's wave follow ruling 15 (known point 6); a range
-  after a motor meets the refusal of section 9 ("Open Questions", item 1).
+  after a motor is judged where a run ends and at scheduled instants
+  (ruling 18).
 - [A test at a late instant runs the machine from rest (ruling 10)] → A
-  motor nothing reads costs nothing; a motor an event reads meets the cap
-  on events ("Open Questions", item 3).
+  motor nothing reads costs nothing; a motor an event reads commits every
+  event on the way, a run never being refused for being long (ruling 20).
 - [The cost on machines posed today moves from ticks to scheduled
   instants and gains bound compilation at construction] → Pinned by the
   counter test on a fixture with no `State`; measured on representative
@@ -1149,7 +1157,7 @@ used first." (20 December 2026).
 ## Open Questions
 
 Gaps found while planning and after the rulings of 20 December 2026. Nothing
-a developer writes is left unsettled (rulings 1 to 17). The swing, settled by
+a developer writes is left unsettled (rulings 1 to 20). The swing, settled by
 ruling 15, keeps its counts in item 2.
 
 1. **A bound reading a part a `rate=` relation moves is refused at
@@ -1328,7 +1336,13 @@ ruling 15, keeps its counts in item 2.
      moves, its sources being drivers, states and the clock today;
    - whether a range the engine cannot follow (ruling 13) is published,
      so that a page judges it as a test does; as written, the viewer has
-     nothing to judge it by and its spec says nothing of it;
+     nothing to judge it by and its spec says nothing of it. Settled at
+     the review of 21 December 2026, with ruling 18's ranges after a
+     motor: not published. A page halts nothing at such a range and
+     refuses no frame for it, which is what a page of a machine posed
+     today does, its ranges being judged by its tests and never by the
+     viewer; the viewer's delta says so, and the corpus holds no run
+     refused at a judged range, since the viewer could not replay it;
    - the keys of a `rates` entry and of a `plays` entry, of which
      section 19 states the content and not the names;
    - whether the corpus (section 20) has a step that takes a snapshot,
