@@ -71,7 +71,8 @@ class ClassesTest(TestCase):
         self.assertEqual(
             [f.name for f in dataclasses.fields(m.SurfaceMaterial)],
             ['name', 'base_color', 'metallic', 'roughness',
-             'transmission_weight'])
+             'transmission_weight', 'coat_weight', 'coat_roughness',
+             'sheen_weight', 'sheen_roughness', 'sheen_tint'])
 
     def test_name_and_density_keep_their_meaning(self):
         m = material()
@@ -234,6 +235,126 @@ class EqualityTest(TestCase):
         for field in ('name', 'density_kg_m3', 'base_color', 'metallic',
                       'roughness', 'transmission_weight'):
             self.assertIn(field, text)
+
+
+#: The five parameters of a surface's coat and sheen, with Blender 4.0's
+#: defaults as a fresh Principled BSDF reads them in Blender 4.0.2 (OpenSpec
+#: change `read-a-blend-parts-surface`, `evidence/defaults.json`): Coat
+#: Roughness 0.029999999329447746, written 0.03; Sheen Roughness 0.5; Sheen
+#: Tint linear white.
+LAYERS = {'coat_weight': 0.0, 'coat_roughness': 0.03, 'sheen_weight': 0.0,
+          'sheen_roughness': 0.5, 'sheen_tint': '#ffffff'}
+LAYER_NUMBERS = ('coat_weight', 'coat_roughness', 'sheen_weight',
+                 'sheen_roughness')
+
+
+class CoatAndSheenTest(TestCase):
+    """A surface's coat and sheen: five parameters by Blender 4.0's names,
+    ranges and defaults, which a `Material` does not take (OpenSpec change
+    `read-a-blend-parts-surface`, design Decision 5)."""
+
+    def test_blenders_defaults(self):
+        surface = material().SurfaceMaterial('primer')
+        for name, value in LAYERS.items():
+            with self.subTest(parameter=name):
+                self.assertEqual(getattr(surface, name), value)
+                self.assertIsInstance(getattr(surface, name), type(value))
+
+    def test_a_lacquered_paint(self):
+        paint = material().SurfaceMaterial(
+            'lacquered paint', base_color='#5288a4', metallic=0.15,
+            roughness=0.27, coat_weight=0.5)
+        self.assertEqual(paint.coat_weight, 0.5)
+        self.assertEqual(paint.coat_roughness, 0.03)
+        self.assertEqual(paint.sheen_weight, 0.0)
+
+    def test_each_is_kept_and_numbers_are_floats(self):
+        made = material().SurfaceMaterial(
+            'velvet', coat_weight=1, coat_roughness=0, sheen_weight=1,
+            sheen_roughness=0.25, sheen_tint='#A0B0C0')
+        self.assertEqual(
+            {name: getattr(made, name) for name in LAYERS},
+            {'coat_weight': 1.0, 'coat_roughness': 0.0, 'sheen_weight': 1.0,
+             'sheen_roughness': 0.25, 'sheen_tint': '#a0b0c0'})
+        for name in LAYER_NUMBERS:
+            with self.subTest(parameter=name):
+                self.assertIsInstance(getattr(made, name), float)
+
+    def test_a_number_out_of_its_range(self):
+        m = material()
+        for parameter in LAYER_NUMBERS:
+            for bad in (1.5, -0.1, 1.0000001, math.nan, math.inf, True,
+                        False, '0.5', None):
+                with self.subTest(parameter=parameter, bad=bad):
+                    with self.assertRaises(ValueError) as caught:
+                        m.SurfaceMaterial('a', **{parameter: bad})
+                    text = str(caught.exception)
+                    self.assertIn(f'SurfaceMaterial.{parameter}', text)
+                    self.assertIn(repr(bad), text)
+
+    def test_the_ends_of_the_range_are_accepted(self):
+        m = material()
+        for parameter in LAYER_NUMBERS:
+            for good in (0, 1, 0.0, 1.0):
+                with self.subTest(parameter=parameter, good=good):
+                    self.assertEqual(
+                        getattr(m.SurfaceMaterial('a', **{parameter: good}),
+                                parameter), float(good))
+
+    def test_a_malformed_tint(self):
+        for bad in ('white', '#fff', '#ffffff80', 'ffffff', '#fffffz', 5,
+                    None):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError) as caught:
+                    material().SurfaceMaterial('cloth', sheen_tint=bad)
+                text = str(caught.exception)
+                self.assertIn('SurfaceMaterial.sheen_tint', text)
+                self.assertIn(repr(bad), text)
+
+    def test_the_tint_is_kept_in_lower_case(self):
+        m = material()
+        self.assertEqual(m.SurfaceMaterial('a', sheen_tint='#ABCDEF')
+                         .sheen_tint, '#abcdef')
+        self.assertEqual(m.SurfaceMaterial('a', sheen_tint='#ABCDEF'),
+                         m.SurfaceMaterial('a', sheen_tint='#abcdef'))
+
+    def test_a_colour_has_the_defaults(self):
+        paint = material().Color('#5288a4')
+        self.assertEqual({name: getattr(paint, name) for name in LAYERS},
+                         LAYERS)
+
+    def test_a_material_has_no_coat_and_no_sheen(self):
+        m = material()
+        for name, value in LAYERS.items():
+            with self.subTest(parameter=name):
+                with self.assertRaises(TypeError):
+                    m.Material('steel', **{name: value})
+                self.assertFalse(hasattr(m.Material('steel'), name))
+
+    def test_two_surfaces_that_differ_only_in_a_layer(self):
+        m = material()
+        plain = m.SurfaceMaterial('paint')
+        for name, value in (('coat_weight', 0.5), ('coat_roughness', 0.2),
+                            ('sheen_weight', 1), ('sheen_roughness', 0.3),
+                            ('sheen_tint', '#ff0000')):
+            with self.subTest(parameter=name):
+                self.assertNotEqual(plain,
+                                    m.SurfaceMaterial('paint', **{name: value}))
+
+    def test_equal_surfaces_hash_alike(self):
+        m = material()
+        first = m.SurfaceMaterial('paint', coat_weight=0.5, sheen_weight=1,
+                                  sheen_tint='#ABCDEF')
+        second = m.SurfaceMaterial('paint', coat_weight=0.5,
+                                   sheen_weight=1.0, sheen_tint='#abcdef')
+        self.assertEqual(first, second)
+        self.assertEqual(hash(first), hash(second))
+        self.assertEqual(len({first, second}), 1)
+
+    def test_the_repr_shows_every_layer(self):
+        text = repr(material().SurfaceMaterial('paint', coat_weight=0.5))
+        for name in LAYERS:
+            self.assertIn(name, text)
 
 
 def scratch_module(source):

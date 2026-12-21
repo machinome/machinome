@@ -143,6 +143,77 @@ class ScadTextTest(TestCase):
                                  alpha)
 
 
+def without_layers(surface):
+    """`surface` with its coat and sheen taken off."""
+    from machinome.material import SurfaceMaterial
+    return SurfaceMaterial(surface.name, base_color=surface.base_color,
+                           metallic=surface.metallic,
+                           roughness=surface.roughness,
+                           transmission_weight=surface.transmission_weight)
+
+
+class CoatAndSheenTest(TestCase):
+    """OpenSCAD draws neither a coat nor a sheen: the text of a look with
+    them is the text of the same look without them (OpenSpec change
+    `read-a-blend-parts-surface`, design Decision 5). The showroom is
+    imported where it is used."""
+
+    def surfaces(self):
+        from machinome.material import SurfaceMaterial
+        from .coat_project import model
+        return {
+            'lacquer': model.LACQUER, 'velvet': model.VELVET,
+            'satin': model.SATIN, 'coated glass': model.COATED_GLASS,
+            'lacquered colour': SurfaceMaterial(
+                'lacquered colour', base_color='#ff4b22', metallic=0.1,
+                roughness=0.6, coat_weight=0.5, sheen_weight=0.3),
+        }
+
+    def test_a_coated_or_sheened_look(self):
+        for name, surface in self.surfaces().items():
+            with self.subTest(surface=name):
+                layered, bare = ChosenLens(), ChosenLens()
+                layered.color = surface
+                bare.color = without_layers(surface)
+                self.assertEqual(text(layered), text(bare))
+
+    def test_over_a_material(self):
+        from .coat_project import model
+
+        class Lacquered(cabin.Seat):
+            surface = model.LACQUER
+
+        class Matt(cabin.Seat):
+            surface = model.MATT
+        self.assertEqual(text(Lacquered()), text(Matt()))
+
+    def test_a_choice_between_two_coated_colours(self):
+        """A coat and a sheen on a plain colour's finish leave it a plain
+        colour for OpenSCAD: the choice writes what a choice between the
+        two colours wrote before this change."""
+        from machinome.material import SurfaceMaterial
+        from .color_project.model import Glass
+
+        def lacquered(hex_code):
+            return SurfaceMaterial(hex_code, base_color=hex_code,
+                                   metallic=0.1, roughness=0.6,
+                                   coat_weight=0.5, sheen_weight=1)
+        glass = Glass()
+        glass.color = when(symbol('switch') > 0.5, lacquered('#ff4b22'),
+                           lacquered('#682e2a'))
+        self.assertEqual(text(glass), BEFORE['choice'])
+
+    def test_a_choice_between_two_coated_looks(self):
+        from .coat_project import model
+        layered, bare = ChosenLens(), ChosenLens()
+        layered.color = when(symbol('switch') > 0.5, model.LACQUER,
+                             model.SATIN)
+        bare.color = when(symbol('switch') > 0.5, model.MATT,
+                          without_layers(model.SATIN))
+        self.assertEqual(text(layered), text(bare))
+        self.assertIn('?', text(layered))
+
+
 @skipIf(OPENSCAD is None, 'openscad is not installed')
 class PreviewTest(TestCase):
     """OpenSCAD's preview draws the block's colour through a pane."""

@@ -185,7 +185,10 @@ node's refusals:
   material;
 - for a Principled BSDF lacking one of the nine inputs, which, the Blender
   version, and that no surface is read;
-- for a value the surface refuses, the refusal, and that no surface is read.
+- for a value the surface refuses, the refusal, and that no surface is read;
+- for a material Blender could not read, the material and why, and that no
+  surface is read. One material that cannot be read SHALL NOT keep the other
+  materials of the file from being read, nor fail the build of any part.
 
 An object with no material SHALL be said nothing. None of these SHALL refuse
 the part or fail the build. The warning SHALL be said once per part in each
@@ -223,6 +226,13 @@ not at all when Python written on the part takes the file's place.
   only the first
 - **THEN** it shows no surface from the file and the build logs a warning
   naming both and telling to remove the slot it does not draw with
+
+#### Scenario: A material Blender could not read
+
+- **WHEN** the reading of one material of a file raises in Blender
+- **THEN** a part whose object holds it is built with no surface from the
+  file and a warning naming the material and the error, and a part of the
+  same file holding another material shows that material's surface
 
 #### Scenario: Said again on a build that runs nothing
 
@@ -321,6 +331,12 @@ artifact stale.
 
 - **WHEN** a `BlenderNode` whose STL is up to date is built again
 - **THEN** Blender is not run and the presentation is unchanged
+
+#### Scenario: A part prepared on every build runs no Blender while current
+
+- **WHEN** a `BlenderNode` declaring `optimize = False`, whose STL and kept
+  surface are up to date, is built again in a new process
+- **THEN** Blender is not run and neither artifact is written
 
 #### Scenario: Editing the master rebuilds the part
 

@@ -1043,7 +1043,9 @@ PLACES = {
 #: `PLACES` puts it, `<k>.f32` and `<k>.i32` for the k-th object read.
 #: `reading.json` may make an object not evaluated, empty, or raise when
 #: read (into `unread`, or exit 1 when it is the requested one), report
-#: Python not run, or fail given starts.
+#: Python not run, or fail given starts. No object has a material slot, the
+#: file holds no material, and the fresh Principled BSDF it reports has no
+#: input (OpenSpec change `read-a-blend-parts-surface`).
 STAND_IN = '''
     import json, os, sys
     from array import array
@@ -1075,7 +1077,7 @@ STAND_IN = '''
         k = len(objects)
         if name in spec['not_evaluated']:
             objects.append({'name': name, 'evaluated': False, 'matrix': None,
-                            'vertices': 0, 'triangles': 0})
+                            'vertices': 0, 'triangles': 0, 'materials': []})
             continue
         empty = name in spec['empty']
         vertices = array('f', [] if empty else
@@ -1090,14 +1092,16 @@ STAND_IN = '''
                         'matrix': [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z,
                                    0, 0, 0, 1],
                         'vertices': len(vertices) // 3,
-                        'triangles': len(triangles) // 3})
+                        'triangles': len(triangles) // 3,
+                        'materials': []})
     report = spec['python_report']
     with open(os.path.join(request['output'], 'result.json'), 'w') as stream:
         json.dump({'blender': '4.0.2', 'unit_system': 'METRIC',
                    'scale_length': 0.0010000000474974513,
                    'python_not_run': bool(report), 'python_report': report,
                    'inventory': spec['inventory'], 'objects': objects,
-                   'unread': unread}, stream)
+                   'unread': unread, 'materials': {},
+                   'principled': {'inputs': []}}, stream)
     '''
 
 

@@ -52,3 +52,9 @@ def write_fixtures():
 def write_edited(size):
     """Rewrite `edited.blend` with a cube `size` millimetres on a side."""
     _generate('edited', str(size))
+
+
+def write_painted(colour):
+    """Rewrite `painted.blend` with its material's base colour the sRGB
+    `colour`, written `RRGGBB`."""
+    _generate('painted', colour)

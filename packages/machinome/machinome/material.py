@@ -41,6 +41,27 @@ by its names, meanings, ranges and defaults (Blender's
     From 0 (a mirror) to 1 (fully diffuse). Default 0.5.
 ``transmission_weight``
     From 0 (opaque) to 1 (lets all light through). Default 0.
+
+A :class:`SurfaceMaterial` also takes five inputs of the Principled BSDF's
+coat and sheen, by their names, meanings, ranges and defaults in Blender
+4.0 (the same source; Blender 4.0.2's fresh node reads Coat Roughness
+0.029999999329447746, written 0.03). They are the finish of the part the
+surface covers, as its metallic and roughness are; a :class:`Material`
+does not take them:
+
+``coat_weight``
+    A clear glossy layer over the surface, the lacquer over a car's
+    paint, from 0 (none) to 1. Default 0.
+``coat_roughness``
+    The coat's roughness, from 0 to 1. Default 0.03.
+``sheen_weight``
+    A soft rim of light at grazing angles, as on cloth, from 0 (none) to
+    1. Default 0.
+``sheen_roughness``
+    The sheen's roughness, from 0 to 1. Default 0.5.
+``sheen_tint``
+    The sheen's colour, written ``'#rrggbb'`` in sRGB. Default
+    ``'#ffffff'``, Blender's linear white.
 """
 from dataclasses import dataclass
 import math
@@ -61,6 +82,13 @@ _BASE_COLOR = '#e7e7e7'
 _METALLIC = 0.0
 _ROUGHNESS = 0.5
 _TRANSMISSION = 0.0
+
+#: Blender 4.0's Principled BSDF defaults for a surface's coat and sheen.
+_COAT_WEIGHT = 0.0
+_COAT_ROUGHNESS = 0.03
+_SHEEN_WEIGHT = 0.0
+_SHEEN_ROUGHNESS = 0.5
+_SHEEN_TINT = '#ffffff'
 
 #: The finish of a plain colour, as every colour has been drawn.
 _COLOR_METALLIC = 0.1
@@ -112,6 +140,18 @@ def _set_look(made, kind, base_color, metallic, roughness,
                                transmission_weight))
 
 
+def _set_layers(made, coat_weight, coat_roughness, sheen_weight,
+                sheen_roughness, sheen_tint):
+    for parameter, value in (('coat_weight', coat_weight),
+                             ('coat_roughness', coat_roughness),
+                             ('sheen_weight', sheen_weight),
+                             ('sheen_roughness', sheen_roughness)):
+        object.__setattr__(made, parameter,
+                           _factor(f'SurfaceMaterial.{parameter}', value))
+    object.__setattr__(made, 'sheen_tint',
+                       _colour('SurfaceMaterial.sheen_tint', sheen_tint))
+
+
 @dataclass(frozen=True)
 class Material:
     """The mass of a part: what it is made of.
@@ -156,13 +196,18 @@ class SurfaceMaterial:
     a :class:`Material`, with no density.
 
     ``SurfaceMaterial(name, *, base_color='#e7e7e7', metallic=0.0,
-    roughness=0.5, transmission_weight=0.0)``, the look parameters those
-    of Blender's Principled BSDF (see the module). A part declares its
-    surface in its class body under any name, or as its ``color``:
-    ``surface = PAINT``. A surface lets ``transmission_weight`` of the
-    material beneath show through it: a window film is
-    ``SurfaceMaterial('film', base_color='#20242a',
-    transmission_weight=0.3)``.
+    roughness=0.5, transmission_weight=0.0, coat_weight=0.0,
+    coat_roughness=0.03, sheen_weight=0.0, sheen_roughness=0.5,
+    sheen_tint='#ffffff')``, the parameters those of Blender's Principled
+    BSDF (see the module). A part declares its surface in its class body
+    under any name, or as its ``color``: ``surface = PAINT``. A surface
+    lets ``transmission_weight`` of the material beneath show through it:
+    a window film is ``SurfaceMaterial('film', base_color='#20242a',
+    transmission_weight=0.3)``. A lacquered paint has a coat:
+    ``SurfaceMaterial('lacquered paint', base_color='#5288a4',
+    metallic=0.15, roughness=0.27, coat_weight=0.5)``; a cloth has a
+    sheen: ``SurfaceMaterial('cloth', base_color='#e1caa4',
+    roughness=0.88, sheen_weight=1)``.
 
     Every parameter is checked here, and a value outside its form is
     refused with ``ValueError``. A colour is kept in lower case. Two
@@ -174,12 +219,22 @@ class SurfaceMaterial:
     metallic: float = _METALLIC
     roughness: float = _ROUGHNESS
     transmission_weight: float = _TRANSMISSION
+    coat_weight: float = _COAT_WEIGHT
+    coat_roughness: float = _COAT_ROUGHNESS
+    sheen_weight: float = _SHEEN_WEIGHT
+    sheen_roughness: float = _SHEEN_ROUGHNESS
+    sheen_tint: str = _SHEEN_TINT
 
     def __init__(self, name, *, base_color=_BASE_COLOR, metallic=_METALLIC,
-                 roughness=_ROUGHNESS, transmission_weight=_TRANSMISSION):
+                 roughness=_ROUGHNESS, transmission_weight=_TRANSMISSION,
+                 coat_weight=_COAT_WEIGHT, coat_roughness=_COAT_ROUGHNESS,
+                 sheen_weight=_SHEEN_WEIGHT,
+                 sheen_roughness=_SHEEN_ROUGHNESS, sheen_tint=_SHEEN_TINT):
         object.__setattr__(self, 'name', _name('SurfaceMaterial', name))
         _set_look(self, 'SurfaceMaterial', base_color, metallic, roughness,
                   transmission_weight)
+        _set_layers(self, coat_weight, coat_roughness, sheen_weight,
+                    sheen_roughness, sheen_tint)
 
 
 @dataclass(frozen=True)
@@ -188,7 +243,8 @@ class Color(SurfaceMaterial):
 
     Its name and its base colour are the colour, in lower case; it is
     drawn as every colour has been, at metallic 0.1 and roughness 0.6,
-    and lets nothing through. A part's ``color`` takes one, and
+    lets nothing through, and has no coat and no sheen. A part's
+    ``color`` takes one, and
     ``machinome.math.when`` chooses between two by state.
     """
 
@@ -202,6 +258,8 @@ class Color(SurfaceMaterial):
         object.__setattr__(self, 'metallic', _COLOR_METALLIC)
         object.__setattr__(self, 'roughness', _COLOR_ROUGHNESS)
         object.__setattr__(self, 'transmission_weight', 0.0)
+        _set_layers(self, _COAT_WEIGHT, _COAT_ROUGHNESS, _SHEEN_WEIGHT,
+                    _SHEEN_ROUGHNESS, _SHEEN_TINT)
 
 
 ##############################################
@@ -375,20 +433,34 @@ def _warn_getter(cls, value):
 
 @dataclass(frozen=True)
 class _Look:
-    """What a part shows: Blender's four base inputs. `written` is the
-    colour string the look was declared with, published as written."""
+    """What a part shows: Blender's four base inputs, and the coat and the
+    sheen of the surface that covers it. `written` is the colour string
+    the look was declared with, published as written."""
     base_color: str
     metallic: float
     roughness: float
     transmission_weight: float
     written: str | None = None
+    coat_weight: float = _COAT_WEIGHT
+    coat_roughness: float = _COAT_ROUGHNESS
+    sheen_weight: float = _SHEEN_WEIGHT
+    sheen_roughness: float = _SHEEN_ROUGHNESS
+    sheen_tint: str = _SHEEN_TINT
 
     @property
-    def plain(self):
-        """Whether this is a plain colour, drawn as every colour has been."""
+    def plain_finish(self):
+        """Whether its finish is a plain colour's, its coat and its sheen
+        set aside: what a description, which draws neither, asks."""
         return (self.metallic == _COLOR_METALLIC
                 and self.roughness == _COLOR_ROUGHNESS
                 and self.transmission_weight == 0)
+
+    @property
+    def plain(self):
+        """Whether this is a plain colour, drawn as every colour has been:
+        a plain colour's finish with neither a coat nor a sheen."""
+        return (self.plain_finish and self.coat_weight == 0
+                and self.sheen_weight == 0)
 
 
 @dataclass(frozen=True)
@@ -435,20 +507,32 @@ def _mixed(over, under, through, under_through):
     return '#' + ''.join(f'{channel:02x}' for channel in channels)
 
 
+def _layers(surface):
+    """A surface's coat and sheen, the finish of what it covers."""
+    return {'coat_weight': surface.coat_weight,
+            'coat_roughness': surface.coat_roughness,
+            'sheen_weight': surface.sheen_weight,
+            'sheen_roughness': surface.sheen_roughness,
+            'sheen_tint': surface.sheen_tint}
+
+
 def _look_over(surface, material, written=None):
-    """The look of `surface` over `material`, either of them None."""
+    """The look of `surface` over `material`, either of them None. The
+    coat and the sheen are the surface's whenever there is one; a material
+    alone has none."""
     if surface is None:
         return _Look(material.base_color, material.metallic,
                      material.roughness, material.transmission_weight)
     if material is None:
         return _Look(surface.base_color, surface.metallic,
-                     surface.roughness, surface.transmission_weight, written)
+                     surface.roughness, surface.transmission_weight, written,
+                     **_layers(surface))
     through = surface.transmission_weight
     return _Look(_mixed(surface.base_color, material.base_color, through,
                         material.transmission_weight),
                  surface.metallic, surface.roughness,
                  through * material.transmission_weight,
-                 written if through == 0 else None)
+                 written if through == 0 else None, **_layers(surface))
 
 
 def _refuse_held(node):
@@ -560,11 +644,23 @@ def _look(node, colour=_UNREAD):
 
 
 def _published_side(look):
+    """A look's published form: the string of a plain colour, or the look
+    object, its four keys and, from version 17, the coat's two at a coat
+    weight above 0 and the sheen's three at a sheen weight above 0. A layer
+    at weight 0 draws nothing, so nothing of it is published."""
     if look.plain:
         return look.written if look.written is not None else look.base_color
-    return {'base_color': look.base_color, 'metallic': look.metallic,
-            'roughness': look.roughness,
-            'transmission_weight': look.transmission_weight}
+    published = {'base_color': look.base_color, 'metallic': look.metallic,
+                 'roughness': look.roughness,
+                 'transmission_weight': look.transmission_weight}
+    if look.coat_weight > 0:
+        published['coat_weight'] = look.coat_weight
+        published['coat_roughness'] = look.coat_roughness
+    if look.sheen_weight > 0:
+        published['sheen_weight'] = look.sheen_weight
+        published['sheen_roughness'] = look.sheen_roughness
+        published['sheen_tint'] = look.sheen_tint
+    return published
 
 
 def _published(look, graph_values):
@@ -597,13 +693,14 @@ def _channels(hex_code):
 
 def _described_colour(look):
     """The colour of a look in a description, `(rgb, alpha)`: its base
-    colour and what passes through as alpha. Metalness and roughness have
-    no counterpart there."""
+    colour and what passes through as alpha. Metalness, roughness, a coat
+    and a sheen have no counterpart there, so a choice is of two plain
+    colours by their finish alone."""
     if not isinstance(look, _LookChoice):
         return (_channels(look.written or look.base_color),
                 _alpha(look.transmission_weight))
     on, off = look.on, look.off
-    if on.plain and off.plain:
+    if on.plain_finish and off.plain_finish:
         # The text a choice of two colours has always written.
         from machinome.color import _ColorChoice
         return (_ColorChoice(look.condition, on.written or on.base_color,

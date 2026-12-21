@@ -454,10 +454,48 @@ class VersionTest(TestCase):
         self.assertEqual(found, ['x'])
 
 
+#: The SHA-256 of each producer fixture's manifest, `mtime` and `source`
+#: neutralised, recorded on the base of the OpenSpec change
+#: `read-a-blend-parts-surface` before any source changed (its
+#: `evidence/fixtures-base.json`, task 2.1): a document with no coat and no
+#: sheen keeps its bytes.
+RECORDED = {
+    'state-color/posed':
+        'dc61b17192fbe923acbbe53a5ac5c28b7a3e5031b0641c1b1f430dd2fe659d51',
+    'state-color/powered':
+        'e8f68c20429b0a74ad805c4680701f9a6ba064b126cf05ddf13d2af1452c972f',
+    'state-color/clocked':
+        '61f049b0cf0138ada38b88fdb621d2d86a9807f38ef2f9d094f4fcd13d0098bd',
+    'state-color/running':
+        '48a606f9152ced0e381e289e07f324c8f5351130df2c6ea0f0e28fd11775f1f3',
+    'state-color/invalid-clocked':
+        '6a5a851f19af8f9c2dd1fbb1f3875192a7163cf2bca663ec5ea508ca66409097',
+    'state-color/relation-property':
+        '78480e1b852c17ff5ed5176415ac56610ab52f13591793b79a520136fcb3cec8',
+    'state-color/clocked-state':
+        '925a95b1ae6bda5d6ef79190df72de9c0f1cf8aaea96bfd594fbd96b2a2eb59d',
+    'state-color/publication-safe':
+        '4534bfe92b1e4eb59287f49a5372e2f7dd0417413de2b2d9674f632e8de79b14',
+    'state-color/publication-unsafe':
+        '72821cbf4084562b38ac2fce28108a5cd8d5ffbe1024bc27f23bd79c787764f9',
+    'conditional/bench':
+        '2799a09148f7b96b5237f1a18a87374dd55b2fd404f81aadfc5be55f0f70e43f',
+    'conditional/lamp':
+        'dc0742ae97d9fab18e18608991f241d1f9a97e9d422a5fd825110fc06e179133',
+    'materials/posed':
+        'd0a22fb4d62172179a08e061a485bd059a26abf4e35021a96c3f7d51028eda26',
+    'materials/running':
+        'dbb4d6014b1252cfabda50f544d378855c29b1f5dbce06251b16281036cebaf0',
+    'materials/clocked':
+        'e86bd3d9b862eabeb0646cf2b954168c5b67893fc85bc7e2765a8ddbc52f5cdd',
+}
+
+
 class FixtureIdentityTest(TestCase):
-    """The colour and conditional fixtures, which use no material, keep
-    their bytes: those committed before this change, `mtime` and `source`
-    aside, which record the machine and the checkout."""
+    """The colour, conditional and materials fixtures, which publish no
+    coat and no sheen, keep their bytes: those committed before this
+    change and recorded on its base, `mtime` and `source` aside, which
+    record the machine and the checkout."""
 
     @classmethod
     def setUpClass(cls):
@@ -489,10 +527,14 @@ class FixtureIdentityTest(TestCase):
                 bind_declared_defaults(node)
                 result = export_node(node, str(folder), widget=False)
                 self.assertEqual(result['version'], version)
+                published = neutral((folder / 'manifest.json').read_bytes())
                 self.assertEqual(
-                    neutral((folder / 'manifest.json').read_bytes()),
+                    published,
                     neutral((VIEWER_FIXTURES / fixtures / name
                              / 'manifest.json').read_bytes()))
+                self.assertEqual(
+                    hashlib.sha256(published.encode()).hexdigest(),
+                    RECORDED[f'{fixtures}/{name}'])
                 self.assertEqual(
                     {str(path.relative_to(folder)):
                      hashlib.sha256(path.read_bytes()).hexdigest()
@@ -511,3 +553,297 @@ class FixtureIdentityTest(TestCase):
     def test_the_conditional_fixtures(self):
         from .when_project.model import Bench, Lamp
         self.check('conditional', {'bench': Bench, 'lamp': Lamp}, 15)
+
+    def test_the_materials_fixtures(self):
+        self.check('materials', {'posed': cabin.Cabin,
+                                 'running': cabin.RunningCabin,
+                                 'clocked': cabin.ClockedCabin}, 16)
+
+
+##############################################
+# A surface's coat and sheen (OpenSpec change `read-a-blend-parts-surface`,
+# design Decisions 5, 6 and 8). The showroom is imported where it is used,
+# so the module is collected on a source that cannot make it.
+
+#: The look keys of version 17, in the order they are published.
+LAYERED_KEYS = ['base_color', 'metallic', 'roughness', 'transmission_weight',
+                'coat_weight', 'coat_roughness', 'sheen_weight',
+                'sheen_roughness', 'sheen_tint']
+
+
+def showroom():
+    from .coat_project import model
+    return model
+
+
+def coated(base_color, metallic, roughness, transmission_weight,
+           coat_weight, coat_roughness):
+    return {**look(base_color, metallic, roughness, transmission_weight),
+            'coat_weight': coat_weight, 'coat_roughness': coat_roughness}
+
+
+def sheened(base_color, metallic, roughness, transmission_weight,
+            sheen_weight, sheen_roughness, sheen_tint):
+    return {**look(base_color, metallic, roughness, transmission_weight),
+            'sheen_weight': sheen_weight, 'sheen_roughness': sheen_roughness,
+            'sheen_tint': sheen_tint}
+
+
+LACQUER_LOOK = coated('#5288a4', 0.15, 0.27, 0.0, 0.5, 0.03)
+MATT_LOOK = look('#5288a4', 0.15, 0.27, 0.0)
+VELVET_LOOK = sheened('#e1caa4', 0.0, 0.88, 0.0, 1.0, 0.5, '#ffffff')
+FELT_LOOK = look('#e1caa4', 0.0, 0.88, 0.0)
+
+
+def published(cls):
+    node = cls()
+    bind_declared_defaults(node)
+    return document(node)
+
+
+class CoatAndSheenTableTest(TestCase):
+    """Each part of the showroom, as its document publishes it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.document = published(showroom().Showroom)
+        cls.parts = entries(cls.document['root'])
+
+    def colour(self, path):
+        return self.parts[f'Showroom/{path}']['color']
+
+    def test_a_lacquered_panel_and_its_twin(self):
+        self.assertEqual(self.colour('lacquered'), LACQUER_LOOK)
+        self.assertEqual(self.colour('matt'), MATT_LOOK)
+
+    def test_the_cars_other_coated_materials(self):
+        self.assertEqual(self.colour('enamel'),
+                         coated('#be221b', 0.08, 0.25, 0.0, 0.5, 0.03))
+        self.assertEqual(self.colour('bare_enamel'),
+                         look('#be221b', 0.08, 0.25, 0.0))
+        self.assertEqual(self.colour('ivory'),
+                         coated('#e9ce92', 0.0, 0.32, 0.0, 0.18, 0.03))
+        self.assertEqual(self.colour('bare_ivory'),
+                         look('#e9ce92', 0.0, 0.32, 0.0))
+
+    def test_a_cloth_with_a_sheen_and_its_twin(self):
+        self.assertEqual(self.colour('velvet'), VELVET_LOOK)
+        self.assertEqual(self.colour('felt'), FELT_LOOK)
+
+    def test_a_coat_and_a_sheen_together(self):
+        satin = self.colour('satin')
+        self.assertEqual(list(satin), LAYERED_KEYS)
+        self.assertEqual(satin, {
+            **look('#7c4f35', 0.0, 0.62, 0.0), 'coat_weight': 0.3,
+            'coat_roughness': 0.1, 'sheen_weight': 0.6,
+            'sheen_roughness': 0.3, 'sheen_tint': '#ffd8b0'})
+
+    def test_a_coated_glass(self):
+        self.assertEqual(self.colour('glass'),
+                         coated('#a3c4cc', 0.0, 0.09, 0.91, 0.5, 0.03))
+
+    def test_a_plain_colour(self):
+        self.assertEqual(self.colour('plain'), '#869093')
+
+    def test_an_assemblys_lacquer_reaches_an_undeclared_part(self):
+        self.assertEqual(self.colour('bonnet'), LACQUER_LOOK)
+        self.assertIsNone(self.colour('bonnet/panel'))
+
+    def test_the_lamp_chooses_a_coat_and_a_sheen(self):
+        shade, cushion = self.colour('lamp/shade'), self.colour('lamp/cushion')
+        self.assertEqual((shade['on'], shade['off']), (LACQUER_LOOK, MATT_LOOK))
+        self.assertEqual((cushion['on'], cushion['off']),
+                         (VELVET_LOOK, FELT_LOOK))
+        self.assertEqual(shade['when'], cushion['when'])
+
+    def test_the_keys_and_their_order(self):
+        for path, keys in (('lacquered', LAYERED_KEYS[:6]),
+                           ('velvet', LAYERED_KEYS[:4] + LAYERED_KEYS[6:]),
+                           ('satin', LAYERED_KEYS),
+                           ('matt', LAYERED_KEYS[:4])):
+            with self.subTest(part=path):
+                self.assertEqual(list(self.colour(path)), keys)
+
+    def test_the_document_is_version_17_and_posed(self):
+        self.assertEqual(self.document['version'], 17)
+        self.assertNotIn('program', self.document)
+        self.assertNotIn('clocked', self.document)
+        json.dumps(self.document)
+
+
+class CoatAndSheenRowsTest(TestCase):
+    """A coat and a sheen over and under a material, and the keys a weight
+    of 0 leaves out."""
+
+    def test_a_lacquer_over_steel_keeps_its_coat(self):
+        class Wing(Box):
+            material = cabin.STEEL
+            surface = showroom().LACQUER
+        self.assertEqual(own(Wing()), LACQUER_LOOK)
+
+    def test_a_material_alone_has_no_coat_and_no_sheen(self):
+        class Pane(Box):
+            material = cabin.GLASS
+        self.assertEqual(list(own(Pane())), LAYERED_KEYS[:4])
+
+    def test_a_coated_film_over_steel_keeps_its_coat_and_lets_nothing_through(self):
+        film = SurfaceMaterial('lacquered film', base_color='#20242a',
+                               transmission_weight=0.3, coat_weight=0.4,
+                               coat_roughness=0.2)
+
+        class Filmed(Box):
+            material = cabin.STEEL
+            surface = film
+        self.assertEqual(own(Filmed()), coated(
+            mixed('#20242a', '#8a8d8f', 0.3), 0.0, 0.5, 0.0, 0.4, 0.2))
+
+    def test_a_sheen_over_glass_lets_through_the_product(self):
+        veil = SurfaceMaterial('veil', base_color='#e1caa4', roughness=0.9,
+                               transmission_weight=0.5, sheen_weight=0.7)
+
+        class Curtain(Box):
+            material = cabin.GLASS
+            surface = veil
+        self.assertEqual(own(Curtain()), sheened(
+            '#e1caa4', 0.0, 0.9, 0.5, 0.7, 0.5, '#ffffff'))
+
+    def test_a_coat_on_a_plain_colours_finish_is_not_the_string(self):
+        class Part(Box):
+            color = SurfaceMaterial('lacquered', base_color='#123456',
+                                    metallic=0.1, roughness=0.6,
+                                    coat_weight=0.5)
+        self.assertEqual(own(Part()),
+                         coated('#123456', 0.1, 0.6, 0.0, 0.5, 0.03))
+
+    def test_a_sheen_on_a_plain_colours_finish_is_not_the_string(self):
+        class Part(Box):
+            color = SurfaceMaterial('sheened', base_color='#123456',
+                                    metallic=0.1, roughness=0.6,
+                                    sheen_weight=0.5)
+        self.assertEqual(own(Part()),
+                         sheened('#123456', 0.1, 0.6, 0.0, 0.5, 0.5, '#ffffff'))
+
+    def test_a_roughness_without_a_coat_publishes_four_keys(self):
+        class Part(Box):
+            color = SurfaceMaterial('paint', base_color='#5288a4',
+                                    roughness=0.3, coat_roughness=0.2,
+                                    sheen_roughness=0.1,
+                                    sheen_tint='#ff0000')
+        self.assertEqual(own(Part()), look('#5288a4', 0.0, 0.3, 0.0))
+
+    def test_a_plain_colours_finish_with_layers_at_0_is_the_string(self):
+        class Part(Box):
+            color = SurfaceMaterial('plain', base_color='#ABCDEF',
+                                    metallic=0.1, roughness=0.6,
+                                    coat_roughness=0.2, sheen_tint='#ff0000')
+        self.assertEqual(own(Part()), '#abcdef')
+
+
+class Lacquered(Solid2Node):
+    def render(self):
+        return cube([1, 1, 1])
+
+
+class CoatVersionTest(TestCase):
+    """Version 17 for a coat or a sheen, above 16, 15 and 14; every other
+    document as before."""
+
+    def chosen(self, on, off):
+        class Chooser(AssemblyNode):
+            switch = Driver(default=0.0, range=(0.0, 1.0))
+            panel = Lacquered()
+
+            def simulate(self):
+                self.panel.color = when(self.switch > 0.5, on, off)
+        return published(Chooser)
+
+    def alone(self, surface, sliding=False):
+        class Part(Lacquered):
+            color = surface
+
+        class Root(AssemblyNode):
+            switch = Driver(default=0.0, range=(0.0, 1.0))
+            panel = Part()
+
+            def simulate(self):
+                if sliding:
+                    self.panel.translate([when(self.switch > 0.5, 10, 0), 0, 0])
+        return published(Root)
+
+    def test_each_execution_kind(self):
+        model = showroom()
+        for cls, payload in ((model.Showroom, None),
+                             (model.RunningShowroom, 'program'),
+                             (model.ClockedShowroom, 'clocked')):
+            with self.subTest(root=cls.__name__):
+                document_ = published(cls)
+                self.assertEqual(document_['version'], 17)
+                self.assertEqual('program' in document_, payload == 'program')
+                self.assertEqual('clocked' in document_, payload == 'clocked')
+
+    def test_a_coat_alone_and_a_sheen_alone(self):
+        model = showroom()
+        for surface in (model.LACQUER, model.VELVET, model.SATIN):
+            with self.subTest(surface=surface.name):
+                self.assertEqual(self.alone(surface)['version'], 17)
+
+    def test_a_coat_beside_a_conditional(self):
+        sliding = self.alone(showroom().LACQUER, sliding=True)
+        self.assertEqual(sliding['version'], 17)
+        self.assertEqual(self.alone(showroom().MATT, sliding=True)['version'],
+                         16)
+
+    def test_a_choice_with_one_coated_side(self):
+        model = showroom()
+        for on, off in ((model.LACQUER, model.MATT),
+                        (model.MATT, model.LACQUER),
+                        (model.FELT, model.VELVET),
+                        (Color('#ffe684'), model.LACQUER)):
+            with self.subTest(on=on.name, off=off.name):
+                self.assertEqual(self.chosen(on, off)['version'], 17)
+
+    def test_a_look_without_a_coat_or_a_sheen_is_16(self):
+        model = showroom()
+        self.assertEqual(self.alone(model.MATT)['version'], 16)
+        self.assertEqual(self.chosen(model.MATT, model.FELT)['version'], 16)
+
+    def test_a_roughness_without_a_coat_is_not_17(self):
+        paint = SurfaceMaterial('paint', base_color='#5288a4', roughness=0.3,
+                                coat_roughness=0.2)
+        self.assertEqual(self.alone(paint)['version'], 16)
+        plain = SurfaceMaterial('plain', base_color='#123456', metallic=0.1,
+                                roughness=0.6, coat_roughness=0.2,
+                                sheen_roughness=0.1)
+        self.assertLess(self.alone(plain)['version'], 16)
+
+    def test_the_gate_reads_the_document(self):
+        from machinome.core.serializer import document_version
+        layered = {**MATT_LOOK, 'coat_weight': 0.5, 'coat_roughness': 0.03}
+        sheen = {**MATT_LOOK, 'sheen_weight': 1.0, 'sheen_roughness': 0.5,
+                 'sheen_tint': '#ffffff'}
+        for color in (layered, sheen,
+                      {'when': 'x', 'on': layered, 'off': '#ffffff'},
+                      {'when': 'x', 'on': MATT_LOOK, 'off': sheen}):
+            with self.subTest(color=color):
+                root = {'name': 'r', 'operations': [],
+                        'children': [{'name': 'c', 'operations': [],
+                                      'color': color}]}
+                self.assertEqual(document_version(root), 17)
+        for color in (MATT_LOOK, {'when': 'x', 'on': MATT_LOOK,
+                                  'off': '#ffffff'}):
+            with self.subTest(color=color):
+                root = {'name': 'r', 'operations': [], 'color': color}
+                self.assertEqual(document_version(root), 16)
+
+    def test_a_numeric_snapshot_publishes_the_chosen_layer(self):
+        node = showroom().Showroom()
+        bind_declared_defaults(node)
+        seen = []
+        for value in (0, 1, 0):
+            node.set_state(switch=value)
+            parts = entries(serialize_node(node, lambda leaf: leaf.name))
+            seen.append((parts['Showroom/lamp/shade']['color'],
+                         parts['Showroom/lamp/cushion']['color']))
+        self.assertEqual(seen, [(MATT_LOOK, FELT_LOOK),
+                                (LACQUER_LOOK, VELVET_LOOK),
+                                (MATT_LOOK, FELT_LOOK)])

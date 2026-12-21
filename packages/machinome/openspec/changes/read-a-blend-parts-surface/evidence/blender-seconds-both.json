@@ -1,0 +1,188 @@
+{
+  "label": "both",
+  "master": "/home/asa/devel/machinome/projects/engines-reconstruction/pobeda-car-1955/coachwork/pobeda-body.blend",
+  "copy_sha256": "d9cbea57c8d8940c3cb3a2d6bd333926654f02dfcf6b7d35dbde4c68bfb173c6",
+  "master_sha256": "d9cbea57c8d8940c3cb3a2d6bd333926654f02dfcf6b7d35dbde4c68bfb173c6",
+  "base_worker_sha256": "b197216398c1655f8a5dd6a5bb7ebfcbd1a5f51c77010efacdc8216fb1f44bfe",
+  "new_worker_sha256": "7b51535e6d8efab0f4c023422a4c7cdc2005b6a509079da48000d02f4eeeb4ce",
+  "blender": "Blender 4.0.2",
+  "runs": [
+    {
+      "worker": "base",
+      "seconds": 8.608,
+      "exit": 0,
+      "objects": 227,
+      "keys": [
+        "blender",
+        "inventory",
+        "objects",
+        "python_not_run",
+        "python_report",
+        "scale_length",
+        "unit_system",
+        "unread"
+      ]
+    },
+    {
+      "worker": "new",
+      "seconds": 8.762,
+      "exit": 0,
+      "objects": 227,
+      "keys": [
+        "blender",
+        "inventory",
+        "materials",
+        "objects",
+        "principled",
+        "python_not_run",
+        "python_report",
+        "scale_length",
+        "unit_system",
+        "unread"
+      ]
+    },
+    {
+      "worker": "base",
+      "seconds": 9.133,
+      "exit": 0,
+      "objects": 227,
+      "keys": [
+        "blender",
+        "inventory",
+        "objects",
+        "python_not_run",
+        "python_report",
+        "scale_length",
+        "unit_system",
+        "unread"
+      ]
+    },
+    {
+      "worker": "new",
+      "seconds": 8.789,
+      "exit": 0,
+      "objects": 227,
+      "keys": [
+        "blender",
+        "inventory",
+        "materials",
+        "objects",
+        "principled",
+        "python_not_run",
+        "python_report",
+        "scale_length",
+        "unit_system",
+        "unread"
+      ]
+    },
+    {
+      "worker": "base",
+      "seconds": 8.856,
+      "exit": 0,
+      "objects": 227,
+      "keys": [
+        "blender",
+        "inventory",
+        "objects",
+        "python_not_run",
+        "python_report",
+        "scale_length",
+        "unit_system",
+        "unread"
+      ]
+    },
+    {
+      "worker": "new",
+      "seconds": 8.724,
+      "exit": 0,
+      "objects": 227,
+      "keys": [
+        "blender",
+        "inventory",
+        "materials",
+        "objects",
+        "principled",
+        "python_not_run",
+        "python_report",
+        "scale_length",
+        "unit_system",
+        "unread"
+      ]
+    },
+    {
+      "worker": "base",
+      "seconds": 9.092,
+      "exit": 0,
+      "objects": 227,
+      "keys": [
+        "blender",
+        "inventory",
+        "objects",
+        "python_not_run",
+        "python_report",
+        "scale_length",
+        "unit_system",
+        "unread"
+      ]
+    },
+    {
+      "worker": "new",
+      "seconds": 8.912,
+      "exit": 0,
+      "objects": 227,
+      "keys": [
+        "blender",
+        "inventory",
+        "materials",
+        "objects",
+        "principled",
+        "python_not_run",
+        "python_report",
+        "scale_length",
+        "unit_system",
+        "unread"
+      ]
+    },
+    {
+      "worker": "base",
+      "seconds": 8.967,
+      "exit": 0,
+      "objects": 227,
+      "keys": [
+        "blender",
+        "inventory",
+        "objects",
+        "python_not_run",
+        "python_report",
+        "scale_length",
+        "unit_system",
+        "unread"
+      ]
+    },
+    {
+      "worker": "new",
+      "seconds": 9.106,
+      "exit": 0,
+      "objects": 227,
+      "keys": [
+        "blender",
+        "inventory",
+        "materials",
+        "objects",
+        "principled",
+        "python_not_run",
+        "python_report",
+        "scale_length",
+        "unit_system",
+        "unread"
+      ]
+    }
+  ],
+  "means": {
+    "base": 8.931,
+    "new": 8.859
+  },
+  "status_before": "?? .jpg\n?? \"pobeda-car-1955/sources/1956 GAZ M20 Concours Restoration.mp4\"\n?? pobeda-car-1955/sources/GAZ-10.jpg\n?? pobeda-car-1955/sources/pobeda-driver.png\n?? pobeda-car-1955/sources/pobeda-engine.png\n?? screenshots/\n",
+  "status_after": "?? .jpg\n?? \"pobeda-car-1955/sources/1956 GAZ M20 Concours Restoration.mp4\"\n?? pobeda-car-1955/sources/GAZ-10.jpg\n?? pobeda-car-1955/sources/pobeda-driver.png\n?? pobeda-car-1955/sources/pobeda-engine.png\n?? screenshots/\n",
+  "status_unchanged": true
+}

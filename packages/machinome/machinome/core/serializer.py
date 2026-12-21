@@ -544,6 +544,17 @@ CONDITIONAL_DOCUMENT_VERSION = 15
 #: payload's, as at 14.
 LOOK_DOCUMENT_VERSION = 16
 
+#: A document whose look object, alone or as a side of a choice, carries a
+#: coat (`coat_weight`) or a sheen (`sheen_weight`): a surface's coat and
+#: sheen (OpenSpec change `read-a-blend-parts-surface`). Read off the
+#: content and above every other step, the look gate included; the
+#: execution kind stays the payload's, as at 14.
+COAT_AND_SHEEN_DOCUMENT_VERSION = 17
+
+#: The keys a look object carries for a coat or a sheen, one of which every
+#: layered look carries.
+_LAYER_WEIGHTS = ('coat_weight', 'sheen_weight')
+
 
 def _is_choice(color):
     """Whether a published `color` is a look chosen by state,
@@ -561,6 +572,19 @@ def _publishes_a_look(root):
                                        or isinstance(color['off'], dict)))):
         return True
     return any(_publishes_a_look(child) for child in root.get('children', ()))
+
+
+def _publishes_a_layer(root):
+    """Whether any node of the serialized tree publishes a look object
+    carrying a coat or a sheen, alone or as a side of a choice."""
+    color = root.get('color')
+    sides = ((color['on'], color['off']) if _is_choice(color)
+             else (color,))
+    if any(isinstance(side, dict)
+           and any(key in side for key in _LAYER_WEIGHTS)
+           for side in sides):
+        return True
+    return any(_publishes_a_layer(child) for child in root.get('children', ()))
 
 
 def _publishes_a_conditional(root, bindings, program, clocked):
@@ -664,8 +688,12 @@ def document_version(root, bindings=(), program=None, clocked=None):
     publishes none answers exactly what it always has. A look object
     published anywhere wins over that (``LOOK_DOCUMENT_VERSION``); a
     document whose looks are all plain colours, chosen or not, answers
-    exactly what it did before looks existed.
+    exactly what it did before looks existed. A look object carrying a
+    coat or a sheen wins over every step (``COAT_AND_SHEEN_DOCUMENT_VERSION``);
+    a document with neither answers exactly what it did before them.
     """
+    if _publishes_a_layer(root):
+        return COAT_AND_SHEEN_DOCUMENT_VERSION
     if _publishes_a_look(root):
         return LOOK_DOCUMENT_VERSION
     if _publishes_a_conditional(root, bindings, program, clocked):

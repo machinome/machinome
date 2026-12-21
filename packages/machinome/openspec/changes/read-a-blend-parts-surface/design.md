@@ -108,7 +108,9 @@ The node type keeps what it read through declared members of the leaf contract o
 
 It is written whether or not a surface was read, so a part with no material keeps one too.
 
-**Published before the STL, in `materialize`.** `materialize` takes the file's reading once (`_evaluated`, Blender running when the process holds no reading of the file as it is), makes the mesh (placed, scaled, `adjust`ed, admitted by the watertight gate) and judges the surface (Decision 3), and only then publishes: first the kept file through `publish_artifact`, then the STL through `publish_artifact`. So:
+**Published before the STL, in `materialize`.** `materialize` publishes first the kept file through `publish_artifact`, then the STL through `publish_artifact`, each written only when it is not current. The first of the two that is written takes the file's reading once (`_evaluated`, Blender running when the process holds no reading of the file as it is), makes the mesh (placed, scaled, `adjust`ed, admitted by the watertight gate) and judges the surface (Decision 3); the second uses the same. So:
+
+- a part prepared with both artifacts current reads nothing and runs no Blender. `optimize = False`, a declared member, prepares a part on every build, and the `blend-import` baseline has Blender found "when and only when an artifact is produced". The implementation first took the reading before asking either artifact, which ran Blender on every build of such a part; the review made it lazy, with a test;
 
 - a refusal (a file Blender cannot read, an object the selection refuses, a mesh the gate refuses, an `adjust` that raises) publishes neither;
 - a current STL always has beside it the surface of the same reading;
@@ -251,6 +253,7 @@ The worker reports what feeds the Surface output: the node's `bl_idname` and its
 | another shader on the Surface output, or none, or muted | nothing | no file surface | yes |
 | slots holding several materials, or a material and an empty slot | nothing | no file surface | yes |
 | a Principled BSDF lacking one of the nine | nothing | no file surface | yes |
+| a material Blender could not read | nothing | no file surface | yes |
 | no material | nothing | no file surface | no |
 
 "No file surface" means what the part showed before this change: its Python colour, an inherited look, or the normal shading.
@@ -264,6 +267,7 @@ The worker reports what feeds the Surface output: the node's `bl_idname` and its
 - several: `no surface is read: as Blender evaluates it, its material slots hold {n} materials ({names}), and a part's surface is read from an object whose slots hold one material. Remove the slots it does not draw with, or give them all the same material; a boolean modifier adds its cutter's.`, an empty slot named `no material`, the names in slot order, each once.
 - missing: `no surface is read: the Principled BSDF of Blender {version} has no input {inputs} of the kind this node reads, which it reads by the input names of Blender 4.0.`
 - refused: `no surface is read: its material {material!r} gives {text}`, the `ValueError`'s text.
+- unread: `no surface is read: Blender could not read its material {material!r} ({why}).`, `{why}` the exception's type and text in one line, or `the file reports no material of that name`. Added at the implementation's review: the worker reads every material of the file on every run, for every part, whether or not Python takes the file's place, so a material whose reading raised would have failed the build of every part of the file, the car's included. The worker now records such a material with its error and reads the others, and the node says it for a part that holds it.
 
 `{inputs}` are the inputs' Blender names, each quoted with `repr`, joined by `, `; `{labels}` the feeding nodes' labels in the same order. When both "outside" warnings apply, each is said, the fed one first.
 

@@ -34,9 +34,28 @@ The rules are the STL leaf's where they can be: the part is a mesh, it is
 admitted only when it is a closed solid unless the node declares
 `require_watertight = False`, and corrections are code, in an
 `adjust(self, mesh)` hook.
+
+The same run reads the object's material, and the part shows it as its
+surface with nothing written in Python: the material its slots hold as
+Blender evaluates the object, when it is a Principled BSDF of plain values
+on the Surface Blender's real-time renderer takes, or a material without
+nodes. What a part's surface cannot carry is said as a warning on the
+logger `node.blender`, and refuses nothing. A `color` or a surface written
+in Python takes the file's place, and a declared `Material` lies beneath
+it.
+
+What was read is kept beside the mesh, `<basepath>.surface.json`,
+published just before the STL in the same preparation, so a build that
+runs no Blender still knows it; the part shows whatever its last build
+kept, and nothing before it is built. The node type's `source_recipe`
+names the mesh and the surface, so a part built before the surface was
+read is read once more, its STL written again with the same bytes. A kept
+surface lost alone, its STL current, comes back only when the part is next
+stale.
 """
 
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -51,6 +70,7 @@ from machinome.node.sources import (require_source_file, source_closure,
                                     ExternalSourceIdentity)
 from machinome.source_generation import consumed_source
 
+logger = logging.getLogger('node.blender')
 
 #: How long Blender may take to read one file before it is stopped. The
 #: longest run measured, reading all 99 rendered parts of a 68 MB master,
@@ -75,10 +95,199 @@ _WORKER = os.path.join(os.path.dirname(os.path.realpath(__file__)),
 #: raised. Only a run that succeeded is kept.
 _readings = {}
 
+#: The surfaces kept beside the meshes, for the rest of the process, keyed on
+#: an observation of the kept file (its path, size, inode and modification
+#: time), as `_readings` is keyed on the master's: a newly published file is
+#: a new inode, and so a new entry. An entry holds the surface, or None, and
+#: its reports are said when the entry is made.
+_kept = {}
+
+#: The nine inputs of the Principled BSDF a surface carries, by their names
+#: in Blender 4.0, each with the kind of value it is read from and the
+#: `SurfaceMaterial` parameter it gives.
+_READ = (('Base Color', 'RGBA', 'base_color'),
+         ('Metallic', 'VALUE', 'metallic'),
+         ('Roughness', 'VALUE', 'roughness'),
+         ('Transmission Weight', 'VALUE', 'transmission_weight'),
+         ('Coat Weight', 'VALUE', 'coat_weight'),
+         ('Coat Roughness', 'VALUE', 'coat_roughness'),
+         ('Sheen Weight', 'VALUE', 'sheen_weight'),
+         ('Sheen Roughness', 'VALUE', 'sheen_roughness'),
+         ('Sheen Tint', 'RGBA', 'sheen_tint'))
+
+#: The fields of a kept surface, by their `SurfaceMaterial` names.
+_FIELDS = ('name', 'base_color', 'metallic', 'roughness',
+           'transmission_weight', 'coat_weight', 'coat_roughness',
+           'sheen_weight', 'sheen_roughness', 'sheen_tint')
+
+#: What a Surface fed by no Principled BSDF is said to have.
+_NOTHING = {'no_output': 'has no material output for EEVEE',
+            'unlinked': 'has nothing on its Surface output',
+            'muted_link': 'has its Surface link muted'}
+
 
 def _forget(path):
     for key in [key for key in _readings if key[0] == path]:
         del _readings[key]
+
+
+def _srgb(linear):
+    """One linear channel as a level of 0 to 255: the sRGB curve of IEC
+    61966-2-1, rounded and clamped, as the core converts its own colours."""
+    c = (12.92 * linear if linear <= 0.0031308
+         else 1.055 * linear ** (1 / 2.4) - 0.055)
+    return min(255, max(0, round(c * 255)))
+
+
+def _hex(linear):
+    """A colour of Blender's linear values as `#rrggbb`, its alpha
+    dropped."""
+    return '#' + ''.join(f'{_srgb(channel):02x}' for channel in linear[:3])
+
+
+def _number(value):
+    """A value Blender keeps in single precision, to six significant
+    digits, its guaranteed decimal digits: 0.27000001072883606 is 0.27."""
+    return float(f'{value:.6g}')
+
+
+def _quoted(names):
+    return ', '.join(repr(name) for name in names)
+
+
+def _surface_of(slots, materials, principled, version):
+    """What the object whose evaluated material `slots` are reads as:
+    (the surface's fields, or None; the reports, each said in the node's
+    voice). The first of the judgement's steps that applies decides."""
+    held = []
+    for name in slots:
+        if name not in held:
+            held.append(name)
+    if all(name is None for name in held):
+        return None, []
+    if len(held) > 1:
+        names = ', '.join('no material' if name is None else repr(name)
+                          for name in held)
+        return None, [
+            f'no surface is read: as Blender evaluates it, its material '
+            f'slots hold {len(held)} materials ({names}), and a part\'s '
+            'surface is read from an object whose slots hold one material. '
+            'Remove the slots it does not draw with, or give them all the '
+            "same material; a boolean modifier adds its cutter's."]
+    name = held[0]
+    material = materials.get(name)
+    if material is None or 'error' in material:
+        why = ('the file reports no material of that name'
+               if material is None else material['error'])
+        return None, [
+            f'no surface is read: Blender could not read its material '
+            f'{name!r} ({why}).']
+    if not material['use_nodes']:
+        return _made(name, {'base_color': _hex(material['diffuse_color']),
+                            'metallic': _number(material['metallic']),
+                            'roughness': _number(material['roughness'])})
+
+    surface = material['surface']
+    what = _NOTHING.get(surface['nothing'])
+    if what is None and surface['node'] != 'ShaderNodeBsdfPrincipled':
+        what = f"has a {surface['label']} on its Surface output"
+    if what is None and surface['muted']:
+        what = 'has its Principled BSDF muted'
+    if what is not None:
+        return None, [
+            f'no surface is read: its material {name!r} {what}, and a '
+            "part's surface is read from a Principled BSDF on the Surface "
+            'output.']
+
+    inputs = {entry['name']: entry for entry in surface['inputs']}
+    missing = [key for key, kind, _ in _READ
+               if key not in inputs or inputs[key]['type'] != kind]
+    if missing:
+        return None, [
+            f'no surface is read: the Principled BSDF of Blender {version} '
+            f'has no input {_quoted(missing)} of the kind this node reads, '
+            'which it reads by the input names of Blender 4.0.']
+
+    fed = [key for key, _, _ in _READ if inputs[key]['linked'] is not None]
+    if fed:
+        verb = 'is' if len(fed) == 1 else 'are'
+        labels = ', '.join(inputs[key]['linked'] for key in fed)
+        return None, [
+            f'no surface is read: in its material {name!r}, {_quoted(fed)} '
+            f'of the Principled BSDF {verb} fed by other nodes ({labels}), '
+            "and a part's surface is read from plain values only."]
+
+    values = {}
+    for key, kind, parameter in _READ:
+        value = inputs[key]['value']
+        values[parameter] = _hex(value) if kind == 'RGBA' else _number(value)
+    fields, reports = _made(name, values)
+    if fields is None:
+        return fields, reports
+
+    defaults = {entry['name']: entry['value']
+                for entry in principled['inputs']}
+    read = {key for key, _, _ in _READ}
+    outside = [entry for entry in surface['inputs']
+               if entry['name'] not in read and entry['enabled']]
+    fed = [entry for entry in outside if entry['linked'] is not None]
+    unset = object()
+    changed = [entry for entry in outside if entry['linked'] is None
+               and defaults.get(entry['name'], unset) != entry['value']]
+    if fed:
+        labels = ', '.join(entry['linked'] for entry in fed)
+        reports.append(
+            f'its material {name!r} feeds '
+            f"{_quoted(entry['name'] for entry in fed)} of the Principled "
+            f'BSDF from other nodes ({labels}), which a part\'s surface does '
+            'not carry; the part shows the rest of the material without '
+            'them.')
+    if changed:
+        reports.append(
+            f"its material {name!r} sets "
+            f"{_quoted(entry['name'] for entry in changed)} away from "
+            "Blender's defaults, which a part's surface does not carry; the "
+            'part shows the rest of the material without them.')
+    return fields, reports
+
+
+def _made(name, values):
+    """The fields of the `SurfaceMaterial` named `name` of `values`, and
+    no report; or None and the refusal, when it refuses one."""
+    from machinome.material import SurfaceMaterial
+    try:
+        made = SurfaceMaterial(name, **values)
+    except ValueError as error:
+        return None, [f'no surface is read: its material {name!r} gives '
+                      f'{error}']
+    return {field: getattr(made, field) for field in _FIELDS}, []
+
+
+def _kept_surface(path):
+    """What is kept at `path`, from this process's entry for the file as it
+    is: ((the surface or None, the object's name, the reports), whether the
+    entry was made now); or None when nothing is kept there. No currency
+    question is asked: the surface kept beside a mesh is the one read with
+    it."""
+    try:
+        observed = os.stat(path)
+    except FileNotFoundError:
+        return None
+    key = (path, observed.st_size, observed.st_ino, observed.st_mtime_ns)
+    entry = _kept.get(key)
+    if entry is not None:
+        return entry, False
+    for stale in [stale for stale in _kept if stale[0] == path]:
+        del _kept[stale]
+    with open(path) as stream:
+        kept = json.load(stream)
+    surface = None
+    if kept['surface'] is not None:
+        from machinome.material import SurfaceMaterial
+        fields = dict(kept['surface'])
+        surface = SurfaceMaterial(fields.pop('name'), **fields)
+    entry = _kept[key] = (surface, kept['object'], kept['reports'])
+    return entry, True
 
 
 def _select(inventory, name):
@@ -224,6 +433,17 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
     #: validate.
     namespace = None
 
+    #: What the node type reads of the file, folded into both artifacts'
+    #: records: a part whose artifacts were recorded without it is stale,
+    #: so a part built before the surface was read is read once more. A
+    #: change to what is read changes it.
+    source_recipe = 'machinome.node.blender: the mesh and the surface, 1'
+
+    #: Set only by the `color` setter below, and only for a non-None
+    #: assignment, as the STEP node's: the property must tell "never
+    #: assigned" apart from "assigned None".
+    _declared_color = None
+
     def __init__(self, *args, **kwargs):
         module = sys.modules[self.__class__.__module__]
         wrapper = os.path.realpath(module.__file__)
@@ -245,22 +465,84 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
     def render(self):
         return self
 
+    def kept_artifacts(self):
+        return (self._kept_file(),)
+
     def materialize(self, _):
-        # The artifact is this node's own, produced only when it is stale
-        # (`publish_artifact` asks); Blender runs inside `write`, so a
-        # failure publishes nothing.
+        # Both artifacts are this node's own, each produced only when it
+        # is stale (`publish_artifact` asks), so a part prepared with both
+        # current runs no Blender. The first of them written takes the
+        # file's reading, makes and admits the mesh and judges the
+        # surface, so a refusal publishes neither. The kept surface goes
+        # first: a current STL always has beside it the surface of its own
+        # reading, and a preparation that dies between the two leaves the
+        # STL stale.
+        made = []
+
+        def reading():
+            if not made:
+                result, mesh = self._materialized_mesh()
+                surface, reports = _surface_of(
+                    result['slots'], result['materials'],
+                    result['principled'], result['blender'])
+                made.append((mesh, json.dumps(
+                    {'object': result['object'], 'surface': surface,
+                     'reports': reports}, sort_keys=True)))
+            return made[0]
+
+        def write_kept(temporary):
+            text = reading()[1]
+            with open(temporary, 'w') as stream:
+                stream.write(text)
+
+        self.publish_artifact(self._kept_file(), write_kept)
         self.publish_artifact(
             self.stl_file,
-            lambda temporary: self._materialized_mesh().export(
-                temporary, file_type='stl'))
+            lambda temporary: reading()[0].export(temporary,
+                                                  file_type='stl'))
+
+    #: A subclass that declares its own `color` shadows this property with
+    #: a plain class attribute, so it is never invoked and nothing kept is
+    #: read for it. This descriptor is reached only by a subclass that
+    #: leaves `color` undeclared.
+    @property
+    def color(self):
+        if self._declared_color is not None:
+            return self._declared_color
+        # Before the node base's constructor has named the artifacts, as
+        # when a subclass assigns its colour first, nothing is kept yet.
+        basepath = vars(self).get('basepath')
+        if basepath is None:
+            return None
+        found = _kept_surface(self._kept_file())
+        if found is None:
+            return None
+        (surface, name, reports), new = found
+        if new:
+            for report in reports:
+                logger.warning(f'{self.name}: {name!r} in '
+                               f'{self.blend_source}: {report}')
+        return surface
+
+    @color.setter
+    def color(self, value):
+        # Only a non-None assignment is a declaration: the framework's own
+        # initialisation, or a subclass writing `self.color = None`, must
+        # not hide the file's surface.
+        if value is not None:
+            self._declared_color = value
+
+    def _kept_file(self):
+        """Where the surface read with the mesh is kept, beside the STL."""
+        return f'{self.basepath}.surface.json'
 
     ##############################################
     # Materialization
 
     def _materialized_mesh(self):
-        """The geometry this node's artifact holds: the object Blender
-        evaluated, placed, in millimetres, corrected by `adjust`, admitted
-        by the gate."""
+        """The reading and the geometry this node's artifact holds: the
+        object Blender evaluated, placed, in millimetres, corrected by
+        `adjust`, admitted by the gate."""
         result, vertices, triangles = self._evaluated()
         factor = _millimetres_per_unit(result['unit_system'],
                                        result['scale_length'])
@@ -274,7 +556,7 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
 
         self._require_admissible(mesh, result['object'])
 
-        return mesh
+        return result, mesh
 
     def _evaluated(self):
         """This node's object as Blender read it, judged: (result, vertices,
@@ -318,7 +600,8 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
         if not record['evaluated']:
             self._judge({**result, 'outcome': 'not_evaluated'})
         result.update(matrix=record['matrix'], vertices=record['vertices'],
-                      triangles=record['triangles'])
+                      triangles=record['triangles'],
+                      slots=record['materials'])
         if len(triangles) == 0:
             raise ValueError(
                 f"{self.name}: {name!r} in {source} evaluates to no "
@@ -384,7 +667,7 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
 
         facts = {key: result[key] for key in (
             'blender', 'unit_system', 'scale_length', 'python_not_run',
-            'python_report', 'inventory')}
+            'python_report', 'inventory', 'materials', 'principled')}
         return {'facts': facts, 'objects': objects,
                 'unread': list(result['unread'])}
 

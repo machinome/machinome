@@ -15,6 +15,11 @@ private name from `machinome` or one of its internal modules, define a
 method that overrides a private member of a leaf base, or read one through
 `self`. And a leaving module imports from the core only the modules the
 contract declares.
+
+The Blender node type (`machinome.node.blender` and its worker), written
+outside the core from the start, is held to the same rules (OpenSpec change
+`read-a-blend-parts-surface`, design Decision 9), and its worker, which
+only Blender runs, imports nothing from `machinome`.
 """
 
 import ast
@@ -30,6 +35,11 @@ LEAVING = [importlib.util.find_spec(f'machinome.node.{name}').origin
            for name in ('cadquery', 'build123d', 'step', 'molejo')]
 STAND_INS = sorted(glob.glob(os.path.join(BASEDIR, 'contract_package',
                                           '*.py')))
+#: The Blender node type's module and the worker Blender runs.
+BLENDER = importlib.util.find_spec('machinome.node.blender').origin
+BLENDER_WORKER = os.path.join(os.path.dirname(BLENDER), 'worker.py')
+#: Every module outside the core held to the leaf contract's rules.
+OUTSIDE = [*LEAVING, BLENDER, BLENDER_WORKER]
 
 #: Modules no leaf outside the core may import.
 INTERNAL_MODULES = {'machinome.currency', 'machinome.brep_cache',
@@ -53,6 +63,10 @@ ALLOWED = {
     ('step.py', 'machinome.node.cadquery', 'workplane_shape'):
         'machinome-node-step requires machinome-node-cadquery '
         '(`cut-the-brep-nodes`)',
+    ('__init__.py', 'machinome.material', 'SurfaceMaterial'):
+        'read-a-blend-parts-surface: the Blender node supplies the surface '
+        'its object has in the file as its own `color`, an instance of the '
+        'public class a project imports from machinome.material',
     **{(module, 'machinome.extras', 'require_extra'):
        'lean-install: a kernel module refuses its absent extra at import '
        '(kernel-extras); at the cut (`cut-the-brep-nodes`) the check stays '
@@ -143,17 +157,17 @@ class NoPrivateReachTest(TestCase):
 
     def test_no_stand_in_or_leaving_adapter_reaches_a_private(self):
         self.assertTrue(STAND_INS)
-        for path in [*STAND_INS, *LEAVING]:
+        for path in [*STAND_INS, *OUTSIDE]:
             with self.subTest(path=os.path.relpath(path, REPO_DIR)):
                 self.assertEqual(_reaches(path, self.private_members), [])
 
     def test_a_leaving_adapter_imports_only_declared_core_modules(self):
-        found = [entry for path in LEAVING
+        found = [entry for path in OUTSIDE
                  for entry in _undeclared_imports(path)]
         self.assertEqual(sorted(set(found) - set(ALLOWED)), [])
 
     def test_every_allowed_exception_is_real_and_has_a_reason(self):
-        found = {entry for path in LEAVING
+        found = {entry for path in OUTSIDE
                  for entry in _undeclared_imports(path)}
         for entry, reason in ALLOWED.items():
             with self.subTest(entry=entry):
@@ -165,3 +179,16 @@ class NoPrivateReachTest(TestCase):
             path = os.path.join(BASEDIR, 'contract_package', name)
             with self.subTest(stand_in=name):
                 self.assertEqual(_undeclared_imports(path), [])
+
+    def test_the_blender_worker_imports_nothing_from_machinome(self):
+        with open(BLENDER_WORKER) as handle:
+            tree = ast.parse(handle.read(), BLENDER_WORKER)
+        found = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                found.append(node.module or '')
+            elif isinstance(node, ast.Import):
+                found.extend(alias.name for alias in node.names)
+        self.assertTrue(found)
+        self.assertEqual([name for name in found
+                          if name.split('.')[0] == 'machinome'], [])

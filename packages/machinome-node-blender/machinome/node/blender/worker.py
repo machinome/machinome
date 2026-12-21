@@ -20,9 +20,21 @@ int32 vertex indices per triangle, as Blender triangulates the evaluated
 mesh), for the k-th object read. `result.json`, written last, says what was
 found: Blender's version, the scene's unit system and unit scale, whether
 Blender reported Python it did not run, the inventory, `objects` (one record
-per object read, in name order: its name, whether Blender evaluated it, and
-when it did its world matrix and its vertex and triangle counts) and
-`unread` (the objects other than the requested one whose reading raised).
+per object read, in name order: its name, whether Blender evaluated it,
+when it did its world matrix and its vertex and triangle counts, and
+`materials`, its material slots as Blender evaluates the object, in slot
+order: each slot's material's name, null for an empty slot, `[]` for an
+object with no slot; the faces' material indices are not read, since
+Blender can give an evaluated face a different one on each run of one
+file), `unread` (the objects other than the requested one whose reading
+raised), `materials` (every material of the file by name: whether it uses
+nodes, its display colour, metallic and roughness, and `surface`, what
+feeds the Surface of its material output for EEVEE, followed through
+reroutes, with every input of an unmuted Principled BSDF found there: its
+name, type, whether Blender enables it, its value and the label of the node
+feeding it; or `error` alone, the exception in one line, for a material
+whose reading raised) and `principled` (every input of a Principled BSDF
+Blender makes fresh, the defaults the node compares with).
 
 It uses `bpy` and the standard library only. It applies no selection rule:
 which object is a node's part, every rule of geometry -- placement,
@@ -89,7 +101,10 @@ def _read(obj, depsgraph, output, k):
     recorded as not evaluated, with no arrays."""
     evaluated = obj.evaluated_get(depsgraph)
     record = {'name': obj.name, 'evaluated': bool(evaluated.is_evaluated),
-              'matrix': None, 'vertices': 0, 'triangles': 0}
+              'matrix': None, 'vertices': 0, 'triangles': 0,
+              'materials': [None if slot.material is None
+                            else slot.material.name
+                            for slot in evaluated.material_slots]}
     if not record['evaluated']:
         return record
     mesh = evaluated.to_mesh()
@@ -108,6 +123,97 @@ def _read(obj, depsgraph, output, k):
     record['vertices'] = len(vertices) // 3
     record['triangles'] = len(triangles) // 3
     return record
+
+
+def _value(socket):
+    """A socket's value as JSON: a number, a list for a colour or a vector,
+    None for a socket with none."""
+    value = getattr(socket, 'default_value', None)
+    if value is None or isinstance(value, (int, float)):
+        return value
+    return [float(item) for item in value]
+
+
+def _inputs(node):
+    """Every input of `node`, in its order: name, type, whether Blender
+    enables it, value, and the label of the node linked into it, a reroute
+    included, or None."""
+    return [{'name': socket.name, 'type': socket.type,
+             'enabled': bool(socket.enabled), 'value': _value(socket),
+             'linked': (socket.links[0].from_node.bl_label
+                        if socket.is_linked and socket.links else None)}
+            for socket in node.inputs]
+
+
+def _surface(material):
+    """What feeds the Surface of the material output Blender's real-time
+    renderer takes: `node` and `label` of the node found there, through any
+    reroutes, whether it is `muted`, and its `inputs` when it is an unmuted
+    Principled BSDF; or `nothing`, why no node feeds it: `no_output`,
+    `unlinked` or `muted_link`."""
+    found = {'node': None, 'label': None, 'muted': False, 'nothing': None,
+             'inputs': None}
+    output = material.node_tree.get_output_node('EEVEE')
+    if output is None:
+        return {**found, 'nothing': 'no_output'}
+    socket = output.inputs['Surface']
+    while True:
+        if not socket.is_linked or not socket.links:
+            return {**found, 'nothing': 'unlinked'}
+        link = socket.links[0]
+        if link.is_muted:
+            return {**found, 'nothing': 'muted_link'}
+        node = link.from_node
+        if node.bl_idname != 'NodeReroute':
+            break
+        socket = node.inputs[0]
+    found.update(node=node.bl_idname, label=node.bl_label,
+                 muted=bool(node.mute))
+    if node.bl_idname == 'ShaderNodeBsdfPrincipled' and not node.mute:
+        found['inputs'] = _inputs(node)
+    return found
+
+
+def _material(material):
+    """One material of the file: whether it uses nodes, its display colour
+    (linear), metallic and roughness, and what feeds its Surface when it
+    uses nodes (Blender ignores a node tree it does not use)."""
+    uses_nodes = bool(material.use_nodes and material.node_tree is not None)
+    return {'use_nodes': uses_nodes,
+            'diffuse_color': [float(value)
+                              for value in material.diffuse_color],
+            'metallic': float(material.metallic),
+            'roughness': float(material.roughness),
+            'surface': _surface(material) if uses_nodes else None}
+
+
+def _materials(materials):
+    """Every material of `materials` by name. One whose reading raises is
+    recorded with `error`, the exception in one line, and the others are
+    read: a part of another material is read all the same, and a part of
+    this one is built without a surface."""
+    read = {}
+    for material in materials:
+        try:
+            read[material.name] = _material(material)
+        except Exception as error:
+            traceback.print_exc()
+            read[material.name] = {
+                'error': f'{type(error).__name__}: {error}'}
+    return read
+
+
+def _principled(bpy):
+    """Every input of a Principled BSDF Blender makes now, in a node group
+    made for it and removed after: the defaults of this Blender."""
+    group = bpy.data.node_groups.new('machinome defaults', 'ShaderNodeTree')
+    try:
+        node = group.nodes.new('ShaderNodeBsdfPrincipled')
+        return {'inputs': [{key: entry[key] for key in
+                            ('name', 'type', 'enabled', 'value')}
+                           for entry in _inputs(node)]}
+    finally:
+        bpy.data.node_groups.remove(group)
 
 
 def main(request_path):
@@ -149,6 +255,11 @@ def main(request_path):
             traceback.print_exc()
             unread.append(name)
 
+    # After the objects are read, so nothing made here is evaluated with
+    # them; the file is never saved.
+    principled = _principled(bpy)
+    materials = _materials(bpy.data.materials)
+
     result = {
         'blender': bpy.app.version_string,
         'unit_system': units.system,
@@ -159,6 +270,8 @@ def main(request_path):
         'inventory': inventory,
         'objects': objects,
         'unread': unread,
+        'materials': materials,
+        'principled': principled,
     }
 
     with open(os.path.join(output, 'result.json'), 'w') as stream:
