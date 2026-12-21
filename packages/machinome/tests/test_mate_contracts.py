@@ -16,6 +16,15 @@ from machinome.simulation.clocked import ClockedError
 from .base import BaseNodeTest
 from .test_mates import matrix_of
 
+def moved(sim, input_id, **words):
+    """`input_id` signalled on a machine with a `State`, and run for its
+    one second: the run, and what it says of the signal."""
+    sim.signal(input_id, **words)
+    ran = sim.run(1)
+    found, = [one for one in ran.signals if one.input == input_id]
+    return ran, found
+
+
 
 class Handle(Solid2Node):
     origin = Frame()
@@ -184,7 +193,7 @@ class MateContractTest(BaseNodeTest):
                 at=lambda source, target: lambda value: value >= 40,
                 law=lambda source, target: lambda value: 1)
         sim = Sim(Clocked())
-        sim.move('request', to=120)
+        moved(sim, 'request', to=120)
         self.assertEqual(sim.state['request'], 90)
 
     def test_curta_shaped_twin_stop_relief_ancestor_limit_pose_and_replay(self):

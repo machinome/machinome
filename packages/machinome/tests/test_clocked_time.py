@@ -55,8 +55,8 @@ def assert_releases(case, commits, count):
     """
     case.assertEqual(len(commits), count)
     for commit, ideal in zip(commits, releases(count)):
-        case.assertLessEqual(abs(commit.value - ideal), math.ulp(ideal),
-                             f'{commit.value!r} is not the landing of the '
+        case.assertLessEqual(abs(commit.time - ideal), math.ulp(ideal),
+                             f'{commit.time!r} is not the landing of the '
                              f'release at {ideal!r}')
 
 
@@ -138,10 +138,10 @@ class BankTest(BaseNodeTest):
 
     def test_snapshot_and_restore_carry_the_instant(self):
         sim = Sim(Regulator())
-        sim.move('time', by=T)
+        sim.run(T)
         saved = sim.snapshot()
         held = sim.state
-        sim.move('time', by=T)
+        sim.run(T)
         self.assertNotEqual(sim.state, held)
         sim.restore(saved)
         self.assertEqual(sim.state, held)
@@ -149,7 +149,7 @@ class BankTest(BaseNodeTest):
 
     def test_reset_returns_the_clock_to_zero(self):
         sim = Sim(Regulator())
-        sim.move('time', by=3 * T)
+        sim.run(3 * T)
         sim.reset()
         self.assertEqual(sim.state, {'count': 0, 'engaged': 1, 'time': 0.0})
 
@@ -199,27 +199,28 @@ class PoseDeliveryTest(BaseNodeTest):
 
     def test_one_request_poses_the_tree_once(self):
         sim = Sim(Regulator())
-        walks = self._walks(lambda: sim.move('time', by=10 * T))
+        walks = self._walks(lambda: sim.run(10 * T))
         self.assertEqual(len(walks), 1)
         self.assertIsNotNone(walks[0])
 
     def test_a_model_with_no_clock_enters_the_walk_with_no_visit(self):
         sim = Sim(Clockless())
-        walks = self._walks(lambda: sim.move('crank', by=360.0))
+        sim.signal('crank', by=360.0)
+        walks = self._walks(lambda: sim.run(1))
         self.assertEqual(walks, [None])
 
     def test_a_descendant_reads_the_banked_seconds(self):
         from .clocked_project.pendulum import Nested
 
         sim = Sim(Nested())
-        sim.move('time', by=T / 4)
+        sim.run(T / 4)
         self.assertEqual(sim.node.arm.time, T / 4)
         self.assertAlmostEqual(sim.node.arm.tip.swing.value, A)
 
     def test_the_pose_follows_the_clock_and_the_build_path_reads_t(self):
         node = Regulator()
         sim = Sim(node)
-        sim.move('time', by=3 * T / 4)
+        sim.run(3 * T / 4)
         self.assertEqual(sim.time, 3 * T / 4)
         # BY HAND: 3T/4 is three quarters of a period, where the swing
         # stands at -A.
@@ -239,78 +240,75 @@ class PoseDeliveryTest(BaseNodeTest):
 
 
 class RequestTest(BaseNodeTest):
-    """Task 4: the request that moves the clock -- the SAME verb, the
-    same value object, seconds in and seconds out (design section 4)."""
+    """The run that lets the clock pass, seconds in and seconds out."""
 
     def test_by_and_to_move_the_clock_in_seconds(self):
         sim = Sim(Regulator())
-        made = sim.move('time', by=T)
-        self.assertEqual(made.input, 'time')
-        self.assertEqual(made.by, T)
-        self.assertEqual(made.admitted, T)
+        made = sim.run(T)
+        self.assertEqual((made.origin, made.end), (0.0, T))
         self.assertEqual(made.stops, ())
         self.assertEqual(sim.time, T)
-        made = sim.move('time', to=3 * T)
-        self.assertEqual(made.admitted, 2 * T)
+        made = sim.run(2 * T)
+        self.assertEqual((made.origin, made.end), (T, 3 * T))
         self.assertEqual(sim.time, 3 * T)
 
     def test_a_negative_request_is_refused_naming_both_instants(self):
         sim = Sim(Regulator())
-        sim.move('time', by=T)
+        sim.run(T)
         before = sim.state
         posed = sim.node.bob.swing.value
         with self.assertRaises(ValueError) as caught:
-            sim.move('time', by=-1.0)
+            sim.run(-1.0)
         message = str(caught.exception)
         self.assertIn(repr(T), message)
-        self.assertIn('BACKWARDS', message)
+        self.assertIn('-1.0', message)
+        self.assertIn('never runs backwards', message)
         self.assertEqual(sim.state, before)
         self.assertEqual(sim.node.bob.swing.value, posed)
 
     def test_a_to_behind_the_bank_is_refused(self):
         sim = Sim(Regulator())
-        sim.move('time', by=3 * T)
+        sim.run(3 * T)
         before = sim.state
         with self.assertRaises(ValueError) as caught:
-            sim.move('time', to=T)
+            sim.run(T - 3 * T)
         message = str(caught.exception)
         self.assertIn(repr(3 * T), message)
-        self.assertIn(repr(T), message)
+        self.assertIn(repr(T - 3 * T), message)
         self.assertEqual(sim.state, before)
 
     def test_zero_is_admitted_and_commits_nothing(self):
         sim = Sim(Regulator())
-        sim.move('time', by=T)
+        sim.run(T)
         held = sim.state
-        made = sim.move('time', by=0)
-        self.assertEqual(made.admitted, 0.0)
+        made = sim.run(0)
+        self.assertEqual((made.origin, made.end), (T, T))
         self.assertEqual(made.commits, ())
         self.assertEqual(sim.state, held)
-        # `to=` the banked instant is the same request.
-        made = sim.move('time', to=T)
-        self.assertEqual(made.admitted, 0.0)
-        self.assertEqual(made.commits, ())
 
     def test_a_request_on_a_clocked_root_with_no_base_is_refused(self):
+        """Every machine banks its clock, and a run lets it pass whether
+        or not the root's relations read it."""
         sim = Sim(Clockless())
-        with self.assertRaises(ValueError) as caught:
-            sim.move('time', by=1.0)
-        self.assertIn('Time.elapsed()', str(caught.exception))
+        made = sim.run(1.0)
+        self.assertEqual((made.origin, made.end), (0.0, 1.0))
+        self.assertEqual(sim.time, 1.0)
 
     def test_a_request_naming_a_state_or_a_coordinate_is_refused(self):
         sim = Sim(Regulator())
         with self.assertRaises(ValueError) as caught:
-            sim.move('count', by=1)
+            sim.signal('count', by=1)
         self.assertIn('State', str(caught.exception))
         with self.assertRaises(ValueError) as caught:
-            sim.move('bob.swing', by=1.0)
+            sim.signal('bob.swing', by=1.0)
         self.assertIn('bob.swing', str(caught.exception))
 
     def test_both_by_and_to_are_refused_on_the_clock(self):
+        """The clock is not a signal, whatever its words."""
         sim = Sim(Regulator())
         with self.assertRaises(ValueError) as caught:
-            sim.move('time', by=1.0, to=2.0)
-        self.assertIn('exactly one', str(caught.exception))
+            sim.signal('time', by=1.0, to=2.0)
+        self.assertIn('sim.run', str(caught.exception))
 
 
 class EventsOnTheClockTest(BaseNodeTest):
@@ -319,7 +317,7 @@ class EventsOnTheClockTest(BaseNodeTest):
 
     def test_one_request_fires_the_releases_on_its_path(self):
         sim = Sim(Regulator(), record=8)
-        made = sim.move('time', by=T)
+        made = sim.run(T)
         # BY HAND: the level rises at t = T/4 and every T/2 after it, so
         # one period holds exactly two releases, at 0.5 and 1.5 seconds.
         assert_releases(self, made.commits, 2)
@@ -335,37 +333,37 @@ class EventsOnTheClockTest(BaseNodeTest):
         the discrepancy is recorded in `evidence.md` under "Design
         questions" rather than papered over."""
         sim = Sim(Regulator())
-        made = sim.move('time', by=40 * T)
+        made = sim.run(40 * T)
         assert_releases(self, made.commits, 80)
         self.assertEqual(sim.state['count'], 80)
         self.assertEqual(sim.time, 40 * T)
         # And the forty the scenario names is the request that covers
         # forty half swings.
         again = Sim(Regulator())
-        forty = again.move('time', by=20 * T)
+        forty = again.run(20 * T)
         assert_releases(self, forty.commits, 40)
         self.assertEqual(again.state['count'], 40)
 
     def test_ten_short_requests_equal_one_long_one(self):
         long_one = Sim(Regulator())
-        made = long_one.move('time', by=10 * T)
+        made = long_one.run(10 * T)
         short = Sim(Regulator())
         instants = []
         for _index in range(10):
-            instants.extend(commit.value
-                            for commit in short.move('time', by=T).commits)
+            instants.extend(commit.time for commit in short.run(T).commits)
         self.assertEqual(short.state, long_one.state)
-        self.assertEqual(instants, [commit.value for commit in made.commits])
+        self.assertEqual(instants, [commit.time for commit in made.commits])
 
     def test_a_driver_request_at_a_standing_clock_fires_nothing(self):
         sim = Sim(Regulator())
-        made = sim.move('engaged', to=0)
+        sim.signal('engaged', to=0, duration=0)
+        made = sim.run(0)
         self.assertEqual(made.commits, ())
         self.assertEqual(sim.time, 0.0)
         self.assertEqual(sim.state['count'], 0)
-        # And a time request over the disengaged escapement commits the
-        # count the law gives: count + 0, held.
-        after = sim.move('time', by=T)
+        # And a run over the disengaged escapement commits the count the
+        # law gives: count + 0, held.
+        after = sim.run(T)
         self.assertEqual(len(after.commits), 2)
         self.assertEqual(sim.state['count'], 0)
 
@@ -373,7 +371,7 @@ class EventsOnTheClockTest(BaseNodeTest):
         from .clocked_project.pendulum import ClockAlone
 
         sim = Sim(ClockAlone())
-        made = sim.move('time', by=T)
+        made = sim.run(T)
         assert_releases(self, made.commits, 2)
         self.assertEqual(sim.state['count'], 2)
 
@@ -391,8 +389,8 @@ class EventsOnTheClockTest(BaseNodeTest):
         sim = Sim(Regulator())
         with self.assertRaises(ClockedError) as caught:
             # BY HAND: one release every second, so 1001 seconds crosses
-            # one more surface than the framework admits on one request.
-            sim.move('time', by=1001.0)
+            # one more surface than the framework admits on one run.
+            sim.run(1001.0)
         message = str(caught.exception)
         self.assertIn('1000', message)
         self.assertIn('1001.0', message)
@@ -475,7 +473,7 @@ class ClockAsASourceTest(BaseNodeTest):
 
     def test_the_law_receives_the_seconds_positionally(self):
         sim = Sim(Regulator())
-        sim.move('time', by=T)
+        sim.run(T)
         # The law is `count + engaged`, and `engaged` stands at one, so
         # a count of two is the two releases read in written order.
         self.assertEqual(sim.state['count'], 2)
@@ -694,20 +692,24 @@ class BoundsAndTheClockTest(BaseNodeTest):
         from .clocked_project.pendulum import Lift
 
         sim = Sim(Lift(), record=8)
-        # ADR-126 unchanged: the driver stops at the declared bound and
-        # reports it.
-        made = sim.move('lift', by=20.0)
-        self.assertEqual(made.admitted, STROKE)
+        # ADR-126 unchanged: the driver's signal halts at the declared
+        # bound and the run reports it.
+        sim.signal('lift', by=20.0)
+        made = sim.run(1)
+        lift, = made.signals
+        self.assertEqual((lift.status, lift.admitted), ('blocked', STROKE))
         self.assertEqual(len(made.stops), 1)
         self.assertEqual(made.stops[0].coordinate, 'plate.lift')
         self.assertEqual(sim.state['lift'], STROKE)
-        # A request along the CLOCK is clipped by nothing: a declared
-        # range is a mechanical stop, and no interlock holds a clock.
-        travelled = sim.move('time', by=10 * T)
+        # The CLOCK is halted by nothing: a declared range is a
+        # mechanical stop, and no interlock holds a clock.
+        travelled = sim.run(10 * T)
         self.assertEqual(travelled.stops, ())
-        self.assertEqual(travelled.admitted, 10 * T)
-        self.assertEqual(sim.time, 10 * T)
-        self.assertEqual(sim.state['count'], 20)
+        self.assertEqual((travelled.origin, travelled.end), (1.0, 1.0 + 10 * T))
+        self.assertEqual(sim.time, 1.0 + 10 * T)
+        # BY HAND: a release at 0.5 s and every second after it, so the
+        # twenty-one seconds hold twenty-one.
+        self.assertEqual(sim.state['count'], 21)
 
     def test_a_time_request_that_leaves_a_range_is_refused_whole(self):
         from .clocked_project.pendulum import Ranged
@@ -715,11 +717,11 @@ class BoundsAndTheClockTest(BaseNodeTest):
         sim = Sim(Ranged(), record=8)
         # BY HAND: two releases stand inside the quarter (2 * 36 = 72 of
         # 90 degrees) and a third does not (108).
-        sim.move('time', by=T)
+        sim.run(T)
         before = sim.state
         posed = sim.node.face.turn.value
         with self.assertRaises(JointRangeError) as caught:
-            sim.move('time', by=2 * T)
+            sim.run(2 * T)
         message = str(caught.exception)
         self.assertIn('face.turn', message)
         self.assertIn('high', message)
@@ -752,11 +754,11 @@ class RefusedNamesTest(BaseNodeTest):
     # instruction under a clocked root is ONE REQUEST under EVERY time
     # base, so it is refused here no more than `move` is.
     # `run` is not here: it lets machine time pass on every machine.
-    REFUSED = ('at', 'every', 'tick', 'rate', 'commands',
-               'program', 'crossings')
+    # `at` and `every` are not here: they schedule at exact instants on
+    # every machine.
+    REFUSED = ('tick', 'rate', 'commands', 'program', 'crossings')
 
-    CALLS = {'at': (0.0,), 'every': (1.0, print),
-             'rate': ('engaged', 1.0)}
+    CALLS = {'rate': ('engaged', 1.0)}
 
     def test_every_cadence_name_is_still_refused(self):
         sim = Sim(Regulator())
@@ -772,8 +774,8 @@ class RefusedNamesTest(BaseNodeTest):
 
     def test_the_clocked_surface_and_the_clock_are_admitted(self):
         sim = Sim(Regulator())
-        for name in ('move', 'trigger', 'snapshot', 'restore', 'reset',
-                     'initial', 'state', 'commits', 'stops', 'time',
-                     'signal', 'run'):
+        for name in ('snapshot', 'restore', 'reset', 'initial', 'state',
+                     'commits', 'stops', 'time', 'signal', 'run', 'at',
+                     'every'):
             with self.subTest(name=name):
                 self.assertTrue(hasattr(sim, name))

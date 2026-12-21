@@ -15,6 +15,15 @@ from .constraint_project import (Drive, Flat, Machine, NativeDrive, SeveralScope
                                  nested_machine)
 from .running_project.parts import Arbor, Block, Floater, Wheel
 
+def moved(sim, input_id, **words):
+    """`input_id` signalled on a machine with a `State`, and run for its
+    one second: the run, and what it says of the signal."""
+    sim.signal(input_id, **words)
+    ran = sim.run(1)
+    found, = [one for one in ran.signals if one.input == input_id]
+    return ran, found
+
+
 
 class NestedStopTest(BaseNodeTest):
     def test_installed_own_bound_freezes_the_committed_coordinate(self):
@@ -174,11 +183,11 @@ class PosingTest(BaseNodeTest):
             Machine.drive.disc.turn.constrain(range=(None, Bound(
                 lambda own, phase: 120+phase, reads=(Machine.bank.ones.turn,))))
         sim = Sim(Clocked())
-        self.assertEqual(sim.move('crank', to=150).admitted, 124)
-        self.assertEqual(sim.move('phase', to=-10).admitted, 0)
+        self.assertEqual(moved(sim, 'crank', to=150)[1].admitted, 124)
+        self.assertEqual(moved(sim, 'phase', to=-10)[1].admitted, 0)
         self.assertEqual(sim.state['phase'], 4)
-        sim.move('phase', to=20)
-        self.assertEqual(sim.move('crank', to=150).admitted, 16)
+        moved(sim, 'phase', to=20)
+        self.assertEqual(moved(sim, 'crank', to=150)[1].admitted, 16)
         self.assertEqual(sim.state['crank'], 140)
 
     def test_clocked_curved_level_remains_unsupported(self):
@@ -235,12 +244,12 @@ class PosingTest(BaseNodeTest):
     def test_clocked_request_stops_and_restores(self):
         sim = Sim(limited_machine(90, running=False, clocked=True)())
         saved = sim.snapshot()
-        result = sim.move('crank', to=150)
-        self.assertEqual(result.admitted, 90)
+        result, crank = moved(sim, 'crank', to=150)
+        self.assertEqual(crank.admitted, 90)
         self.assertTrue(result.stops)
         expected = sim.state
         sim.restore(saved)
-        sim.move('crank', to=150)
+        moved(sim, 'crank', to=150)
         self.assertEqual(sim.state, expected)
 
 

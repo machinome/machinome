@@ -707,8 +707,9 @@ class PublicationTest(BaseNodeTest):
                              law=lambda driver, driven:
                                  lambda crank: crank / 100.0)
         sim = Sim(Shut(), record=8)
+        sim.signal('crank', by=400.0)
         with self.assertRaises(JointRangeError) as refused:
-            sim.move('crank', by=400.0)
+            sim.run(1)
         return str(refused.exception)
 
     def test_a_stop_report_prints_the_label(self):

@@ -59,6 +59,20 @@ class _Cadence:
         self.calls = 0
         self.seconds = 0.0
 
+    def next_after(self, instant):
+        """The first whole multiple of this slot's period, in seconds,
+        after `instant`: computed as `k * period`, never accumulated."""
+        k = int(instant // self.period_ticks) + 1
+        while k * self.period_ticks <= instant:
+            k += 1
+        return k * self.period_ticks
+
+    def due(self, instant):
+        """Whether `instant` is a whole multiple of the period, as
+        `next_after` computes one."""
+        k = round(instant / self.period_ticks)
+        return k > 0 and k * self.period_ticks == instant
+
     def run(self):
         started = time.perf_counter()
         try:
@@ -72,7 +86,9 @@ class _Cadence:
 
 
 class _At:
-    """The registrar `at(t)` returns: what to do at one tick.
+    """The registrar `at(t)` returns: what to do at one instant -- a
+    tick of a stepped simulation, and an instant in seconds of a machine
+    with a `State`.
 
     A separate object rather than `at(t, action)` so the scenario reads
     as the instant first and the intent second, and so the intent is
@@ -84,12 +100,29 @@ class _At:
         self._tick = tick
 
     def trigger(self, name):
-        """Trigger the named instruction at this instant."""
+        """Trigger the named instruction at this instant. Refused on a
+        machine with a `State`, where an instruction is a named
+        signal."""
+        if self._sim._clocked is not None:
+            raise TypeError(
+                f'sim.at({self._tick!r}).trigger({name!r}) is not a word of '
+                f'this simulation: an instruction is a named signal. Write '
+                f'sim.at({self._tick!r}).signal({name!r}).')
         self._add(lambda sim: sim.trigger(name))
 
+    def signal(self, name, to=None, by=None, duration=None):
+        """Send a signal at this instant, with the words of
+        `sim.signal`: it starts at this instant. What `sim.signal`
+        refuses of the name and the words is refused here, and nothing
+        is registered."""
+        self._sim._clocked_only('at().signal()').checked(
+            name, to=to, by=by, duration=duration)
+        self._add(lambda sim: sim.signal(name, to=to, by=by,
+                                         duration=duration))
+
     def run(self, fn):
-        """Call `fn(sim)` at this instant, after the tick has bound its
-        snapshot."""
+        """Call `fn(sim)` at this instant, after the machine has been
+        posed there."""
         self._add(fn)
 
     def _add(self, action):
@@ -133,11 +166,11 @@ class Sim:
                 raise TypeError(
                     f'Sim({type(node).__name__}, dt={dt!r}) gives a dt '
                     f'over a CLOCKED root: its tree declares a State, so '
-                    f'it has no clock and no cadence -- a state moves on '
-                    f'requests, and every event on a request path is '
-                    f'solved exactly rather than met at a tick. '
-                    f'Construct it as Sim(model) and move it with '
-                    f'sim.move(input, by=...).')
+                    f'it has no cadence -- its inputs change by signals, '
+                    f'and every event on a run is solved exactly rather '
+                    f'than met at a tick. Construct it as Sim(model), '
+                    f'send sim.signal(input, by=...) and let time pass '
+                    f'with sim.run(seconds).')
             dt = None
         else:
             if dt is _NO_DT:
@@ -302,11 +335,11 @@ class Sim:
         raise TypeError(
             f'{what} belongs to a simulation with a CLOCK, and '
             f'{type(self.node).__name__} is CLOCKED: its tree declares a '
-            f'State, it declares no time base, and it has no cadence. A '
-            f'clocked model moves on requests -- sim.move(input, by=...), '
-            f'and sim.trigger(name) for the one an instruction states -- '
-            f'and every event on a request path is solved exactly. '
-            f'Read sim.state, sim.commits and the request they return.')
+            f'State, it declares no time base, and it has no cadence. Its '
+            f'inputs change by signals -- sim.signal(input, by=...), and '
+            f'sim.signal(name) for an instruction -- and sim.run(seconds) '
+            f'lets machine time pass, every event on the way solved '
+            f'exactly. Read sim.state, sim.time and what sim.run returns.')
 
     def _clocked_only(self, what):
         """The clocked machine, or `what` refused by name over a root that
@@ -346,6 +379,8 @@ class Sim:
         Returns nothing and moves nothing: the signal starts at the
         instant the clock stands at, and `run(seconds)` lets its time
         pass. A new signal on an input replaces the one on its way.
+        `name` may be a declared instruction, which sends the signals it
+        states over its declared duration and takes no words of its own.
         """
         self._clocked_only('signal()').signal(name, to=to, by=by,
                                               duration=duration)
@@ -354,21 +389,27 @@ class Sim:
         """Move a declared input BY a travel or TO a value.
 
         Under a RUNNING root the move takes `duration` seconds and
-        returns the handle reporting what the run admits. Under a
-        CLOCKED root it is a REQUEST: a straight path from where the
-        input stands to where it is asked for, with every rising event
-        on it solved and committed in path order, and no duration at all
-        -- a state moves on requests, not on a clock.
+        returns the handle reporting what the run admits. On a machine
+        with a `State` it is refused, naming the signal and the run to
+        write instead.
         """
         if self._clocked is not None:
-            if duration is not None:
+            words = ''.join(f', {word}={value!r}' for word, value
+                            in (('by', by), ('to', to),
+                                ('duration', duration))
+                            if value is not None)
+            written = f'sim.move({input_id!r}{words})'
+            if input_id == 'time':
+                seconds = 'seconds' if by is None else repr(by)
                 raise TypeError(
-                    f"move('{input_id}', duration={duration!r}) gives a "
-                    f'duration over a CLOCKED root, which has no clock '
-                    f'to spend it on. A request is a straight path from '
-                    f'where the input stands to where it is asked for; '
-                    f'drop the duration.')
-            return self._clocked.move(input_id, by=by, to=to)
+                    f'{written} is not a word of this simulation: the clock '
+                    f'is not moved, time passes. Write sim.run({seconds}).')
+            seconds = 'seconds' if duration is None else repr(duration)
+            raise TypeError(
+                f'{written} is not a word of this simulation: an input '
+                f'changes by a signal over a duration of machine time, and '
+                f'a run lets that time pass. Write '
+                f'sim.signal({input_id!r}{words}) then sim.run({seconds}).')
         return self._running('move()').move(input_id, by=by, to=to,
                                             duration=duration)
 
@@ -526,8 +567,16 @@ class Sim:
         return calls, (seconds / calls if calls else 0.0)
 
     def at(self, t):
-        """The registrar for instant `t`, in seconds."""
-        self._not_clocked('at()')
+        """The registrar for instant `t`, in seconds: an absolute instant,
+        not before the one the machine stands at, whose actions run in
+        the run that reaches it, or in the next run when it is now."""
+        if self._clocked is not None:
+            t = finite_seconds(t, 'instant')
+            if t < self.time:
+                raise ValueError(
+                    f'instant {t!r} is before current simulation time '
+                    f'{self.time!r}')
+            return _At(self, t)
         tick = self._ticks(t, 'instant')
         if tick < self._tick:
             raise ValueError(
@@ -543,7 +592,14 @@ class Sim:
         node is the same object at every tick, and what changes is the
         snapshot bound into it.
         """
-        self._not_clocked('every()')
+        if self._clocked is not None:
+            period = finite_seconds(period, 'period')
+            if period <= 0:
+                raise ValueError(
+                    f'period must be a positive number of seconds, not '
+                    f'{period!r}')
+            self._every.append(_Cadence(period, fn, args))
+            return
         ticks = self._ticks(period, 'period')
         if ticks < 1:
             # A cadence of no ticks is the one thing this cannot mean:
@@ -562,30 +618,16 @@ class Sim:
         resolve against the declaring node's own path -- which is what
         makes "home the X axis" home only the X axis.
 
-        Under a CLOCKED root the instruction is ONE REQUEST and this
-        RETURNS it: `by=` a `move` BY that travel, `targets=` a `move`
-        TO that value, both in design units, so a caller that pressed a
-        button holds exactly what a caller that moved the input holds.
-        The declared `duration` is not read -- a request is a path and
-        not an interval, and the duration says how long a CONSUMER draws
-        the transition (OpenSpec change ``play-the-instruction``, design
-        sections 1, 3, 4 and 6).
+        On a machine with a `State` it is refused, naming the named
+        signal to write instead.
         """
-        path, instruction = self._instruction(name)
         if self._clocked is not None:
-            # ONE driver, because the machine's compile refused every
-            # other arity before this simulation existed. The resolution
-            # is the SAME `_instruction` and `_driver` the running and
-            # untimed paths use, so the unknown-name message is theirs
-            # by construction and not by imitation.
-            named = (instruction.by if instruction.relative
-                     else instruction.targets)
-            driver_name, amount = next(iter(named.items()))
-            input_id = '.'.join(path + (driver_name,))
-            self._driver(input_id, name)
-            if instruction.relative:
-                return self._clocked.move(input_id, by=amount)
-            return self._clocked.move(input_id, to=amount)
+            raise TypeError(
+                f'sim.trigger({name!r}) is not a word of this simulation: '
+                f'an instruction is a named signal, sent over its declared '
+                f'duration. Write sim.signal({name!r}), then sim.run(...) '
+                f'to let its time pass.')
+        path, instruction = self._instruction(name)
         if self._run is not None:
             # Under a running root an instruction is the run's own
             # command: `targets=` a move TO each target, `by=` a move BY
@@ -629,7 +671,7 @@ class Sim:
         state its tick produced, never the one before it.
         """
         if self._clocked is not None:
-            return self._clocked.run(duration)
+            return self._run_clocked(duration)
         duration = finite_seconds(duration, 'duration')
         if duration < 0:
             raise ValueError(
@@ -653,6 +695,41 @@ class Sim:
             for slot in self._every:
                 if self._tick % slot.period_ticks == 0:
                     slot.run()
+
+    def _run_clocked(self, seconds):
+        """`run(seconds)` on a machine with a `State`: split at every
+        instant an action or a cadence is due inside it, the machine
+        posed at each before what is due there is called -- actions
+        first, then cadences -- and the consecutive runs reported as
+        one. Splitting a run at an instant is the same as two runs, so
+        it changes no event."""
+        clocked = self._clocked
+        clocked.checked_seconds(seconds)
+        asked = f'the run sim.run({seconds!r})'
+        start = clocked.time
+        end = start + seconds
+        self._fire(start)
+        runs = []
+        instant = start
+        while True:
+            boundary = min([due for due in self._at if instant < due < end]
+                           + [due for due in (slot.next_after(instant)
+                                              for slot in self._every)
+                              if due < end] + [end])
+            runs.append(clocked.run_to(boundary, asked))
+            instant = clocked.time
+            self._fire(instant)
+            if instant > start:
+                # A cadence is called at the instants a run passes, so a
+                # run of zero seconds calls none.
+                for slot in self._every:
+                    if slot.due(instant):
+                        slot.run()
+            if instant >= end:
+                break
+        from .clocked import _merged
+
+        return _merged(runs)
 
     def _fire(self, tick):
         for action in self._at.pop(tick, []):

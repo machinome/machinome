@@ -94,16 +94,23 @@ class PublishedColorTest(TestCase):
             with self.subTest(mode=cls.__name__):
                 node = cls(); sim = Sim(node, **({'dt': .02} if cls is Running else {}))
                 body = node.glass
+
+                def move(value):
+                    if cls is Running:
+                        sim.move('powered', to=value)
+                    else:
+                        sim.signal('powered', to=value); sim.run(1)
+
                 states = []
                 for value in (0, 1, 0):
-                    sim.move('powered', to=value)
+                    move(value)
                     states.append(node.glass.color)
                 self.assertEqual(states, [OFF, ON, OFF])
-                sim.move('powered', to=1); lit = sim.snapshot()
+                move(1); lit = sim.snapshot()
                 sim.reset(); self.assertEqual(node.glass.color, OFF)
                 sim.restore(lit); self.assertEqual(node.glass.color, ON)
                 sim.reset()
-                for value in (0, 1, 0): sim.move('powered', to=value)
+                for value in (0, 1, 0): move(value)
                 self.assertEqual(node.glass.color, OFF)
                 self.assertIs(node.glass, body)
 
@@ -195,14 +202,20 @@ class NativeAppearanceAdmissionTest(TestCase):
         before = dict(sim.state)
         before_events = list(sim.commits)
         before_colors = (node.glass.color, node.later.color)
+        sim.signal('powered', to=3)
         with self.assertRaises(ValueError):
-            sim.move('powered', to=3)
+            sim.run(1)
         self.assertEqual(sim.state, before)
         self.assertEqual(list(sim.commits), before_events)
         self.assertEqual((node.glass.color, node.later.color), before_colors)
-        sim.move('independent', to=2)
+        # A refused run leaves its signals on their way: the refused one
+        # is replaced by one that keeps the input where it stands.
+        sim.signal('independent', to=2)
+        sim.signal('powered', to=before['powered'])
+        sim.run(1)
         self.assertEqual(node.glass.color, OFF)
-        sim.move('powered', to=1)
+        sim.signal('powered', to=1)
+        sim.run(1)
         self.assertEqual(node.glass.color, ON)
 
 class PublicationIdentityTest(TestCase):
@@ -219,7 +232,7 @@ class PublicationIdentityTest(TestCase):
         from .color_project.model import ClockedStateColor
         node = ClockedStateColor(); sim = Sim(node)
         self.assertEqual(node.glass.color, OFF)
-        sim.move('powered', to=1)
+        sim.signal('powered', to=1); sim.run(1)
         self.assertEqual(node.glass.color, ON)
         powered = sim.snapshot()
         sim.reset(); self.assertEqual(node.glass.color, OFF)

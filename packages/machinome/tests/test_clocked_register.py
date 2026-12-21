@@ -30,6 +30,12 @@ from .base import BaseNodeTest
 from .clocked_project import unsupported
 from .clocked_project.register import Register, threshold
 
+def moved(sim, input_id, **words):
+    """`input_id` signalled, and run for its one second."""
+    sim.signal(input_id, **words)
+    return sim.run(1)
+
+
 
 class PathsNotNamesTest(TestCase):
     """C1: two children of one class are two states."""
@@ -52,7 +58,7 @@ class PathsNotNamesTest(TestCase):
         # the clearing relations write `w0.digit` and `w1.digit`
         # separately, and neither is the other's second writer.
         sim = Sim(Register(), state={'w0.digit': 3, 'w1.digit': 4})
-        sim.move('ring', to=threshold(1, 4))
+        moved(sim, 'ring', to=threshold(1, 4))
         self.assertEqual(sim.state['w0.digit'], 0)
         self.assertEqual(sim.state['w1.digit'], 0)
 
@@ -64,7 +70,7 @@ class RegisterTest(BaseNodeTest):
         sim = Sim(Register())
         # operand defaults to 1, so twelve strokes count to twelve: the
         # carry out of the units wheel happens at the tenth.
-        request = sim.move('crank', by=360.0 * 12)
+        request = moved(sim, 'crank', by=360.0 * 12)
         self.assertEqual(len(request.commits), 12)
         self.assertEqual(sim.state['w0.digit'], 2)
         self.assertEqual(sim.state['w1.digit'], 1)
@@ -73,7 +79,7 @@ class RegisterTest(BaseNodeTest):
     def test_a_bigger_operand_adds_and_carries(self):
         sim = Sim(Register(), state={'operand': 9})
         # Nine, eight times: 72.
-        sim.move('crank', by=360.0 * 8)
+        moved(sim, 'crank', by=360.0 * 8)
         self.assertEqual(sim.state['w0.digit'], 2)
         self.assertEqual(sim.state['w1.digit'], 7)
         self.assertEqual(sim.state['w2.digit'], 0)
@@ -86,7 +92,7 @@ class RegisterTest(BaseNodeTest):
         self.assertEqual(threshold(0, 2), 18.0)
         self.assertEqual(threshold(1, 5), 130.0)
         self.assertEqual(threshold(2, 1), 214.0)
-        request = sim.move('ring', to=200.0)
+        request = moved(sim, 'ring', to=200.0)
         self.assertEqual(len(request.commits), 2)
         self.assertEqual(sim.state['w0.digit'], 0)
         self.assertEqual(sim.state['w1.digit'], 0)
@@ -95,8 +101,8 @@ class RegisterTest(BaseNodeTest):
     def test_a_reversed_sweep_unclears_nothing(self):
         sim = Sim(Register(),
                   state={'w0.digit': 2, 'w1.digit': 5, 'w2.digit': 1})
-        sim.move('ring', to=200.0)
-        request = sim.move('ring', to=0.0)
+        moved(sim, 'ring', to=200.0)
+        request = moved(sim, 'ring', to=0.0)
         self.assertEqual(request.commits, ())
         self.assertEqual(sim.state['w0.digit'], 0)
         self.assertEqual(sim.state['w1.digit'], 0)
@@ -105,11 +111,11 @@ class RegisterTest(BaseNodeTest):
     def test_a_second_sweep_fires_nothing_on_a_cleared_wheel(self):
         sim = Sim(Register(),
                   state={'w0.digit': 2, 'w1.digit': 5, 'w2.digit': 1})
-        sim.move('ring', to=200.0)
+        moved(sim, 'ring', to=200.0)
         # Sweeping on: the two cleared wheels' levels stand already
         # risen and cannot rise again, and only w2, whose threshold is
         # 214, is reached.
-        request = sim.move('ring', to=300.0)
+        request = moved(sim, 'ring', to=300.0)
         self.assertEqual(len(request.commits), 1)
         self.assertEqual(request.commits[0].targets, {'w2.digit': 0})
         self.assertEqual(sim.state['w2.digit'], 0)
@@ -117,19 +123,19 @@ class RegisterTest(BaseNodeTest):
     def test_strokes_after_clearing_continue_from_zero(self):
         sim = Sim(Register(),
                   state={'w0.digit': 2, 'w1.digit': 5, 'w2.digit': 1})
-        sim.move('ring', to=300.0)
+        moved(sim, 'ring', to=300.0)
         self.assertEqual(sim.state['w0.digit'], 0)
         self.assertEqual(sim.state['w1.digit'], 0)
         self.assertEqual(sim.state['w2.digit'], 0)
-        sim.move('ring', to=0.0)
-        sim.move('crank', by=360.0 * 3)
+        moved(sim, 'ring', to=0.0)
+        moved(sim, 'crank', by=360.0 * 3)
         self.assertEqual(sim.state['w0.digit'], 3)
         self.assertEqual(sim.state['w1.digit'], 0)
         self.assertEqual(sim.state['w2.digit'], 0)
 
     def test_the_pose_follows_the_committed_digits(self):
         sim = Sim(Register())
-        sim.move('crank', by=360.0 * 12)
+        moved(sim, 'crank', by=360.0 * 12)
         # 36 design degrees per digit, by the fixture's own ratio.
         self.assertEqual(sim.node.w0.face.turn.value, 72.0)
         self.assertEqual(sim.node.w1.face.turn.value, 36.0)
@@ -141,17 +147,17 @@ class SeveralWritersTest(BaseNodeTest):
 
     def test_two_writers_on_two_inputs_are_admitted(self):
         sim = Sim(unsupported.Apart())
-        sim.move('crank', by=360.0 * 3)
+        moved(sim, 'crank', by=360.0 * 3)
         self.assertEqual(sim.state['value'], 3)
         # The ring's own event writes the same state, at its own event.
-        sim.move('ring', by=100.0)
+        moved(sim, 'ring', by=100.0)
         self.assertEqual(sim.state['value'], 0)
 
     def test_two_writers_at_one_event_refuse_the_request(self):
         sim = Sim(unsupported.Conflicting())
         before = sim.state
         with self.assertRaises(ClockedError) as caught:
-            sim.move('crank', by=360.0)
+            moved(sim, 'crank', by=360.0)
         message = str(caught.exception)
         self.assertIn('value', message)
         self.assertIn('360.0', message)

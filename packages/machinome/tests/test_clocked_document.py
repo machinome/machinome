@@ -23,6 +23,18 @@ from machinome.units.label import Label
 
 from .base import BaseNodeTest
 
+def moved(sim, input_id, **words):
+    """`input_id` signalled, and run for its one second."""
+    sim.signal(input_id, **words)
+    return sim.run(1)
+
+
+def admitted(ran, input_id):
+    """The travel `ran` reports of the one signal on `input_id`."""
+    found, = [one for one in ran.signals if one.input == input_id]
+    return found.admitted
+
+
 
 def text(graph):
     """One published expression graph as the document's own text."""
@@ -350,8 +362,8 @@ class PublishedRemainderTest(BaseNodeTest):
         node = Register()
         bind_declared_defaults(node)
         sim = Sim(node)
-        sim.move('operand', to=-1)
-        request = sim.move('crank', by=360.0)
+        moved(sim, 'operand', to=-1)
+        request = moved(sim, 'crank', by=360.0)
         self.assertEqual(len(request.commits), 1)
         written = request.commits[0].targets
         # BY HAND: the register stands at 000 and the operand is -1, so
@@ -361,7 +373,7 @@ class PublishedRemainderTest(BaseNodeTest):
                                    'w2.digit': 9})
 
         published = _written(sim._clocked.published({})['commits'][0])
-        values = {'crank': request.commits[0].value, 'operand': -1,
+        values = {'crank': request.commits[0].signals['crank'], 'operand': -1,
                   'w0.digit': 0, 'w1.digit': 0, 'w2.digit': 0}
         for identifier, expression in zip(published['targets'],
                                           published['law']):
@@ -484,13 +496,13 @@ class PublishedRemainderTest(BaseNodeTest):
         # And the BANK is what it always was: the executor calls the
         # project's own callable, which this cycle does not touch.
         sim = Sim(Counter())
-        request = sim.move('crank', by=3610.0)
+        request = moved(sim, 'crank', by=3610.0)
         self.assertEqual(
             [one.targets for one in request.commits],
             [{'units': index + 1, 'tens': 0} for index in range(9)]
             + [{'units': 0, 'tens': 1}])
         self.assertEqual(sim.state, {'crank': 3610.0, 'tens': 1,
-                                     'time': 0.0, 'units': 0})
+                                     'time': 1.0, 'units': 0})
 
     def test_an_integer_state_takes_the_nearest_whole_native_unit(self):
         """(2.4c) `State.committed` is Python's `round`: the nearest
@@ -603,9 +615,9 @@ class CompiledForPublicationTest(BaseNodeTest):
         node = Counter()
         bind_declared_defaults(node)
         sim = Sim(node)
-        sim.move('crank', by=750.0)
+        moved(sim, 'crank', by=750.0)
         self.assertEqual(sim.state, {'crank': 750.0, 'units': 2, 'tens': 0,
-                                     'time': 0.0})
+                                     'time': 1.0})
         before_states = self.snapshots(node)
         before_operations = self.operations(node)
 
@@ -1013,7 +1025,7 @@ def _instructed(declare=True):
 
 class InstructionsUnderAClockedRootTest(BaseNodeTest):
     """(6.1, 6.3, 6.4) An instruction targeting a DRIVER is admitted,
-    published, and -- since `play-the-instruction` -- MEANS one request.
+    published, and is the named signal it states.
 
     `publish-the-clocked-machine`'s brief said "an instruction under a
     clocked root is refused today; keep it". It was not: `compile_clocked`
@@ -1023,21 +1035,20 @@ class InstructionsUnderAClockedRootTest(BaseNodeTest):
     """
 
     def test_both_forms_construct_and_both_are_played(self):
-        """(6.1) The probe, as a test -- and what `play-the-instruction`
-        made of its second half: `trigger` is no longer refused, it
-        makes the request the instruction states, and it returns it."""
+        """(6.1) The probe, as a test: each instruction is the named
+        signal it states, over its declared duration."""
         sim = Sim(_instructed()())
         self.assertEqual(sorted(sim.instructions), ['Advance', 'Park'])
-        parked = sim.trigger('Park')
-        self.assertEqual(parked.input, 'crank')
-        self.assertEqual(parked.to, 360.0)
-        self.assertEqual(parked.origin, 0)
-        self.assertEqual(parked.end, 360.0)
-        advanced = sim.trigger('Advance')
-        self.assertEqual(advanced.input, 'crank')
-        self.assertEqual(advanced.by, 10.0)
-        self.assertEqual(advanced.origin, 360.0)
-        self.assertEqual(advanced.end, 370.0)
+        sim.signal('Park')
+        parked = sim.run(0.5)
+        self.assertEqual([one.input for one in parked.signals], ['crank'])
+        self.assertEqual(admitted(parked, 'crank'), 360.0)
+        self.assertEqual(sim.state['crank'], 360.0)
+        sim.signal('Advance')
+        advanced = sim.run(0.5)
+        self.assertEqual([one.input for one in advanced.signals], ['crank'])
+        self.assertEqual(admitted(advanced, 'crank'), 10.0)
+        self.assertEqual(sim.state['crank'], 370.0)
 
     def test_a_version_eight_document_publishes_every_instruction(self):
         """(6.3) A RELATIVE instruction is not omitted here: the
@@ -1167,8 +1178,8 @@ class CalculatorFixtureTest(BaseNodeTest):
 
     def test_three_strokes_carry(self):
         sim = self.machine()
-        sim.move('operand', to=4)
-        request = sim.move('crank', by=1100.0)
+        moved(sim, 'operand', to=4)
+        request = moved(sim, 'crank', by=1100.0)
         # `floor(crank / 360)` rises at 360, 720 and 1080; the request
         # ends at 1100, short of the fourth surface.
         self.assertEqual(len(request.commits), 3)
@@ -1180,16 +1191,16 @@ class CalculatorFixtureTest(BaseNodeTest):
         self.assertEqual(sim.state['w1.digit'], 1)
         self.assertEqual(sim.state['w2.digit'], 0)
         self.assertEqual(sim.state['w3.digit'], 0)
-        self.assertEqual(request.admitted, 1100.0)
+        self.assertEqual(admitted(request, 'crank'), 1100.0)
 
     def test_the_selector_is_frozen_while_the_crank_is_off_rest(self):
         sim = self.machine()
-        sim.move('crank', by=1100.0)
+        moved(sim, 'crank', by=1100.0)
         # 1100 - 360 * 3 = 20 degrees into the fourth revolution, so the
         # crank is OFF REST and both bounds of the knob evaluate to the
         # value the coordinate held when the request started.
-        request = sim.move('setting', by=1.0)
-        self.assertEqual(request.admitted, 0.0)
+        request = moved(sim, 'setting', by=1.0)
+        self.assertEqual(admitted(request, 'setting'), 0.0)
         self.assertEqual(sim.state['setting'], 0.0)
         self.assertTrue(request.stops)
         self.assertEqual({one.coordinate for one in request.stops},
@@ -1197,27 +1208,27 @@ class CalculatorFixtureTest(BaseNodeTest):
 
     def test_the_ratchet_stops_the_reverse_at_the_seated_tooth(self):
         sim = self.machine()
-        sim.move('crank', by=1100.0)
+        moved(sim, 'crank', by=1100.0)
         # The tooth the request BEGAN on: 6 * floor(1100 / 6) = 6 * 183
         # = 1098, two degrees back.
-        request = sim.move('crank', by=-30.0)
+        request = moved(sim, 'crank', by=-30.0)
         self.assertEqual(sim.state['crank'], 1098.0)
-        self.assertEqual(request.admitted, -2.0)
+        self.assertEqual(admitted(request, 'crank'), -2.0)
         self.assertEqual(len(request.commits), 0)
         self.assertEqual([one.coordinate for one in request.stops],
                          ['crank_dial.turn'])
 
     def test_a_clearing_sweep_zeroes_every_wheel(self):
         sim = self.machine()
-        sim.move('operand', to=4)
-        sim.move('crank', by=1100.0)
-        request = sim.move('ring', by=500.0)
+        moved(sim, 'operand', to=4)
+        moved(sim, 'crank', by=1100.0)
+        request = moved(sim, 'ring', by=500.0)
         # The racks stand at 10 + 100 * place + 4 * (10 - digit), which
         # for (2, 1, 0, 0) is 42, 146, 250 and 350. Each wheel reached
         # is zeroed, and a wheel standing at zero has its rack at
         # 10 + 100 * place + 40, so w0 is reached a second time at 50
         # and w1 at 150, each writing the zero it already holds.
-        self.assertEqual([one.value for one in request.commits],
+        self.assertEqual([one.signals['ring'] for one in request.commits],
                          [42.0, 50.0, 146.0, 150.0, 250.0, 350.0])
         self.assertEqual(sim.state['w0.digit'], 0)
         self.assertEqual(sim.state['w1.digit'], 0)
@@ -1226,7 +1237,7 @@ class CalculatorFixtureTest(BaseNodeTest):
 
     def test_an_integer_state_landing_on_an_exact_half_takes_the_even(self):
         sim = self.machine()
-        request = sim.move('feed', by=350.0)
+        request = moved(sim, 'feed', by=350.0)
         # `(floor(feed / 100) * 2 + 1) / 2` at the three landings is
         # 1.5, 2.5 and 3.5, and `State.committed` takes the nearest
         # whole native unit with an exact half to the EVEN one.

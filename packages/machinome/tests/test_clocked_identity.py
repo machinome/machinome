@@ -28,6 +28,12 @@ from .clocked_project.parts import Dial
 from .clocked_project.units import Scaled
 from .test_clocked_publication import built
 
+def moved(sim, input_id, **words):
+    """`input_id` signalled, and run for its one second."""
+    sim.signal(input_id, **words)
+    return sim.run(1)
+
+
 
 def skipping(sources, targets):
     """The counter's commit law advancing the units by two."""
@@ -85,7 +91,7 @@ class IdentityTest(BaseNodeTest):
         sim = Sim(Counter(), state={'units': 7})
         self.assertEqual(sim.identity, at_rest)
         saved = sim.snapshot()
-        sim.move('crank', by=1080.0)
+        moved(sim, 'crank', by=1080.0)
         self.assertEqual(sim.state['tens'], 1)
         self.assertEqual(sim.identity, at_rest)
         sim.restore(saved)
@@ -128,7 +134,7 @@ class SnapshotIdentityTest(BaseNodeTest):
     def taken(self):
         """Three strokes of the restated counter, and their snapshot."""
         sim = Sim(restated()())
-        sim.move('crank', by=1080.0)
+        moved(sim, 'crank', by=1080.0)
         return sim, sim.snapshot()
 
     def assertRefused(self, model):
@@ -151,7 +157,7 @@ class SnapshotIdentityTest(BaseNodeTest):
 
     def test_a_snapshot_carries_the_machines_identity(self):
         sim = Sim(Counter())
-        sim.move('crank', by=360.0)
+        moved(sim, 'crank', by=360.0)
         self.assertEqual(sim.snapshot().identity, sim.identity)
         self.assertEqual(sim.initial.identity, sim.identity)
 

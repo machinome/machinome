@@ -30,7 +30,7 @@ from machinome.simulation import Driver, State
 from machinome.units.label import Label
 
 from .counter import DIGIT, advance, strokes
-from .parts import Dial, Plate
+from .parts import Dial, Plate, Slide
 
 
 #: The pawl's tooth pitch, in degrees of the crank dial. Exactly
@@ -135,3 +135,33 @@ class TwoStops(AssemblyNode):
     tens.drives(tens_dial.turn, ratio=DIGIT)
     lift.drives(front.lift)
     lift.drives(back.lift)
+
+
+#: Where `TwoInputs`' slide is stopped, in millimetres.
+REACH = 5.0
+
+
+class TwoInputs(AssemblyNode):
+    """`Stroke` with a second input stopped by a bound of its own: a feed
+    whose slide reaches `REACH`. Each bound's level reads one input, so
+    a run carrying both meets two stops, each halting its own signal."""
+
+    crank = Driver(default=0, unit=Label('deg'))
+    lift = Driver(default=0.0, unit=Label('mm'))
+    feed = Driver(default=0.0, unit=Label('mm'))
+    units = State(default=0, range=(0, 9), dtype=int)
+    tens = State(default=0, range=(0, 9), dtype=int)
+
+    units_dial = Dial()
+    tens_dial = Dial()
+    plate = Plate(lift=Prismatic(axis=(0, 0, 1),
+                                 range=(0, STROKE)))
+    slide = Slide(travel=Prismatic(axis=(1, 0, 0),
+                                   range=(None, REACH)))
+
+    (crank & units & tens).commits((units, tens), at=strokes, law=advance)
+
+    units.drives(units_dial.turn, ratio=DIGIT)
+    tens.drives(tens_dial.turn, ratio=DIGIT)
+    lift.drives(plate.lift)
+    feed.drives(slide.travel)

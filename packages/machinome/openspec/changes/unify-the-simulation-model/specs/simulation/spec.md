@@ -176,7 +176,11 @@ pose:
 it SHALL move first in the run that follows it, at the standing clock,
 along one straight path of its own together with every other zero-duration
 signal sent with it, every event on that path located, before the clock
-starts to move. A part's position SHALL be said to read an input when a
+starts to move. An event level or a bound that reads TWO inputs with
+zero-duration signals on their way SHALL be refused when the second is
+sent, naming the level and the inputs and changing nothing: that path has
+no clock for the event to land in, and the message says to give one of
+them a duration. A part's position SHALL be said to read an input when a
 published pose expression of the tree names it — a part's placement or a
 flexible part's shape, directly or through a published binding. A colour a
 state chooses SHALL NOT be a position, and an input read only by the rate
@@ -533,8 +537,10 @@ no bisection, no tolerance and no knob:
    name its level reads, and otherwise in the clock. Two crossings SHALL be
    ONE event exactly when they landed in the same name on the same
    floating-point value; two crossings at one instant landed in different
-   names SHALL be two events, taken in the order the bank lists those
-   names, the later reading what the earlier committed. No tolerance SHALL
+   names SHALL be two events, taken in the sorted order of those names,
+   which is the order `sim.state` lists them in, the later reading what
+   the earlier committed and firing only where its level still rises
+   there. No tolerance SHALL
    decide either question, and declaration order SHALL NOT be observable.
 4. The landing name SHALL take the NEAREST REPRESENTABLE VALUE ON THE FAR
    SIDE of the surface, found by walking the solved value in float space,

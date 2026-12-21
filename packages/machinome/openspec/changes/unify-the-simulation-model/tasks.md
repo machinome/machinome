@@ -109,14 +109,14 @@ How to read these tasks:
   of relations examined, `next_event` calls and level evaluations, with one
   pose a run; a run with nothing on its way on a fixture where nothing
   reads the clock examines no relation and evaluates no level.
-- [ ] 1.10 Red: a named signal. `sim.signal('Add one')` on the register
+- [x] 1.10 Red: a named signal. `sim.signal('Add one')` on the register
   fixture sends the instruction's one signal over its declared duration in
   machine seconds; `to=`, `by=` and `duration=` on a named signal refused
   (ruling 7). A class declaring a `Driver` and an instruction under
   one name is refused at class creation naming both (new test in
   `tests/test_machine_signals.py`). Implement in `Sim.signal` and
   `NodeMeta`.
-- [ ] 1.11 Red: a joint fixture in `tests/clocked_project/` (two inputs and
+- [x] 1.11 Red: a joint fixture in `tests/clocked_project/` (two inputs and
   the clock: one relation reading both inputs, one reading the clock and an
   input, one reading the crank alone), tests in
   `tests/test_machine_signals.py`: every firing found once, in instant
@@ -124,32 +124,32 @@ How to read these tasks:
   land in the clock; two crossings at one instant in different names are
   two events in bank order. Implement the classification per set of moving
   names, kept per set (design section 4) and the landing rule (section 5).
-- [ ] 1.12 Red: second-degree levels (new `tests/test_machine_degree_two.py`):
+- [x] 1.12 Red: second-degree levels (new `tests/test_machine_degree_two.py`):
   `floor(a * time)` with `a` gliding fires its 5 events at `sqrt(k/5)`; a
   bound `50 - a*b/10` with `a` and `b` gliding together halts at the last
   instant it holds; a level of degree three is refused when the signal that
   makes it so is sent, naming the level and the names, and nothing changes.
   Implement the square root per monotone stretch, split at the vertex,
   landed by `far_side_of`.
-- [ ] 1.13 Red, `tests/test_machine_signals.py`: `duration=0` on an input a
+- [x] 1.13 Red, `tests/test_machine_signals.py`: `duration=0` on an input a
   dial's placement reads is refused naming the input and the dial; on an
   input read only by a committing relation it is admitted, moves first in
   the next run at the standing clock, and fires its event; a state
   committed there moves its part at once. Implement the set of inputs a
   part's position reads (design section 13), derived once, colours
   excluded.
-- [ ] 1.14 Red, `tests/test_clocked_bounds.py`: every scenario of "A bound
+- [x] 1.14 Red, `tests/test_clocked_bounds.py`: every scenario of "A bound
   stops a clocked request on its path" as signals and runs; new: a halt
   stops only the signals its level reads, the clock goes on, a later bound
   halts another signal in the same run, a halted signal does not resume,
   halted at zero travel ends at once with status `blocked`. Implement the
   halt piece by piece (`Bounded.clip` over the piece's moving names).
-- [ ] 1.15 Red, `tests/test_clocked_endpoint.py`: strict and non-strict
+- [x] 1.15 Red, `tests/test_clocked_endpoint.py`: strict and non-strict
   surfaces at a signal's target and at a run's end, the measured descending
   endpoint scenarios as signals. Red, `tests/test_clocked_sim.py`: a
   snapshot carries the bank and not the signals; `restore` and `reset` end
   every signal on its way with status `cancelled`.
-- [ ] 1.16 Red, new `tests/test_machine_schedule.py`: on a machine with a
+- [x] 1.16 Red, new `tests/test_machine_schedule.py`: on a machine with a
   `State`, `sim.every(0.5, fn)` is called at 0.5, 1.0, 1.5 during
   `run(1.6)` with the machine posed at each; `sim.at(1.2).run(fn)` sees
   `sim.time == 1.2`; `sim.at(0.4).signal('crank', by=36)` starts at 0.4
@@ -157,12 +157,12 @@ How to read these tasks:
   `at(t)` before `sim.time` refused; actions before cadences at one
   instant; splitting a run at instants changes no event. Implement in
   `Sim.every`, `Sim.at`, `_At.signal`, `Sim.run`.
-- [ ] 1.17 Red, `tests/test_clocked_refusals.py`: on the engine's machines
+- [x] 1.17 Red, `tests/test_clocked_refusals.py`: on the engine's machines
   `sim.move(...)`, `sim.move('time', ...)`, `sim.trigger(name)` and
   `sim.at(t).trigger(name)` are refused naming what to write (design
   section 22). Implement on the engine's path only; the stepped and
   mechanistic paths keep theirs until phase 3.
-- [ ] 1.18 Move every `sim.move` and `sim.trigger` on a root with a `State`
+- [x] 1.18 Move every `sim.move` and `sim.trigger` on a root with a `State`
   in the framework's tests to signals and runs: `tests/test_clocked_*.py`,
   and the clocked roots among `tests/test_ancestor_constraints.py`,
   `tests/test_controls.py`, `tests/test_mate_contracts.py`,
@@ -170,20 +170,43 @@ How to read these tasks:
   A test whose subject was a removed behaviour (a duration the machine did
   not read; a request on time) is rewritten to the new rule and named in
   the phase's record.
-- [ ] 1.19 The corpus: `tests/clocked-corpus.json` regenerated with signal
+- [x] 1.19 The corpus: `tests/clocked-corpus.json` regenerated with signal
   and run steps by `tools/generate_clocked_corpus.py`; red first in
   `tests/test_clocked_corpus.py`: the generator refuses a corpus missing
   two signals together, an event landed in the clock, a halt of one of two
   signals, a replacement, the two corrected cases, a refused signal, a
   zero-duration signal admitted and refused, `run(0)`, a second-degree
   level, a refused degree three. Hand it to the viewer's companion.
-- [ ] 1.20 On scratch copies, never under `projects/`: the spike's scripts
+- [x] 1.20 On scratch copies, never under `projects/`: the spike's scripts
   for the Curta (`EventDrivenCurta`), the car (`PobedaCar`) and the
   Enigma's `Operation` rewritten as signals and runs; record events,
   states and counters against 243/238/57,357, 450/9/2,255 (and 260/1,969
   with the motor in motion) and 301/40/3,631 in `evidence.md`. A
   difference is a finding brought back, never a tolerance.
-- [ ] 1.21 Phase end.
+- [x] 1.21 Phase end. The simulation suite: 843 passed, 743 subtests, with
+  `tests/test_mate_existing_joint.py`; the counters equal their recorded
+  values by today's request path and by signals and runs. The whole suite,
+  once: 4 failed, 5616 passed. Three are the bench's own (no built viewer
+  bundle, twice; the manual's status page). One is this work's and stays
+  red until task 6.1: `test_tutorial_counter`, whose companion
+  `docs/tutorial/counter/test_c09_clocked.py` calls `sim.move` and
+  `sim.trigger` and is included word for word by the page that explains
+  them; the page and its companion are rewritten together there.
+- [ ] 1.22 Found at the phase's review, done before phase 2 starts. Red,
+  `tests/test_machine_schedule.py`: (a) the maximum of events is judged
+  over the whole `sim.run`, whatever is scheduled inside it: the joint
+  fixture's 1200 teeth in one run with a cadence inside are refused as
+  they are with none (today the count starts again at each scheduled
+  instant); (b) a run refused after a scheduled instant inside it leaves
+  the bank, the clock, the signals on their way, the tree, the records and
+  the actions registered at instants inside it exactly as they stood
+  before the call, so the same run can be made again (today the machine
+  stands at the last scheduled instant reached); what a called function
+  did outside the machine is its own. Red, `tests/test_machine_degree_two.py`:
+  a jump inside a bound whose argument is of degree two along the piece is
+  refused when the signal is sent (built, never tested). Implement (a) and
+  (b) in `Sim.run` and the engine's `run_to`; nothing a developer writes
+  changes.
 
 ## 2. `rate=`, the memory kept at signal instants, `Play`
 
@@ -227,8 +250,9 @@ How to read these tasks:
   an input only a rate law reads is admitted, and the part's position does
   not leap.
 - [ ] 2.7 Red, new `tests/test_machine_play.py`: `Play(low, high)` on the
-  one engine: the follower is `max(source + low, min(source + high, held))`
-  between captures; it is collected at a flank and released on reversal; a
+  one engine: the follower is `max(source - high, min(held, source - low))`
+  between captures (design section 10, which keeps `source - follower`
+  between `low` and `high`); it is collected at a flank and released on reversal; a
   chain of three plays (the vault lock's wheel pack, as a fixture); a
   source that is neither a driver nor a play's output refused at
   construction; a stop through the chain halts the originating signal.

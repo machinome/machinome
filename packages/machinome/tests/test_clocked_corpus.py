@@ -76,21 +76,19 @@ class CorpusReplayTest(BaseNodeTest):
             self.apply(sim, step, snapshots, expected, where)
 
     def apply(self, sim, step, snapshots, expected, where):
-        if 'move' in step or 'trigger' in step:
-            # A TRIGGER is replayed exactly as a request, because an
-            # instruction under a clocked root IS one: the same fields
-            # are compared, so a second runtime that agreed about `move`
-            # and disagreed about what a BUTTON does fails here
-            # (OpenSpec change ``play-the-instruction``).
-            if 'move' in step:
-                request = dict(step['move'])
-                input_id = request.pop('input')
+        if 'signal' in step or 'run' in step:
+            # A signal naming an instruction is replayed as the name, so
+            # a second runtime that agreed about the inputs and disagreed
+            # about what a BUTTON does fails in the run that follows.
+            if 'signal' in step:
+                words = dict(step['signal'])
+                name = words.pop('name')
 
                 def made():
-                    return sim.move(input_id, **request)
+                    return sim.signal(name, **words)
             else:
                 def made():
-                    return sim.trigger(step['trigger'])
+                    return sim.run(step['run'])
 
             before = dict(sim.state)
             refused = expected.get('refused')
@@ -101,41 +99,13 @@ class CorpusReplayTest(BaseNodeTest):
                                  refused['kind'], where)
                 for name in refused['names']:
                     self.assertIn(name, str(caught.exception), where)
-                # A refused request commits NOTHING: the bank after it is
-                # the bank before it.
+                # A refused signal or run commits NOTHING: the bank after
+                # it is the bank before it.
                 self.assertEqual(sim.state, before, where)
-                self.assertEqual(self.banked(sim, expected, where),
-                                 expected['bank'], where)
-                return
-            result = made()
-            self.exactly(result.admitted, expected['admitted'],
-                         f'{where} admitted')
-            # BOTH ENDS of the path, in the input's NATIVE units: the
-            # segment every commit's value lies on, and what a consumer
-            # interpolates between.
-            self.exactly(result.origin, expected['origin'],
-                         f'{where} origin')
-            self.exactly(result.end, expected['end'], f'{where} end')
-            self.assertEqual(len(result.commits), len(expected['commits']),
-                             where)
-            for found, want in zip(result.commits, expected['commits']):
-                self.assertEqual(list(found.relations), want['relations'],
-                                 where)
-                self.exactly(found.fraction, want['fraction'],
-                             f'{where} fraction')
-                self.exactly(found.value, want['value'], f'{where} value')
-                self.assertEqual(sorted(found.targets),
-                                 sorted(want['targets']), where)
-                for identifier, value in want['targets'].items():
-                    self.exactly(found.targets[identifier], value,
-                                 f'{where} {identifier}')
-            self.assertEqual(len(result.stops), len(expected['stops']), where)
-            for found, want in zip(result.stops, expected['stops']):
-                self.assertEqual(found.coordinate, want['coordinate'], where)
-                self.assertEqual(found.side, want['side'], where)
-                for name in ('bound', 'value', 'input', 'fraction'):
-                    self.exactly(getattr(found, name), want[name],
-                                 f'{where} stop {name}')
+            else:
+                result = made()
+                if 'run' in step:
+                    self.ran(result, expected, where)
         elif 'snapshot' in step:
             snapshots[step['snapshot']] = sim.snapshot()
         elif 'restore' in step:
@@ -144,22 +114,44 @@ class CorpusReplayTest(BaseNodeTest):
             sim.reset()
         else:
             self.fail(f'unknown script step {step!r}')
-        bank = self.banked(sim, expected, where)
+        bank = sim.state
         self.assertEqual(sorted(bank), sorted(expected['bank']), where)
         for identifier, value in expected['bank'].items():
             self.exactly(bank[identifier], value, f'{where} {identifier}')
 
-    def banked(self, sim, expected, where):
-        """The simulation's bank as this corpus records it.
+    def ran(self, result, expected, where):
+        """What one run returned, against what the corpus recorded."""
+        self.exactly(result.origin, expected['origin'], f'{where} origin')
+        self.exactly(result.end, expected['end'], f'{where} end')
+        self.assertEqual(len(result.commits), len(expected['commits']),
+                         where)
+        for found, want in zip(result.commits, expected['commits']):
+            self.assertEqual(list(found.relations), want['relations'],
+                             where)
+            self.exactly(found.time, want['time'], f'{where} time')
+            self.values(found.signals, want['signals'], f'{where} signals')
+            self.values(found.targets, want['targets'], f'{where} targets')
+        self.assertEqual(len(result.stops), len(expected['stops']), where)
+        for found, want in zip(result.stops, expected['stops']):
+            self.assertEqual(found.coordinate, want['coordinate'], where)
+            self.assertEqual(found.side, want['side'], where)
+            for name in ('bound', 'value', 'time'):
+                self.exactly(getattr(found, name), want[name],
+                             f'{where} stop {name}')
+            self.values(found.signals, want['signals'],
+                        f'{where} stop signals')
+        self.assertEqual(len(result.signals), len(expected['signals']),
+                         where)
+        for found, want in zip(result.signals, expected['signals']):
+            self.assertEqual((found.input, found.status),
+                             (want['input'], want['status']), where)
+            self.exactly(found.admitted, want['admitted'],
+                         f'{where} admitted')
 
-        Every machine banks its clock, and a request never moves it; the
-        corpus records it only for a root whose relations read it. Where
-        it records none, the clock is asserted to stand at zero and is
-        left out of the comparison."""
-        bank = sim.state
-        if 'time' not in expected['bank']:
-            self.exactly(bank.pop('time'), 0.0, f'{where} time')
-        return bank
+    def values(self, found, want, where):
+        self.assertEqual(sorted(found), sorted(want), where)
+        for identifier, value in want.items():
+            self.exactly(found[identifier], value, f'{where} {identifier}')
 
     def exactly(self, found, want, where):
         """BIT FOR BIT, and not within a window: `assertEqual` on two
@@ -199,11 +191,11 @@ class CorpusReplayTest(BaseNodeTest):
             one for one in self.corpus['machines']
             if one['name'] == 'UlpPair')))
         step = next(one for one in entry['requests'] if one.get('commits'))
-        drifted = math.nextafter(step['commits'][0]['value'], math.inf)
-        self.assertNotEqual(drifted, step['commits'][0]['value'])
-        self.assertLess(abs(drifted - step['commits'][0]['value']),
-                        1e-9 * abs(drifted))
-        step['commits'][0]['value'] = drifted
+        landed = step['commits'][0]['signals']
+        drifted = math.nextafter(landed['crank'], math.inf)
+        self.assertNotEqual(drifted, landed['crank'])
+        self.assertLess(abs(drifted - landed['crank']), 1e-9 * abs(drifted))
+        landed['crank'] = drifted
         with self.assertRaises(AssertionError):
             self.replay(entry)
 
@@ -285,9 +277,11 @@ class CoverageGuardTest(TestCase):
         # `Signed` states it too since closure 1 of
         # `publish-the-clocked-machine`: a shuttle crossing its centre
         # takes TWO rising steps of `sign`, at 0.0 and at the float
-        # above it, which are one representable value apart.
+        # above it, which are one representable value apart; and so does
+        # `LandingOrder`, whose two landings are.
         self.assertIn('two surfaces one representable value apart',
-                      uncovered_features(self.without('UlpPair', 'Signed')))
+                      uncovered_features(self.without('UlpPair', 'Signed',
+                                                      'LandingOrder')))
 
     def test_a_corpus_with_no_strict_surface_reached_exactly_is_refused(self):
         """Closure 1(a): a request ending exactly on a STRICT surface
@@ -312,7 +306,7 @@ class CoverageGuardTest(TestCase):
                           self.without('Standing', 'Calculator')))
 
     def test_a_corpus_with_no_clip_is_refused(self):
-        """Every machine kept, but no request stopped at a bound: the
+        """Every machine kept, but no signal halted at a bound: the
         corpus still states the ranges and loses the behaviour they are
         for."""
         from tools.generate_clocked_corpus import uncovered_features
@@ -324,26 +318,30 @@ class CoverageGuardTest(TestCase):
                                 else step for step in entry['requests']]
             machines.append(copy)
         missing = uncovered_features(machines)
-        self.assertIn('a request clipped at a numeric bound', missing)
-        self.assertIn('a request clipped at a bound stated as an expression',
+        self.assertIn('a signal halted at a numeric bound', missing)
+        self.assertIn('a signal halted at a bound stated as an expression',
                       missing)
-        self.assertIn('a request admitted at zero travel', missing)
         self.assertIn('a constraint level partitioned at its own jump '
                       'surfaces', missing)
 
     def test_a_corpus_with_no_zero_travel_admission_is_refused(self):
         from tools.generate_clocked_corpus import uncovered_features
 
+        def travelled(step):
+            if 'signals' not in step:
+                return step
+            return dict(step, signals=[
+                dict(one, admitted=1.0) if one['admitted'] == 0.0 else one
+                for one in step['signals']])
+
         machines = []
         for entry in corpus()['machines']:
             copy = dict(entry)
-            copy['requests'] = [
-                dict(step, admitted=1.0) if step.get('admitted') == 0.0
-                else step for step in entry['requests']]
+            copy['requests'] = [travelled(step) for step in entry['requests']]
             machines.append(copy)
         missing = uncovered_features(machines)
-        self.assertIn('a request admitted at zero travel', missing)
-        self.assertNotIn('a request clipped at a numeric bound', missing)
+        self.assertIn('a signal halted at zero travel', missing)
+        self.assertNotIn('a signal halted at a numeric bound', missing)
 
     def test_a_corpus_with_no_conflict_is_refused(self):
         from tools.generate_clocked_corpus import uncovered_features
@@ -383,12 +381,12 @@ class CoverageGuardTest(TestCase):
     def test_a_corpus_with_no_clock_is_refused(self):
         from tools.generate_clocked_corpus import uncovered_features
 
-        missing = uncovered_features(
-            self.without('Regulator', 'Lift', 'ClockAlone'))
+        missing = uncovered_features(self.without(
+            'Regulator', 'Lift', 'ClockAlone', 'Joint', 'Bilinear', 'Cubic'))
         self.assertIn('a banked clock', missing)
         self.assertIn('an event located on the clock', missing)
-        self.assertIn('a time request refused for running backwards', missing)
-        self.assertIn('a time request no bound clips', missing)
+        self.assertIn('a run refused for running backwards', missing)
+        self.assertIn('a run on the clock no bound halts', missing)
 
     def test_a_corpus_with_no_bank_returning_from_outside_is_refused(self):
         from tools.generate_clocked_corpus import uncovered_features
@@ -396,6 +394,61 @@ class CoverageGuardTest(TestCase):
         self.assertIn('a bank standing outside a bound and moving back '
                       'inside it', uncovered_features(self.without(
                           'Standing')))
+
+
+class SignalInventoryTest(TestCase):
+    """The corpus of signals and runs: a corpus missing any of what the
+    one engine adds to the executor is refused, each feature with the
+    machines that carry it removed."""
+
+    def missing(self, *names):
+        from tools.generate_clocked_corpus import uncovered_features
+
+        return uncovered_features([entry for entry in corpus()['machines']
+                                   if entry['name'] not in names])
+
+    def test_two_signals_moving_together(self):
+        self.assertIn('two signals moving together',
+                      self.missing('Joint', 'Stroke', 'Product'))
+
+    def test_an_event_landed_in_the_clock(self):
+        self.assertIn('an event landed in the clock',
+                      self.missing('Joint', 'Bilinear', 'Cubic'))
+
+    def test_a_halt_of_one_of_two_signals(self):
+        self.assertIn('a halt of one of two signals', self.missing('Stroke'))
+
+    def test_a_replacement(self):
+        # The counter's signal of zero duration replaces the one its
+        # refused run left on its way.
+        self.assertIn('a signal replaced on its way',
+                      self.missing('Joint', 'Counter'))
+
+    def test_the_two_corrected_cases(self):
+        self.assertIn('an event one representable value past where its run '
+                      'resumed', self.missing('Teeth'))
+        self.assertIn('two events in landing order against their solved '
+                      'fractions', self.missing('LandingOrder'))
+
+    def test_a_refused_signal(self):
+        self.assertIn('a refused signal', self.missing('Counter'))
+
+    def test_a_zero_duration_signal_admitted_and_refused(self):
+        self.assertIn('a zero-duration signal admitted',
+                      self.missing('Counter'))
+        self.assertIn('a zero-duration signal refused', self.missing('Teeth'))
+
+    def test_a_run_of_zero_seconds(self):
+        self.assertIn('a run of zero seconds',
+                      self.missing('Joint', 'Counter', 'Regulator'))
+
+    def test_a_level_of_degree_two(self):
+        self.assertIn('a level of degree two',
+                      self.missing('Bilinear', 'Product', 'Cubic'))
+
+    def test_a_level_of_degree_three_refused(self):
+        self.assertIn('a level of degree three refused when signalled',
+                      self.missing('Cubic'))
 
 
 class NonFiniteGuardTest(TestCase):
@@ -510,19 +563,18 @@ class ExactnessGuardTest(TestCase):
 
 
 class TriggeredStepTest(BaseNodeTest):
-    """Task 5 of `play-the-instruction`: the corpus records what a
-    BUTTON does.
+    """The corpus records what a BUTTON does.
 
-    If the corpus recorded only hand-made requests, the two runtimes
-    could agree about `move` and disagree about what an instruction
-    means. A `trigger` step is therefore recorded exactly as the request
-    it makes, in the same shape, so a divergence in the instruction's
-    meaning is a replay failure like any other.
+    If the corpus recorded only signals on inputs, the two runtimes could
+    agree about them and disagree about what an instruction means. A
+    signal naming an instruction is therefore recorded as its name and
+    the run after it is recorded in full, so a divergence in the
+    instruction's meaning is a replay failure like any other.
     """
 
     def steps(self):
         """Every `(machine, script step, recorded step)` the corpus
-        carries, so a trigger can be found without knowing where it
+        carries, so a named signal can be found without knowing where it
         was put."""
         for entry in corpus()['machines']:
             for step, recorded in zip(entry['script'], entry['requests']):
@@ -531,77 +583,77 @@ class TriggeredStepTest(BaseNodeTest):
     def test_the_corpus_plays_an_instruction_in_each_form(self):
         found = {'by': [], 'targets': []}
         for entry, step, _recorded in self.steps():
-            name = step.get('trigger')
-            if name is None:
+            name = (step.get('signal') or {}).get('name')
+            declared = entry['document']['instructions'].get(name)
+            if declared is None:
                 continue
-            declared = entry['document']['instructions'][name]
             for form in found:
                 if form in declared:
                     found[form].append((entry['name'], name))
-        self.assertTrue(found['by'], 'no instruction played BY a travel')
-        self.assertTrue(found['targets'], 'no instruction played TO a target')
+        self.assertTrue(found['by'], 'no instruction signalled BY a travel')
+        self.assertTrue(found['targets'],
+                        'no instruction signalled TO a target')
 
-    def test_a_recorded_trigger_carries_the_request_it_made(self):
+    def test_a_recorded_run_carries_what_it_returned(self):
         for entry, step, recorded in self.steps():
-            if 'trigger' not in step:
-                continue
-            with self.subTest(machine=entry['name'],
-                              instruction=step['trigger']):
-                for key in ('bank', 'admitted', 'origin', 'end', 'commits',
-                            'stops'):
-                    self.assertIn(key, recorded)
-
-    def test_every_recorded_request_carries_both_ends_of_its_path(self):
-        """The two ends are recorded on every step that made a request,
-        not only on a triggered one: a consumer draws a hand-made
-        request the same way."""
-        for entry, step, recorded in self.steps():
-            if 'move' not in step and 'trigger' not in step:
-                continue
-            if 'refused' in recorded:
+            if 'run' not in step or 'refused' in recorded:
                 continue
             with self.subTest(machine=entry['name'], step=step):
-                self.assertIn('origin', recorded)
-                self.assertIn('end', recorded)
-                for one in recorded['commits']:
-                    low, high = sorted((recorded['origin'],
-                                        recorded['end']))
-                    self.assertGreaterEqual(one['value'], low)
-                    self.assertLessEqual(one['value'], high)
+                for key in ('bank', 'origin', 'end', 'commits', 'stops',
+                            'signals'):
+                    self.assertIn(key, recorded)
+
+    def test_every_recorded_run_carries_both_its_instants(self):
+        """The two instants are recorded on every run, and every event
+        and stop lies between them."""
+        for entry, step, recorded in self.steps():
+            if 'run' not in step or 'refused' in recorded:
+                continue
+            with self.subTest(machine=entry['name'], step=step):
+                self.assertEqual(recorded['end'] - recorded['origin'],
+                                 step['run'])
+                for one in recorded['commits'] + recorded['stops']:
+                    self.assertGreaterEqual(one['time'], recorded['origin'])
+                    self.assertLessEqual(one['time'], recorded['end'])
 
     def test_a_triggered_step_equals_the_same_request_made_by_hand(self):
-        """Task 5.5: the `Calculator` script triggers `Stroke`, restores
-        the bank it triggered from, and makes the same request by hand.
-        The two steps are recorded identically, field for field."""
+        """The `Calculator` script signals `Stroke`, restores the bank it
+        signalled from, and sends the same signal on the crank by hand.
+        The two runs are recorded identically, field for field."""
         entry = next(one for one in corpus()['machines']
                      if one['name'] == 'Calculator')
         pairs = list(zip(entry['script'], entry['requests']))
-        index = next(position for position, (step, _one)
-                     in enumerate(pairs) if step.get('trigger') == 'Stroke')
-        _step, triggered = pairs[index]
-        # The step after the restore that follows it is the same request
-        # by hand.
-        self.assertEqual(pairs[index + 1][0].get('restore'), 'd')
-        by_hand_step, by_hand = pairs[index + 2]
-        self.assertEqual(by_hand_step['move'],
-                         {'input': 'crank', 'by': 360.0})
+        index = next(position for position, (step, _one) in enumerate(pairs)
+                     if (step.get('signal') or {}).get('name') == 'Stroke')
+        _run, triggered = pairs[index + 1]
+        self.assertEqual(pairs[index + 2][0].get('restore'), 'd')
+        by_hand_step, _bank = pairs[index + 3]
+        self.assertEqual(by_hand_step['signal'],
+                         {'name': 'crank', 'by': 360.0, 'duration': 2.0})
+        _run, by_hand = pairs[index + 4]
         self.assertEqual(triggered, by_hand)
 
 
 class TriggerInventoryTest(TestCase):
-    """Task 5.2: the two new inventory entries, tested directly as the
-    existing ones are."""
+    """The two inventory entries of an instruction, tested directly as
+    the others are."""
 
     def doctored(self, keep):
-        """The committed corpus with the `Calculator`'s trigger steps
-        filtered to `keep`, the recorded steps kept in step."""
+        """The committed corpus with the `Calculator`'s signals naming an
+        instruction filtered to `keep`, each with the run after it."""
         machines = []
         for entry in corpus()['machines']:
             copy = dict(entry)
             script, requests = [], []
+            declared = entry['document']['instructions']
+            skipping = False
             for step, recorded in zip(entry['script'], entry['requests']):
-                name = step.get('trigger')
-                if name is not None and name not in keep:
+                name = (step.get('signal') or {}).get('name')
+                if skipping and 'run' in step:
+                    skipping = False
+                    continue
+                if name in declared and name not in keep:
+                    skipping = True
                     continue
                 script.append(step)
                 requests.append(recorded)
@@ -613,19 +665,15 @@ class TriggerInventoryTest(TestCase):
         from tools.generate_clocked_corpus import uncovered_features
 
         missing = uncovered_features(self.doctored(()))
-        self.assertIn('an instruction played as a request BY a travel',
-                      missing)
-        self.assertIn('an instruction played as a request TO a target',
-                      missing)
+        self.assertIn('an instruction signalled BY a travel', missing)
+        self.assertIn('an instruction signalled TO a target', missing)
 
     def test_a_corpus_playing_only_the_relative_form_is_refused(self):
         from tools.generate_clocked_corpus import uncovered_features
 
         missing = uncovered_features(self.doctored(('Stroke',)))
-        self.assertNotIn('an instruction played as a request BY a travel',
-                         missing)
-        self.assertIn('an instruction played as a request TO a target',
-                      missing)
+        self.assertNotIn('an instruction signalled BY a travel', missing)
+        self.assertIn('an instruction signalled TO a target', missing)
 
 
 class CorpusDocumentAgreesWithTheGoldenTest(TestCase):

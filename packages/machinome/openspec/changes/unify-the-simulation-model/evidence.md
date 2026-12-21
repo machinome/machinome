@@ -258,3 +258,561 @@ Second run, whole suite, no `-x` (20 min 41 s): **6 failed, 5562 passed,
   nothing simulated.
 
 No whole-suite run was made before the change to compare these with.
+
+## 1.10 A named signal
+
+New fixture `Adding` in `tests/clocked_project/register.py` (the register
+with `'Add one': Instruction(by={'crank': 360.0}, duration=2.0)`; a
+subclass, so `register.json` and the register's identity are untouched).
+New `test_machine_signals.NamedSignalTest`, 6 tests: `Add one` over its two
+seconds (half at one second, `active`; the stroke's commit at `2.0`), equal
+to `signal('crank', by=360, duration=2)` in commits, signals, instants and
+bank; `Set four` on the calculator lands `operand` at 4; `to=`, `by=`,
+`duration=` on a named signal refused with `TypeError` naming the word and
+`sim.signal('Add one')`, nothing sent; a class declaring `home = Driver`
+and an instruction `home` refused at class creation, and so a subclass
+declaring a driver under an inherited instruction's name.
+
+    pytest tests/test_machine_signals.py -q -k NamedSignal
+    E       ValueError: signal('Add one', ...) names nothing Adding declares: ... instructions: Add one.
+    E       AssertionError: TypeError not raised          (the two class tests)
+    8 failed, 1 passed
+
+Implemented: `Clocked.signal` sends an instruction's signals (each
+checked and converted by `_prepared`, all before any is sent) before the
+unknown-name refusal; `NodeMeta` calls
+`_refuse_an_input_named_as_an_instruction`. Simulation suite green.
+
+## 1.11 Several names moving: located per set, landed by rule
+
+New fixture `tests/clocked_project/joint.py` (`Joint`: `time =
+Time.elapsed()`, drivers `crank` and `lever`; `sums` reads crank and
+lever, `floor((crank + lever) / 100)`; `beats` reads the clock and the
+lever, `floor(2 * time + lever / 40)`, and writes the teeth it saw;
+`teeth` reads the crank alone, `floor(crank / 36)`, and writes the crank
+its law read). The clock is read through the elapsed base because no
+other way for a committing relation to read it exists until phase 3.
+New `test_machine_signals.JointLocationTest`, 4 tests. Crank to 720 and
+lever to 100, both over two seconds, one `run(2)`: 34 events (8 + 6 + 20
+by hand) in instant order, each within 1e-12 of its exact instant; every
+tooth landed in the crank, its law reading `36 k` exactly (the eleventh
+`396.0`); every sum and beat landed in the clock (the commit's inputs are
+those of the piece at that instant, the level on the new branch there and
+on the old one a representable instant earlier). The crank alone: 31
+events, each of the four beats at the same instant as a tooth, after it,
+reading the teeth the tooth committed.
+
+    pytest tests/test_machine_signals.py -q -k JointLocation
+    E   ClockedError: (crank, lever, sums) commits sums: its event level reads crank, lever, which this signal would move together ...   (3 tests)
+    E   AssertionError: 27 != 31
+
+The tie lost four teeth: the beat at 0.5 s fired first (first found), and
+the tooth's surface then stood where the path resumed, read as already
+crossed.
+
+Implemented: `Committing.joint(names)` (classified once per set, kept),
+`Committing.next_event_joint` (landed in the clock, every name read at
+its fraction of the piece from the piece's first point; the branch before
+the first crossing read where the piece resumed); `Clocked._next_events`
+and `_locate` (one moving name: today's `next_event`, landed in it;
+several: joint, landed in the clock); ties across names at one instant
+fired as further events in sorted name order, each re-located over the
+bank the earlier ones left (`_still`) and fired only where it still
+lands there; the path resumes from every name's own landing.
+`_refuse_moving_together` now refuses, when the signal is sent, only a
+level curved in the names that would move together, a level reading two
+zero-duration signals (that piece has no clock to land in; not stated by
+the design, kept from the executor before), and a bound reading two
+moving names (until 1.14). "The order the bank lists those names" is
+read as sorted qualified id, the order `sim.state` lists them; the
+bank's own insertion order is declaration order, which design section 5
+says must not be observable.
+
+Simulation suite: 777 passed, 588 subtests; `TODAY` and `RECORDS`
+unchanged.
+
+## 1.12 Levels of degree two
+
+New fixtures `tests/clocked_project/degree_two.py`: `Bilinear` (`time =
+Time.elapsed()`, `floor(a * time)`), `Product` (a slide placed by `(a &
+b).drives(slide.travel, law=a * b / 10)`, ranged `(None, 50)`; it carries
+a count of `a`'s thousands no test reaches, because a root with no
+`State` is not on this engine until phase 3), `Cubic` (`floor(a * b *
+time)`). New `tests/test_machine_degree_two.py`, 3 tests: `a` signalled
+0 to 5 over one second gives 5 events within 1e-12 of `sqrt(k/5)`, each
+landed on the far side by the walk (the level reads `k` at the landing
+and `k - 1` one instant before), `quadratic_solves` counted; `a` and `b`
+each signalled 0 to 30 over one second halt together at the last instant
+`a*b/10 <= 50` holds (within 1e-12 of `sqrt(5/9)`; the next instant is
+past it), both `blocked`, the clock at `1.0`; with `a` on its way,
+`signal('b', ...)` refused naming `(a * b) * time` and `a`, `b`, `time`,
+nothing changed (the run after it moves `a` only).
+
+    pytest tests/test_machine_degree_two.py -q
+    E   ClockedError: (a, time, hits) commits hits: its event level (a * time) reads a, time, and curves when they move together ...
+    E   ClockedError: the high bound of 'slide.travel': its level reads a, b, which signal('b', ...) would move together, and a stop is located on one moving name at a time ...
+    E   ClockedError: (a, b, time, hits) commits hits: its event level ((a * b) * time) reads a, time ...   (refused one signal too early)
+    3 failed
+
+Implemented: `_degree`, `_coefficients`, `_quadratic_root`, `_monotone`,
+`_first_exceeding`, `_quadratic_crossings` (one square root per monotone
+stretch, the piece split at the vertex; the root only starts the
+far-side walk); `Committing.joint` classifies a set `quadratic` where
+`_degree` is two; `Bounded.together(names)` (a skeleton straight or of
+degree two, every jump argument straight, else refused when the signal is
+sent) and `Bounded.clip_joint` (landed in the clock, the last satisfied
+instant); `_clip_piece` lands a constraint reading one moving input in it
+and one reading several in the clock; a stop reports the bound and value
+evaluated over the landed point. A bound reading two signals of zero
+duration is refused as an event level is (no clock on that piece). Not
+tested: the refusal of a jump inside a bound whose argument is of degree
+two (implemented in `Bounded.together`). Simulation suite 780 passed, 593
+subtests; `TODAY` and `RECORDS` unchanged.
+
+## 1.13 Zero duration
+
+New `test_machine_signals.ZeroDurationTest`, 4 tests: on `Teeth`, whose
+crank places `crank_dial`, `signal('crank', by=90, duration=0)` is refused
+naming `'crank'` and `crank_dial`, nothing sent; on `Counter`, whose
+crank places no part (its strokes commit the units, which turn the units
+dial), `signal('crank', by=1080, duration=0)` at 0.5 s is admitted and
+the next `run(1)` fires its three strokes at `0.5`, the crank at 360,
+720, 1080, then lets the clock go to 1.5; `run(0)` after a zero-duration
+stroke leaves the clock at 0 and the units dial turned 36 degrees; an
+instruction `'Set': Instruction({'crank': 90.0}, duration=0.0)` on a
+subclass of `Teeth` constructs and is refused when signalled, by the same
+message.
+
+    pytest tests/test_machine_signals.py -q -k ZeroDuration
+    E       AssertionError: ValueError not raised      (the two refusals)
+    2 failed, 2 passed
+
+The two admitted cases passed before any change: the run's piece of zero
+duration (1.8) already carried them.
+
+Implemented: `_position_reads(root)`, the free names of every operation
+and flexible `params` of the tree `serialize_node(..., graph_values=True)`
+publishes inside `symbolic_document`, each with the first part (by path)
+that reads it, the colour not walked; derived once, at the first
+zero-duration signal (`Clocked._placed`), and kept. `_prepared` refuses
+`duration=0` on such an input. Simulation suite 784 passed.
+
+## 1.14 Halts, piece by piece
+
+Every scenario of `tests/test_clocked_bounds.py` on a root with a
+`State` now sends a signal and runs its second (a helper `signalled`),
+asserting what it asserted with the run's words: `admitted` and the
+status from the run's `signals`, a commit's value as
+`commit.signals[input]`, a stop's input value and fraction as
+`stop.signals` and `stop.time`; a refused run's message names
+`sim.run(1)` where it named the `move`. The two running-root tests keep
+`move`. New fixture `TwoInputs` in `tests/clocked_project/pawl.py`
+(`Stroke` with a feed whose slide stops at 5). New
+`test_clocked_bounds.HaltTest`, 3 tests: the lift halted at 0.45 s
+while the crank completes its stroke at 1.0; the lift halted at 0.45 s
+and the feed at 0.5 s in the same run, each `blocked` with its own
+travel; a halted lift does not resume over ten more seconds, a new
+signal into the same stop is `blocked` with 0 at the run's first
+instant, and one back out completes.
+
+No red: the scenarios and the new tests passed when first run (47
+passed). The halt piece by piece, halting only the signals a met level
+reads, was built with the run in 1.8 (`_path`, `_piece`); its joint form,
+`Bounded.clip_joint` over the piece's moving names, in 1.12, whose
+`BoundTest` was its red.
+
+## 1.15 Endpoints, and the session
+
+`tests/test_clocked_endpoint.py` now sends signals and runs: the measured
+descending (and ascending) endpoint scenarios of the five forms, the
+strict endpoint, the partition and the reconstructable control, each as
+`signal('press', to=...)` and `run(1)`, asserting what they asserted, the
+commit's value read as `commit.signals['press']` and the clock left out
+where a direct and a split script ran a different number of seconds. New:
+`SignalTargetTest` (a strict surface reached exactly where a signal
+arrives inside a run fires nothing until a later signal carries past it,
+then once, at `UP`; the non-strict twin fires at the target, at the
+signal's end instant 0.5) and `RunEndTest` (the same at a run's end, the
+signal still on its way: strict fires in the next run, just after 1.0;
+non-strict fires at 1.0 and never again). These passed when first run:
+the containment rule of 1.8's run already held them.
+
+Red, new `test_clocked_sim.SignalSessionTest`, 3 tests:
+
+    pytest tests/test_clocked_sim.py -q -k SignalSession
+    E       AssertionError: <clocked snapshot ...: {'crank': 90.0, ...}> != <clocked snapshot ...: {'crank': 90.0, ...}>
+    E       AssertionError: <clocked snapshot ...: {'crank': 0, ...}> != <clocked snapshot ...: {'crank': 0, ...}>
+    2 failed, 1 passed
+
+Two snapshots of one bank did not compare equal; past that line, the
+signal survived the restore and the rings kept what runs before it
+found. Implemented: `ClockedSnapshot.__eq__`; `Clocked.restore` (and so
+`reset`), once the tree has taken the snapshot's pose, ends every signal
+on its way where its input stood, `cancelled`, and clears the rings; a
+restore whose pose is refused leaves the signals and the rings as they
+were (the third test, which passed before and after).
+
+**What a restore's cancellation looks like** (shown, not ruled): the run
+after the restore reports each ended signal `cancelled` with the travel it
+had made when it ended (`signal('crank', by=360, duration=4)`, `run(1)`,
+snapshot, `run(1)`, restore, `run(1)` reports `('crank', 'cancelled',
+180.0)` and leaves the crank at the restored 90). It is the same place a
+signal replaced between two runs is reported, which the design's "Open
+Questions", item 7, asked to be shown in this phase:
+`test_machine_signals.ReplacementTest.test_a_new_signal_starts_where_the_input_stands`
+shows the replaced signal `cancelled` with 180 admitted in the NEXT run's
+`signals`, before the replacing one. The spec does not yet say either way.
+
+**An integer driver while a signal is on its way** (design "Open
+Questions", item 7; shown by
+`/tmp/claude-1000/-home-asa-devel-machinome/a6184d5b-2786-48be-a858-53a90b7a9eb7/scratchpad/intdriver.py`,
+not pinned by a test, not decided). `Calculator.operand` (`dtype=int`,
+default 1) signalled `to=4` over two seconds with the crank signalled
+`by=360` over one: after `run(1)` the bank holds `operand = 2.5`, a
+`float`; the stroke at `1.0` read `operand = 2.5`, its law computed a
+total of 2.5 and the `int` state `w0.digit` was committed as `2` (the
+state's rounding, half to even); after `run(1)` more the bank holds `4`,
+an `int`, the signal `completed` with `3` admitted. `Set four` (to 4 over
+0.5 s) stands at `2.5` after 0.25 s and at the `int` 4 after 0.5 s. The
+mechanistic ramp held only whole values on such a driver.
+
+## 1.16 `every` and `at` on a machine with a `State`
+
+Red, new `tests/test_machine_schedule.py`, 9 tests then 10: a cadence
+every 0.5 s called at 0.5, 1.0 and 1.5 during `run(1.6)` with the crank
+and the dial posed there (50, 100, 150), the teeth at 0.36, 0.72, 1.08,
+1.44 in one `Run` from 0 to 1.6; a period that is zero, negative or not
+finite refused; `at(1.2).run(fn)` sees 1.2 and the crank posed at 120;
+`at(0.4).signal('crank', by=36)` starts at 0.4 (the tooth at 1.4,
+`completed` with 36 admitted); `at(t).signal` refusing what `signal`
+refuses, registering nothing; `at(0.5)` at 1.0 refused naming both
+instants; an action at the current instant waits through a refused
+`run(-1)` and runs in `run(0)`; at one instant the action before the
+cadence; a run of zero seconds calls no cadence (added after the first
+implementation called the cadence of the instant twice); `run(4)` with a
+cadence every 0.5 s and eight runs of 0.5 s on the joint fixture (crank
+and lever both signalled) give the same 69 commits, field for field, and
+the same bank, the one `Run` reporting 0 to 4 and both signals
+`completed`.
+
+    pytest tests/test_machine_schedule.py -q
+    E       TypeError: every() belongs to a simulation with a CLOCK, and Teeth is CLOCKED ...
+    E       TypeError: at() belongs to a simulation with a CLOCK, and Teeth is CLOCKED ...
+    15 failed, 1 passed (tests and subtests)
+
+Implemented: `Sim.at` and `Sim.every` on such a machine (instants in
+seconds, `k * period` never accumulated, `_Cadence.next_after` and
+`due`); `_At.signal` (checked by `Clocked.checked` when registered, sent
+when due); `Sim._run_clocked` splits a run at every action or cadence
+instant inside it (`Clocked.run_to`, the run to an instant, which
+`Clocked.run(seconds)` now calls), fires the actions and then the
+cadences of each instant with the machine posed there, and returns the
+consecutive runs as one (`_merged`: the first origin, the last end, every
+commit and stop in order, one entry per signal, its last outcome, in the
+order first reported). An exception from an action or a cadence leaves
+the machine at that instant, as a stepped scenario's did.
+
+Tests rewritten to the new rule (`at` and `every` are no longer refused on
+such a machine): `test_clocked_sim.CadenceRefusalTest` and
+`test_clocked_time.RefusedNamesTest`, both names moved from the refused
+list to the admitted surface. Simulation suite 804 passed, 600 subtests.
+
+## 1.17 `move` and `trigger` refused on the engine's machines
+
+Red, new `test_clocked_refusals.RemovedWordsTest`, 4 tests (on the
+`Adding` register, a ring signal on its way): `sim.move('crank', by=360)`,
+`to=360` and `by=360, duration=2` refused with `TypeError` naming what was
+written and `sim.signal('crank', ...)` then `sim.run(...)`;
+`sim.move('time', by=2.5)` naming `sim.run(2.5)`; `sim.trigger('Add
+one')` naming `sim.signal('Add one')`; `sim.at(0.5).trigger('Add one')`
+naming `sim.at(0.5).signal('Add one')`; in each, the bank unchanged and
+the ring's signal still on its way.
+
+    pytest tests/test_clocked_refusals.py -q -k RemovedWords
+    E   AssertionError: TypeError not raised        (move, trigger, at().trigger)
+    E   ValueError: move('time', ...) names this machine's clock, and Adding declares no time base ...
+    6 failed, 1 passed (tests and subtests)
+
+Implemented in `simulation/sim.py`, on a root with a `State` only:
+`Sim.move` and `Sim.trigger` raise the refusal, and `_At.trigger` raises
+it when registered; the stepped and mechanistic paths keep both words.
+The two refusals that told a developer to write `sim.move` (a `dt` over
+such a root, and a cadence word on it) now name `sim.signal` and
+`sim.run`; `test_clocked_sim.ConstructionTest.test_a_dt_over_a_clocked_root_is_refused`
+asserts `sim.signal` where it asserted `requests`. The engine's own
+request path (`Clocked.move`) stays, private: only the cost baseline of
+`tests/test_machine_cost.py` (1.2) calls it.
+
+## 1.18 The framework's tests on signals and runs
+
+Every `sim.move` and `sim.trigger` on a root with a `State` in the
+framework's tests now sends a signal and runs: `test_clocked_sim`,
+`test_clocked_solver`, `test_clocked_time`, `test_clocked_register`,
+`test_clocked_identity`, `test_clocked_document`, `test_clocked_bounds`
+(1.14), `test_clocked_endpoint` (1.15), `test_machine_cost`, and the
+clocked roots of `test_ancestor_constraints`, `test_mate_contracts`,
+`test_state_color`, `test_mate_existing_joint`, `test_unit_labels` and
+`test_when_engines`; `test_controls` has none (its clocked roots refuse
+controls). A `move(input, by|to=...)` became `signal(input, by|to=...)`
+then `run(1)`; a commit's `value` is read as `commit.signals[input]`, its
+`fraction` as its `time` within a run of one second, a request's
+`admitted` from the run's `signals`; a literal bank gained the second the
+run let pass. The stepped and mechanistic roots keep `move` and
+`trigger`. Every test file of the framework that calls either, 40 files,
+passed afterwards outside the corpus (1083 passed, 1 skipped), and the
+corpus with 1.19.
+
+Tests whose subject was a removed behaviour, rewritten to the new rule:
+
+- `test_clocked_sim.TriggerTest`, all five: an instruction is the named
+  signal it states (`Stroke` over two seconds equal, run for run, to
+  `signal('crank', by=360, duration=2)`; `Set four` to `signal('operand',
+  to=4, duration=0.5)`); `test_the_declared_duration_does_not_reach_the_machine`
+  now shows the opposite rule, the declared duration IS machine time (two
+  roots differing only in it: after one second the slow one has made one
+  stroke and the instant one two, at 0.0; after two they stand alike);
+  an unknown name is refused by `signal` with `ValueError` listing the
+  inputs and the instructions, where `trigger` raised `KeyError`; a
+  child's instruction is signalled as `left.Stroke`.
+- `test_clocked_sim.PathEndsTest`, all five: a `Request`'s `origin`, `end`
+  and `by` (the input's two ends and the ask) are read as the bank before
+  and after the run, the signal's `admitted` and status and the stop's
+  `signals`; the ask itself has no counterpart in a `Run`.
+- `test_clocked_sim.RequestTest`: `request.input`, `commit.value` and
+  `commit.fraction` read as the run's `signals`, `commit.signals` and
+  `commit.time`; ten strokes in one request against ten of one are one
+  signal over ten seconds against ten runs of one second; the refusals of
+  a state, a joint coordinate and both/neither of `to`/`by` are
+  `signal`'s.
+- `test_clocked_sim.CadenceRefusalTest.test_the_clocked_surface_is_admitted`
+  and `test_clocked_time.RefusedNamesTest.test_the_clocked_surface_and_the_clock_are_admitted`:
+  `move` and `trigger` left the admitted surface; `test_trigger_is_not_refused_as_a_cadence`
+  expects the removed-word `TypeError` naming `sim.signal('Home')`, not
+  the instruction resolver's `KeyError`, and still not the cadence
+  refusal.
+- `test_clocked_sim.ConstructionTest.test_a_dt_over_a_clocked_root_is_refused`:
+  the message names `sim.signal` where it named requests (1.17).
+- `test_clocked_time.RequestTest`, all seven (the clock moved as a
+  request's input): `run(T)` and `run(2T)` reporting their instants; a
+  negative run, and one "to" an earlier instant, refused naming the
+  instant; `run(0)` committing nothing; a root that declares no time base
+  runs one second (the request on its clock was refused); a signal on a
+  state or a coordinate refused; a signal on `time` refused naming
+  `sim.run`, where both `by` and `to` on the clock were.
+- `test_clocked_time.EventsOnTheClockTest.test_a_driver_request_at_a_standing_clock_fires_nothing`:
+  a signal of zero duration and `run(0)`.
+- `test_clocked_time.BoundsAndTheClockTest.test_a_driver_request_is_clipped_and_a_time_request_is_not`:
+  the lift's signal takes its second of clock, so the run of ten periods
+  after it ends at 21 s with 21 releases (by hand) where the clock's
+  request ended at 20 with 20.
+- `test_clocked_document.InstructionTest.test_both_forms_construct_and_both_are_played`:
+  `Park` and `Advance` signalled by name and run for their half second,
+  their travel read from the run.
+- `test_clocked_bounds.RequestTest.test_admitted_is_in_design_units_on_a_scaled_driver`:
+  the assertion on `request.by` (the ask) dropped, having no counterpart;
+  `test_a_request_stopped_at_zero_travel_is_admitted`: `stop.input` and
+  `stop.fraction` read as `stop.signals` and `stop.time`.
+- `test_clocked_bounds.ClassificationTest.test_too_many_crossings_is_re_raised_as_the_clocked_refusal`,
+  `test_clocked_solver.CrossingMaximumTest.test_more_events_than_the_maximum_are_refused`,
+  `test_clocked_bounds.AuthorityTest.test_a_commit_out_of_range_refuses_the_request_by_name`:
+  the messages name the moving input and `sim.run(1)`, and say to split
+  into shorter runs, where they named the `move`.
+- `test_machine_cost.CountingTest`, both: the counting seam over one run
+  of one signal (the same counts). `TodayTest` keeps measuring today's
+  requests through the engine's own request path, `sim._clocked.move`,
+  which `TODAY` and `RECORDS` were taken from.
+- `test_state_color.NativeAppearanceAdmissionTest.test_invalid_later_color_preserves_clocked_bank_events_and_earlier_glass`:
+  a refused run leaves its signal on its way, so the test replaces it
+  with one keeping the input where it stands before going on.
+- `test_when_engines.SeatTest`: the two benches' records are the runs'
+  (`time` and `signals` of commits and stops, `admitted` from the run's
+  `signals`).
+
+Also in this task, the cap on events per run: red,
+`test_clocked_solver.CrossingMaximumTest.test_the_maximum_is_judged_over_the_events_of_a_run`
+(the joint fixture's teeth, 1200 in one run over two pieces of 600):
+
+    E       AssertionError: TooManyEvents not raised
+
+`Clocked.run_to` now counts the events of each relation over the run and
+refuses past `_MAX_CROSSINGS` (`_too_many_in_a_run`), the run committing
+nothing; the refusal of more surfaces than the maximum on one piece
+stays, its message naming the moving input and a run. Under
+`sim.run` split at scheduled instants the count is per engine run, so a
+cadence can carry a run past the cap; design "Open Questions", item 3,
+is still the pilot's.
+
+## 1.19 The corpus of signals and runs
+
+Red, new `test_clocked_corpus.SignalInventoryTest`, 10 tests, each
+removing the machines that carry one feature:
+
+    pytest tests/test_clocked_corpus.py -q -k SignalInventory
+    E       AssertionError: 'two signals moving together' not found in []
+    E       AssertionError: 'an event landed in the clock' not found in []
+    ...   (10 failed)
+
+`tools/generate_clocked_corpus.py`: a script step is `{'signal': {'name':
+..., 'to'|'by': ..., 'duration': ...}}` (a name may be an instruction's),
+`{'run': seconds}`, `snapshot`, `restore` or `reset`; a run is recorded
+as its `origin`, `end`, `commits` (`relations`, `time`, `signals`,
+`targets`), `stops` (`coordinate`, `side`, `bound`, `value`, `time`,
+`signals`) and `signals` (`input`, `admitted`, `status`), and the bank
+after it, which now always holds the clock. Every earlier script became
+signals of one second each followed by `run(1)` (the clock's requests
+`run(seconds)`, a trigger its named signal and a run of its declared
+duration, the by-hand `Stroke` a crank signal over two seconds). The
+inventory gained twelve features and renamed nine to the words of
+signals and runs (`a signal halted at a numeric bound`, `an end-of-run
+judgement refusing a run`, `an instruction signalled BY a travel`, `a run
+refused for running backwards`, `a run on the clock no bound halts`, `a
+run refused for exceeding the event maximum`, ...). New scripts: `Counter`
+adds a signal naming a state (refused) and a zero-duration signal whose
+three strokes `run(0)` fires; `Stroke` adds the lift halted beside a
+completing crank; new machines `Joint` (two signals together, events
+landed in the clock, a replacement, `run(0)`), `Teeth` (the first
+correction; a zero-duration signal refused), `LandingOrder` (the
+second), `Bilinear` and `Product` (degree two, an event and a halt of
+both signals), `Cubic` (degree three refused when signalled). 38 machines,
+198 steps, 236,398 bytes; the replay
+(`CorpusReplayTest.test_the_framework_reproduces_its_own_corpus`) compares
+every field bit for bit. `CoverageGuardTest`, `TriggeredStepTest` and
+`TriggerInventoryTest` were rewritten to the new shapes and labels (a
+named signal and the run after it in place of a trigger; removing
+`UlpPair` and `Signed` no longer loses "two surfaces one representable
+value apart", which `LandingOrder` also has). The corpus test file: 48
+passed, 290 subtests.
+
+Handed to the viewer's companion: `tests/clocked-corpus.json` as it now
+stands. Nothing under `packages/machinome-viewer/` was touched or run;
+its replay test of its own copy will disagree with this corpus until the
+viewer's phase.
+
+## 1.20 The three machines, as signals and runs
+
+On scratch copies, nothing run or written under `projects/`: the Curta's
+`pyproject.toml`, `simulation/`, `STLs/`, `Drawings/` and `CAD/` copied
+from its main `f2f429e` (the working tree clean in those paths); the
+Enigma's `pyproject.toml` and `simulation/` from its main `4f8b6b7e`
+(clean; its tests not run); the car on the existing copy of
+`engines-reconstruction` at `03d8ce36`. The spike's scripts rewritten
+(`.../scratchpad/machines/curta1.py`, `enigma1.py`, `car1.py`,
+`measure1.py`, outputs beside them), each run with this bench's venv, the
+copy as working directory, a scratch build directory. "Today" is the
+engine's own request path (`Clocked.move`, which `sim.move` called); a
+request becomes `sim.signal(input, to|by=..., duration=1/60)` and
+`sim.run(1/60)`.
+
+| | Curta: today / signals / one long signal | Car: today / signals / motor in motion | Enigma `Operation`: today / signals / one long signal |
+|---|---|---|---|
+| requests (runs) | 243 / 243 / 244 | 450 / 450 / 260 | 301 / 301 / 316 |
+| events | 238 / 238 / 238 | 9 / 9 / 9 | 40 / 40 / 40 |
+| events and values identical to today | - / yes / yes | - / yes / no, by design | - / yes / yes |
+| states bit-identical to today | - / yes / yes | - / yes / no | - / yes / yes |
+| relations examined | 76320 / 76320 / 76960 | 4550 / 4550 / 2730 | 3641 / 3641 / 3806 |
+| `next_event` calls | 57357 / 57357 / 57841 | 2255 / 2255 / 1969 | 3631 / 3631 / 3796 |
+| level evaluations | 173533 / 173533 / 174979 | 7113 / 7113 / 6239 | 16895 / 16895 / 17570 |
+| kink cuts | 0 | 93 / 93 / 99 | 0 |
+| bound clips | 9477 / 5526 / 5549 | 15300 / 1080 / 1120 | 0 |
+| bound evaluations | 11456 / 11456 / 11502 | 2160 / 2160 / 2240 | 0 |
+| poses | 243 / 243 / 244 | 450 / 450 / 260 | 301 / 301 / 316 |
+| quadratic solves | 0 | 0 | 0 |
+
+Against the spike's records (`clock_with_inputs/runs/curta.txt`,
+`car.txt`, `enigma.txt`): the Curta's 243 requests, 238 events and 57,357
+`next_event` calls, the car's 450, 9 and 2,255 (and 260 runs and 1,969
+calls with the motor in motion), the Enigma's 301, 40 and 3,631, are met
+exactly, and so is every other counter of the today and signal columns.
+The register after the Curta's script is 973 x 2 (`[6, 4, 9, 1, 0, ...]`,
+turns `[2, 0, ...]`), the Enigma's final states those the spike printed,
+the car's nine events those of today with today's values.
+
+Differences from the spike's records, each a finding:
+
+- **Relations examined with one long signal**: the Curta 76,960 where the
+  spike recorded 77,120 (160 fewer, its 160 relations once), the Enigma
+  3,806 where it recorded 3,993 (187 fewer, its 11 relations seventeen
+  times). Every other counter of those columns is the spike's. A piece
+  along which only the clock moves, on a machine no relation of which
+  reads the clock, examines no relation (1.9's change); the spike's
+  `_advance` examined every relation there. These are the pieces left
+  after a long signal arrives a few ulps before a frame's end (241 frames
+  for 240, design section 8's rounding). Design section 23 bounds this
+  bookkeeping counter and does not pin it.
+- **The car's motor in motion**: the same nine events, relations and
+  counters as the spike's, and values within a few ulps of its
+  (`battery` at the clutch's detach 1505.0000000000005 where the spike's
+  was 1505.0000000000007; final `motor_base` 3117.4999999999914 where it
+  was 3117.499999999992, `phase` -112.49999999999969 where it was
+  -112.49999999999962). The spike moved `battery` at a rate, `origin +
+  rate * (t - began)`; here it is one signal over 300 frames, `origin +
+  travel * ((t - began) / duration)`, which rounds otherwise. A motor as
+  `rate=` is phase 2's; that column differs from today by design (an
+  event reads the motor at its own instant), as the spike found.
+
+Milliseconds, counters off, recorded and not asserted (this VM, shared):
+the Curta 39.4 / 39.8 / 39.2 ms a crank request or run (pose 24.3);
+the car 71.3 / 74.2 ms a frame of two requests or runs and 38.0 ms a
+frame of one run with the motor in motion (pose 36 to 37 of each); the
+Enigma 0.175 / 0.209 / 0.202 ms (pose 0.03). Construction: Curta 2.5 s,
+577 MB; car 9.0 s, 579 MB; Enigma 0.3 s, 518 MB.
+
+## 1.21 Phase end
+
+The simulation suite (`tests/test_clocked_*.py tests/test_simulation_*.py
+tests/test_controls.py tests/test_couplings.py tests/test_state_*.py
+tests/test_machine_*.py`): **819 passed, 715 subtests passed**.
+`tests/test_machine_cost.py`: `TODAY` and `RECORDS` met by today's
+request path and by signals and runs; the run with nothing on its way
+does no work.
+
+The whole framework suite, once, in the background (17 min 9 s): **4
+failed, 5616 passed, 71 skipped, 14754 subtests passed**.
+
+- Not this work's, as before: `test_model_app.ExportTest.test_e2_a_missing_app_fails_the_export_naming_the_class_and_file`
+  and `test_snapshot.SnapshotIntegrationTest.test_load_and_prepare_for_the_web_viewer_writes_no_root_scad`
+  (no built viewer bundle on the bench),
+  `test_profile_documentation.ProfileDocumentationTest.test_released_status_changelog_and_history`.
+  The three `test_material_declaration.StepTest` tests passed in this run.
+- This work's, left for the manual (task 6.1):
+  `test_tutorial_counter.TutorialCounterTest.test_every_companion_test_passes`.
+  `machinome test --all` over the tutorial's counter runs
+  `docs/tutorial/counter/test_c09_clocked.py`, whose five calls of
+  `sim.move` and `sim.trigger` on the clocked counter are now refused
+  (`TypeError` naming `sim.signal`). That file is the companion
+  `docs/tutorial/09-clocked.rst` includes literally (line 73), and the
+  page's prose explains what `sim.trigger('Turn once')` returns (line
+  100), so changing the test alone would make the page say one thing and
+  show another. The page and its companion are rewritten together under
+  the workspace's `skills/write-the-manual/SKILL.md`, which task 6.1
+  names; not touched here.
+
+Not run, by the brief: the viewer's suite, whose corpus replay test will
+disagree with the regenerated `tests/clocked-corpus.json` until its
+companion phase, and the movie's suite, whose recorder still calls
+`sim.move` and `sim.trigger` (phase 5) and will be refused on a machine
+with a `State`.
+
+## Review of tasks 1.10 to 1.21 (21 December 2026)
+
+By the session that ordered the work, before the commit.
+
+- The simulation suite rerun with `tests/test_mate_existing_joint.py`,
+  which the command above leaves out: **843 passed, 743 subtests passed**.
+  Only `packages/machinome/` changed; the viewer's and the movie's
+  packages, the primary checkout and the projects were not touched.
+- Accepted as built, and written into the design and the spec:
+  ties at one instant in different names are taken in the sorted order of
+  the names (`sim.state`'s order); an event level or a bound reading two
+  inputs that both have a zero-duration signal on their way is refused
+  when the second is sent.
+- Not accepted, carried as task 1.22: under a `sim.run` split at scheduled
+  instants the maximum of events is counted per piece and a refusal after
+  a scheduled instant leaves the machine at that instant, where the spec
+  promises one count for the run and a refused run that changes nothing.
+  With it, the test of the refused jump of degree two inside a bound.
+- Shown and not decided, for the pilot (design "Open Questions", item 7):
+  an integer driver holds a fraction while its signal is on its way
+  (`operand` from 1 to 4 over two seconds reads 2.5 after one, and a
+  stroke then committed the digit 2).
+- The tutorial's companion stays red until task 6.1 (see 1.21).

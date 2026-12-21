@@ -51,8 +51,17 @@ from .clocked_project.calculator import Standing
 from .clocked_project.outside import Outside
 from .clocked_project.freeze import Freeze
 from .clocked_project.pawl import (PITCH, Pawl, ScaledStroke, Stroke,
-                                   TwoStops)
+                                   TwoInputs, TwoStops)
 from .running_project.machine import PortRead as RunningPortRead
+
+
+def signalled(sim, input_id, **words):
+    """One signal on `input_id`, run for its one second: the run, and
+    what it says of the signal."""
+    sim.signal(input_id, **words)
+    ran = sim.run(1)
+    found, = [one for one in ran.signals if one.input == input_id]
+    return ran, found
 
 
 class CompileTest(BaseNodeTest):
@@ -140,8 +149,9 @@ class RefusalTest(BaseNodeTest):
         from machinome.motion.joints import JointRangeError
 
         sim = Sim(MatedShut(), record=8)
+        sim.signal('crank', by=400.0)
         with self.assertRaises(JointRangeError) as caught:
-            sim.move('crank', by=400.0)
+            sim.run(1)
         message = str(caught.exception)
         self.assertIn("mate 'travel' -- the coordinate 'shutter.travel' --",
                       message)
@@ -258,10 +268,11 @@ class ClassificationTest(BaseNodeTest):
 
     def test_too_many_crossings_is_re_raised_as_the_clocked_refusal(self):
         sim = Sim(Chattering(), state={'feed': 20.0})
+        sim.signal('crank', by=100000.0)
         with self.assertRaises(TooManyEvents) as caught:
-            sim.move('crank', by=100000.0)
+            sim.run(1)
         message = str(caught.exception)
-        self.assertIn("move('crank', by=100000.0)", message)
+        self.assertIn("'crank'", message)
         self.assertIn("the high bound of 'slide.travel'", message)
         self.assertIn('1000', message)
         self.assertIn('committed nothing', message)
@@ -282,25 +293,28 @@ class ClipTest(BaseNodeTest):
         self.assertEqual(seated, 996.0)
 
         long = Sim(Pawl(), state={'crank': 1000.0})
-        request = long.move('crank', by=-3600.0)
+        ran, crank = signalled(long, 'crank', by=-3600.0)
         self.assertEqual(long.state['crank'], seated)
-        self.assertEqual(request.admitted, seated - 1000.0)
-        self.assertEqual(request.commits, ())
+        self.assertEqual(crank.admitted, seated - 1000.0)
+        self.assertEqual(crank.status, 'blocked')
+        self.assertEqual(ran.commits, ())
 
         short = Sim(Pawl(), state={'crank': 1000.0})
-        admissions = [short.move('crank', by=-360.0).admitted
+        admissions = [signalled(short, 'crank', by=-360.0)[1].admitted
                       for _ in range(10)]
         self.assertEqual(short.state['crank'], seated)
         self.assertEqual(admissions, [seated - 1000.0] + [0.0] * 9)
 
     def test_a_request_from_a_seated_tooth_admits_nothing(self):
         sim = Sim(Pawl(), state={'crank': 996.0})
-        request = sim.move('crank', by=-360.0)
-        self.assertEqual(request.admitted, 0.0)
+        ran, crank = signalled(sim, 'crank', by=-360.0)
+        self.assertEqual((crank.admitted, crank.status), (0.0, 'blocked'))
         self.assertEqual(sim.state['crank'], 996.0)
-        self.assertEqual(len(request.stops), 1)
-        self.assertEqual(request.stops[0].coordinate, 'crank_dial.turn')
-        self.assertEqual(request.stops[0].side, 'low')
+        self.assertEqual(len(ran.stops), 1)
+        self.assertEqual(ran.stops[0].coordinate, 'crank_dial.turn')
+        self.assertEqual(ran.stops[0].side, 'low')
+        # Halted at zero travel: at once, at the run's first instant.
+        self.assertEqual(ran.stops[0].time, ran.origin)
 
     def test_the_threshold_frees_a_bank_standing_outside_a_bound(self):
         # The plate NOTHING binds gives the read its rest constant, so
@@ -311,27 +325,26 @@ class ClipTest(BaseNodeTest):
         # back inside, the ordinary bound is what holds it.
         sim = Sim(Outside(), state={'feed': 20.0})
 
-        standing = sim.move('feed', to=20.0)
-        self.assertEqual(standing.admitted, 0.0)
+        standing, feed = signalled(sim, 'feed', to=20.0)
+        self.assertEqual((feed.admitted, feed.status), (0.0, 'completed'))
         self.assertEqual(standing.stops, ())
 
-        further = sim.move('feed', by=5.0)
-        self.assertEqual(further.admitted, 0.0)
+        further, feed = signalled(sim, 'feed', by=5.0)
+        self.assertEqual((feed.admitted, feed.status), (0.0, 'blocked'))
         self.assertEqual(sim.state['feed'], 20.0)
         self.assertEqual(len(further.stops), 1)
         self.assertEqual(further.stops[0].coordinate, 'slide.travel')
         self.assertEqual(further.stops[0].side, 'high')
 
-        inward = sim.move('feed', by=-15.0)
-        self.assertEqual(inward.admitted, -15.0)
+        _inward, feed = signalled(sim, 'feed', by=-15.0)
+        self.assertEqual(feed.admitted, -15.0)
         self.assertEqual(sim.state['feed'], 5.0)
 
         # And back out, from INSIDE, only as far as the bound itself:
-        # design section 7's threshold is the level the REQUEST started
-        # at, and this request started legal (evidence.md, design
-        # question 1).
-        back = sim.move('feed', by=15.0)
-        self.assertEqual(back.admitted, 4.0)
+        # design section 7's threshold is the level the RUN started at,
+        # and this run started legal (evidence.md, design question 1).
+        _back, feed = signalled(sim, 'feed', by=15.0)
+        self.assertEqual((feed.admitted, feed.status), (4.0, 'blocked'))
         self.assertEqual(sim.state['feed'], 9.0)
 
     def test_a_stop_from_a_coordinate_standing_at_zero_admits_nothing(self):
@@ -351,122 +364,124 @@ class ClipTest(BaseNodeTest):
         """
         sim = Sim(Standing())
         self.assertEqual(sim.state['feed'], 0.0)
-        further = sim.move('feed', by=-1.0)
-        self.assertEqual(further.admitted, 0.0)
+        further, feed = signalled(sim, 'feed', by=-1.0)
+        self.assertEqual((feed.admitted, feed.status), (0.0, 'blocked'))
         self.assertEqual(sim.state['feed'], 0.0)
         self.assertEqual(len(further.stops), 1)
         self.assertEqual(further.stops[0].coordinate, 'slide.travel')
         self.assertEqual(further.stops[0].side, 'low')
         # And it may still come back inside, from zero, as freely as the
         # high-bound fixture does.
-        inward = sim.move('feed', by=5.0)
-        self.assertEqual(inward.admitted, 5.0)
+        _inward, feed = signalled(sim, 'feed', by=5.0)
+        self.assertEqual((feed.admitted, feed.status), (5.0, 'completed'))
         self.assertEqual(sim.state['feed'], 5.0)
 
     def test_a_constant_level_outside_its_pair_stops_nothing(self):
         sim = Sim(Untouchable())
-        request = sim.move('crank', by=720.0)
-        self.assertEqual(request.admitted, 720.0)
-        self.assertEqual(request.stops, ())
+        ran, crank = signalled(sim, 'crank', by=720.0)
+        self.assertEqual((crank.admitted, crank.status), (720.0, 'completed'))
+        self.assertEqual(ran.stops, ())
 
     def test_a_bound_met_exactly_at_a_representable_value_lands_on_it(self):
         sim = Sim(Gate())
-        request = sim.move('crank', by=1000.0)
+        _ran, crank = signalled(sim, 'crank', by=1000.0)
         # travel = crank / 100, and the shut gate's bound is 3 mm: the
         # last crank value at which travel <= 3 is exactly 300.
-        self.assertEqual(request.admitted, 300.0)
+        self.assertEqual(crank.admitted, 300.0)
         self.assertEqual(sim.state['crank'], 300.0)
 
     def test_a_jumped_level_lands_on_the_last_float_before_its_surface(self):
         sim = Sim(Lock(), state={'selector': 3.0})
-        request = sim.move('crank', by=360.0)
+        _ran, crank = signalled(sim, 'crank', by=360.0)
         # The sketch's bound is 54 while `phase < 1` and 0 from there
         # on, and the knob stands at 18: the last crank value at which
         # the phase is still below one degree.
         self.assertEqual(sim.state['crank'], math.nextafter(1.0, 0.0))
-        self.assertEqual(request.admitted, math.nextafter(1.0, 0.0))
+        self.assertEqual(crank.admitted, math.nextafter(1.0, 0.0))
 
     def test_a_kinked_level_is_solved_at_its_breakpoint(self):
         sim = Sim(Kinked(), state={'selector': 3.0})
-        request = sim.move('crank', by=100.0)
+        _ran, crank = signalled(sim, 'crank', by=100.0)
         # The bound stands at 54 - 30 = 24 until the crank reaches 30
         # and falls with it after that; the knob's 18 mm is reached at
         # exactly 54 - 18 = 36 degrees.
-        self.assertEqual(request.admitted, 36.0)
+        self.assertEqual(crank.admitted, 36.0)
         self.assertEqual(sim.state['crank'], 36.0)
 
 
 class RequestTest(BaseNodeTest):
-    """Tasks 5.1 to 5.8: what a clipped request does, and what it
+    """Tasks 5.1 to 5.8: what a halted signal does, and what its run
     reports."""
 
     def test_the_clip_precedes_the_events(self):
         # The gate's events are at every 200 degrees, so the whole
-        # travel of 1000 would cross five surfaces; the clip admits 300,
+        # travel of 1000 would cross five surfaces; the halt admits 300,
         # and exactly ONE event fires, at the same landing the short
-        # request fires it at.
+        # signal fires it at.
         long = Sim(Gate())
-        request = long.move('crank', by=1000.0)
-        self.assertEqual([commit.value for commit in request.commits],
-                         [200.0])
+        ran, _crank = signalled(long, 'crank', by=1000.0)
+        self.assertEqual([commit.signals for commit in ran.commits],
+                         [{'crank': 200.0}])
         short = Sim(Gate())
-        self.assertEqual([commit.value
-                          for commit in short.move('crank', by=300.0).commits],
-                         [200.0])
+        ran, _crank = signalled(short, 'crank', by=300.0)
+        self.assertEqual([commit.signals for commit in ran.commits],
+                         [{'crank': 200.0}])
 
     def test_a_request_stopped_at_zero_travel_is_admitted(self):
         sim = Sim(Freeze(), state={'crank': 180.0, 'selector': 3.0})
         before = sim.state
-        request = sim.move('selector', by=3.0)
-        self.assertEqual(request.admitted, 0.0)
-        self.assertEqual(request.commits, ())
-        self.assertEqual(sim.state, before)
-        self.assertEqual(len(request.stops), 1)
-        stop = request.stops[0]
+        ran, selector = signalled(sim, 'selector', by=3.0)
+        self.assertEqual((selector.admitted, selector.status),
+                         (0.0, 'blocked'))
+        self.assertEqual(ran.commits, ())
+        self.assertEqual(sim.state, dict(before, time=1.0))
+        self.assertEqual(len(ran.stops), 1)
+        stop = ran.stops[0]
         self.assertEqual(stop.coordinate, 'knob.travel')
         self.assertEqual(stop.side, 'high')
         self.assertEqual(stop.bound, 18.0)
         self.assertEqual(stop.value, 18.0)
-        self.assertEqual(stop.input, 3.0)
-        self.assertEqual(stop.fraction, 0.0)
+        self.assertEqual(stop.signals, {'selector': 3.0})
+        self.assertEqual(stop.time, 0.0)
 
     def test_admitted_is_in_design_units_on_a_scaled_driver(self):
         sim = Sim(ScaledStroke())
-        request = sim.move('lift', by=20.0)
+        _ran, lift = signalled(sim, 'lift', by=20.0)
         # The bank holds native units, where the plate's stop is 9; the
         # driver's scale is 0.5 design units per native unit.
         self.assertEqual(sim.state['lift'], 9.0)
-        self.assertEqual(request.by, 20.0)
-        self.assertEqual(request.admitted, 4.5)
+        self.assertEqual(lift.admitted, 4.5)
 
     def test_two_constraints_at_one_landing_are_two_entries(self):
         sim = Sim(TwoStops())
-        request = sim.move('lift', by=20.0)
-        self.assertEqual(request.admitted, 9.0)
+        ran, lift = signalled(sim, 'lift', by=20.0)
+        self.assertEqual(lift.admitted, 9.0)
         self.assertEqual(sorted((stop.coordinate, stop.side)
-                                for stop in request.stops),
+                                for stop in ran.stops),
                          [('back.lift', 'high'), ('front.lift', 'high')])
-        self.assertEqual({stop.input for stop in request.stops}, {9.0})
+        self.assertEqual([stop.signals for stop in ran.stops],
+                         [{'lift': 9.0}, {'lift': 9.0}])
+        self.assertEqual({stop.time for stop in ran.stops}, {9.0 / 20.0})
 
     def test_a_whole_travel_reports_no_stop(self):
         sim = Sim(Stroke())
-        request = sim.move('lift', by=5.0)
-        self.assertEqual(request.admitted, 5.0)
-        self.assertEqual(request.stops, ())
+        ran, lift = signalled(sim, 'lift', by=5.0)
+        self.assertEqual((lift.admitted, lift.status), (5.0, 'completed'))
+        self.assertEqual(ran.stops, ())
 
     def test_sim_stops_is_a_bounded_ring_under_record(self):
         sim = Sim(Stroke(), record=2)
         self.assertEqual(sim.stops, ())
         for _ in range(3):
-            sim.move('lift', by=20.0)
-            sim.move('lift', by=-20.0)
+            signalled(sim, 'lift', by=20.0)
+            signalled(sim, 'lift', by=-20.0)
         self.assertEqual(len(sim.stops), 2)
         self.assertEqual({stop.coordinate for stop in sim.stops},
                          {'plate.lift'})
 
     def test_sim_stops_is_empty_without_record(self):
         sim = Sim(Stroke())
-        sim.move('lift', by=20.0)
+        signalled(sim, 'lift', by=20.0)
         self.assertEqual(sim.stops, ())
 
 
@@ -553,19 +568,19 @@ class AuthorityTest(BaseNodeTest):
     def test_a_request_marks_the_coordinates_it_compiled(self):
         seen = self.spy()
         sim = Sim(Gate())
-        # Construction is NOT a request: nothing is marked there.
+        # Construction is NOT a run: nothing is marked there.
         self.assertTrue(all(not answer for _site, _name, answer in seen))
         seen.clear()
-        request = sim.move('crank', by=1000.0)
-        # The clip landed the shutter EXACTLY on its inclusive bound and
+        _ran, crank = signalled(sim, 'crank', by=1000.0)
+        # The halt landed the shutter EXACTLY on its inclusive bound and
         # the pose accepted it, without the enumeration judging it.
-        self.assertEqual(request.admitted, 300.0)
+        self.assertEqual(crank.admitted, 300.0)
         self.assertIn(('joints', 'travel', True), seen)
         self.assertIn(('couplings', 'travel', True), seen)
 
     def test_a_pose_that_is_not_a_request_is_judged_by_the_enumeration(self):
         sim = Sim(Gate())
-        sim.move('crank', by=1000.0)
+        signalled(sim, 'crank', by=1000.0)
         taken = sim.snapshot()
         seen = self.spy()
         sim.restore(taken)
@@ -590,13 +605,14 @@ class AuthorityTest(BaseNodeTest):
         sim = Sim(Shut(), record=8)
         before = sim.state
         posed = sim.node.shutter.travel.value
+        sim.signal('crank', by=400.0)
         with self.assertRaises(JointRangeError) as caught:
-            sim.move('crank', by=400.0)
+            sim.run(1)
         message = str(caught.exception)
         self.assertIn("joint 'travel'", message)
         self.assertIn("the coordinate 'shutter.travel'", message)
         self.assertIn('high bound of 0.0', message)
-        self.assertIn("move('crank', by=400.0)", message)
+        self.assertIn('sim.run(1)', message)
         self.assertIn('committed nothing', message)
         # The bank, the tree and the record stand exactly as they did.
         self.assertEqual(sim.state, before)
@@ -610,14 +626,14 @@ class AcceptanceTest(BaseNodeTest):
 
     def test_the_freeze_frees_the_knob_at_rest_and_holds_it_off_rest(self):
         at_rest = Sim(Freeze(), state={'selector': 3.0})
-        free = at_rest.move('selector', by=3.0)
-        self.assertEqual(free.admitted, 3.0)
+        free, selector = signalled(at_rest, 'selector', by=3.0)
+        self.assertEqual(selector.admitted, 3.0)
         self.assertEqual(free.stops, ())
         self.assertEqual(at_rest.node.knob.travel.value, 36.0)
 
         off_rest = Sim(Freeze(), state={'crank': 180.0, 'selector': 3.0})
-        held = off_rest.move('selector', by=3.0)
-        self.assertEqual(held.admitted, 0.0)
+        held, selector = signalled(off_rest, 'selector', by=3.0)
+        self.assertEqual(selector.admitted, 0.0)
         self.assertEqual(len(held.stops), 1)
 
     def test_the_freeze_lets_the_crank_run_where_the_sketch_stops_it(self):
@@ -625,39 +641,41 @@ class AcceptanceTest(BaseNodeTest):
         # than as an opinion: the same request, the same knob setting,
         # the two declarations side by side.
         freeze = Sim(Freeze(), state={'selector': 3.0})
-        ran = freeze.move('crank', by=360.0)
-        self.assertEqual(ran.admitted, 360.0)
+        ran, crank = signalled(freeze, 'crank', by=360.0)
+        self.assertEqual(crank.admitted, 360.0)
         self.assertEqual(ran.stops, ())
-        self.assertEqual([commit.value for commit in ran.commits], [360.0])
+        self.assertEqual([commit.signals for commit in ran.commits],
+                         [{'crank': 360.0}])
         self.assertEqual(freeze.state['count'], 1)
 
         sketch = Sim(Lock(), state={'selector': 3.0})
-        stopped = sketch.move('crank', by=360.0)
-        self.assertEqual(stopped.admitted, math.nextafter(1.0, 0.0))
+        stopped, crank = signalled(sketch, 'crank', by=360.0)
+        self.assertEqual(crank.admitted, math.nextafter(1.0, 0.0))
         self.assertEqual(stopped.commits, ())
         self.assertEqual(len(stopped.stops), 1)
         self.assertEqual(sketch.state['count'], 0)
 
     def test_a_plain_numeric_range_stops_a_request_of_twenty_at_nine(self):
         sim = Sim(Stroke())
-        request = sim.move('lift', by=20.0)
-        self.assertEqual(request.admitted, 9.0)
+        _ran, lift = signalled(sim, 'lift', by=20.0)
+        self.assertEqual(lift.admitted, 9.0)
         self.assertEqual(sim.state['lift'], 9.0)
         # Inclusive, and the pose accepts it.
         self.assertEqual(sim.node.plate.lift.value, 9.0)
 
     def test_the_gate_shows_the_coarseness_of_one_clip_per_request(self):
-        # The clip is computed ONCE, over the bank the request STARTED
-        # from: the long request is clipped against the gate as the maker
-        # found it, and the split pair lets the first request's commit
-        # open the gate before the second is clipped. Deliberate
-        # coarseness (design section 8), not a defect.
+        # The bounds are read ONCE, over the bank the run STARTED from:
+        # the long run is halted against the gate as the maker found it,
+        # and the split pair lets the first run's commit open the gate
+        # before the second reads it. Deliberate coarseness (design
+        # section 8), not a defect.
         long = Sim(Gate())
-        self.assertEqual(long.move('crank', by=1000.0).admitted, 300.0)
+        self.assertEqual(signalled(long, 'crank', by=1000.0)[1].admitted,
+                         300.0)
 
         split = Sim(Gate())
-        first = split.move('crank', by=200.0)
-        second = split.move('crank', by=800.0)
+        _first, first = signalled(split, 'crank', by=200.0)
+        _second, second = signalled(split, 'crank', by=800.0)
         self.assertEqual(first.admitted, 200.0)
         self.assertEqual(second.admitted, 800.0)
         self.assertEqual(split.state['crank'], 1000.0)
@@ -665,10 +683,64 @@ class AcceptanceTest(BaseNodeTest):
 
     def test_a_ranged_joint_nothing_binds_admits_every_request(self):
         sim = Sim(Decorative())
-        request = sim.move('crank', by=3600.0)
-        self.assertEqual(request.admitted, 3600.0)
-        self.assertEqual(request.stops, ())
+        ran, crank = signalled(sim, 'crank', by=3600.0)
+        self.assertEqual(crank.admitted, 3600.0)
+        self.assertEqual(ran.stops, ())
         self.assertEqual(sim.state['count'], 10)
+
+
+class HaltTest(BaseNodeTest):
+    """A stop halts the signals its level reads, never the clock: the
+    other signals go on, a later stop may halt another signal in the
+    same run, and a halted signal does not resume."""
+
+    def test_a_halt_stops_only_the_signals_its_level_reads(self):
+        sim = Sim(Stroke())
+        sim.signal('lift', by=20.0)
+        sim.signal('crank', by=360.0)
+        ran = sim.run(1)
+        stop, = ran.stops
+        self.assertEqual((stop.coordinate, stop.time, stop.signals),
+                         ('plate.lift', 9.0 / 20.0, {'lift': 9.0}))
+        outcomes = {one.input: (one.status, one.admitted)
+                    for one in ran.signals}
+        self.assertEqual(outcomes, {'lift': ('blocked', 9.0),
+                                    'crank': ('completed', 360.0)})
+        commit, = ran.commits
+        self.assertEqual((commit.time, commit.signals),
+                         (1.0, {'crank': 360.0}))
+        self.assertEqual(sim.time, 1.0)
+
+    def test_a_later_stop_halts_another_signal_in_the_same_run(self):
+        sim = Sim(TwoInputs())
+        sim.signal('lift', by=20.0)
+        sim.signal('feed', by=10.0)
+        ran = sim.run(1)
+        self.assertEqual([(stop.coordinate, stop.time, stop.signals)
+                          for stop in ran.stops],
+                         [('plate.lift', 9.0 / 20.0, {'lift': 9.0}),
+                          ('slide.travel', 0.5, {'feed': 5.0})])
+        self.assertEqual({one.input: (one.status, one.admitted)
+                          for one in ran.signals},
+                         {'lift': ('blocked', 9.0),
+                          'feed': ('blocked', 5.0)})
+        self.assertEqual(sim.time, 1.0)
+
+    def test_a_halted_signal_does_not_resume(self):
+        sim = Sim(Stroke(), state={'lift': 5.0})
+        _ran, lift = signalled(sim, 'lift', by=10.0)
+        self.assertEqual((lift.status, lift.admitted), ('blocked', 4.0))
+        later = sim.run(10)
+        self.assertEqual(later.signals, ())
+        self.assertEqual(sim.state['lift'], 9.0)
+        # A new signal is accepted at once, and halted at once with
+        # nothing admitted where it pushes into the same stop.
+        again, lift = signalled(sim, 'lift', by=10.0)
+        self.assertEqual((lift.status, lift.admitted), ('blocked', 0.0))
+        self.assertEqual(again.stops[0].time, again.origin)
+        _back, lift = signalled(sim, 'lift', by=-4.0)
+        self.assertEqual((lift.status, lift.admitted), ('completed', -4.0))
+        self.assertEqual(sim.state['lift'], 5.0)
 
 
 class ZeroBehaviourChangeTest(BaseNodeTest):
@@ -718,11 +790,11 @@ class ZeroBehaviourChangeTest(BaseNodeTest):
         sim = Sim(Counter(), record=8)
         self.assertEqual(sim._clocked.bounds, ())
         self.assertEqual(sim._clocked.marks, frozenset())
-        request = sim.move('crank', by=1080.0)
-        self.assertEqual(request.admitted, 1080.0)
-        self.assertEqual(request.stops, ())
-        self.assertEqual([commit.value for commit in request.commits],
+        ran, crank = signalled(sim, 'crank', by=1080.0)
+        self.assertEqual(crank.admitted, 1080.0)
+        self.assertEqual(ran.stops, ())
+        self.assertEqual([commit.signals['crank'] for commit in ran.commits],
                          [360.0, 720.0, 1080.0])
-        self.assertEqual(sim.state, {'crank': 1080.0, 'tens': 0, 'time': 0.0,
+        self.assertEqual(sim.state, {'crank': 1080.0, 'tens': 0, 'time': 1.0,
                                      'units': 3})
         self.assertEqual(sim.stops, ())

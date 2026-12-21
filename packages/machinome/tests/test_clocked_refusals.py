@@ -344,3 +344,51 @@ class InstructionArityRefusalTest(TestCase):
         self.assertIn('Reset', message)
         self.assertIn('which is a State', message)
         self.assertNotIn('exactly one', message)
+
+
+class RemovedWordsTest(TestCase):
+    """Design section 22: on a machine with a `State`, the words a
+    request was made with are refused, each naming what to write, and
+    nothing changes."""
+
+    def refused(self, call):
+        from machinome.simulation import Sim
+
+        from .clocked_project.register import Adding
+
+        sim = Sim(Adding(), record=4)
+        sim.signal('ring', by=5.0)
+        before = sim.state
+        with self.assertRaises(TypeError) as caught:
+            call(sim)
+        # Nothing changed, and the signal sent before is still on its way.
+        self.assertEqual(sim.state, before)
+        ran = sim.run(1)
+        self.assertEqual([(one.input, one.status) for one in ran.signals],
+                         [('ring', 'completed')])
+        self.assertEqual(sim.commits, ())
+        return str(caught.exception)
+
+    def test_move_is_refused_naming_signal_and_run(self):
+        for words in ({'by': 360.0}, {'to': 360.0},
+                      {'by': 360.0, 'duration': 2.0}):
+            with self.subTest(words=words):
+                message = self.refused(lambda sim: sim.move('crank', **words))
+                self.assertIn("sim.move('crank'", message)
+                self.assertIn("sim.signal('crank'", message)
+                self.assertIn('sim.run(', message)
+
+    def test_moving_the_clock_is_refused_naming_run(self):
+        message = self.refused(lambda sim: sim.move('time', by=2.5))
+        self.assertIn("sim.move('time', by=2.5)", message)
+        self.assertIn('sim.run(2.5)', message)
+
+    def test_trigger_is_refused_naming_a_named_signal(self):
+        message = self.refused(lambda sim: sim.trigger('Add one'))
+        self.assertIn("sim.trigger('Add one')", message)
+        self.assertIn("sim.signal('Add one')", message)
+
+    def test_a_trigger_at_an_instant_is_refused_naming_its_signal(self):
+        message = self.refused(lambda sim: sim.at(0.5).trigger('Add one'))
+        self.assertIn("sim.at(0.5).trigger('Add one')", message)
+        self.assertIn("sim.at(0.5).signal('Add one')", message)

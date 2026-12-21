@@ -29,7 +29,7 @@ called to produce one.
 
 from machinome.math import floor
 from machinome.node.assembly import AssemblyNode
-from machinome.simulation import Driver, State
+from machinome.simulation import Driver, Instruction, State
 from machinome.units.label import Label
 
 from .parts import Dial
@@ -146,3 +146,11 @@ class Register(AssemblyNode):
     (ring & w0.digit).commits(w0.digit, at=reach(0), law=clear(0))
     (ring & w1.digit).commits(w1.digit, at=reach(1), law=clear(1))
     (ring & w2.digit).commits(w2.digit, at=reach(2), law=clear(2))
+
+
+class Adding(Register):
+    """The register with its stroke stated as an instruction: one
+    revolution of the crank over two seconds of machine time, which adds
+    the operand once."""
+
+    instructions = {'Add one': Instruction(by={'crank': 360.0}, duration=2.0)}

@@ -224,7 +224,10 @@ was measured to move a law's reading by an ulp (396.00000000000006 for
 396.0). Two relations are one event exactly when they landed in the same
 name on the same float. Two crossings at one instant landed in different
 names are two events, taken in the order the bank lists those names, so
-declaration order is never observable. No tolerance decides either.
+declaration order is never observable. As built (21 December 2026): that
+order is the sorted order of the names, the one `sim.state` lists; an
+event later in it fires only where its level still rises over what the
+earlier ones committed. No tolerance decides either.
 
 The next event is the one that comes first in time, not the one solved at
 the smallest fraction (finding 2, the second correction below).
@@ -487,6 +490,12 @@ once, as a request does today, and is refused where a part's position reads
 the input. It moves first in the next run, at the standing clock, along one
 straight path of its own together with every other zero-duration signal sent
 with it; every event on that path is located; then the clock starts moving.
+As built (21 December 2026): an event level or a bound reading two inputs
+that both have a zero-duration signal on their way is refused when the
+second is sent, by name, saying to give one of them a duration. Section 5
+lands a level that reads several moving names in the clock, and this path
+has none. Whether a machine of the catalogue needs it was not searched:
+no project sends signals yet. Told to the pilot with the phase.
 
 A part's position reads an input when a published pose expression of the
 tree names it: a part's placement or a flexible part's shape, directly or

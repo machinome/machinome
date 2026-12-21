@@ -16,6 +16,10 @@ disagreement mean the other runtime drifted. The framework replays it
 (`tests/test_clocked_corpus.py`); the viewer commits a copy and replays
 it against the browser.
 
+A script is a sequence of SIGNALS sent and RUNS that let time pass, with
+snapshots, restores and resets between them; a run is recorded as
+everything it returns.
+
 **Agreement is EXACT, bit for bit.** That is the one substantive
 difference from the running corpus, which compares floats within the
 run's own `1e-9`. A clocked executor has no such window: there is no
@@ -76,9 +80,10 @@ from machinome.simulation.enumeration import (  # noqa: E402
 
 #: Where the corpus machines live. Each is a class of one of these
 #: modules, addressed by class name.
-MODULES = ('calculator', 'clearing', 'counter', 'decorative', 'freeze',
-           'gate', 'lock', 'endpoint', 'outside', 'pawl', 'pendulum', 'register',
-           'ties', 'units')
+MODULES = ('calculator', 'clearing', 'counter', 'decorative', 'degree_two',
+           'freeze', 'gate', 'joint', 'landing_order', 'lock', 'endpoint',
+           'outside', 'pawl', 'pendulum', 'register', 'teeth', 'ties',
+           'units')
 
 #: The keys of a published document the CLOCKED executor is answerable
 #: for. `root`, `pieces` and `animation` are left out on purpose: the
@@ -113,188 +118,214 @@ REQUIRED = (
     'two relations writing one state at one landing',
     'an event level that reads the state it commits',
     'one state written by two relations on two inputs',
-    'a request clipped at a numeric bound',
-    'a request clipped at a bound stated as an expression',
+    'a signal halted at a numeric bound',
+    'a signal halted at a bound stated as an expression',
     'a bound reading another coordinate',
     'a bound reading its own coordinate',
     'a bound pair both of whose sides read the own coordinate',
     'a constraint level partitioned at its own jump surfaces',
     'a kinked constraint level',
-    'a request admitted at zero travel',
+    'a signal halted at zero travel',
     'a declared range nothing binds',
     'a bank standing outside a bound and moving back inside it',
-    'an end-of-request judgement refusing a request',
+    'an end-of-run judgement refusing a run',
     'a chain composed through an intermediate port',
     'a snapshot', 'a restore', 'a reset',
-    'an instruction played as a request BY a travel',
-    'an instruction played as a request TO a target',
+    'an instruction signalled BY a travel',
+    'an instruction signalled TO a target',
     'a banked clock',
     'an event located on the clock',
-    'a time request refused for running backwards',
-    'a time request no bound clips',
-    'a request refused for exceeding the crossing maximum',
+    'a run refused for running backwards',
+    'a run on the clock no bound halts',
+    'a run refused for exceeding the event maximum',
     'a strict surface reached exactly',
     'a stop from a coordinate at zero',
     'a conditional in a planned law or bound',
+    'two signals moving together',
+    'an event landed in the clock',
+    'a halt of one of two signals',
+    'a signal replaced on its way',
+    'an event one representable value past where its run resumed',
+    'two events in landing order against their solved fractions',
+    'a refused signal',
+    'a zero-duration signal admitted',
+    'a zero-duration signal refused',
+    'a run of zero seconds',
+    'a level of degree two',
+    'a level of degree three refused when signalled',
 )
 
 
 #: One entry per machine: its class name and the script applied to it,
-#: step by step. Every step is recorded, refusals included.
+#: step by step -- a signal sent, a run of some seconds, a snapshot, a
+#: restore or a reset. Every step is recorded, refusals included.
 CORPUS = (
     # Enigma I: a non-reconstructable inclusive endpoint is authoritative.
     {'name': 'EndpointRelease', 'script': [
-        {'move': {'input': 'press', 'to': 0.0}},
+        {'signal': {'name': 'press', 'to': 0.0}}, {'run': 1.0},
         {'reset': True},
-        {'move': {'input': 'press', 'to': 1.0571271006818843}},
-        {'move': {'input': 'press', 'to': 1.0571271006818843}},
-        {'move': {'input': 'press', 'to': 0.0}},
+        {'signal': {'name': 'press', 'to': 1.0571271006818843}},
+        {'run': 1.0},
+        {'signal': {'name': 'press', 'to': 1.0571271006818843}},
+        {'run': 1.0},
+        {'signal': {'name': 'press', 'to': 0.0}}, {'run': 1.0},
     ]},
     # Cycle 1's counter: three strokes with a carry, a FALLING step that
-    # fires nothing, a snapshot, a restore, a reset, and a request that
-    # would cross more surfaces than one relation is admitted.
+    # fires nothing, a snapshot, a restore, a reset, a run that would
+    # cross more surfaces than one relation is admitted, a signal naming
+    # a state, refused, and a signal of zero duration on a crank no part
+    # is placed from, whose three strokes a run of zero seconds fires.
     {'name': 'Counter', 'script': [
-        {'move': {'input': 'crank', 'by': 3700.0}},
+        {'signal': {'name': 'crank', 'by': 3700.0}}, {'run': 1.0},
         {'snapshot': 'a'},
-        {'move': {'input': 'crank', 'by': -800.0}},
+        {'signal': {'name': 'crank', 'by': -800.0}}, {'run': 1.0},
         {'restore': 'a'},
-        {'move': {'input': 'crank', 'to': 4000.0}},
+        {'signal': {'name': 'crank', 'to': 4000.0}}, {'run': 1.0},
         {'reset': True},
-        {'move': {'input': 'crank', 'by': 400000.0}},
+        {'signal': {'name': 'crank', 'by': 400000.0}}, {'run': 1.0},
+        {'signal': {'name': 'units', 'to': 3}},
+        {'signal': {'name': 'crank', 'by': 1080.0, 'duration': 0}},
+        {'run': 0.0},
     ]},
     # A KINKED event level, cut at its own breakpoint.
     {'name': 'KinkedCounter', 'script': [
-        {'move': {'input': 'crank', 'by': -400.0}},
-        {'move': {'input': 'crank', 'by': 1500.0}},
+        {'signal': {'name': 'crank', 'by': -400.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 1500.0}}, {'run': 1.0},
     ]},
     # The Curta's own shape in three wheels: a multi-source, multi-target
     # stroke over a NEGATIVE operand, and a clearing sweep whose event
     # level reads the digit it writes.
     {'name': 'Register', 'script': [
-        {'move': {'input': 'operand', 'to': 4}},
-        {'move': {'input': 'crank', 'by': 1100.0}},
-        {'move': {'input': 'ring', 'by': 500.0}},
+        {'signal': {'name': 'operand', 'to': 4}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 1100.0}}, {'run': 1.0},
+        {'signal': {'name': 'ring', 'by': 500.0}}, {'run': 1.0},
         {'reset': True},
-        {'move': {'input': 'operand', 'to': -1}},
-        {'move': {'input': 'crank', 'by': 400.0}},
+        {'signal': {'name': 'operand', 'to': -1}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 400.0}}, {'run': 1.0},
     ]},
     {'name': 'Clearer', 'script': [
-        {'move': {'input': 'ring', 'by': 60.0}},
-        {'move': {'input': 'ring', 'by': -60.0}},
+        {'signal': {'name': 'ring', 'by': 60.0}}, {'run': 1.0},
+        {'signal': {'name': 'ring', 'by': -60.0}}, {'run': 1.0},
     ]},
     # The anti-reversal pawl: a bound reading its OWN coordinate, whose
     # level is partitioned at its own `floor` surfaces.
     {'name': 'Pawl', 'script': [
-        {'move': {'input': 'crank', 'by': 1100.0}},
-        {'move': {'input': 'crank', 'by': -30.0}},
+        {'signal': {'name': 'crank', 'by': 1100.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': -30.0}}, {'run': 1.0},
     ]},
-    # A plain NUMERIC range on a lift that simply stops at 9 mm.
+    # A plain NUMERIC range on a lift that simply stops at 9 mm -- and,
+    # with the crank signalled beside it, halts the lift's signal and not
+    # the crank's.
     {'name': 'Stroke', 'script': [
-        {'move': {'input': 'lift', 'by': 12.0}},
-        {'move': {'input': 'crank', 'by': 400.0}},
+        {'signal': {'name': 'lift', 'by': 12.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 400.0}}, {'run': 1.0},
+        {'reset': True},
+        {'signal': {'name': 'lift', 'by': 20.0}},
+        {'signal': {'name': 'crank', 'by': 360.0}},
+        {'run': 1.0},
     ]},
     # A SCALED driver reaching the same numeric bound.
     {'name': 'ScaledStroke', 'script': [
-        {'move': {'input': 'lift', 'by': 30.0}},
+        {'signal': {'name': 'lift', 'by': 30.0}}, {'run': 1.0},
     ]},
     # The note's interlock sketch, AS WRITTEN: a bound over another
     # coordinate that stops the CRANK at phase 1.
     {'name': 'Lock', 'script': [
-        {'move': {'input': 'selector', 'by': 3.0}},
-        {'move': {'input': 'crank', 'by': 400.0}},
+        {'signal': {'name': 'selector', 'by': 3.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 400.0}}, {'run': 1.0},
     ]},
     # The same, with a KINKED constraint level.
     {'name': 'Kinked', 'script': [
-        {'move': {'input': 'selector', 'by': 9.0}},
-        {'move': {'input': 'crank', 'by': 90.0}},
+        {'signal': {'name': 'selector', 'by': 9.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 90.0}}, {'run': 1.0},
     ]},
     # The correction, and ADR-126's acceptance fixture: a FREEZE, both
     # bounds reading the own coordinate, admitting ZERO travel off rest.
     {'name': 'Freeze', 'script': [
-        {'move': {'input': 'selector', 'by': 3.0}},
-        {'move': {'input': 'crank', 'by': 200.0}},
-        {'move': {'input': 'selector', 'by': 3.0}},
-        {'move': {'input': 'crank', 'by': 160.0}},
-        {'move': {'input': 'selector', 'by': 3.0}},
+        {'signal': {'name': 'selector', 'by': 3.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 200.0}}, {'run': 1.0},
+        {'signal': {'name': 'selector', 'by': 3.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 160.0}}, {'run': 1.0},
+        {'signal': {'name': 'selector', 'by': 3.0}}, {'run': 1.0},
     ]},
-    # A bound reading a STATE the same request writes: the clip is read
-    # ONCE, over the bank as it stands when the request begins.
+    # A bound reading a STATE the same run writes: the bound is read
+    # ONCE, over the bank as it stands when the run begins.
     {'name': 'Gate', 'script': [
-        {'move': {'input': 'crank', 'by': 1000.0}},
-        {'move': {'input': 'crank', 'by': 800.0}},
+        {'signal': {'name': 'crank', 'by': 1000.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 800.0}}, {'run': 1.0},
     ]},
-    # The other half: the commit SHUTS the gate, so the end-of-request
-    # judgement refuses the whole request.
+    # The other half: the commit SHUTS the gate, so the end-of-run
+    # judgement refuses the whole run.
     {'name': 'Shut', 'script': [
-        {'move': {'input': 'crank', 'by': 1000.0}},
+        {'signal': {'name': 'crank', 'by': 1000.0}}, {'run': 1.0},
     ]},
     # Two relations landing on ONE float, and the same pair written the
     # other way round.
     {'name': 'SamePair', 'script': [
-        {'move': {'input': 'crank', 'by': 200.0}},
+        {'signal': {'name': 'crank', 'by': 200.0}}, {'run': 1.0},
     ]},
     {'name': 'SwappedPair', 'script': [
-        {'move': {'input': 'crank', 'by': 200.0}},
+        {'signal': {'name': 'crank', 'by': 200.0}}, {'run': 1.0},
     ]},
     # Two surfaces ONE representable value apart, taken as two events.
     {'name': 'UlpPair', 'script': [
-        {'move': {'input': 'crank', 'by': 200.0}},
+        {'signal': {'name': 'crank', 'by': 200.0}}, {'run': 1.0},
     ]},
     # A strict and a non-strict comparison on one surface, driven
-    # THROUGH it and -- after a reset -- ONTO it. A request that ends
+    # THROUGH it and -- after a reset -- ONTO it. A signal that arrives
     # exactly on a STRICT surface fires NOTHING: its landing is the
-    # first value beyond the endpoint, which this request's path does
-    # not contain. The next request begins on that surface and fires
-    # it, one representable value along. The non-strict twin lands ON
-    # the threshold and fires on the FIRST request (closure 1 of
+    # first value beyond the target, which this run's path does not
+    # contain. The next signal begins on that surface and fires it, one
+    # representable value along. The non-strict twin lands ON the
+    # threshold and fires in the FIRST run (closure 1 of
     # `publish-the-clocked-machine`).
     {'name': 'Strict', 'script': [
-        {'move': {'input': 'crank', 'to': 150.0}},
-        {'move': {'input': 'crank', 'by': 50.0}},
+        {'signal': {'name': 'crank', 'to': 150.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 50.0}}, {'run': 1.0},
         {'reset': True},
-        {'move': {'input': 'crank', 'to': 100.0}},
-        {'move': {'input': 'crank', 'by': 1.0}},
-        {'move': {'input': 'crank', 'by': 1.0}},
+        {'signal': {'name': 'crank', 'to': 100.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 1.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 1.0}}, {'run': 1.0},
     ]},
     {'name': 'NonStrict', 'script': [
-        {'move': {'input': 'crank', 'to': 100.0}},
-        {'move': {'input': 'crank', 'by': 1.0}},
+        {'signal': {'name': 'crank', 'to': 100.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 1.0}}, {'run': 1.0},
     ]},
-    # ELAPSED x MEMORY: a banked clock, an event located on it, and a
-    # time request refused for running BACKWARDS.
+    # ELAPSED x MEMORY: a banked clock, an event located on it, a run
+    # refused for running BACKWARDS, and a run of zero seconds.
     {'name': 'Regulator', 'script': [
-        {'move': {'input': 'time', 'by': 5.0}},
+        {'run': 5.0},
         {'snapshot': 'b'},
-        {'move': {'input': 'time', 'by': -1.0}},
-        {'move': {'input': 'time', 'by': 0.0}},
+        {'run': -1.0},
+        {'run': 0.0},
         {'restore': 'b'},
     ]},
-    # A clock nothing clips, beside a DRIVER that is clipped.
+    # A clock nothing halts, beside a DRIVER whose signal is halted.
     {'name': 'Lift', 'script': [
-        {'move': {'input': 'time', 'by': 4.0}},
-        {'move': {'input': 'lift', 'by': 12.0}},
+        {'run': 4.0},
+        {'signal': {'name': 'lift', 'by': 12.0}}, {'run': 1.0},
     ]},
     # A relation whose only moving source is the clock.
     {'name': 'ClockAlone', 'script': [
-        {'move': {'input': 'time', 'by': 3.0}},
+        {'run': 3.0},
     ]},
     # A declared range NOTHING binds, and one placed where the rest
     # value is not.
     {'name': 'Decorative', 'script': [
-        {'move': {'input': 'crank', 'by': 800.0}},
+        {'signal': {'name': 'crank', 'by': 800.0}}, {'run': 1.0},
     ]},
     {'name': 'Untouchable', 'script': [
-        {'move': {'input': 'crank', 'by': 800.0}},
+        {'signal': {'name': 'crank', 'by': 800.0}}, {'run': 1.0},
     ]},
     # A SCALED state, and an integer state rounded ONCE at the commit.
     {'name': 'Scaled', 'script': [
-        {'move': {'input': 'crank', 'by': 400.0}},
+        {'signal': {'name': 'crank', 'by': 400.0}}, {'run': 1.0},
     ]},
     {'name': 'Rounded', 'script': [
-        {'move': {'input': 'crank', 'by': 400.0}},
+        {'signal': {'name': 'crank', 'by': 400.0}}, {'run': 1.0},
     ]},
     {'name': 'JumpsOnly', 'script': [
-        {'move': {'input': 'crank', 'by': 4000.0}},
+        {'signal': {'name': 'crank', 'by': 4000.0}}, {'run': 1.0},
     ]},
     # A bank standing OUTSIDE a bound, moving back inside it -- and,
     # first, pushed FURTHER out from a coordinate standing at exactly
@@ -302,64 +333,110 @@ CORPUS = (
     # the high-bound mirror `Outside` does (closure 1 of
     # `publish-the-clocked-machine`).
     {'name': 'Standing', 'script': [
-        {'move': {'input': 'feed', 'by': -1.0}},
-        {'move': {'input': 'feed', 'by': 5.0}},
-        {'move': {'input': 'crank', 'by': 400.0}},
+        {'signal': {'name': 'feed', 'by': -1.0}}, {'run': 1.0},
+        {'signal': {'name': 'feed', 'by': 5.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 400.0}}, {'run': 1.0},
     ]},
     # A `ceil` event and a `sign` event, which no fixture of cycles 1 to
     # 3 states.
     {'name': 'Ceiling', 'script': [
-        {'move': {'input': 'crank', 'by': 500.0}},
+        {'signal': {'name': 'crank', 'by': 500.0}}, {'run': 1.0},
     ]},
     {'name': 'Signed', 'script': [
-        {'move': {'input': 'shuttle', 'by': 10.0}},
+        {'signal': {'name': 'shuttle', 'by': 10.0}}, {'run': 1.0},
     ]},
-    # Two relations writing ONE state at ONE landing: the request is
-    # refused and commits nothing.
+    # Two relations writing ONE state at ONE landing: the run is refused
+    # and commits nothing.
     {'name': 'Conflict', 'script': [
-        {'move': {'input': 'crank', 'by': 200.0}},
+        {'signal': {'name': 'crank', 'by': 200.0}}, {'run': 1.0},
     ]},
     # The Curta-shaped machine: four wheels of one class, two writers per
     # digit, a selector wired through an intermediate PORT, a ratchet, a
     # freeze, and a law that lands an integer state on an EXACT HALF.
     {'name': 'Calculator', 'script': [
-        {'move': {'input': 'operand', 'to': 4}},
-        {'move': {'input': 'crank', 'by': 1100.0}},
-        {'move': {'input': 'setting', 'by': 1.0}},
-        {'move': {'input': 'crank', 'by': -30.0}},
-        {'move': {'input': 'crank', 'by': 10.0}},
-        {'move': {'input': 'setting', 'by': 2.0}},
-        {'move': {'input': 'ring', 'by': 500.0}},
-        {'move': {'input': 'feed', 'by': 350.0}},
+        {'signal': {'name': 'operand', 'to': 4}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 1100.0}}, {'run': 1.0},
+        {'signal': {'name': 'setting', 'by': 1.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': -30.0}}, {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 10.0}}, {'run': 1.0},
+        {'signal': {'name': 'setting', 'by': 2.0}}, {'run': 1.0},
+        {'signal': {'name': 'ring', 'by': 500.0}}, {'run': 1.0},
+        {'signal': {'name': 'feed', 'by': 350.0}}, {'run': 1.0},
         {'snapshot': 'c'},
-        {'move': {'input': 'feed', 'by': 200.0}},
+        {'signal': {'name': 'feed', 'by': 200.0}}, {'run': 1.0},
         {'restore': 'c'},
         {'reset': True},
-        # An INSTRUCTION played as a request, in each of its two forms,
-        # and -- from the same bank -- the relative one made BY HAND, so
-        # the fixture pins that the two are the same request and not
-        # merely that both were accepted (OpenSpec change
-        # ``play-the-instruction``, design section 8). `Stroke` crosses
-        # the stroke event at 360, so the triggered step carries commits
-        # and not merely a bank.
-        {'trigger': 'Set four'},
+        # An INSTRUCTION signalled by name, in each of its two forms, and
+        # -- from the same bank -- the relative one's signal sent BY
+        # HAND, so the fixture pins that the two are the same signal and
+        # not merely that both were accepted. `Stroke` crosses the
+        # stroke event at 360, so its run carries commits and not merely
+        # a bank.
+        {'signal': {'name': 'Set four'}}, {'run': 0.5},
         {'snapshot': 'd'},
-        {'trigger': 'Stroke'},
+        {'signal': {'name': 'Stroke'}}, {'run': 2.0},
         {'restore': 'd'},
-        {'move': {'input': 'crank', 'by': 360.0}},
+        {'signal': {'name': 'crank', 'by': 360.0, 'duration': 2.0}},
+        {'run': 2.0},
     ]},
     # The Pobeda car's front bench, its catch written with `when`
     # (`tests/when_project`, OpenSpec change `choose-by-a-condition`):
     # held where it stands while the lever is down, stopped at either end
     # of its travel once it is lifted, and held again.
     {'name': 'Bench', 'script': [
-        {'move': {'input': 'lift', 'to': 1.0}},
-        {'move': {'input': 'slide', 'by': 30.0}},
-        {'move': {'input': 'slide', 'to': -30.0}},
-        {'move': {'input': 'slide', 'to': 4.0}},
-        {'move': {'input': 'lift', 'to': 0.0}},
-        {'move': {'input': 'slide', 'by': 5.0}},
-        {'move': {'input': 'slide', 'by': -3.0}},
+        {'signal': {'name': 'lift', 'to': 1.0}}, {'run': 1.0},
+        {'signal': {'name': 'slide', 'by': 30.0}}, {'run': 1.0},
+        {'signal': {'name': 'slide', 'to': -30.0}}, {'run': 1.0},
+        {'signal': {'name': 'slide', 'to': 4.0}}, {'run': 1.0},
+        {'signal': {'name': 'lift', 'to': 0.0}}, {'run': 1.0},
+        {'signal': {'name': 'slide', 'by': 5.0}}, {'run': 1.0},
+        {'signal': {'name': 'slide', 'by': -3.0}}, {'run': 1.0},
+    ]},
+    # Two inputs and the clock: two signals moving together, events
+    # landed in the one moving name a level reads or in the clock, a
+    # tooth and a beat at one instant taken as two events, a signal
+    # replaced on its way, and a run of zero seconds.
+    {'name': 'Joint', 'script': [
+        {'signal': {'name': 'crank', 'to': 720.0, 'duration': 2.0}},
+        {'signal': {'name': 'lever', 'to': 100.0, 'duration': 2.0}},
+        {'run': 2.0},
+        {'signal': {'name': 'crank', 'by': 72.0, 'duration': 2.0}},
+        {'run': 0.5},
+        {'signal': {'name': 'crank', 'to': 720.0, 'duration': 0.5}},
+        {'run': 1.0},
+        {'run': 0.0},
+    ]},
+    # The first correction: a crossing one representable value past
+    # where the run resumed fires; and a signal of zero duration on a
+    # crank a dial is placed from, refused.
+    {'name': 'Teeth', 'script': [
+        {'signal': {'name': 'crank', 'to': 251.99999999999997}},
+        {'run': 1.0},
+        {'signal': {'name': 'crank', 'to': 254.99999999999997}},
+        {'run': 1.0},
+        {'signal': {'name': 'crank', 'by': 90.0, 'duration': 0}},
+    ]},
+    # The second: two landings in the opposite order to their solved
+    # fractions both fire, in landing order.
+    {'name': 'LandingOrder', 'script': [
+        {'signal': {'name': 'crank', 'to': 14.0}}, {'run': 1.0},
+    ]},
+    # Levels of degree two: an event on `a * time`, and a bound on a
+    # slide placed at `a * b / 10` halting both signals together.
+    {'name': 'Bilinear', 'script': [
+        {'signal': {'name': 'a', 'to': 5.0}}, {'run': 1.0},
+    ]},
+    {'name': 'Product', 'script': [
+        {'signal': {'name': 'a', 'to': 30.0}},
+        {'signal': {'name': 'b', 'to': 30.0}},
+        {'run': 1.0},
+    ]},
+    # A level of degree three refused when the signal that would make it
+    # so is sent; the signal already on its way runs on.
+    {'name': 'Cubic', 'script': [
+        {'signal': {'name': 'a', 'to': 2.0, 'duration': 2.0}},
+        {'signal': {'name': 'b', 'to': 2.0, 'duration': 2.0}},
+        {'run': 2.0},
     ]},
 )
 
@@ -400,7 +477,7 @@ def document_of(name):
 
 def run_machine(entry):
     """One machine's whole script, step by step, recording EVERY step --
-    the ones the executor refused included."""
+    the ones the machine refused included."""
     node = machine_class(entry['name'])()
     bind_declared_defaults(node)
     sim = Sim(node)
@@ -414,33 +491,32 @@ def run_machine(entry):
 def apply_step(sim, step, snapshots):
     """One script step, as the fixture records it.
 
-    A TRIGGER is recorded in exactly the shape a request is recorded in,
-    because an instruction under a clocked root IS one request -- so the
-    fixture pins what a BUTTON does and not merely that one was accepted
-    (OpenSpec change ``play-the-instruction``, design section 8). The
-    declared `duration` is deliberately not recorded: it is published in
-    the document this fixture already carries verbatim, and the machine
-    does not read it.
+    A SIGNAL is recorded as the bank after it, which is the bank before
+    it: a signal moves nothing. A signal naming an instruction is sent
+    as the instruction states it, so the fixture pins what a BUTTON does
+    in the run that follows. A RUN is recorded as everything it returns
+    -- its two instants, its commits, its stops and where each signal got
+    to -- and the bank after it.
 
-    A step the executor REFUSED is recorded as the refusal's KIND and the
-    qualified names its message must name, with the bank AFTER it -- which
-    is the bank before it, a refused request committing nothing. The
-    message TEXT is deliberately not pinned: prose is edited for clarity
-    and a fixture that pinned it would make every such edit a
+    A step the machine REFUSED is recorded as the refusal's KIND and the
+    qualified names its message must name, with the bank AFTER it --
+    which is the bank before it, a refused signal or run committing
+    nothing. The message TEXT is deliberately not pinned: prose is edited
+    for clarity and a fixture that pinned it would make every such edit a
     regeneration, while the KIND and the NAMES are the contract a second
     runtime must reproduce.
     """
-    if 'move' in step or 'trigger' in step:
+    if 'signal' in step or 'run' in step:
         before = dict(sim.state)
-        if 'move' in step:
-            request = dict(step['move'])
-            input_id = request.pop('input')
+        if 'signal' in step:
+            words = dict(step['signal'])
+            name = words.pop('name')
 
             def made():
-                return sim.move(input_id, **request)
+                return sim.signal(name, **words)
         else:
             def made():
-                return sim.trigger(step['trigger'])
+                return sim.run(step['run'])
 
         try:
             result = made()
@@ -453,23 +529,26 @@ def apply_step(sim, step, snapshots):
             return {'bank': dict(sim.state),
                     'refused': {'kind': type(failure).__name__,
                                 'names': named}}
+        if 'signal' in step:
+            return {'bank': dict(sim.state)}
         return {
             'bank': dict(sim.state),
-            'admitted': result.admitted,
-            # BOTH ENDS of the path travelled, in the input's NATIVE
-            # units -- the units every commit's `value` speaks, so a
-            # consumer drawing the transition compares like with like.
             'origin': result.origin,
             'end': result.end,
+            # Every input with a signal on its way is read at each event
+            # and each stop, in the native units the bank holds.
             'commits': [{'relations': list(one.relations),
-                         'fraction': one.fraction,
-                         'value': one.value,
+                         'time': one.time,
+                         'signals': dict(one.signals),
                          'targets': dict(one.targets)}
                         for one in result.commits],
             'stops': [{'coordinate': one.coordinate, 'side': one.side,
                        'bound': one.bound, 'value': one.value,
-                       'input': one.input, 'fraction': one.fraction}
+                       'time': one.time, 'signals': dict(one.signals)}
                       for one in result.stops],
+            'signals': [{'input': one.input, 'admitted': one.admitted,
+                         'status': one.status}
+                        for one in result.signals],
         }
     if 'snapshot' in step:
         snapshots[step['snapshot']] = sim.snapshot()
@@ -755,6 +834,9 @@ def uncovered_features(machines):
 
         by_side = {(bound['coordinate'], bound['side']): bound
                    for bound in clocked['bounds']}
+        by_description = {commit['description']: (index, commit)
+                          for index, commit
+                          in enumerate(clocked['commits'])}
         laws = [expression for where, expression
                 in _clocked_expressions(document) if where == 'a commit law']
         remainders = any('%' in calls(expression, bindings)
@@ -762,62 +844,106 @@ def uncovered_features(machines):
         halves = _lands_on_a_half(clocked, states, bindings)
         if _through_a_port(entry) and clocked['bounds']:
             seen.add('a chain composed through an intermediate port')
+        cubic = any(len(commit['shapes']) > 2
+                    for commit in clocked['commits'])
 
         banks = [_initial(document)]
         outside = False
         for script_step, step in zip(entry['script'], entry['requests']):
             before = banks[-1]
             banks.append(step['bank'])
-            moved = script_step.get('move')
-            played = script_step.get('trigger')
-            if played is not None:
-                # An instruction under a clocked root is ONE request over
-                # the driver it names, so a triggered step is read here
-                # exactly as a request step is -- and which FORM was
-                # played is read off the published table, the way a
-                # consumer reads it.
-                declared = document['instructions'][played]
-                if 'by' in declared:
-                    seen.add('an instruction played as a request BY a '
-                             'travel')
-                    moved = {'input': next(iter(declared['by']))}
-                else:
-                    seen.add('an instruction played as a request TO a '
-                             'target')
-                    moved = {'input': next(iter(declared['targets']))}
-            if moved is not None:
-                origin = before.get(moved['input'])
-                if (origin == 0.0 and step.get('stops')
-                        and step.get('admitted') == 0.0):
-                    # Closure 1(b): the low side of a bound stops a
-                    # coordinate standing at exactly zero, where the ulp
-                    # of the value itself is a denormal.
-                    seen.add('a stop from a coordinate at zero')
-                for one in step.get('commits') or ():
-                    if origin is not None and one['value'] in (
-                            math.nextafter(origin, math.inf),
-                            math.nextafter(origin, -math.inf)):
-                        # Closure 1(a): a STRICT surface the previous
-                        # request ended exactly on, fired by this one at
-                        # the first representable value past it.
-                        seen.add('a strict surface reached exactly')
             refused = step.get('refused')
+            sent = script_step.get('signal')
+            if sent is not None:
+                zero = sent.get('duration') == 0
+                if refused is None:
+                    if zero:
+                        seen.add('a zero-duration signal admitted')
+                    declared = document['instructions'].get(sent['name'])
+                    if declared is not None:
+                        seen.add('an instruction signalled BY a travel'
+                                 if 'by' in declared else
+                                 'an instruction signalled TO a target')
+                elif refused['kind'] == 'ValueError':
+                    seen.add('a zero-duration signal refused' if zero
+                             else 'a refused signal')
+                elif refused['kind'] == 'ClockedError' and cubic:
+                    seen.add('a level of degree three refused when '
+                             'signalled')
+                continue
+            if 'run' not in script_step:
+                continue
             if refused is not None:
                 seen.add({
                     'ClockedError':
                         'two relations writing one state at one landing',
                     'JointRangeError':
-                        'an end-of-request judgement refusing a request',
-                    'ValueError':
-                        'a time request refused for running backwards',
+                        'an end-of-run judgement refusing a run',
+                    'ValueError': 'a run refused for running backwards',
                     'TooManyEvents':
-                        'a request refused for exceeding the crossing '
-                        'maximum',
+                        'a run refused for exceeding the event maximum',
                 }.get(refused['kind'], refused['kind']))
                 continue
-            commits = step.get('commits')
-            if commits is None:
-                continue
+            if script_step['run'] == 0:
+                seen.add('a run of zero seconds')
+            outcomes = step['signals']
+            going = [one for one in outcomes if one['status'] != 'cancelled']
+            if len(going) > 1:
+                seen.add('two signals moving together')
+            if any(one['status'] == 'cancelled' for one in outcomes):
+                seen.add('a signal replaced on its way')
+            blocked = [one for one in going if one['status'] == 'blocked']
+            if blocked and len(blocked) < len(going):
+                seen.add('a halt of one of two signals')
+            for one in blocked:
+                if one['admitted'] == 0.0:
+                    seen.add('a signal halted at zero travel')
+                    if before.get(one['input']) == 0.0:
+                        # Closure 1(b): the low side of a bound stops a
+                        # coordinate standing at exactly zero, where the
+                        # ulp of the value itself is a denormal.
+                        seen.add('a stop from a coordinate at zero')
+            moving = {one['input'] for one in going}
+            if clock is not None and step['end'] > step['origin']:
+                moving.add(clock)
+            commits = step['commits']
+            for one in commits:
+                index, commit = by_description.get(
+                    one['relations'][0], (None, None))
+                if commit is None:
+                    continue
+                read = free_names(commit['at']['level'], bindings) & moving
+                if len(read) > 1:
+                    seen.add('an event landed in the clock')
+                    if _degree_of(commit['at']['level'], bindings,
+                                  read) == 2:
+                        seen.add('a level of degree two')
+                for name, value in one['signals'].items():
+                    origin = before.get(name)
+                    if origin is None or value != math.nextafter(
+                            origin, math.copysign(math.inf, value - origin)):
+                        continue
+                    if commit['at']['primitive'] in COMPARISONS:
+                        # Closure 1(a): a STRICT surface the previous run
+                        # ended exactly on, fired by this one at the first
+                        # representable value past it.
+                        seen.add('a strict surface reached exactly')
+                    elif commit['at']['primitive'] == 'floor':
+                        seen.add('an event one representable value past '
+                                 'where its run resumed')
+            for first, second in zip(commits, commits[1:]):
+                if (len(first['signals']) == 1
+                        and first['signals'].keys() == second['signals'].keys()
+                        and len(first['relations']) == 1
+                        and len(second['relations']) == 1):
+                    (name, low), = first['signals'].items()
+                    high = second['signals'][name]
+                    early = by_description.get(first['relations'][0])
+                    late = by_description.get(second['relations'][0])
+                    if (early and late and early[0] > late[0]
+                            and math.nextafter(low, high) == high):
+                        seen.add('two events in landing order against '
+                                 'their solved fractions')
             if commits:
                 seen.add('a rising step that fires')
                 if remainders and any(value < 0 for value
@@ -835,27 +961,33 @@ def uncovered_features(machines):
                         if target in halves:
                             seen.add('an integer state whose law lands '
                                      'exactly halfway')
-                values = sorted(one['value'] for one in commits)
-                if any(math.nextafter(low, math.inf) == high
-                       for low, high in zip(values, values[1:])):
-                    seen.add('two surfaces one representable value apart')
-            elif step['admitted'] < 0:
+                for name in {name for one in commits for name in one['signals']}:
+                    values = sorted(one['signals'][name] for one in commits
+                                    if name in one['signals'])
+                    if any(math.nextafter(low, math.inf) == high
+                           for low, high in zip(values, values[1:])):
+                        seen.add('two surfaces one representable value '
+                                 'apart')
+            elif any(one['admitted'] < 0 for one in going):
                 seen.add('a falling step that fires nothing')
             if step['stops']:
-                if step['admitted'] == 0.0:
-                    seen.add('a request admitted at zero travel')
                 for stop in step['stops']:
                     bound = by_side[(stop['coordinate'], stop['side'])]
                     if isinstance(bound['bound'], (int, float)):
-                        seen.add('a request clipped at a numeric bound')
+                        seen.add('a signal halted at a numeric bound')
                     else:
-                        seen.add('a request clipped at a bound stated as '
-                                 'an expression')
+                        seen.add('a signal halted at a bound stated as an '
+                                 'expression')
                     if bound['plan'] is not None:
                         seen.add('a constraint level partitioned at its '
                                  'own jump surfaces')
-            elif clock is not None and step['admitted'] != 0.0:
-                seen.add('a time request no bound clips')
+                    read = set(stop['signals'])
+                    if len(read) > 1 and max(
+                            _degree_of(bound['value'], bindings, read),
+                            _degree_of(bound['bound'], bindings, read)) == 2:
+                        seen.add('a level of degree two')
+            elif clock is not None and step['end'] > step['origin']:
+                seen.add('a run on the clock no bound halts')
 
         for bound in clocked['bounds']:
             levels = []
@@ -881,6 +1013,28 @@ def uncovered_features(machines):
                 if key in step:
                     seen.add(feature)
     return [feature for feature in REQUIRED if feature not in seen]
+
+
+def _degree_of(expression, bindings, moving):
+    """The structural degree of `expression`, every binding it reads
+    inlined, in the names of `moving`: 0 for a number."""
+    from machinome.simulation.clocked import _degree, _substituted
+
+    if isinstance(expression, (int, float)):
+        return 0
+    inlined = {}
+
+    def graph(text):
+        root = parse(str(text))
+        mapping = {}
+        for item in postorder([root]):
+            if item.kind == 'name' and item.text in bindings:
+                if item.text not in inlined:
+                    inlined[item.text] = graph(bindings[item.text])
+                mapping[item.text] = inlined[item.text]
+        return _substituted(root, mapping)
+
+    return _degree(graph(expression), set(moving))
 
 
 def _lands_on_a_half(clocked, states, bindings):

@@ -261,11 +261,12 @@ RECORDS = {'counter': [(((360.0, {'tens': 0, 'units': 1}),),
 
 
 def requested(sim, steps):
-    """Today's requests of one script, each through `sim.move`, as the
-    records `RECORDS` holds."""
+    """Today's requests of one script, each through the engine's own
+    request path (`sim.move` before it was refused on these machines),
+    as the records `RECORDS` holds."""
     found = []
     for name, how, value in steps:
-        request = sim.move(name, **{how: value})
+        request = sim._clocked.move(name, **{how: value})
         found.append((
             tuple((commit.value, dict(sorted(commit.targets.items())))
                   for commit in request.commits),
@@ -301,8 +302,9 @@ class CountingTest(BaseNodeTest):
 
     def test_one_request_is_counted(self):
         sim = Sim(Counter())
+        sim.signal('crank', by=540.0)
         with _counting() as counts:
-            sim.move('crank', by=540.0)
+            sim.run(1)
         self.assertEqual(sorted(counts), sorted(COUNTERS))
         self.assertEqual(counts['requests'], 1)
         self.assertEqual(counts['events'], 1)
@@ -317,7 +319,8 @@ class CountingTest(BaseNodeTest):
         sim = Sim(Counter())
         with _counting() as counts:
             pass
-        sim.move('crank', by=540.0)
+        sim.signal('crank', by=540.0)
+        sim.run(1)
         self.assertEqual(set(counts.values()), {0})
 
 

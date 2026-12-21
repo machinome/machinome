@@ -29,8 +29,9 @@ def document(node):
     return published(node)
 
 
-#: One request script for both benches: the lever down, then lifted, then
-#: down again; each slide asks for more than the travel allows.
+#: One script of signals for both benches, each run for its second: the
+#: lever down, then lifted, then down again; each slide asks for more
+#: than the travel allows.
 SEAT_SCRIPT = (
     ('slide', {'by': 5.0}),
     ('slide', {'to': -3.0}),
@@ -50,14 +51,16 @@ def seat_record(cls):
     sim = Sim(node)
     found = []
     for input_id, request in SEAT_SCRIPT:
-        result = sim.move(input_id, **request)
+        sim.signal(input_id, **request)
+        result = sim.run(1)
+        signal, = result.signals
         found.append({
             'bank': dict(sim.state),
-            'admitted': result.admitted,
-            'commits': [(list(one.relations), one.fraction, one.value,
+            'admitted': signal.admitted,
+            'commits': [(list(one.relations), one.time, one.signals,
                          dict(one.targets)) for one in result.commits],
             'stops': [(one.coordinate, one.side, one.bound, one.value,
-                       one.input, one.fraction) for one in result.stops],
+                       one.time, one.signals) for one in result.stops],
         })
     return found
 
@@ -404,7 +407,8 @@ class JumpInASideTest(BaseNodeTest):
                 law=lambda sources, targets: lambda lift, count: m.when(
                     lift >= 1, count + m.floor(lift), count))
         sim = Sim(Committed())
-        sim.move('lift', to=1.0)
+        sim.signal('lift', to=1.0)
+        sim.run(1)
         self.assertEqual(sim.state['lifts'], 1)
 
 

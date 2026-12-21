@@ -154,6 +154,21 @@ class _RequestSteps(dict):
         return values
 
 
+class _JointSteps(dict):
+    """`_RequestSteps` for a piece along which several names move: at
+    the piece's end every one of them reads its end value verbatim."""
+
+    def __init__(self, steps, final):
+        super().__init__(steps)
+        self.final = final
+
+    def along(self, start, fraction):
+        values = {name: start[name] + self[name] * fraction for name in start}
+        if fraction == 1.0:
+            values.update(self.final)
+        return values
+
+
 class Committing:
     """One committing relation, compiled against one clocked tree.
 
@@ -183,6 +198,9 @@ class Committing:
         #: design section 6).
         self.law_graphs = tuple(law_graphs)
         self.described = record.described()
+        #: Per SET of names moving together on a piece, the jump this
+        #: relation's level is located on there, classified once.
+        self.joints = {}
         #: What a message from the shared locator calls the thing being
         #: moved. A clocked event lands the INPUT, not a coordinate, so
         #: this names the input the request is on; it is set per request.
@@ -284,6 +302,98 @@ class Committing:
                 return where, landing
         return None
 
+    def joint(self, names):
+        """This relation's jump along a piece on which every name of
+        `names` moves, two or more of them, the clock possibly among
+        them: classified structurally once per set and kept.
+
+        The classification per input substitutes every other source by
+        a constant, so a level affine in each name alone (`a * b`) is
+        admitted there and is of degree two along a piece on which both
+        move: its surfaces are solved by one square root per monotone
+        stretch (`quadratic`). A level of higher degree, or curved
+        otherwise, is None, and the signal that would move its names
+        together is refused: an event is solved and never searched.
+        """
+        key = frozenset(names)
+        if key not in self.joints:
+            shape = _shape_of(_standing_except_all(self.level, key))
+            if shape is None and _degree(self.level, key) == 2:
+                shape = 'quadratic'
+            self.joints[key] = None if shape is None else _Jump(
+                self.primitive, '$j0', GraphValue(self.level), shape)
+        return self.joints[key]
+
+    def next_event_joint(self, bank, first, point, end, names):
+        """The earliest RISING crossing of this relation's level on the
+        rest of one straight piece of a run, from `point` to `end`,
+        along which every name of `names` moves -- two or more, the
+        clock among them when the piece has duration.
+
+        Landed in the CLOCK, the one parameter every moving name is a
+        function of: the nearest representable instant on the far side,
+        every name read at that instant at its fraction of the piece
+        from the piece's own `first` point. Returns `(fraction,
+        instant)`, or None.
+        """
+        if _COUNTS is not None:
+            _count('next_event_calls')
+        jump = self.joint(names)
+        standing = {identifier: bank[identifier]
+                    for identifier in self.source_ids}
+        steps = {identifier: 0.0 for identifier in self.source_ids}
+        final = {}
+        for name in names:
+            standing[name] = point[name]
+            steps[name] = end[name] - point[name]
+            final[name] = end[name]
+        steps = _JointSteps(steps, final)
+        found = self._located(jump, standing, steps, ', '.join(sorted(names)),
+                              None)
+        if not found:
+            return None
+        start, stop = point[CLOCK_NAME], end[CLOCK_NAME]
+        edges = [0.0] + [where for where, _level in found] + [1.0]
+
+        def evaluated(values):
+            if _COUNTS is not None:
+                _count('level_evaluations')
+            return _branch_of(jump, jump.argument.evaluate(values))
+
+        def branch_at(instant):
+            values = dict(standing)
+            at = _at_instant(first, end, instant)
+            for name in names:
+                values[name] = at[name]
+            return evaluated(values)
+
+        for index, (where, _level) in enumerate(found):
+            if where == 0.0:
+                # The piece resumes ON this surface: the branch it stands
+                # in is read where it resumed, and the far side asked for
+                # at the next representable instant (closure 1).
+                before = evaluated(standing)
+                if branch_at(math.nextafter(start, math.inf)) == before:
+                    continue
+            elif index == 0:
+                # The branch before the first crossing is read where the
+                # piece resumed, and nowhere between there and it.
+                before = evaluated(standing)
+            else:
+                before = _branch_of(jump, self._level_at(
+                    jump, standing, steps, (edges[index] + where) / 2.0))
+            star = stop if where == 1.0 else start + (stop - start) * where
+            landing = far_side_of(branch_at, before, star, 1.0,
+                                  lambda: _unlanded(self, jump),
+                                  scale=max(abs(start), abs(stop)))
+            if landing > stop:
+                # A strict surface reached exactly at the piece's end
+                # belongs to the motion that carries past it.
+                continue
+            if branch_at(landing) > before:
+                return where, landing
+        return None
+
     def _located(self, jump, standing, steps, input_id, delta):
         """Every crossing of this relation's level on the path, in path
         order.
@@ -325,6 +435,11 @@ class Committing:
                         jump, standing, steps, inner, low, high,
                         self.described, self.coordinate, closed=True))
                 found = _deduplicated(found)
+            elif jump.shape == 'quadratic':
+                if _COUNTS is not None:
+                    _count('solves')
+                found = _quadratic_crossings(jump, standing, steps,
+                                             self.described, self.coordinate)
             else:
                 if _COUNTS is not None:
                     _count('solves')
@@ -453,13 +568,14 @@ def _two_answers(identifier, first, second, input_id, landing):
 
 def _too_many_events(relation, input_id, delta, count):
     reached = 'more than' if count is None else count
+    moving = (f"'{input_id}' by {delta!r}" if delta is not None
+              else f'{input_id} together')
     return TooManyEvents(
-        f"the request move('{input_id}', by={delta!r}) would cross "
-        f'{reached} surfaces of the committing relation '
-        f'{relation.described}, and {_MAX_CROSSINGS} is the most one '
-        f'relation is admitted on one request. The request committed '
-        f'nothing: the bank and the tree stand as they were. Split it '
-        f'into shorter requests.')
+        f'moving {moving} would cross {reached} surfaces of the '
+        f'committing relation {relation.described}, and {_MAX_CROSSINGS} '
+        f'is the most one relation is admitted on one run. The run '
+        f'committed nothing: the bank and the tree stand as they were. '
+        f'Split it into shorter runs.')
 
 
 ##############################################
@@ -743,8 +859,13 @@ def _checked_law(record, tokens, target_ids, refuse):
 
 
 def _standing_except(level, moving):
-    """`level` with every free name but `moving` replaced by a standing
-    placeholder.
+    """`_standing_except_all` for ONE moving name."""
+    return _standing_except_all(level, (moving,))
+
+
+def _standing_except_all(level, moving):
+    """`level` with every free name not in `moving` replaced by a
+    standing placeholder.
 
     `_shape_of` reads a `$`-prefixed name as a CONSTANT on the piece
     being cut, which is exactly what every other source is along a
@@ -755,9 +876,10 @@ def _standing_except(level, moving):
     """
     from machinome.expression_graph import ExpressionNode, postorder
 
+    level = as_node(level)
     replaced = {}
     for node in postorder([level]):
-        if node.kind == 'name' and node.text != moving:
+        if node.kind == 'name' and node.text not in moving:
             replaced[node] = ExpressionNode('name', text=f'$standing')
         elif node.children:
             children = tuple(replaced.get(child, child)
@@ -781,6 +903,157 @@ def _curving(level, moving):
             names.append(node.op)
     found = ', '.join(sorted(set(names))) or 'its arithmetic'
     return f"'{moving}' enters it through {found}"
+
+
+##############################################
+# Levels of degree two along a piece
+
+def _degree(root, moving):
+    """`root`'s structural polynomial degree in the names of `moving`,
+    every other name a constant, or None where it is not a polynomial
+    in them: a sum, a difference, a negation, a product and a division
+    by a constant combine degrees; anything else over a moving name is
+    not a polynomial."""
+    degree = {}
+    root = as_node(root)
+    for node in postorder([root]):
+        children = [degree[child] for child in node.children]
+        if node.kind == 'num':
+            found = 0
+        elif node.kind == 'name':
+            found = 1 if node.text in moving else 0
+        elif any(child is None for child in children):
+            found = None
+        elif all(child == 0 for child in children):
+            found = 0
+        elif node.kind == 'unary' and node.op == '-':
+            found = children[0]
+        elif node.kind == 'binop' and node.op in ('+', '-'):
+            found = max(children)
+        elif node.kind == 'binop' and node.op == '*':
+            found = children[0] + children[1]
+        elif node.kind == 'binop' and node.op == '/' and children[1] == 0:
+            found = children[0]
+        else:
+            found = None
+        degree[node] = found
+    return degree[root]
+
+
+def _coefficients(root, standing, steps):
+    """`(c0, c1, c2)` of `root` along a piece of fraction `s`, every
+    name at `standing[name] + steps[name] * s`. Called only on a level
+    `_degree` classified as two or less, so a node it does not expand
+    reads no moving name and is its one value."""
+    values = {}
+    root = as_node(root)
+    for node in postorder([root]):
+        if node.kind == 'num':
+            found = (float(node.text), 0.0, 0.0)
+        elif node.kind == 'name':
+            found = (float(standing[node.text]),
+                     float(steps.get(node.text, 0.0)), 0.0)
+        else:
+            parts = [values[child] for child in node.children]
+            if node.kind == 'unary' and node.op == '-':
+                a, = parts
+                found = (-a[0], -a[1], -a[2])
+            elif not (node.kind == 'binop'
+                      and node.op in ('+', '-', '*', '/')):
+                found = (float(GraphValue(node).evaluate(standing)), 0.0,
+                         0.0)
+            elif node.op == '+':
+                a, b = parts
+                found = (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+            elif node.op == '-':
+                a, b = parts
+                found = (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+            elif node.op == '*':
+                a, b = parts
+                found = (a[0] * b[0], a[0] * b[1] + a[1] * b[0],
+                         a[0] * b[2] + a[1] * b[1] + a[2] * b[0])
+            else:
+                a, b = parts
+                found = (a[0] / b[0], a[1] / b[0], a[2] / b[0])
+        values[node] = found
+    return values[root]
+
+
+def _quadratic_root(c2, c1, c0, low, high):
+    """The root of `c2 s^2 + c1 s + c0` in `[low, high]`, a stretch on
+    which the polynomial is monotone: one square root, in the form of
+    the two roots that cancels nothing. Where rounding puts it an ulp or
+    two outside the stretch, the nearest candidate, clamped: the root
+    only says where to start the far-side walk, which lands the event."""
+    if _COUNTS is not None:
+        _count('quadratic_solves')
+    if c2 == 0.0:
+        found = -c0 / c1
+    else:
+        disc = c1 * c1 - 4.0 * c2 * c0
+        root = math.sqrt(disc) if disc > 0.0 else 0.0
+        q = -0.5 * (c1 + math.copysign(root, c1))
+        if q != 0.0:
+            candidates = [q / c2, c0 / q]
+        else:
+            candidates = [-c1 / (2.0 * c2)]
+        inside = [s for s in candidates if low <= s <= high]
+        if inside:
+            found = inside[0]
+        else:
+            found = min(candidates, key=lambda s: min(abs(s - low),
+                                                      abs(s - high)))
+    return min(max(found, low), high)
+
+
+def _monotone(c2, c1, low, high):
+    """`[low, high]` split at the parabola's vertex where it lies inside,
+    so each stretch is monotone."""
+    if c2 != 0.0:
+        vertex = -c1 / (2.0 * c2)
+        if low < vertex < high:
+            return [low, vertex, high]
+    return [low, high]
+
+
+def _first_exceeding(c2, c1, c0, low, high):
+    """The first fraction in `[low, high]` at which `c2 s^2 + c1 s + c0`
+    is positive, or None: the first monotone stretch whose right end is
+    positive holds it."""
+    edges = _monotone(c2, c1, low, high)
+    for a, b in zip(edges, edges[1:]):
+        if c0 + b * (c1 + b * c2) > 0.0:
+            if c0 + a * (c1 + a * c2) > 0.0:
+                return a
+            return _quadratic_root(c2, c1, c0, a, b)
+    return None
+
+
+def _quadratic_crossings(jump, standing, steps, described, coordinate):
+    """Every surface a level of degree two meets on the piece, as
+    `(fraction, level)` in path order: `JumpPlan._solved`'s contract
+    with the left end exclusive and the right end inclusive, the piece
+    split at the parabola's vertex so each stretch is monotone and
+    holds each surface at most once."""
+    from .program import _surfaces
+
+    c0, c1, c2 = _coefficients(jump.argument, standing, steps)
+    edges = _monotone(c2, c1, 0.0, 1.0)
+    found = []
+    for low, high in zip(edges, edges[1:]):
+        if _COUNTS is not None:
+            _count('level_evaluations', 2)
+        below = c0 + low * (c1 + low * c2)
+        above = c0 + high * (c1 + high * c2)
+        if above == below:
+            continue
+        for level in _surfaces(jump, below, above, described, coordinate,
+                               inclusive=True):
+            if level == below:
+                continue
+            found.append((_quadratic_root(c2, c1, c0 - level, low, high),
+                          level))
+    return sorted(found, key=lambda entry: entry[0])
 
 
 ##############################################
@@ -1278,7 +1551,7 @@ class Bounded:
 
     __slots__ = ('coordinate', 'side', 'node', 'joint', 'unit', 'chain',
                  'bound', 'level', 'names', 'chain_names', 'plan', 'plans',
-                 'shapes', 'kinks', 'described')
+                 'shapes', 'kinks', 'joints', 'described')
 
     def __init__(self, coordinate, side, node, joint, unit, chain, bound,
                  level):
@@ -1307,6 +1580,9 @@ class Bounded:
         #: own surfaces and each piece solved by its skeleton.
         self.shapes = {}
         self.kinks = {}
+        #: Per SET of drivers moving together on a piece, the plan the
+        #: level is clipped on there, classified once (`together`).
+        self.joints = {}
         self.described = f"the {side} bound of '{coordinate}'"
 
     def __repr__(self):
@@ -1351,6 +1627,41 @@ class Bounded:
         held = dict(values)
         held[input_id] = value
         return self.chain.evaluate(held)
+
+    def together(self, names):
+        """This constraint's plan along a piece on which every driver of
+        `names` moves, two or more of them, as `(plan, kinks, shape)`:
+        classified structurally once per set and kept.
+
+        The skeleton may be straight in them together or of degree two
+        (`quadratic`); every jump's argument must be straight in them
+        together. Anything else is None, and the signal that would move
+        them together is refused: a stop is solved and never searched.
+        """
+        key = frozenset(names)
+        if key in self.joints:
+            return self.joints[key]
+        base = self.plans[next(iter(sorted(key)))]
+        skeleton = as_node(base.skeleton)
+        shape = _shape_of(_standing_except_all(skeleton, key))
+        if shape is None and _degree(skeleton, key) == 2:
+            shape = 'quadratic'
+        entry = None
+        if shape is not None:
+            planned = []
+            for jump in base.jumps:
+                inner = _shape_of(_standing_except_all(
+                    as_node(jump.argument), key))
+                if inner is None:
+                    break
+                planned.append(_Jump(jump.primitive, jump.placeholder,
+                                     jump.argument, inner))
+            else:
+                entry = (JumpPlan(base.skeleton, planned),
+                         _KinkCuts(base.skeleton) if shape == 'kinked'
+                         else None, shape)
+        self.joints[key] = entry
+        return entry
 
     ##############################################
     # The clip
@@ -1453,6 +1764,101 @@ class Bounded:
             above = plan._substituted(walk, steps, high, branches)
             if below > threshold:
                 return low
+            if above <= threshold:
+                continue
+            if above == below:
+                return high
+            return low + (high - low) * (threshold - below) / (above - below)
+        return None
+
+
+    def clip_joint(self, values, first, end, names, threshold):
+        """`clip` along a straight piece from `first` to `end` on which
+        every driver of `names` moves with the clock, landed in the
+        CLOCK: as `(fraction, instant)`, the last representable instant
+        at which the level is satisfied, or None when the piece is
+        clear. Every name is read at the fraction of the piece the
+        instant is."""
+        if _COUNTS is not None:
+            _count('bound_clips')
+        plan, kinks, shape = self.together(names)
+        walk = {name: values[name] for name in self.names}
+        walk[_OWN] = values[_OWN]
+        steps = {name: 0.0 for name in walk}
+        final = {}
+        for name in names:
+            walk[name] = first[name]
+            steps[name] = end[name] - first[name]
+            final[name] = end[name]
+        steps = _JointSteps(steps, final)
+        try:
+            cuts = plan.cuts(walk, steps, self.described, self.coordinate)
+        except TooManyCrossings as failure:
+            raise _too_many_stops(self, ', '.join(sorted(names)), None,
+                                  getattr(failure, 'count', None)) from None
+        crossed = None
+        for left, right in zip(cuts, cuts[1:]):
+            branches = plan._branches(
+                walk, steps, (left + right) / 2.0, len(plan.jumps),
+                self.described, self.coordinate)
+            crossed = self._crossed_joint(plan, kinks, shape, walk, steps,
+                                          branches, left, right, threshold)
+            if crossed is not None:
+                break
+        if crossed is None:
+            return None
+        start, stop = first[CLOCK_NAME], end[CLOCK_NAME]
+        if crossed == 0.0:
+            return 0.0, start
+
+        def satisfied(instant):
+            if _COUNTS is not None:
+                _count('bound_evaluations')
+            held = dict(walk)
+            at = _at_instant(first, end, instant)
+            for name in names:
+                held[name] = at[name]
+            return float(self.level.evaluate(held) <= threshold)
+
+        landing = far_side_of(satisfied, 0.0, start + (stop - start) * crossed,
+                              -1.0, lambda: _unstopped(
+                                  self, ', '.join(sorted(names))),
+                              scale=max(abs(start), abs(stop)))
+        fraction = (landing - start) / (stop - start)
+        if fraction <= 0.0:
+            return 0.0, start
+        if fraction >= 1.0:
+            return None
+        return fraction, landing
+
+    def _crossed_joint(self, plan, kinks, shape, walk, steps, branches,
+                       left, right, threshold):
+        """`_crossed` on one piece of the partition of a joint path: one
+        division where the skeleton is straight, one square root per
+        monotone stretch where it is of degree two."""
+        edges = (left, right)
+        if kinks:
+            def at(fraction):
+                held = _along(walk, steps, fraction)
+                held.update(branches)
+                return held
+
+            edges = (left,) + kinks.between(at, left, right) + (right,)
+        for low, high in zip(edges, edges[1:]):
+            if _COUNTS is not None:
+                _count('bound_evaluations', 2)
+            below = plan._substituted(walk, steps, low, branches)
+            above = plan._substituted(walk, steps, high, branches)
+            if below > threshold:
+                return low
+            if shape == 'quadratic':
+                held = dict(walk)
+                held.update(branches)
+                c0, c1, c2 = _coefficients(plan.skeleton, held, steps)
+                crossed = _first_exceeding(c2, c1, c0 - threshold, low, high)
+                if crossed is not None:
+                    return crossed
+                continue
             if above <= threshold:
                 continue
             if above == below:
@@ -1632,14 +2038,25 @@ def _curves(level, input_id):
             f'linearly.')
 
 
+def _too_many_in_a_run(relation, asked):
+    return TooManyEvents(
+        f'{asked} would commit more than {_MAX_CROSSINGS} events of the '
+        f'committing relation {relation.described}, and {_MAX_CROSSINGS} '
+        f'is the most one relation is admitted on one run, counted over the '
+        f'events it locates. The run committed nothing: the bank and the '
+        f'tree stand as they were. Split it into shorter runs.')
+
+
 def _too_many_stops(bounded, input_id, delta, count):
     reached = 'more than' if count is None else count
+    moving = (f"'{input_id}' by {delta!r}" if delta is not None
+              else f'{input_id} together')
     return TooManyEvents(
-        f"the request move('{input_id}', by={delta!r}) would cross "
-        f'{reached} surfaces of {bounded.described}, and {_MAX_CROSSINGS} '
-        f'is the most one constraint is admitted on one request. The '
-        f'request committed nothing: the bank and the tree stand as they '
-        f'were. Split it into shorter requests.')
+        f'moving {moving} would cross {reached} surfaces of '
+        f'{bounded.described}, and {_MAX_CROSSINGS} is the most one '
+        f'constraint is admitted on one run. The run committed nothing: '
+        f'the bank and the tree stand as they were. Split it into shorter '
+        f'runs.')
 
 
 def _commit_out_of_range(level, held, asked):
@@ -1835,12 +2252,15 @@ class _Outcome:
     since it was sent in design units, and one of `active`, `completed`,
     `blocked` and `cancelled`."""
 
-    __slots__ = ('input', 'admitted', 'status')
+    __slots__ = ('input', 'admitted', 'status', '_signal')
 
-    def __init__(self, input_id, admitted, status):
+    def __init__(self, input_id, admitted, status, signal=None):
         self.input = input_id
         self.admitted = admitted
         self.status = status
+        #: The signal this outcome is of, by identity: what merges the
+        #: outcomes of a run split at scheduled instants.
+        self._signal = signal
 
     def __repr__(self):
         return (f'<signal {self.input} {self.status}, admitted '
@@ -1871,6 +2291,26 @@ class Run:
         return (f'<run {self.origin} -> {self.end} s: '
                 f'{len(self.commits)} commits{stopped}, '
                 f'{len(self.signals)} signals>')
+
+
+def _merged(runs):
+    """One `Run` of consecutive runs: the first's origin and the last's
+    end, every commit and stop in order, and one entry per signal, the
+    last any of them reported, in the order each was first reported."""
+    outcomes = {}
+    for ran in runs:
+        for outcome in ran.signals:
+            outcomes.pop(id(outcome._signal), None)
+            outcomes[id(outcome._signal)] = outcome
+    first = {}
+    for ran in runs:
+        for outcome in ran.signals:
+            first.setdefault(id(outcome._signal), len(first))
+    ordered = sorted(outcomes.items(), key=lambda item: first[item[0]])
+    return Run(runs[0].origin, runs[-1].end,
+               [commit for ran in runs for commit in ran.commits],
+               [stop for ran in runs for stop in ran.stops],
+               [outcome for _key, outcome in ordered])
 
 
 class _ClockInput:
@@ -1917,6 +2357,13 @@ class ClockedSnapshot:
 
     def __repr__(self):
         return f'<clocked snapshot of {self.model}: {self.values}>'
+
+    def __eq__(self, other):
+        return (isinstance(other, ClockedSnapshot)
+                and (self.model, self.values, self.identity)
+                == (other.model, other.values, other.identity))
+
+    __hash__ = None
 
 
 ##############################################
@@ -1993,14 +2440,20 @@ class Clocked:
         # must not have to filter out interlocks, so the two rings are
         # two (ADR-108's own reason, taken for the request).
         self._stops = deque(maxlen=record) if record else None
-        #: The instructions' names, which a signal's refusal of a name
-        #: nothing declares lists beside the inputs.
+        #: The instructions by qualified name, each `(node, path,
+        #: instruction)`: a signal naming one sends the signals it
+        #: states, and a signal's refusal of a name nothing declares
+        #: lists them beside the inputs.
+        self.instructions = instructions
         self.instruction_names = tuple(sorted(instructions))
         #: Every signal on its way, by input, in the order sent; and
         #: every one a later signal replaced since the last run, which
         #: that run reports.
         self._signals = {}
         self._replaced = []
+        #: Every input a part's position reads, derived the first time a
+        #: signal of zero duration asks (`_placed`).
+        self._positions = None
         #: Per relation and per constraint, the inputs whose motion can
         #: move its level, the clock included where the relations read
         #: it: what decides, piece by piece, what is examined at all.
@@ -2315,7 +2768,19 @@ class Clocked:
                 f'{self.identity}. A snapshot restores into the machine '
                 f'it was taken from: its drivers, its states and its '
                 f'relations are what its bank means.')
+        standing = self.bank
         self._posed(dict(snapshot.values))
+        # The pose took the snapshot: every signal on its way ends where
+        # its input stood, and the next run reports it `cancelled`; the
+        # records begin again. A refused pose raised above and left the
+        # signals and the records as they were.
+        for input_id, signal in self._signals.items():
+            signal.ended('cancelled', standing[input_id])
+            self._replaced.append(signal)
+        self._signals = {}
+        if self._ring is not None:
+            self._ring.clear()
+            self._stops.clear()
 
     def reset(self):
         self.restore(self.initial)
@@ -2452,38 +2917,114 @@ class Clocked:
         stands now to `to`, or by `by`, both in design units, over
         `duration` seconds of machine time, one unless told.
 
+        A name that is a declared instruction sends the signals the
+        instruction states, together, each over its declared duration;
+        such a signal takes no `to`, `by` or `duration` of its own.
+
         Nothing moves, nothing is committed and nothing is posed: the
         signal starts at the instant the clock stands at, and only a run
         lets its time pass. A signal on an input that has one on its way
         replaces it, from where the input stands. Everything refused is
         refused here, changing nothing.
         """
+        named = self.instructions.get(input_id)
+        if named is not None:
+            sent = self._named(input_id, named[1], named[2],
+                               to=to, by=by, duration=duration)
+        else:
+            sent = [self._prepared(input_id, to, by, duration)]
+        self._refuse_moving_together(sent)
+        now = self.bank[CLOCK_NAME]
+        for identifier, declaration, origin, target, seconds in sent:
+            replaced = self._signals.pop(identifier, None)
+            if replaced is not None:
+                replaced.ended('cancelled', origin)
+                self._replaced.append(replaced)
+            self._signals[identifier] = _Signal(
+                identifier, origin, now, target, now + seconds,
+                getattr(declaration, 'scale', None))
+
+    def checked(self, input_id, to=None, by=None, duration=None):
+        """Refuse, changing nothing, what `signal` would refuse of these
+        words whatever else is on its way: the name, the words and the
+        duration."""
+        named = self.instructions.get(input_id)
+        if named is not None:
+            self._named(input_id, named[1], named[2], to=to, by=by,
+                        duration=duration)
+        else:
+            self._prepared(input_id, to, by, duration)
+
+    def _prepared(self, input_id, to, by, duration, asked=None):
+        """One signal, checked and converted: its input, the input's
+        declaration, where it starts, its native target and its
+        duration in seconds. `asked` is how a refusal names what was
+        written, the signal's own words by default."""
         declaration = self._signalled(input_id)
+        asked = asked or f"signal('{input_id}', ...)"
         if (by is None) == (to is None):
             raise ValueError(
-                f"signal('{input_id}', ...) states exactly one of by= (how "
-                f'far to carry the input) and to= (where to carry it), '
-                f'both in design units; got by={by!r} and to={to!r}.')
+                f'{asked} states exactly one of by= (how far to carry the '
+                f'input) and to= (where to carry it), both in design '
+                f'units; got by={by!r} and to={to!r}.')
         if duration is None:
             duration = 1.0
         elif (isinstance(duration, bool) or not isinstance(duration, Real)
               or not math.isfinite(duration) or duration < 0):
             raise ValueError(
-                f"signal('{input_id}', duration={duration!r}): a duration "
-                f'is a finite number of seconds of machine time, zero or '
-                f'more; one second where none is given.')
-        self._refuse_moving_together(input_id, duration)
+                f'{asked} gives duration={duration!r}: a duration is a '
+                f'finite number of seconds of machine time, zero or more; '
+                f'one second where none is given.')
+        if duration == 0:
+            part = self._placed().get(input_id)
+            if part is not None:
+                raise ValueError(
+                    f"{asked} gives duration=0, and the position of "
+                    f"'{part}' reads '{input_id}': nothing moves in zero "
+                    f'time. Give the signal a duration; a signal of zero '
+                    f'duration is for an input that only triggers events.')
         origin = self.bank[input_id]
         target = (declaration.native(to) if to is not None
                   else origin + declaration.native(by))
-        now = self.bank[CLOCK_NAME]
-        replaced = self._signals.pop(input_id, None)
-        if replaced is not None:
-            replaced.ended('cancelled', origin)
-            self._replaced.append(replaced)
-        self._signals[input_id] = _Signal(
-            input_id, origin, now, target, now + duration,
-            getattr(declaration, 'scale', None))
+        return input_id, declaration, origin, target, float(duration)
+
+    def _placed(self):
+        """Every input a part's position reads, each with the first part,
+        by its path in the tree, whose position reads it: derived once,
+        the first time it is asked, from the symbolic pose the build path
+        renders."""
+        if self._positions is None:
+            self._positions = _position_reads(self.node)
+        return self._positions
+
+    def _named(self, name, path, instruction, to, by, duration):
+        """The signals the instruction `name` states, each checked and
+        converted: a `targets=` entry as a signal `to=` that target, a
+        `by=` entry as a signal `by=` that travel, each over the
+        instruction's declared duration in machine seconds."""
+        words = [f'{word}={value!r}' for word, value
+                 in (('to', to), ('by', by), ('duration', duration))
+                 if value is not None]
+        if words:
+            raise TypeError(
+                f"signal('{name}', {', '.join(words)}) gives words of its "
+                f"own to the instruction '{name}', which states its own "
+                f'targets and its duration: write '
+                f"sim.signal('{name}').")
+        stated = (instruction.by if instruction.relative
+                  else instruction.targets)
+        sent = []
+        for driver_name, amount in stated.items():
+            identifier = '.'.join(path + (driver_name,))
+            asked = f"signal('{name}'), the instruction's signal on " \
+                f"'{identifier}',"
+            if instruction.relative:
+                sent.append(self._prepared(identifier, None, amount,
+                                           instruction.duration, asked))
+            else:
+                sent.append(self._prepared(identifier, amount, None,
+                                           instruction.duration, asked))
+        return sent
 
     def _signalled(self, input_id):
         """The declaration of the ONE input a signal may name: a declared
@@ -2514,38 +3055,76 @@ class Clocked:
             f'inputs and the states produce, never from a signal. '
             f'Declared inputs: {inputs}; instructions: {instructions}.')
 
-    def _refuse_moving_together(self, input_id, duration):
-        """Refuse a signal that would move two names one event level or
-        one bound reads along one piece of a run, which this engine does
-        not locate. Signals of zero duration move together before the
-        clock starts; the others move with it."""
-        together = {name for name, signal in self._signals.items()
-                    if name != input_id
-                    and (signal.ends == signal.began) == (duration == 0)}
-        if duration > 0 and self.clock:
-            together.add(CLOCK_NAME)
-        if not together:
-            return
-        together.add(input_id)
-        for relation, reads in zip(self.relations, self._reads):
-            if input_id in reads and len(reads & together) > 1:
-                names = ', '.join(sorted(reads & together))
-                raise ClockedError(
-                    f'{relation.described}: its event level reads '
-                    f'{names}, which this signal would move together, and '
-                    f'an event is located on one moving name at a time. '
-                    f"signal('{input_id}', ...) is refused and nothing "
-                    f'changed: let the other signal arrive first.')
-        for bounded in self.bounds:
-            reads = frozenset(bounded.plans)
-            if input_id in reads and len(reads & together) > 1:
-                names = ', '.join(sorted(reads & together))
-                raise ClockedError(
-                    f'{bounded.described}: its level reads {names}, which '
-                    f'this signal would move together, and a stop is '
-                    f'located on one moving name at a time. '
-                    f"signal('{input_id}', ...) is refused and nothing "
-                    f'changed: let the other signal arrive first.')
+    def _refuse_moving_together(self, sent):
+        """Refuse, before anything is sent, signals that would move
+        together names a level cannot be located along.
+
+        Signals of zero duration move together on a piece of their own,
+        before the clock starts; the others move with each other and
+        with the clock. On a timed piece an event level that reads
+        several moving names is located along all of them and landed in
+        the clock, so it must be straight in them together; on the
+        piece of zero duration there is no clock to land in, and a level
+        reading two of its names is refused. A bound is located the
+        same way: along the names of it that move together, and its
+        skeleton may also be of degree two in them.
+        """
+        inputs = {input_id for input_id, *_rest in sent}
+        timed = {name for name, signal in self._signals.items()
+                 if name not in inputs and signal.ends > signal.began}
+        sudden = {name for name, signal in self._signals.items()
+                  if name not in inputs and signal.ends == signal.began}
+        for input_id, _declaration, _origin, _target, seconds in sent:
+            (timed if seconds > 0 else sudden).add(input_id)
+        if self.clock:
+            timed.add(CLOCK_NAME)
+        asked = ', '.join(f"signal('{input_id}', ...)" for input_id in
+                          sorted(inputs))
+        for moving, clocked in ((timed, True), (sudden, False)):
+            if len(moving) < 2 or not inputs & moving:
+                continue
+            for relation, reads in zip(self.relations, self._reads):
+                names = reads & moving
+                if len(names) < 2 or not names & inputs:
+                    continue
+                listed = ', '.join(sorted(names))
+                if not clocked:
+                    raise ClockedError(
+                        f'{relation.described}: its event level reads '
+                        f'{listed}, which signals of zero duration would '
+                        f'move together before the clock starts, where an '
+                        f'event is located on one moving name. {asked} is '
+                        f'refused and nothing changed: give one of them a '
+                        f'duration.')
+                if relation.joint(names) is None:
+                    raise ClockedError(
+                        f'{relation.described}: its event level '
+                        f'{_text(relation.level)} reads {listed}, and curves '
+                        f'when they move together. An event is SOLVED and '
+                        f'never searched, so a level read by names that move '
+                        f'together must be straight in them together. '
+                        f'{asked} is refused and nothing changed: let the '
+                        f'other signal arrive first.')
+            for bounded in self.bounds:
+                names = frozenset(bounded.plans) & moving
+                if len(names) < 2 or not names & inputs:
+                    continue
+                listed = ', '.join(sorted(names))
+                if not clocked:
+                    raise ClockedError(
+                        f'{bounded.described}: its level reads {listed}, '
+                        f'which signals of zero duration would move '
+                        f'together before the clock starts, where a stop is '
+                        f'located on one moving name. {asked} is refused '
+                        f'and nothing changed: give one of them a duration.')
+                if bounded.together(names) is None:
+                    raise ClockedError(
+                        f'{bounded.described}: its level '
+                        f'{_text(bounded.level)} reads {listed}, and curves '
+                        f'when they move together, or carries a jump whose '
+                        f'argument does. A stop is SOLVED and never '
+                        f'searched. {asked} is refused and nothing changed: '
+                        f'let the other signal arrive first.')
 
     def run(self, seconds):
         """Let `seconds` of machine time pass, as ONE request over a
@@ -2561,67 +3140,104 @@ class Clocked:
         far-side landing, synchronous reads, path order, atomicity, one
         pose at the end -- is done piece by piece, unchanged.
         """
-        _enter()
-        if _COUNTS is not None:
-            _count('requests')
-        origin = self.bank[CLOCK_NAME]
+        self.checked_seconds(seconds)
+        return self.run_to(self.bank[CLOCK_NAME] + seconds,
+                           f'the run sim.run({seconds!r})')
+
+    def checked_seconds(self, seconds):
+        """`seconds` as a run takes them, or refused naming the instant
+        the machine stands at."""
         if (isinstance(seconds, bool) or not isinstance(seconds, Real)
                 or not math.isfinite(seconds) or seconds < 0):
             raise ValueError(
                 f'sim.run({seconds!r}): a run lets a finite number of '
                 f'seconds of machine time pass, zero or more, and this '
-                f'machine stands at {origin!r} seconds. Time never runs '
-                f'backwards: restore a snapshot taken at an earlier instant '
-                f'to stand there again.')
-        end = origin + seconds
+                f'machine stands at {self.bank[CLOCK_NAME]!r} seconds. Time '
+                f'never runs backwards: restore a snapshot taken at an '
+                f'earlier instant to stand there again.')
+        return seconds
+
+    def run_to(self, end, asked):
+        """Run from the instant the machine stands at to the instant
+        `end`, as ONE request; `asked` is how a refusal names the run."""
+        _enter()
+        if _COUNTS is not None:
+            _count('requests')
+        origin = self.bank[CLOCK_NAME]
         signals = dict(self._signals)
         levels = [_Level(bounded, self.bank) for bounded in self.bounds]
         pieces, stops, halted = self._path(levels, signals, origin, end)
         working = dict(self.bank)
         commits = []
+        fired = {}
         for first, last, moving in pieces:
             point = dict(first)
             working.update(point)
             while point != last:
-                event = self._next_event_path(working, first, point, last)
-                if event is None:
+                events = self._next_events(working, first, point, last)
+                if not events:
                     break
-                landed, name, landing, firing = event
-                # SYNCHRONOUS reads, at the event's own instant: every
-                # input moving on this piece is read where it stands
-                # there, and every state as it stood before the event.
-                at_event = dict(working)
-                at_event.update(landed)
-                staged = {}
-                writers = {}
-                for relation in firing:
-                    written = relation.commit(at_event, name, landing)
-                    for identifier in written:
-                        first_writer = writers.get(identifier)
-                        if first_writer is not None:
-                            raise _two_answers(identifier, first_writer,
-                                               relation, name, landing)
-                        writers[identifier] = relation
-                    staged.update(written)
-                working.update(landed)
-                working.update(staged)
-                if _COUNTS is not None:
-                    _count('events')
-                commits.append(Commit(
-                    [relation.described for relation in firing], None, None,
-                    dict(staged), time=landed[CLOCK_NAME],
-                    signals={input_id: landed[input_id]
-                             for input_id in moving}))
-                point = landed
+                resume = None
+                for index, (landed, name, landing, firing) in enumerate(
+                        events):
+                    if index:
+                        # A crossing at the same instant, landed in a
+                        # later name: it reads what the earlier events
+                        # committed, so it fires only where its own level
+                        # still rises there over the bank they left.
+                        firing = [relation for relation in firing
+                                  if self._still(relation, working, first,
+                                                 point, last, name, landing)]
+                        if not firing:
+                            continue
+                    if resume is not None:
+                        # Every name an earlier event at this instant
+                        # landed in stands at its own landing.
+                        landed = dict(landed)
+                        landed.update(resume)
+                        landed[name] = landing
+                    # SYNCHRONOUS reads, at the event's own instant: every
+                    # input moving on this piece is read where it stands
+                    # there, and every state as it stood before the event.
+                    at_event = dict(working)
+                    at_event.update(landed)
+                    staged = {}
+                    writers = {}
+                    for relation in firing:
+                        fired[id(relation)] = fired.get(id(relation), 0) + 1
+                        if fired[id(relation)] > _MAX_CROSSINGS:
+                            raise _too_many_in_a_run(relation, asked)
+                        written = relation.commit(at_event, name, landing)
+                        for identifier in written:
+                            first_writer = writers.get(identifier)
+                            if first_writer is not None:
+                                raise _two_answers(identifier, first_writer,
+                                                   relation, name, landing)
+                            writers[identifier] = relation
+                        staged.update(written)
+                    working.update(landed)
+                    working.update(staged)
+                    if _COUNTS is not None:
+                        _count('events')
+                    commits.append(Commit(
+                        [relation.described for relation in firing], None,
+                        None, dict(staged), time=landed[CLOCK_NAME],
+                        signals={input_id: landed[input_id]
+                                 for input_id in moving}))
+                    # The path resumes from every name's own landing,
+                    # so no event fired at this instant can fire again.
+                    resume = dict(landed)
+                point = resume
+                working.update(point)
             working.update(last)
-        self._judged(levels, working, f'the run sim.run({seconds!r})')
+        self._judged(levels, working, asked)
         self._posed(working, marked=True)
         # The run stands: what became of each signal is written now, and
         # not before, so a refused run leaves every signal on its way.
         outcomes = []
         for signal in self._replaced:
             outcomes.append(_Outcome(signal.input, signal.admitted(working),
-                                     signal.status))
+                                     signal.status, signal))
         self._replaced = []
         for input_id, signal in signals.items():
             if input_id in halted:
@@ -2631,7 +3247,7 @@ class Clocked:
                 signal.ended('completed', signal.target)
                 del self._signals[input_id]
             outcomes.append(_Outcome(input_id, signal.admitted(working),
-                                     signal.status))
+                                     signal.status, signal))
         if self._ring is not None:
             self._ring.extend(commits)
             self._stops.extend(stops)
@@ -2698,14 +3314,13 @@ class Clocked:
                 pieces.append((point, target, moving))
             return target
         landed, met, names = reached
-        for level, name, values, landing in met:
+        for level, read, held in met:
             bounded = level.bounded
             stops.append(Stop(
                 bounded.coordinate, bounded.side,
-                bounded.bound_at(values, name, landing),
-                bounded.value_at(values, name, landing), None, None,
-                time=landed[CLOCK_NAME],
-                signals={input_id: landed[input_id] for input_id in names}))
+                bounded.bound.evaluate(held), bounded.chain.evaluate(held),
+                None, None, time=landed[CLOCK_NAME],
+                signals={input_id: landed[input_id] for input_id in read}))
         for input_id in names:
             motions.pop(input_id, None)
             halted[input_id] = landed[input_id]
@@ -2715,10 +3330,11 @@ class Clocked:
 
     def _clip_piece(self, levels, point, target):
         """The earliest stop on one straight piece: the point it halts
-        the piece at, each constraint met there with the name it was
-        located on, the values it read and the landing, and the inputs
-        halted -- every moving input the met levels read. `None` where
-        the piece is clear."""
+        the piece at, each constraint met there with the moving names it
+        reads and the values it read at the landing, and the inputs
+        halted -- every moving input the met levels read. A constraint
+        reading one moving input is landed in it; one reading several is
+        landed in the clock. `None` where the piece is clear."""
         moving = [name for name in target
                   if name != CLOCK_NAME and target[name] != point[name]]
         found = []
@@ -2727,78 +3343,129 @@ class Clocked:
             names = [name for name in moving if bounded.moves_with(name)]
             if not names:
                 continue
-            name, = names
             values = dict(level.values)
             for read in bounded.names:
                 if read in point:
                     values[read] = point[read]
-            reached = bounded.clip(values, name, point[name],
-                                   target[name] - point[name],
-                                   level.threshold)
-            if reached is None:
-                continue
-            fraction, landing = reached
-            found.append((fraction, _derived(point, target, name, landing),
-                          (level, name, values, landing)))
+            if len(names) == 1:
+                name, = names
+                reached = bounded.clip(values, name, point[name],
+                                       target[name] - point[name],
+                                       level.threshold)
+                if reached is None:
+                    continue
+                fraction, landing = reached
+                landed = _derived(point, target, name, landing)
+            else:
+                reached = bounded.clip_joint(values, point, target, names,
+                                             level.threshold)
+                if reached is None:
+                    continue
+                fraction, instant = reached
+                landed = _at_instant(point, target, instant)
+            held = dict(values)
+            for name in names:
+                held[name] = landed[name]
+            found.append((fraction, landed, (level, names, held)))
         if not found:
             return None
         landed = min(found, key=lambda entry: entry[0])[1]
         met = [entry[2] for entry in found if entry[1] == landed]
-        names = sorted({name for _level, name, _values, _landing in met})
+        names = sorted({name for _level, read, _held in met for name in read})
         return landed, met, names
 
-    def _next_event_path(self, bank, first, point, end):
-        """`_next_event` on the rest of one straight piece of a run, from
-        `point` to `end`: the event that comes first along it, as the
-        whole path point it landed at, the name it landed in, its
-        landing, and every relation that fires there. The point is
-        derived from the piece's own `first` point, so the instant of an
-        event does not depend on how many came before it.
+    def _next_events(self, bank, first, point, end):
+        """The events that come first on the rest of one straight piece of
+        a run, from `point` to `end`, as `(landed, name, landing,
+        firing)`: the whole path point each landed at, the name it landed
+        in, its landing, and every relation that fires there.
 
         A relation none of whose moving names moves is not located, and
         a piece along which only the clock moves examines no relation
-        unless a relation reads the clock. A
-        relation is located by its own `next_event` on the one moving
-        name its level reads and landed in it, so a run with one signal
-        locates exactly what today's request of the same travel does. Two
-        relations are one event exactly when they landed in the same name
-        on the same float; the event that comes first is the one whose
-        landing comes first along the path, compared in the name where
-        both landed in one, and by instant otherwise.
+        unless a relation reads the clock. A relation whose level reads
+        ONE moving name is located by its own `next_event` on that name
+        and landed in it, so a run with one signal locates exactly what
+        today's request of the same travel does; one whose level reads
+        several is located along all of them and landed in the clock.
+        The landed point is derived from the piece's own `first` point,
+        so the instant of an event does not depend on how many came
+        before it.
+
+        Two relations are one event exactly when they landed in the same
+        name on the same float. The event that comes first is the one
+        whose landing comes first along the path, compared in the name
+        where both landed in one, and by instant otherwise. Crossings at
+        that same instant landed in OTHER names are further events, in
+        the order the bank lists their names (sorted, as `sim.state`
+        lists it), so declaration order is never observable.
         """
         moving = [name for name in end if end[name] != point[name]]
         if moving == [CLOCK_NAME] and CLOCK_NAME not in self._read:
-            return None
+            return []
         earliest = None
         landings = {}
         for relation in self.relations:
             if _COUNTS is not None:
                 _count('relations_examined')
-            names = [name for name in moving if name in relation.jumps]
-            if not names:
+            found = self._locate(relation, bank, first, point, end, moving)
+            if found is None:
                 continue
-            if len(names) > 1:
-                names = [name for name in names
-                         if relation.jumps[name].shape != 'constant']
-                if not names:
-                    continue
+            name, landing, landed = found
+            landings[id(relation)] = found
+            if earliest is None or _sooner(
+                    name, landing, landed, earliest, point, end):
+                earliest = found
+        if earliest is None:
+            return []
+        instant = earliest[2][CLOCK_NAME]
+        groups = {}
+        for relation in self.relations:
+            found = landings.get(id(relation))
+            if found is None:
+                continue
+            name, landing, landed = found
+            if (name, landing) == earliest[:2] or (
+                    name != earliest[0] and landed[CLOCK_NAME] == instant):
+                groups.setdefault((name, landing), (landed, []))[1].append(
+                    relation)
+        return [(landed, name, landing, firing)
+                for (name, landing), (landed, firing)
+                in sorted(groups.items(), key=lambda item: item[0][0])]
+
+    def _locate(self, relation, bank, first, point, end, moving):
+        """Where `relation` next fires on the rest of one piece, as
+        `(name, landing, landed)`, or None: located in the one moving
+        name its level reads, or along every moving name it reads and
+        landed in the clock."""
+        names = [name for name in moving if name in relation.jumps]
+        if not names:
+            return None
+        if len(names) > 1:
+            names = [name for name in names
+                     if relation.jumps[name].shape != 'constant']
+            if not names:
+                return None
+        if len(names) == 1:
             name, = names
             found = relation.next_event(bank, name, point[name],
                                         end[name] - point[name], end[name])
             if found is None:
-                continue
+                return None
             _where, landing = found
-            landed = _derived(first, end, name, landing)
-            landings[id(relation)] = (name, landing)
-            if earliest is None or _sooner(
-                    name, landing, landed, earliest, point, end):
-                earliest = (name, landing, landed)
-        if earliest is None:
+            return name, landing, _derived(first, end, name, landing)
+        found = relation.next_event_joint(bank, first, point, end, names)
+        if found is None:
             return None
-        name, landing, landed = earliest
-        firing = [relation for relation in self.relations
-                  if landings.get(id(relation)) == (name, landing)]
-        return landed, name, landing, firing
+        _where, landing = found
+        return CLOCK_NAME, landing, _at_instant(first, end, landing)
+
+    def _still(self, relation, bank, first, point, end, name, landing):
+        """Whether `relation`, located at `landing` in `name` over the
+        bank its piece resumed with, is located there again over `bank`,
+        which events at the same instant have since written."""
+        moving = [other for other in end if end[other] != point[other]]
+        found = self._locate(relation, bank, first, point, end, moving)
+        return found is not None and found[:2] == (name, landing)
 
     ##############################################
     # The clip, and the judgement that closes a request
@@ -2914,6 +3581,51 @@ class Clocked:
 
 
 ##############################################
+# What a part's position reads
+
+def _position_reads(root):
+    """`{input: part}` for every name a published pose expression of
+    `root`'s tree reads -- a part's placement or a flexible part's shape
+    -- with the path of the first part, in a depth-first walk, that reads
+    it. Read off the tree as the build path publishes it, symbolically,
+    so a name reached through a binding is reached too. A colour a state
+    chooses is not a position, and is not read."""
+    from machinome.core.serializer import serialize_node, symbolic_document
+
+    with symbolic_document(root):
+        tree = serialize_node(root, lambda node: None, graph_values=True)
+    found = {}
+
+    def walk(entry, path):
+        names = set()
+        for operation in entry.get('operations', ()):
+            _names_in(operation, names)
+        if 'flexible' in entry:
+            _names_in(entry['flexible'].get('params', {}), names)
+        for name in sorted(names):
+            found.setdefault(name, '.'.join(path) or type(root).__name__)
+        for child in entry.get('children', ()):
+            walk(child, path + (child['name'],))
+
+    walk(tree, ())
+    return found
+
+
+def _names_in(value, found):
+    """Every free name of every expression inside `value`, a published
+    value made of numbers, expressions, lists and mappings."""
+    node = symbolic(value)
+    if node is not None:
+        found.update(free_names(node))
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            _names_in(item, found)
+    elif isinstance(value, dict):
+        for item in value.values():
+            _names_in(item, found)
+
+
+##############################################
 # The arithmetic of a run's path
 
 def _derived(point, end, name, landing):
@@ -2928,6 +3640,19 @@ def _derived(point, end, name, landing):
     return {other: (landing if other == name else
                     point[other] + (end[other] - point[other]) * fraction)
             for other in end}
+
+
+def _at_instant(first, end, instant):
+    """The whole path point at clock `instant` on the straight piece
+    from `first` to `end`: every name at the fraction of the piece the
+    instant is, and the piece's end itself at its end instant."""
+    if instant == end[CLOCK_NAME]:
+        return dict(end)
+    start = first[CLOCK_NAME]
+    fraction = (instant - start) / (end[CLOCK_NAME] - start)
+    return {name: (instant if name == CLOCK_NAME else
+                   first[name] + (end[name] - first[name]) * fraction)
+            for name in end}
 
 
 def _sooner(name, landing, landed, earliest, point, end):

@@ -20,8 +20,10 @@ from machinome.simulation import Sim
 from .base import BaseNodeTest
 from .clocked_project.calculator import Calculator
 from .clocked_project.counter import Counter
+from .clocked_project.joint import Joint
 from .clocked_project.pawl import ScaledStroke, Stroke
-from .clocked_project.register import Register
+from .clocked_project.register import Adding, Register
+from .clocked_project.teeth import Teeth
 
 
 def entry(run, input_id):
@@ -289,3 +291,253 @@ class RefusedSignalTest(BaseNodeTest):
         for name in ('crank', 'feed', 'operand', 'ring', 'setting',
                      'Stroke', 'Set four'):
             self.assertIn(name, message)
+
+
+class NamedSignalTest(BaseNodeTest):
+    """An instruction is a named signal: it states its input, its travel
+    or target, and its duration in machine seconds."""
+
+    def test_an_instruction_sends_its_signal_over_its_duration(self):
+        sim = Sim(Adding())
+        self.assertIsNone(sim.signal('Add one'))
+        self.assertEqual(sim.state['crank'], 0)
+        half = sim.run(1)
+        self.assertEqual(sim.state['crank'], 180.0)
+        self.assertEqual(sim.state['w0.digit'], 0)
+        crank = entry(half, 'crank')
+        self.assertEqual((crank.status, crank.admitted), ('active', 180.0))
+        whole = sim.run(1)
+        crank = entry(whole, 'crank')
+        self.assertEqual((crank.status, crank.admitted),
+                         ('completed', 360.0))
+        self.assertEqual(sim.state['crank'], 360.0)
+        self.assertEqual(sim.state['w0.digit'], 1)
+        commit, = whole.commits
+        self.assertEqual((commit.time, commit.signals), (2.0, {'crank': 360.0}))
+
+    def test_an_instruction_is_the_signal_it_names(self):
+        named = Sim(Adding())
+        named.signal('Add one')
+        by_name = named.run(2)
+        plain = Sim(Adding())
+        plain.signal('crank', by=360.0, duration=2.0)
+        by_input = plain.run(2)
+        self.assertEqual(by_name.commits, by_input.commits)
+        self.assertEqual(by_name.signals, by_input.signals)
+        self.assertEqual((by_name.origin, by_name.end),
+                         (by_input.origin, by_input.end))
+        self.assertEqual(named.state, plain.state)
+
+    def test_an_absolute_instruction_lands_its_target(self):
+        sim = Sim(Calculator())
+        sim.signal('Set four')
+        ran = sim.run(0.5)
+        self.assertEqual(sim.state['operand'], 4)
+        self.assertEqual(entry(ran, 'operand').status, 'completed')
+
+    def test_a_named_signal_takes_no_words_of_its_own(self):
+        sim = Sim(Adding())
+        before = sim.state
+        for words in ({'to': 0.0}, {'by': 90.0}, {'duration': 1.0}):
+            with self.subTest(words=words):
+                with self.assertRaises(TypeError) as caught:
+                    sim.signal('Add one', **words)
+                message = str(caught.exception)
+                self.assertIn('Add one', message)
+                self.assertIn(next(iter(words)) + '=', message)
+                self.assertIn("sim.signal('Add one')", message)
+        # Nothing was sent: a run moves only the clock.
+        sim.run(1)
+        self.assertEqual(sim.state, dict(before, time=1.0))
+
+    def test_an_input_and_an_instruction_of_one_name_are_refused(self):
+        from machinome.node.assembly import AssemblyNode
+        from machinome.simulation import Driver, Instruction
+
+        with self.assertRaises(TypeError) as caught:
+            class Clash(AssemblyNode):
+                home = Driver(default=0)
+                instructions = {
+                    'home': Instruction({'home': 0.0}, duration=1.0)}
+        message = str(caught.exception)
+        self.assertIn('Clash', message)
+        self.assertIn('home', message)
+        self.assertIn('Driver', message)
+        self.assertIn('instruction', message)
+
+    def test_an_inherited_instruction_clashes_with_a_new_input(self):
+        from machinome.node.assembly import AssemblyNode
+        from machinome.simulation import Driver, Instruction
+
+        class Axis(AssemblyNode):
+            motor = Driver(default=0)
+            instructions = {
+                'home': Instruction({'motor': 0.0}, duration=1.0)}
+
+        with self.assertRaises(TypeError) as caught:
+            class Clash(Axis):
+                home = Driver(default=0)
+        message = str(caught.exception)
+        self.assertIn('Clash', message)
+        self.assertIn('home', message)
+
+
+class JointLocationTest(BaseNodeTest):
+    """Events located while several names move: each relation landed in
+    the one moving name its level reads, otherwise in the clock, and
+    every firing found once, in the order it happens."""
+
+    def piece(self, instant):
+        """Where the joint fixture's inputs stand at `instant` on the one
+        piece of `run(2)` after the crank is signalled to 720 and the
+        lever to 100, both over two seconds: each at the fraction of the
+        piece the instant is."""
+        fraction = (instant - 0.0) / (2.0 - 0.0)
+        return {'crank': 0.0 + (720.0 - 0.0) * fraction,
+                'lever': 0.0 + (100.0 - 0.0) * fraction}
+
+    def ran(self):
+        sim = Sim(Joint())
+        sim.signal('crank', to=720, duration=2)
+        sim.signal('lever', to=100, duration=2)
+        return sim, sim.run(2)
+
+    def test_every_firing_is_found_once_in_instant_order(self):
+        sim, ran = self.ran()
+        instants = [commit.time for commit in ran.commits]
+        self.assertEqual(instants, sorted(instants))
+        # By hand: the crank stands at 360 t and the lever at 50 t, so
+        # crank + lever = 410 t crosses a hundred 8 times, 2 t + lever /
+        # 40 = 3.25 t crosses a whole number 6 times, and crank / 36 =
+        # 10 t 20 times, the last at the run's end.
+        self.assertEqual(len(ran.commits), 8 + 6 + 20)
+        self.assertEqual((sim.state['sums'], sim.state['beats'],
+                          sim.state['teeth']), (8, 6, 20))
+        for commit in ran.commits:
+            self.assertEqual(len(commit.relations), 1)
+        exact = sorted([10 * k / 41 for k in range(1, 9)]
+                       + [4 * k / 13 for k in range(1, 7)]
+                       + [k / 10 for k in range(1, 21)])
+        for found, by_hand in zip(instants, exact):
+            self.assertAlmostEqual(found, by_hand, places=12)
+
+    def test_an_event_reading_one_moving_name_lands_in_it(self):
+        sim, ran = self.ran()
+        teeth = [commit for commit in ran.commits if 'teeth' in commit.targets]
+        self.assertEqual(len(teeth), 20)
+        for k, commit in enumerate(teeth, start=1):
+            self.assertEqual(commit.signals['crank'], 36.0 * k)
+            self.assertEqual(commit.targets['read'], 36.0 * k)
+        # Landed in the clock, 1.1 s would have read 396.00000000000006.
+        self.assertEqual(teeth[10].targets['read'], 396.0)
+
+    def test_an_event_reading_two_moving_names_lands_in_the_clock(self):
+        _sim, ran = self.ran()
+        joint = [commit for commit in ran.commits
+                 if 'sums' in commit.targets or 'beats' in commit.targets]
+        self.assertEqual(len(joint), 14)
+        for commit in joint:
+            with self.subTest(commit=commit):
+                at = self.piece(commit.time)
+                self.assertEqual(commit.signals, at)
+                before = self.piece(math.nextafter(commit.time, -math.inf))
+                if 'sums' in commit.targets:
+                    level = lambda p: math.floor((p['crank'] + p['lever'])
+                                                 / 100)
+                    count = commit.targets['sums']
+                else:
+                    t = commit.time
+                    level = lambda p, t=t: math.floor(2 * t + p['lever']
+                                                      / 40)
+                    count = commit.targets['beats']
+                    before_t = math.nextafter(t, -math.inf)
+                    self.assertEqual(
+                        math.floor(2 * before_t + before['lever'] / 40),
+                        count - 1)
+                    continue
+                self.assertEqual(level(at), count)
+                self.assertEqual(level(before), count - 1)
+
+    def test_two_crossings_at_one_instant_are_two_events_in_bank_order(self):
+        """The crank alone: its teeth at every tenth of a second, and the
+        clock's beats at every half, each at the same instant as a
+        tooth. Each pair is two events, the crank's first (the bank
+        lists `crank` before `time`), the beat reading the teeth the
+        tooth just committed."""
+        sim = Sim(Joint())
+        sim.signal('crank', to=720, duration=2)
+        ran = sim.run(2)
+        # With the lever standing at 0 the sums count the crank's
+        # hundreds, 7 of them, at no instant a tooth or a beat has.
+        self.assertEqual(len(ran.commits), 20 + 4 + 7)
+        self.assertEqual((sim.state['teeth'], sim.state['beats'],
+                          sim.state['sums']), (20, 4, 7))
+        beats = [index for index, commit in enumerate(ran.commits)
+                 if 'beats' in commit.targets]
+        self.assertEqual(len(beats), 4)
+        for n, index in enumerate(beats, start=1):
+            beat, tooth = ran.commits[index], ran.commits[index - 1]
+            self.assertEqual(beat.time, 0.5 * n)
+            self.assertEqual(tooth.time, beat.time)
+            self.assertEqual(tooth.targets['teeth'], 5 * n)
+            self.assertEqual(beat.targets, {'beats': n, 'seen': 5 * n})
+
+
+class ZeroDurationTest(BaseNodeTest):
+    """A signal of `duration=0` changes its input at once: refused where
+    a part's position reads the input, admitted where the input only
+    triggers events."""
+
+    def test_refused_where_a_part_is_placed_from_the_input(self):
+        sim = Sim(Teeth())
+        before = sim.state
+        with self.assertRaises(ValueError) as caught:
+            sim.signal('crank', by=90, duration=0)
+        message = str(caught.exception)
+        self.assertIn("'crank'", message)
+        self.assertIn('crank_dial', message)
+        sim.run(1)
+        self.assertEqual(sim.state, dict(before, time=1.0))
+
+    def test_admitted_where_the_input_only_triggers_events(self):
+        """The counter's crank places no part; its strokes commit the
+        units, which turn the units dial."""
+        sim = Sim(Counter())
+        sim.run(0.5)
+        self.assertIsNone(sim.signal('crank', by=1080, duration=0))
+        ran = sim.run(1)
+        self.assertEqual([commit.time for commit in ran.commits],
+                         [0.5, 0.5, 0.5])
+        self.assertEqual([commit.signals for commit in ran.commits],
+                         [{'crank': 360.0}, {'crank': 720.0},
+                          {'crank': 1080.0}])
+        self.assertEqual(sim.state['units'], 3)
+        self.assertEqual(sim.state['crank'], 1080)
+        self.assertEqual(sim.time, 1.5)
+        self.assertEqual(entry(ran, 'crank').status, 'completed')
+
+    def test_a_state_committed_there_moves_its_part_at_once(self):
+        sim = Sim(Counter())
+        dial = sim.node.units_dial.turn.value
+        sim.signal('crank', by=360, duration=0)
+        ran = sim.run(0)
+        self.assertEqual((ran.origin, ran.end), (0.0, 0.0))
+        self.assertEqual(sim.state['units'], 1)
+        self.assertEqual(sim.node.units_dial.turn.value, dial + 36.0)
+
+    def test_a_zero_duration_instruction_on_a_position_is_refused(self):
+        """It constructs, and is refused when it is signalled."""
+        from machinome.simulation import Instruction
+
+        class Set(Teeth):
+            instructions = {'Set': Instruction({'crank': 90.0},
+                                               duration=0.0)}
+
+        sim = Sim(Set())
+        before = sim.state
+        with self.assertRaises(ValueError) as caught:
+            sim.signal('Set')
+        self.assertIn("'crank'", str(caught.exception))
+        self.assertIn('crank_dial', str(caught.exception))
+        sim.run(1)
+        self.assertEqual(sim.state, dict(before, time=1.0))
