@@ -546,3 +546,46 @@ Blender's list is one version's: 4.0 renamed several inputs and later
 versions add more. An input fed by a texture or another node is a
 different size of work (coordinates on the mesh, images travelling with
 the document, node graphs) and the car has none.
+
+**The scope drawn for him, 21 December 2026, not approved when this was
+written.** He asked for it with two criteria: "only what has counterpart
+in three makes sense. only what is simple to implement beyond the
+empirical evidence makes sense. draw me a scope." The agent's drawing:
+
+- *Inputs in*, beyond the four, by Blender's names, ranges and defaults,
+  as parameters of `SurfaceMaterial`: `coat_weight` (0; the car sets it),
+  `coat_roughness` (0.03), `sheen_weight` (0), `sheen_roughness` (0.5),
+  `sheen_tint` (white). Each has a three.js property of the same range
+  (`clearcoat`, `clearcoatRoughness`, `sheen`, `sheenRoughness`,
+  `sheenColor`). The sheen has no project's evidence: the car has cloth
+  and felt and sets none. `Material` keeps its four; that is the agent's
+  proposal.
+- *Out though three.js has a counterpart*: the emission (the viewer shows
+  hover and highlight by lifting a part's emissive colour,
+  `presentation.ts`, so a glowing part needs a rule for the two together);
+  alpha (in the plain see-through drawing it does what transmission does,
+  and would need its own rule in the surface over the material); the
+  index of refraction (its bending of what is seen through is not drawn,
+  and Blender 4.0's default, 1.45, is not the 1.5 every part is drawn
+  with today); the specular level and tint (Blender's level reaches twice
+  three.js's maximum, and its tint colours metals where three.js's does
+  not); the anisotropy (it needs a direction along the surface that a
+  part's mesh does not carry, and Blender draws it in Cycles only).
+- *Out for want of a counterpart*: the five subsurface inputs and the
+  coat's index and tint.
+- *Reading*: one material per object; a Principled BSDF with plain values
+  on the Surface output becomes a surface named as in Blender; a material
+  without nodes gives its display colour, metallic and roughness; no
+  material, nothing. An input outside the scope set away from Blender's
+  default: the rest is read and the build names what was not. An input
+  fed by a texture or a node, another shader, or an object using several
+  materials: nothing is read for that part and the build says why.
+- *Document and viewer*: a look with a coat or a sheen in a new document
+  version, read by a new viewer API number, drawn on three.js's physical
+  material; every other document and drawing as it is. The OpenSCAD route
+  ignores both.
+- *Evidence*: a copy of the car with the Python colours taken off its
+  Blender panels, in pictures; small Blender files as test fixtures.
+- *Not in*: textures and node graphs, the Volume and Displacement
+  sockets, several materials on one object, and the car's own migration,
+  whose repository is being edited by someone else.
