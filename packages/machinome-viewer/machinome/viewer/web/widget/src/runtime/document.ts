@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
-// The compiled CLOCKED machine, loaded from a version 8 document
+// The compiled machine, loaded from a document's `machine` block
 // (OpenSpec `execute-the-commit`, design §1, §2, §7, §8; machinome
 // ADR-125, ADR-126, ADR-128).
 //
-// Reproduces what machinome's `simulation/clocked.py` PUBLISHES, read
+// Reproduces what machinome's `simulation/executor.py` PUBLISHES, read
 // backwards: the `states` table beside `drivers`, the machine's
 // identity, its clock name, the reserved own-name every bound reads its
 // own coordinate under, one entry per committing relation, one entry per
@@ -21,7 +21,7 @@
 // would cut a kinked path differently and land on a different float.
 // What IS derived here is exactly what ADR-128 §4 says is derived: the
 // bank's id ORDER (the drivers table's key order, then the states
-// table's, then the clock), because every number a clocked bank holds is
+// table's, then the clock), because every number a bank holds is
 // already in the document and publishing a table of them would publish
 // something a consumer must be told to ignore.
 //
@@ -44,21 +44,21 @@ import type {
 } from '../types';
 
 // ---------------------------------------------------------------------
-// The refusals a clocked request can make, and the KINDS the corpus
+// The refusals a request can make, and the KINDS the corpus
 // pins them by (design §11). The four kinds are the framework's own
 // exception class names, so a corpus entry recording `"kind":
 // "JointRangeError"` is matched by a field of the error rather than by
 // its prose.
 // ---------------------------------------------------------------------
 
-export type ClockedRefusalKind =
-  'TooManyEvents' | 'ClockedError' | 'ValueError' | 'JointRangeError';
+export type MachineRefusalKind =
+  'TooManyEvents' | 'MachineError' | 'ValueError' | 'JointRangeError';
 
-/** A clocked machine, or a request over one, this viewer refuses. */
-export class ClockedError extends Error {
-  readonly kind: ClockedRefusalKind;
+/** A machine, or a request over one, this viewer refuses. */
+export class MachineError extends Error {
+  readonly kind: MachineRefusalKind;
 
-  constructor(message: string, kind: ClockedRefusalKind = 'ClockedError') {
+  constructor(message: string, kind: MachineRefusalKind = 'MachineError') {
     super(message);
     this.kind = kind;
   }
@@ -67,28 +67,28 @@ export class ClockedError extends Error {
 /** One request would cross more surfaces of one relation or one
  * constraint than the machine's own `limits.max_crossings` admits. The
  * request committed nothing. */
-export class TooManyEvents extends ClockedError {
+export class TooManyEvents extends MachineError {
   constructor(message: string) { super(message, 'TooManyEvents'); }
 }
 
 /** Two relations wrote one id at one landing, or a commit computed a
  * value that is not a value a machine can stand at. The request
  * committed nothing. */
-export class ClockedConflict extends ClockedError {
-  constructor(message: string) { super(message, 'ClockedError'); }
+export class MachineConflict extends MachineError {
+  constructor(message: string) { super(message, 'MachineError'); }
 }
 
 /** A COMMIT inside a request carried a compiled coordinate outside its
  * declared bound, judged over the final bank (design §8). The request
  * committed nothing and never posed. */
-export class ClockedRangeError extends ClockedError {
+export class MachineRangeError extends MachineError {
   constructor(message: string) { super(message, 'JointRangeError'); }
 }
 
 /** A request this machine has no meaning for: an input it does not
  * declare, a state named as an input, `by` and `to` together or
  * neither, or -- in this build -- a request on the clock. */
-export class ClockedRequestError extends ClockedError {
+export class MachineRequestError extends MachineError {
   constructor(message: string) { super(message, 'ValueError'); }
 }
 
@@ -96,8 +96,8 @@ export class ClockedRequestError extends ClockedError {
 // What the document publishes, as this module holds it
 // ---------------------------------------------------------------------
 
-/** One committing relation, compiled against one clocked document
- * (`simulation/clocked.py`'s `Committing`). */
+/** One committing relation, compiled against one document
+ * (`simulation/executor.py`'s `Committing`). */
 export interface LoadedCommit {
   sources: readonly string[];
   /** Every bank id the relation's sources and its event level read,
@@ -222,7 +222,7 @@ export interface BoundPlan {
 }
 
 /** One side of one bounded coordinate's declared range, as the level a
- * request is clipped against (`simulation/clocked.py`'s `Bounded`). */
+ * request is clipped against (`simulation/executor.py`'s `Bounded`). */
 export interface LoadedBound {
   coordinate: string;
   side: 'low' | 'high';
@@ -304,11 +304,10 @@ export interface LoadedMachine extends PathHost {
   positions: ReadonlyMap<string, string>;
 }
 
-/** A version 8 document, as far as the clocked machine is concerned. */
-export interface ClockedDocument extends Omit<Partial<Manifest>, 'version'> {
+/** A version 8 document, as far as the machine is concerned. */
+export interface MachineDocument extends Omit<Partial<Manifest>, 'version'> {
   version: number;
   states?: unknown;
-  clocked?: unknown;
   machine?: unknown;
   program?: unknown;
 }
@@ -337,22 +336,22 @@ const EVENT_PRIMITIVES: readonly string[] = [
   'floor', 'ceil', 'sign', '<', '<=', '>', '>=', '==', '!=',
 ];
 
-/** Read `document`'s compiled clocked machine, or refuse it by name.
+/** Read `document`'s compiled machine, or refuse it by name.
  *
  * `bindings` is the document's own table, already built and validated:
  * every expression slot below is a STRING naming bank ids and
  * `bindings` entries, exactly as a published program's is, and reaches
  * the same interning the run already uses. */
-export function loadClocked(document: ClockedDocument, sourceUrl: string,
+export function readMachine(document: MachineDocument, sourceUrl: string,
                             bindings: BindingTable): LoadedMachine {
-  return withExpressions(() => loadClockedScoped(document, sourceUrl, bindings));
+  return withExpressions(() => readMachineScoped(document, sourceUrl, bindings));
 }
 
-function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
+function readMachineScoped(document: MachineDocument, sourceUrl: string,
                             bindings: BindingTable): LoadedMachine {
   const refuse = (reason: string): never => {
-    throw new ClockedError(
-      `${sourceUrl} carries a clocked machine this viewer cannot ` +
+    throw new MachineError(
+      `${sourceUrl} carries a machine this viewer cannot ` +
       `execute: ${reason}. Refusing the document rather than running ` +
       'part of a machine it does not understand.');
   };
@@ -373,26 +372,26 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   if (!isObject(raw)) {
     refuse(`its \`${block}\` is ${quoted(raw)}, not an object`);
   }
-  const clocked = raw as Record<string, unknown>;
+  const published = raw as Record<string, unknown>;
 
-  if (typeof clocked.identity !== 'string' || clocked.identity === '') {
-    refuse(`its \`${block}.identity\` is ${quoted(clocked.identity)}, not a ` +
+  if (typeof published.identity !== 'string' || published.identity === '') {
+    refuse(`its \`${block}.identity\` is ${quoted(published.identity)}, not a ` +
            'string');
   }
-  if (clocked.clock !== null && typeof clocked.clock !== 'string') {
-    refuse(`its \`${block}.clock\` is ${quoted(clocked.clock)}, which is ` +
+  if (published.clock !== null && typeof published.clock !== 'string') {
+    refuse(`its \`${block}.clock\` is ${quoted(published.clock)}, which is ` +
            'neither a name nor null');
   }
-  if (typeof clocked.own !== 'string' || clocked.own === '') {
-    refuse(`its \`${block}.own\` is ${quoted(clocked.own)}, not the reserved ` +
+  if (typeof published.own !== 'string' || published.own === '') {
+    refuse(`its \`${block}.own\` is ${quoted(published.own)}, not the reserved ` +
            'name a bound reads its own coordinate under');
   }
-  if (clocked.clock !== CLOCK) {
-    refuse(`its \`${block}.clock\` is ${quoted(clocked.clock)}; a machine's ` +
+  if (published.clock !== CLOCK) {
+    refuse(`its \`${block}.clock\` is ${quoted(published.clock)}; a machine's ` +
            `clock is banked as "${CLOCK}"`);
   }
-  const identity = clocked.identity as string;
-  const own = clocked.own as string;
+  const identity = published.identity as string;
+  const own = published.own as string;
 
   // --- the two tables -----------------------------------------------
   const drivers = readDeclarations(document.drivers, 'drivers', refuse);
@@ -429,11 +428,11 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   initial[CLOCK] = 0;
 
   // --- the motors and the plays, and the memory they keep -------------
-  const rawRates = clocked.rates;
+  const rawRates = published.rates;
   if (!Array.isArray(rawRates)) {
     refuse(`its \`${block}.rates\` is ${quoted(rawRates)}, not a list`);
   }
-  const rawPlays = clocked.plays;
+  const rawPlays = published.plays;
   if (!Array.isArray(rawPlays)) {
     refuse(`its \`${block}.plays\` is ${quoted(rawPlays)}, not a list`);
   }
@@ -503,7 +502,7 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   };
 
   // --- the limits ----------------------------------------------------
-  const rawLimits = clocked.limits;
+  const rawLimits = published.limits;
   if (!isObject(rawLimits)) {
     refuse(`its \`${block}.limits\` is ${quoted(rawLimits)}, not an object`);
   }
@@ -519,10 +518,10 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   const limits: ProgramLimits = {
     crossingTolerance: finite('crossing_tolerance'),
     maxCrossings: finite('max_crossings'),
-    // A clocked level is SOLVED, never sampled or bisected: every
+    // A level is SOLVED, never sampled or bisected: every
     // published shape is `constant`, `affine` or `kinked`, and anything
     // else is refused below, so the sampling constants a running
-    // document publishes have no counterpart here and no clocked path
+    // document publishes have no counterpart here and no path
     // reaches them. They are NaN rather than an invented number,
     // because a number invented here would be a sampling resolution
     // this document never stated (design §1).
@@ -535,7 +534,7 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   const placeholders = new Map<string, ProgramPlan>();
 
   // --- the commits ---------------------------------------------------
-  const rawCommits = clocked.commits;
+  const rawCommits = published.commits;
   if (!Array.isArray(rawCommits)) {
     refuse(`its \`${block}.commits\` is ${quoted(rawCommits)}, not a list`);
   }
@@ -549,7 +548,7 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
     }));
 
   // --- the bounds ----------------------------------------------------
-  const rawBounds = clocked.bounds;
+  const rawBounds = published.bounds;
   if (!Array.isArray(rawBounds)) {
     refuse(`its \`${block}.bounds\` is ${quoted(rawBounds)}, not a list`);
   }
@@ -1116,7 +1115,7 @@ function readDeclarations(raw: unknown, key: string,
  * `drivers`, `states` and `clock` are the machine's own tables, already
  * read: an instruction naming a state, the clock, or a name nothing
  * declares is refused HERE, by name, on the surface a malformed
- * `clocked` object is already refused on. A producer's compile refuses
+ * `machine` object is already refused on. A producer's compile refuses
  * each of these before a document exists, so a document carrying one is
  * one this viewer cannot trust to say what a press MEANS -- and
  * refusing it keeps `published implies playable` reaching the chrome,
@@ -1410,9 +1409,9 @@ function readBound(entry: unknown, index: number,
   // design §4; machinome ADR-127). The producer cannot write a
   // constraint that follows the clock: `compile_bounds` builds its
   // chains over the drivers and the states and NOT the clock
-  // (`clocked.py:1368-1377`), and `_over_the_bank` refuses any free name
+  // (`executor.py:1368-1377`), and `_over_the_bank` refuses any free name
   // that survives a composed chain and is not a bank id
-  // (`clocked.py:1448-1487`). A hand-written or corrupted document
+  // (`executor.py:1448-1487`). A hand-written or corrupted document
   // could, and would then be CLIPPED against a coordinate the clock
   // drives -- so the consumer refuses exactly what the producer does,
   // rather than being silently wider.

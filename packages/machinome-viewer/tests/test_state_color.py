@@ -35,7 +35,7 @@ class ColorFixtureTest(TestCase):
         for name in RECEIPT['documents']:
             document = json.loads((FIXTURE / name / 'manifest.json').read_text())
             self.assertEqual(carries_clocked(document), name in (
-                'clocked', 'invalid-clocked', 'clocked-state', 'publication-safe', 'publication-unsafe'))
+                'clocked', 'invalid-clocked', 'panel-state', 'publication-safe', 'publication-unsafe'))
             self.assertEqual(carries_program(document), name == 'running')
 
 
@@ -79,7 +79,7 @@ class ModelColorBrowserTest(TestCase):
     def shot(self, name=None):
         return self.page.locator('canvas').screenshot(
             path=str(SHOTS / f'{name}.png') if name else None,
-            style='.driver-controls,.clocked-controls,.run-controls { visibility:hidden !important; }')
+            style='.driver-controls,.panel-controls,.run-controls { visibility:hidden !important; }')
 
     def assert_changed(self, before, after):
         import io
@@ -127,7 +127,7 @@ class ModelColorBrowserTest(TestCase):
     def test_clocked_snapshot_reset_restore_replay_and_event_parity(self):
         self.mount('clocked')
         page = self.page
-        dark = self.shot('clocked-dark')
+        dark = self.shot('panel-dark')
         before_requests = len(self.assets)
         answer = page.evaluate("""() => {
           window.machine=viewer.machine(); window.origin=machine.snapshot();
@@ -135,7 +135,7 @@ class ModelColorBrowserTest(TestCase):
           return {answer,bank:machine.state(),colors:colors()};
         }""")
         self.assertEqual(answer['colors'], [ON]); self.assertEqual(answer['bank']['count'], 1)
-        lit = self.shot('clocked-lit'); self.assert_changed(dark, lit)
+        lit = self.shot('panel-lit'); self.assert_changed(dark, lit)
         page.evaluate("machine.move('powered',{to:0})")
         self.assertEqual(self.shot(), dark)
         page.evaluate('machine.restore(saved)')
@@ -143,7 +143,7 @@ class ModelColorBrowserTest(TestCase):
         page.evaluate('machine.reset()')
         self.assertEqual(page.evaluate('colors()'), [OFF]); self.assertEqual(self.shot(), dark)
         page.evaluate("machine.restore(origin);machine.move('powered',{to:1})")
-        self.assertEqual(self.shot('clocked-replayed'), lit)
+        self.assertEqual(self.shot('panel-replayed'), lit)
         self.assertEqual(page.evaluate('machine.state().count'), 1)
         self.assertEqual(len(self.assets), before_requests); self.assertEqual(self.errors, [])
 
@@ -233,7 +233,7 @@ class ModelColorBrowserTest(TestCase):
         self.mount('posed')
         page = self.page
         page.route('**/fixture/posed/manifest.json', lambda route: route.fulfill(
-            path=FIXTURE / 'clocked-state' / 'manifest.json', content_type='application/json'))
+            path=FIXTURE / 'panel-state' / 'manifest.json', content_type='application/json'))
         page.evaluate('viewer.manifestChanged()')
         self.assertIsNotNone(page.evaluate('viewer.machine()'))
         page.evaluate("viewer.machine().move('powered',{to:1})")
@@ -242,11 +242,11 @@ class ModelColorBrowserTest(TestCase):
         self.assertEqual(self.errors, [])
 
     def test_same_clocked_identity_keeps_the_state_selected_color(self):
-        self.mount('clocked-state')
+        self.mount('panel-state')
         page = self.page
         page.evaluate("viewer.machine().move('powered',{to:1})")
         snapshot = page.evaluate('viewer.machine().snapshot()')
-        lit = self.shot('state-clocked-lit')
+        lit = self.shot('state-panel-lit')
         self.assertEqual(page.evaluate('colors()'), [ON])
         page.evaluate('viewer.manifestChanged()')
         self.assertEqual(page.evaluate('viewer.machine().snapshot()'), snapshot)

@@ -21,10 +21,10 @@ import { bindingTable } from '../bindings';
 import { evaluateExpression } from './primitives';
 import type { Manifest, ManifestNode } from '../types';
 import { counting } from './counters';
-import { loadClocked } from './document';
-import type { ClockedDocument, LoadedMachine } from './document';
-import { clockedMachine } from './machine';
-import type { ClockedMachine, ClockedSnapshot, Run, SignalsAndRuns } from
+import { readMachine } from './document';
+import type { MachineDocument, LoadedMachine } from './document';
+import { runtimeOf } from './machine';
+import type { MachineRuntime, MachineSnapshot, Run, SignalsAndRuns } from
   './machine';
 
 interface Step {
@@ -63,9 +63,9 @@ function opened(name: string) {
   const scenario = fixtures.scenarios[name];
   const document = scenario.document as unknown as Manifest;
   const url = `rate-fixtures.json#${name}`;
-  const loaded: LoadedMachine = loadClocked(
-    document as unknown as ClockedDocument, url, bindingTable(document, url));
-  const machine = clockedMachine(loaded) as ClockedMachine & SignalsAndRuns;
+  const loaded: LoadedMachine = readMachine(
+    document as unknown as MachineDocument, url, bindingTable(document, url));
+  const machine = runtimeOf(loaded) as MachineRuntime & SignalsAndRuns;
   const placements = Object.fromEntries(scenario.parts.map((part) => {
     const node = (document.root.children ?? [])
       .find((child: ManifestNode) => child.name === part) as ManifestNode;
@@ -79,16 +79,15 @@ function opened(name: string) {
   return { scenario, loaded, machine, parts };
 }
 
-/** `kind` as this runtime names it: the framework's `MachineError` is
- * this runtime's `ClockedError` until the runtime's names are renamed. */
+/** `kind` as this runtime names it: as the framework names it. */
 function kindOf(recorded: string): string {
-  return recorded === 'MachineError' ? 'ClockedError' : recorded;
+  return recorded;
 }
 
 /** Replay a scenario step by step against what the engine answered. */
 function replayed(name: string, until?: number): void {
   const { scenario, loaded, machine, parts } = opened(name);
-  const snapshots = new Map<string, ClockedSnapshot>();
+  const snapshots = new Map<string, MachineSnapshot>();
   const memory = new Set(loaded.memory);
   scenario.script.slice(0, until).forEach((step, index) => {
     const want = scenario.steps[index];
@@ -104,7 +103,7 @@ function replayed(name: string, until?: number): void {
       } else if (step.snapshot !== undefined) {
         snapshots.set(step.snapshot, machine.snapshot());
       } else if (step.restore !== undefined) {
-        machine.restore(snapshots.get(step.restore) as ClockedSnapshot);
+        machine.restore(snapshots.get(step.restore) as MachineSnapshot);
       }
     } catch (error) {
       caught = error;
@@ -215,7 +214,7 @@ function refusedAt(name: string, index: number): string {
     caught = error as { kind?: string; message?: string };
   }
   expect(caught, `${name} refused`).not.toBeNull();
-  expect(caught?.kind).toBe('ClockedError');
+  expect(caught?.kind).toBe('MachineError');
   expect(machine.snapshot().bank).toEqual(before);
   const listed = machine.run(0).signals.map((one) => one.input).sort();
   expect(listed).toEqual(scenario.script.slice(0, index)
@@ -282,10 +281,10 @@ describe('a range on a motor\'s part is not refused at load', () => {
     it(`loads ${name} and runs its motor past the range`, () => {
       expect(bounds).toBe(0);
       const manifest = document as unknown as Manifest;
-      const loaded = loadClocked(document as unknown as ClockedDocument,
+      const loaded = readMachine(document as unknown as MachineDocument,
                                  name, bindingTable(manifest, name));
       expect(loaded.bounds).toEqual([]);
-      const machine = clockedMachine(loaded) as ClockedMachine
+      const machine = runtimeOf(loaded) as MachineRuntime
         & SignalsAndRuns;
       const ran = machine.run(100);
       expect(ran.stops).toEqual([]);

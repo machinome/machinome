@@ -975,23 +975,23 @@ describe('V15: showing the exported layer draws every part', () => {
 });
 
 describe('V16: the panel of a one-layer document offers no path the tree lacks', () => {
-  const panel = () => container.querySelector('.clocked-controls') as HTMLElement;
-  const inputs = () => [...panel().querySelectorAll('.clocked-input')]
+  const panel = () => container.querySelector('.panel-controls') as HTMLElement;
+  const inputs = () => [...panel().querySelectorAll('.panel-input')]
     .map((row) => (row as HTMLElement).dataset.input);
 
   it('lists every input by its whole id and offers no descent', async () => {
     put('one.json', oneLayer());
     const viewer = await rested('one.json');
     expect(panel(), 'a model with no app shows the panel').not.toBeNull();
-    expect(panel().querySelectorAll('.clocked-descend')).toHaveLength(0);
+    expect(panel().querySelectorAll('.panel-descend')).toHaveLength(0);
     expect(inputs()).toEqual(['chassis.front.left.steer', 'chassis.pedal']);
-    expect([...panel().querySelectorAll('.clocked-input > span:first-child')]
+    expect([...panel().querySelectorAll('.panel-input > span:first-child')]
       .map((name) => name.textContent))
       .toEqual(['chassis.front.left.steer', 'chassis.pedal']);
     // The breadcrumb still returns to the root.
-    expect(panel().querySelector('.clocked-breadcrumb-step')!.textContent).toBe('Braking');
+    expect(panel().querySelector('.panel-breadcrumb-step')!.textContent).toBe('Braking');
     viewer.setRoot([JOINED]);
-    expect(panel().querySelectorAll('.clocked-descend')).toHaveLength(0);
+    expect(panel().querySelectorAll('.panel-descend')).toHaveLength(0);
     expect(inputs()).toEqual(['chassis.front.left.steer', 'chassis.pedal']);
   });
 
@@ -1000,8 +1000,8 @@ describe('V16: the panel of a one-layer document offers no path the tree lacks',
     delete whole.layer;
     put('whole.json', whole);
     await rested('whole.json');
-    expect([...panel().querySelectorAll('.clocked-descend')]
+    expect([...panel().querySelectorAll('.panel-descend')]
       .map((button) => button.textContent)).toEqual(['chassis ▸']);
-    expect(panel().querySelectorAll('.clocked-input')).toHaveLength(0);
+    expect(panel().querySelectorAll('.panel-input')).toHaveLength(0);
   });
 });

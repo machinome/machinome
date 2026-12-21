@@ -32,25 +32,25 @@ import {
 } from './expressions';
 import type { DocumentSettlement, NodeId } from './expressions';
 import { BindingTable, bindingTable, EMPTY_BINDINGS } from './bindings';
-import { clockedScope, posed } from './clocked/pose';
-import { CLOCK, loadClocked } from './clocked/document';
-import { MACHINE_REFUSALS, VIEWER_REFUSALS } from './refusals';
-import type { ClockedDocument, LoadedMachine } from './clocked/document';
-import { clockAdvance } from './clocked/clock';
-import { clockedMachine } from './clocked/machine';
+import { bankScope, posed } from './runtime/pose';
+import { CLOCK, readMachine } from './runtime/document';
+import { MACHINE_REFUSALS, VIEWER_REFUSALS, REMOVED_BLOCKS } from './refusals';
+import type { MachineDocument, LoadedMachine } from './runtime/document';
+import { clockAdvance } from './runtime/clock';
+import { runtimeOf } from './runtime/machine';
 import type {
-  ClockedMachine, ClockedRequest, ClockedSnapshot, Outcome, Run,
+  MachineRuntime, MachineRequest, MachineSnapshot, Outcome, Run,
   SignalsAndRuns, SignalWords,
-} from './clocked/machine';
+} from './runtime/machine';
 import {
-  clockedControlLayer, clockedFollowing, clockedInputControl, DEFAULT_NUDGE,
-  formatClockedOutcome, gestureSeconds, JOG_SECONDS, jogSignal, nudgeSignal,
+  panelControlLayer, panelFollowing, panelInputControl, DEFAULT_NUDGE,
+  formatPanelOutcome, gestureSeconds, JOG_SECONDS, jogSignal, nudgeSignal,
   valueSignal,
-} from './clockedControls';
+} from './panelControls';
 import type {
-  ClockedControlLayer, ClockedInputControl, ClockedInstructionControl,
-  ClockedOutcome, FollowedInput, Following,
-} from './clockedControls';
+  PanelControlLayer, PanelInputControl, PanelInstructionControl,
+  PanelOutcome, FollowedInput, Following,
+} from './panelControls';
 import { evaluatesTech, knownTechnologies, specRefusal } from './flexible';
 import {
   AssemblyNode, AssemblyPath, LayerScope, WidgetTree, operationsMatrix,
@@ -126,7 +126,7 @@ export interface ViewInput {
 
 export interface ViewerOptions {
   /** On-demand capture: no background render loop. Accepts an externally
-   * posed document without instructions or a clocked machine (API 29),
+   * posed document without instructions or a machine (API 29),
    * never a running program. */
   renderMode?: 'continuous' | 'on-demand';
   baseUrl?: string;
@@ -163,7 +163,7 @@ export interface ViewerOptions {
 /** The machine of every document, as a page drives it: its bank and the
  * session verbs, its inputs moved by SIGNALS, and its time, which runs
  * from the moment the document is loaded. */
-export interface MachineHandle extends ClockedMachine {
+export interface MachineHandle extends MachineRuntime {
   /** Send a signal: `name`, an input, carried `to` a value or `by` a
    * travel over `duration` seconds of the machine's time (one where none
    * is given), or, naming an instruction, the signals it states. Refused
@@ -196,7 +196,7 @@ export interface MachineHandle extends ClockedMachine {
   drawing(): never;
 }
 
-export type { ClockedRequest, ClockedSnapshot, Outcome, Run, SignalWords };
+export type { MachineRequest, MachineSnapshot, Outcome, Run, SignalWords };
 
 /** One declared control, as a host reads it (OpenSpec
  * `drive-the-run-by-touch`, design D15): its declaration carried
@@ -319,7 +319,7 @@ export interface ViewerHandle {
   /** The machine of the loaded document; `null` only while no document
    * is loaded. */
   machine(): MachineHandle | null;
-  /** Subscribe to the clocked machine's changes (OpenSpec
+  /** Subscribe to the machine's changes (OpenSpec
    * `show-a-models-own-app`, design Decision 6): the listener is called
    * with no argument, once, after every accepted operation that changes
    * the committed bank or starts or ends a drawn transition, whoever made
@@ -329,7 +329,7 @@ export interface ViewerHandle {
    * last read may be stale; it observes and must not drive the viewer
    * from inside itself (ADR-049). The subscription belongs to the mount,
    * so it survives a republish that replaces the machine. A document with
-   * no clocked machine never notifies. Returns the function that cancels
+   * no machine never notifies. Returns the function that cancels
    * it. */
   onMachineChange(listener: MachineChangeListener): () => void;
   /** The controls the loaded document declares (design D15), with each
@@ -388,6 +388,19 @@ export async function mount(
   target: HTMLElement | string,
   sourceUrl: string,
   options: ViewerOptions = {},
+): Promise<ViewerHandle> {
+  return mountAt(target, sourceUrl, options, 0);
+}
+
+/** `mount`, the machine run from rest for `instant` seconds of its time,
+ * with the signals on by default and nothing sent, before the first
+ * picture is drawn: the export page's `?t=` (`widget.ts`). Not re-exported
+ * from `widget.ts`: a page states an instant by the export page's query. */
+export async function mountAt(
+  target: HTMLElement | string,
+  sourceUrl: string,
+  options: ViewerOptions,
+  instant: number,
 ): Promise<ViewerHandle> {
   const container = resolveContainer(target);
   const resolved = resolveOptions(options);
@@ -574,13 +587,13 @@ export async function mount(
   // document is republished, so a host's listeners and its current pose
   // survive a live rebuild.
   const drivers = new DriverStore();
-  // The CLOCKED machine of a version 8 document (OpenSpec
+  // The machine of a version 8 document (OpenSpec
   // `execute-the-commit`). A document carrying none never builds one,
   // and every version 1 to 7 mount is untouched by all of this. The
   // executor is SYNCHRONOUS and on this thread: a request is one
   // gesture, one solve, one pose (design §3).
   let loadedMachine: LoadedMachine | null = null;
-  let machine: (ClockedMachine & SignalsAndRuns) | undefined;
+  let machine: (MachineRuntime & SignalsAndRuns) | undefined;
   // The machine's change notification, on the MOUNT, so a subscription
   // survives a republish that replaces the machine (OpenSpec
   // `show-a-models-own-app`, design Decision 6). An operation that can
@@ -613,9 +626,9 @@ export async function mount(
     machineChanged = false;
     if (!disposed) machineChanges.notify();
   };
-  let clockedChrome: ClockedChrome | undefined;
-  const clockedNudge: Record<string, number> = {};
-  let clockedOutcomes: Record<string, ClockedOutcome | null> = {};
+  let panelChrome: PanelChrome | undefined;
+  const panelNudge: Record<string, number> = {};
+  let panelOutcomes: Record<string, PanelOutcome | null> = {};
   // The machine's TIME runs from the moment it is loaded, every frame
   // running it by the frame's wall seconds times the speed (`runFrame`);
   // a run a frame makes that the machine refuses stops it and is reported
@@ -686,7 +699,7 @@ export async function mount(
    * to the machine. Refused when sent, by name, changing nothing; otherwise
    * answers the promise of one entry per input it moved, resolved when every
    * one has ended. */
-  const sendSignal = (started: ClockedMachine & SignalsAndRuns, name: string,
+  const sendSignal = (started: MachineRuntime & SignalsAndRuns, name: string,
                       words?: SignalWords): Promise<Outcome[]> => {
     const declared = loadedMachine?.instructions[name];
     const inputs = declared === undefined ? [name]
@@ -729,7 +742,7 @@ export async function mount(
    * for the gesture -- blocked if any input was, cancelled if any was ended
    * otherwise, completed when all arrived -- and every entry, in the input's
    * own unit. */
-  const reportOf = (entries: readonly Outcome[]): ClockedOutcome => {
+  const reportOf = (entries: readonly Outcome[]): PanelOutcome => {
     const status = entries.some((one) => one.status === 'blocked') ? 'blocked'
       : entries.some((one) => one.status === 'cancelled') ? 'cancelled'
         : 'completed';
@@ -753,30 +766,30 @@ export async function mount(
   /** A restore and a reset, whoever asked: every signal on its way ends
    * `cancelled` where its input stood, a held jog lets go, and the panel
    * reads the new bank. */
-  const restoreMachine = (started: ClockedMachine & SignalsAndRuns,
-                          state: ClockedSnapshot): void => machineOperation(() => {
+  const restoreMachine = (started: MachineRuntime & SignalsAndRuns,
+                          state: MachineSnapshot): void => machineOperation(() => {
     const standing = started.snapshot().bank;
     started.restore(state);
     jogs.clear();
     cancelOwed(owed.keys(), standing);
-    rebuildClockedChrome();
+    rebuildPanelChrome();
   });
-  const resetMachine = (started: ClockedMachine & SignalsAndRuns): void =>
+  const resetMachine = (started: MachineRuntime & SignalsAndRuns): void =>
     machineOperation(() => {
       const standing = started.snapshot().bank;
       started.reset();
       jogs.clear();
       cancelOwed(owed.keys(), standing);
-      rebuildClockedChrome();
+      rebuildPanelChrome();
     });
 
   /** Write what became of a gesture's signal where it was made: at the
    * panel's control `key` (an input or an instruction) and, for a part,
    * beside the pointer `at`. */
-  const reportGesture = (key: string, report: ClockedOutcome,
+  const reportGesture = (key: string, report: PanelOutcome,
                          at: Point | null): void => {
-    clockedOutcomes[key] = report;
-    clockedChrome?.report(key, report);
+    panelOutcomes[key] = report;
+    panelChrome?.report(key, report);
     if (at !== null) partLabel.show(report, at);
   };
 
@@ -824,7 +837,7 @@ export async function mount(
   // than by the page: the panel's restore and reset let it run again.
   let refusalStopped = false;
   // The panel's snapshot, kept for its restore.
-  let panelSnapshot: ClockedSnapshot | null = null;
+  let panelSnapshot: MachineSnapshot | null = null;
   // The jogs held on the panel, by input: the promise of the signal on its
   // way, the direction, and, on an input with no range, the instant of the
   // machine's time at which the panel sends the next stretch.
@@ -865,8 +878,7 @@ export async function mount(
   // The ONE draw (design Decision 2, point 7, `draw()` there): every
   // place that drew draws through it, unconditionally. In the continuous
   // mode it also records what it drew; on demand it records nothing
-  // (Decision 7). Named apart from `clockedRequest`'s own `draw`, the
-  // flag saying whether a request is drawn.
+  // (Decision 7).
   const continuous = resolved.renderMode === 'continuous';
   const drawPicture = (): void => {
     renderer.render(scene, camera);
@@ -881,14 +893,14 @@ export async function mount(
   const scope = (): EvalScope => {
     const poseBindings = bindingsTable;
     if (machine !== undefined) {
-      return clockedScope(machine.snapshot().bank, time, bindingsTable);
+      return bankScope(machine.snapshot().bank, time, bindingsTable);
     }
     return { time, drivers: drivers.scope(), get bindings() { return poseBindings.roots(); } };
   };
 
   const setSpeed = (next: number) => {
     speed = assertSpeed(next);
-    clockedChrome?.speed(speed);
+    panelChrome?.speed(speed);
   };
 
   // -------------------------------------------------------------------
@@ -1080,7 +1092,7 @@ export async function mount(
     // A turn's quantum is the input's nudge amount on the panel, over the
     // pace the model's own instruction states for that input.
     nudge: (id: string) => {
-      const amount = clockedNudge[id] ?? DEFAULT_NUDGE;
+      const amount = panelNudge[id] ?? DEFAULT_NUDGE;
       return { amount, seconds: gestureSeconds(
         id, amount, loadedMachine?.instructions ?? {}) };
     },
@@ -1324,7 +1336,7 @@ export async function mount(
     fov: camera.fov,
   });
 
-  /** The clocked machine of a version 8 document, built once per load.
+  /** The machine of a version 8 document, built once per load.
    *
    * The `pose` hook is what makes a request ATOMIC on this side: the
    * machine calls it with the bank it is ABOUT to commit, so a tree that
@@ -1336,7 +1348,7 @@ export async function mount(
    * scene stands. */
   const startMachine = (loaded: LoadedMachine | null) => {
     loadedMachine = loaded;
-    clockedOutcomes = {};
+    panelOutcomes = {};
     panelSnapshot = null;
     // A jog held on the old machine lets go: its signal goes with it.
     jogs.clear();
@@ -1351,7 +1363,7 @@ export async function mount(
       machine = undefined;
       return;
     }
-    machine = clockedMachine(loaded, {
+    machine = runtimeOf(loaded, {
       pose: (next) => {
         // One pose per accepted request, through the existing change
         // set: only the nodes the moved ids reach are re-evaluated. The
@@ -1370,13 +1382,13 @@ export async function mount(
         // rest, where only the clock moved and nothing reads it, poses
         // nothing.
         if (!framing || (tree?.reads(changes) ?? false)) {
-          tree?.update(clockedScope(next, time, bindingsTable), changes);
+          tree?.update(bankScope(next, time, bindingsTable), changes);
         }
         if (shown) {
           markMachineChanged();
           // The panel's handles and readouts follow the bank, field by
           // field: the bank at each frame is the motion a maker watches.
-          clockedChrome?.follow(clockedFollowing(loaded, next, moved));
+          panelChrome?.follow(panelFollowing(loaded, next, moved));
         }
         // A frame's pose is drawn by the frame loop, which draws a picture
         // that changed.
@@ -1406,13 +1418,13 @@ export async function mount(
       if (clockRefusal !== null) {
         // Time passed without a refusal: the report across the panel goes.
         clockRefusal = null;
-        rebuildClockedChrome();
+        rebuildPanelChrome();
       }
     } catch (error) {
       timeRuns = false;
       refusalStopped = true;
       clockRefusal = error instanceof Error ? error.message : String(error);
-      rebuildClockedChrome();
+      rebuildPanelChrome();
     } finally {
       framing = false;
     }
@@ -1440,7 +1452,7 @@ export async function mount(
     const declared = loadedMachine?.drivers[id];
     if (declared === undefined) return;
     const words = jogSignal(id, declared, standsAt(id), direction,
-                            clockedNudge[id] ?? DEFAULT_NUDGE,
+                            panelNudge[id] ?? DEFAULT_NUDGE,
                             loadedMachine?.instructions ?? {});
     const jog = { answer: null as Promise<Outcome[]> | null, direction,
                   next: null as number | null };
@@ -1455,7 +1467,7 @@ export async function mount(
   /** Keep each held jog on an input with no range going: before a frame
    * whose run would carry its signal to its end, the next stretch is sent
    * from where the input stands, long enough for the frame, replacing it. */
-  const keepJogging = (started: ClockedMachine & SignalsAndRuns,
+  const keepJogging = (started: MachineRuntime & SignalsAndRuns,
                        by: number): void => {
     if (jogs.size === 0) return;
     const now = started.state()[CLOCK];
@@ -1464,7 +1476,7 @@ export async function mount(
       const declared = loadedMachine?.drivers[id];
       if (declared === undefined) continue;
       const words = jogSignal(id, declared, standsAt(id), jog.direction,
-                              clockedNudge[id] ?? DEFAULT_NUDGE,
+                              panelNudge[id] ?? DEFAULT_NUDGE,
                               loadedMachine?.instructions ?? {});
       if (words === null || !('by' in words)) continue;
       const stretch = (JOG_SECONDS + by) / JOG_SECONDS;
@@ -1493,14 +1505,14 @@ export async function mount(
     }
   };
 
-  function rebuildClockedChrome(preserveScroll = true): void {
+  function rebuildPanelChrome(preserveScroll = true): void {
     // The panel is its own scrollport: a rebuild keeps the place the maker
     // was operating, and a deliberate focus change starts at the top.
     const scrollTop = preserveScroll
-      ? clockedChrome?.element.scrollTop ?? 0
+      ? panelChrome?.element.scrollTop ?? 0
       : 0;
-    clockedChrome?.remove();
-    clockedChrome = undefined;
+    panelChrome?.remove();
+    panelChrome = undefined;
     // A model's own app stands in the panel's place (OpenSpec
     // `show-a-models-own-app`, design Decision 5).
     if (showsApp() || machine === undefined || loadedMachine === null
@@ -1508,18 +1520,18 @@ export async function mount(
       placeFullscreenControl();
       return;
     }
-    const layer = clockedControlLayer({
+    const layer = panelControlLayer({
       machine: loadedMachine,
       values: machine.state(),
       focus: assemblyNavigation.root(),
       rootLabel: tree?.name ?? 'root',
       unscoped: documentExported !== null,
-      nudge: clockedNudge,
-      outcomes: clockedOutcomes,
+      nudge: panelNudge,
+      outcomes: panelOutcomes,
       speed,
       refusal: clockRefusal,
     });
-    clockedChrome = buildClockedChrome(container, layer, {
+    panelChrome = buildPanelChrome(container, layer, {
       commit(id: string, to: number) {
         gestureSignal(id, id, valueSignal(id, to, standsAt(id),
                                           loadedMachine?.instructions ?? {}));
@@ -1529,7 +1541,7 @@ export async function mount(
                                           loadedMachine?.instructions ?? {}));
       },
       setNudge(id: string, amount: number) {
-        clockedNudge[id] = amount;
+        panelNudge[id] = amount;
       },
       jog: startJog,
       release: stopJog,
@@ -1539,7 +1551,7 @@ export async function mount(
         // moves nothing, and the thumb goes back to where the input stands.
         const declared = loadedMachine?.drivers[id];
         if (declared === undefined) return;
-        const plan = clockedInputControl(id, declared,
+        const plan = panelInputControl(id, declared,
                                          machine?.state()[id] ?? declared.default);
         if (plan.slider !== null) slider.value = String(plan.slider.position);
       },
@@ -1547,36 +1559,36 @@ export async function mount(
         const answer = gestureSignal(name, name, undefined);
         if (answer === null) return;
         busy.set(name, answer);
-        clockedChrome?.indicate(name, true);
+        panelChrome?.indicate(name, true);
         void answer.then(() => {
           if (busy.get(name) !== answer) return;
           busy.delete(name);
-          clockedChrome?.indicate(name, false);
+          panelChrome?.indicate(name, false);
         });
       },
       snapshot() {
         if (machine !== undefined) panelSnapshot = machine.snapshot();
-        rebuildClockedChrome();
+        rebuildPanelChrome();
       },
       restore() {
         const started = machine;
         if (started === undefined || panelSnapshot === null) return;
         restoreMachine(started, panelSnapshot);
         resumeAfterRefusal();
-        rebuildClockedChrome();
+        rebuildPanelChrome();
       },
       reset() {
         const started = machine;
         if (started === undefined) return;
         resetMachine(started);
         resumeAfterRefusal();
-        rebuildClockedChrome();
+        rebuildPanelChrome();
       },
       setSpeed,
       focus: focusOn,
     }, panelSnapshot !== null);
-    for (const name of busy.keys()) clockedChrome.indicate(name, true);
-    clockedChrome.element.scrollTop = scrollTop;
+    for (const name of busy.keys()) panelChrome.indicate(name, true);
+    panelChrome.element.scrollTop = scrollTop;
     placeFullscreenControl();
   }
 
@@ -1715,7 +1727,7 @@ export async function mount(
     } finally { settlement.abandoned(); }
   };
 
-  // A clocked machine is accepted on demand (OpenSpec `on-demand-clocked`,
+  // A machine is accepted on demand (the on-demand mount's OpenSpec change,
   // design D1): its requests pose and draw through the machine's own
   // hook, with no frame between.
   function assertCaptureDocument(document: Manifest): void {
@@ -1726,7 +1738,7 @@ export async function mount(
     // After the navigation has reconciled, so the panel reflects a focus
     // the update may have reset (design D10).
     placeFullscreenControl();
-    rebuildClockedChrome();
+    rebuildPanelChrome();
   };
 
   // The ONE place focus moves, whether the host called `setRoot` or the
@@ -1740,7 +1752,7 @@ export async function mount(
     assemblyNavigation.setRoot(tree, path);
     applyFrame(null);
     placeFullscreenControl();
-    rebuildClockedChrome(false);
+    rebuildPanelChrome(false);
     drawPicture();
     // Whether a host called setRoot or the maker clicked the
     // breadcrumb, this is the one place that moved -- so this is the
@@ -1771,7 +1783,22 @@ export async function mount(
     if (continuous) drawn = null;
   };
   renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
-  try { await mountRetained(() => replaceTree(resolved.view)); }
+  // The instant a page states is reached by one run from rest, posed where
+  // the tree reads what moved and drawn by the first frame, which draws
+  // because nothing has been.
+  const runToInstant = (): void => {
+    const started = machine;
+    if (instant === 0 || started === undefined) return;
+    framing = true;
+    try { machineOperation(() => { started.run(instant); }); }
+    finally { framing = false; }
+  };
+  try {
+    await mountRetained(async () => {
+      await replaceTree(resolved.view);
+      runToInstant();
+    });
+  }
   catch (error) {
     renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
     partSurface.dispose();
@@ -1888,8 +1915,8 @@ export async function mount(
       // Releases every subscription; disposal itself notifies nobody
       // (design D5, mirroring drivers.dispose()).
       assemblyChanges.dispose();
-      clockedChrome?.remove();
-      clockedChrome = undefined;
+      panelChrome?.remove();
+      panelChrome = undefined;
       // The pointer surface, the highlight and the transient label all
       // go with the mount (design D13).
       partSurface.dispose();
@@ -1969,7 +1996,7 @@ export async function mount(
         const keepMachine = incomingMachine !== null && machine !== undefined
           && loadedMachine?.identity === incomingMachine.identity;
         const candidateScope = (): EvalScope =>
-          clockedScope(keepMachine ? machine!.snapshot().bank
+          bankScope(keepMachine ? machine!.snapshot().bank
             : incomingMachine.initial, time, table);
         await tree?.reconcile(document.root, baseUrl, null, table, candidateScope, () => {
           partSurface.clear();
@@ -2684,8 +2711,8 @@ function visibleBounds(root: THREE.Object3D): THREE.Box3 {
 // edges form a BLOCK, ordered per piece of a tick from the published
 // edges rather than run in the published listing); and
 // `execute-the-commit` adds version 8 (a root that declares a `State`,
-// whose document carries a `states` table and a compiled `clocked`
-// machine instead of a `program`). Version 9 adds running PLAY; version
+// whose document carries a `states` table and a compiled machine
+// instead of a `program`). Version 9 adds running PLAY; version
 // 10 adds independently admitted retained time drives. Later versions
 // are still refused by name and by list.
 //
@@ -2993,7 +3020,7 @@ function assertRenderableScoped(document: Manifest,
           + 'understand.'),
     );
   }
-  for (const key of ['program', 'clocked', 'animation']) {
+  for (const key of REMOVED_BLOCKS) {
     if ((document as unknown as Record<string, unknown>)[key] !== undefined) {
       throw new Error(
         `${sourceUrl} declares document version ${document.version} and ` +
@@ -3003,7 +3030,7 @@ function assertRenderableScoped(document: Manifest,
         'it rather than reading what its version does not declare.');
     }
   }
-  if ((document as ClockedDocument).machine === undefined) {
+  if ((document as MachineDocument).machine === undefined) {
     throw new Error(
       `${sourceUrl} declares document version ${document.version} and ` +
       'carries no machine: every document of the one form carries its ' +
@@ -3028,7 +3055,7 @@ function assertRenderableScoped(document: Manifest,
   // model declares: loaded and refused field by field here, before the
   // tree's expressions are walked, so a machine this viewer cannot execute
   // is refused before a single pose is evaluated.
-  const machine = loadClocked(document as ClockedDocument, sourceUrl, table);
+  const machine = readMachine(document as MachineDocument, sourceUrl, table);
   // The `controls` table, read and checked HERE (design D1): after the
   // machine its entries reference, and before the tree walk, so a table
   // this viewer cannot resolve is refused before a single thing is
@@ -3194,9 +3221,9 @@ function resolveContainer(target: HTMLElement | string): HTMLElement {
 // ---------------------------------------------------------------------
 // The panel's DOM (OpenSpec `execute-the-commit`, design §13;
 // `unify-the-simulation-model`, design Decision 6). Everything here
-// RENDERS a `ClockedControlLayer` and calls back through the mount's
+// RENDERS a `PanelControlLayer` and calls back through the mount's
 // actions; it decides nothing itself: what a gesture sends is decided in
-// `clockedControls.ts`.
+// `panelControls.ts`.
 //
 // An input is a HANDLE: where it declares a range, a slider that shows
 // where it stands; a passive readout of its design-unit value which, when
@@ -3312,7 +3339,7 @@ const RUN_OUTCOME_STYLE =
   'opacity:0.85;font-size:11px;min-height:13px;max-width:32em;';
 
 
-interface ClockedChromeActions {
+interface PanelChromeActions {
   /** A value committed in an input's editor, in design units. */
   commit(id: string, to: number): void;
   /** A nudge `by` the signed amount, in design units. */
@@ -3332,7 +3359,7 @@ interface ClockedChromeActions {
   focus(path: AssemblyPath | null): void;
 }
 
-interface ClockedChrome {
+interface PanelChrome {
   /** The panel's scrollport, retained across data-driven rebuilds. */
   element: HTMLElement;
   /** Rewrite the fields the bank moved, and nothing else: the panel is not
@@ -3341,24 +3368,22 @@ interface ClockedChrome {
   /** Mark an instruction's button busy while its signals are on their way. */
   indicate(name: string, busy: boolean): void;
   /** Write a control's outcome line, by input id or instruction name. */
-  report(key: string, outcome: ClockedOutcome | null): void;
+  report(key: string, outcome: PanelOutcome | null): void;
   /** Show the speed a host set. */
   speed(speed: number): void;
   remove(): void;
 }
 
-const CLOCKED_PANEL_STYLE = PANEL_STYLE;
-
 /** What one field of the panel does when the bank moves it. */
 type FieldWriter = (moved: FollowedInput) => void;
 
-function buildClockedRow(control: ClockedInputControl,
-                         actions: ClockedChromeActions,
+function buildPanelRow(control: PanelInputControl,
+                         actions: PanelChromeActions,
                          fields: Map<string, FieldWriter>,
                          reports: Map<string, (text: string) => void>,
                          releasers: Set<() => void>): HTMLElement {
   const row = document.createElement('div');
-  row.className = 'clocked-input';
+  row.className = 'panel-input';
   row.dataset.input = control.id;
   row.style.cssText = 'display:flex;align-items:center;gap:8px;'
     + 'flex-wrap:wrap;';
@@ -3374,7 +3399,7 @@ function buildClockedRow(control: ClockedInputControl,
     // end while the readout stays truthful.
     slider = document.createElement('input');
     slider.type = 'range';
-    slider.className = 'clocked-slider';
+    slider.className = 'panel-slider';
     slider.dataset.input = control.id;
     slider.min = String(control.slider.min);
     slider.max = String(control.slider.max);
@@ -3395,9 +3420,9 @@ function buildClockedRow(control: ClockedInputControl,
   // a text editor with no spinner arrows; Enter or leaving it commits a
   // finite number as one signal, Escape or anything else leaves the input.
   const readout = document.createElement('span');
-  readout.className = 'clocked-readout-box';
+  readout.className = 'panel-readout-box';
   const figure = document.createElement('span');
-  figure.className = 'clocked-value';
+  figure.className = 'panel-value';
   figure.dataset.input = control.id;
   figure.tabIndex = 0;
   figure.setAttribute('role', 'button');
@@ -3408,7 +3433,7 @@ function buildClockedRow(control: ClockedInputControl,
     + 'font-variant-numeric:tabular-nums;cursor:text;';
   figure.textContent = control.readout;
   const editor = document.createElement('input');
-  editor.className = 'clocked-value-editor';
+  editor.className = 'panel-value-editor';
   editor.dataset.input = control.id;
   editor.type = 'text';
   editor.inputMode = 'decimal';
@@ -3467,7 +3492,7 @@ function buildClockedRow(control: ClockedInputControl,
   // amount and presses gets that amount; editing it moves nothing.
   const amount = document.createElement('input');
   amount.type = 'number';
-  amount.className = 'clocked-nudge';
+  amount.className = 'panel-nudge';
   amount.dataset.input = control.id;
   amount.value = formatDisplay(control.nudge);
   amount.style.cssText = RUN_FIELD_STYLE;
@@ -3486,7 +3511,7 @@ function buildClockedRow(control: ClockedInputControl,
   for (const sign of [-1, 1]) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = sign < 0 ? 'clocked-minus' : 'clocked-plus';
+    button.className = sign < 0 ? 'panel-minus' : 'panel-plus';
     button.dataset.input = control.id;
     button.textContent = sign < 0 ? '-' : '+';
     button.setAttribute('aria-label', `Nudge ${control.label} ${sign < 0 ? 'down' : 'up'}`);
@@ -3506,7 +3531,7 @@ function buildClockedRow(control: ClockedInputControl,
     const way = sign < 0 ? 'down' : 'up';
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'clocked-jog';
+    button.className = 'panel-jog';
     button.dataset.input = control.id;
     button.dataset.direction = sign < 0 ? '-' : '+';
     button.textContent = sign < 0 ? '◂' : '▸';
@@ -3540,10 +3565,10 @@ function buildClockedRow(control: ClockedInputControl,
   }
 
   const outcome = document.createElement('div');
-  outcome.className = 'clocked-outcome';
+  outcome.className = 'panel-outcome';
   outcome.dataset.input = control.id;
   outcome.style.cssText = `${RUN_OUTCOME_STYLE}flex-basis:100%;`;
-  outcome.textContent = formatClockedOutcome(control.outcome);
+  outcome.textContent = formatPanelOutcome(control.outcome);
   row.append(outcome);
   reports.set(control.id, (text) => {
     if (outcome.textContent !== text) outcome.textContent = text;
@@ -3563,20 +3588,20 @@ function buildClockedRow(control: ClockedInputControl,
 /** One declared instruction: a button that sends it as a named signal,
  * indicating while its signals are on their way, and the outcome of the
  * last press reported where it was made. */
-function buildClockedInstruction(
-  entry: ClockedInstructionControl,
-  actions: ClockedChromeActions,
+function buildPanelInstruction(
+  entry: PanelInstructionControl,
+  actions: PanelChromeActions,
   indicators: Map<string, (busy: boolean) => void>,
   reports: Map<string, (text: string) => void>,
 ): HTMLElement {
   const cell = document.createElement('div');
-  cell.className = 'clocked-instruction-control';
+  cell.className = 'panel-instruction-control';
   cell.dataset.instruction = entry.name;
   cell.style.cssText = 'display:flex;flex-direction:column;gap:2px;';
 
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'clocked-instruction';
+  button.className = 'panel-instruction';
   button.dataset.instruction = entry.name;
   button.textContent = entry.label;
   button.setAttribute('aria-label', `Play ${entry.label}`);
@@ -3584,7 +3609,7 @@ function buildClockedInstruction(
   button.addEventListener('click', () => { actions.play(entry.name); });
 
   const outcome = document.createElement('div');
-  outcome.className = 'clocked-outcome';
+  outcome.className = 'panel-outcome';
   outcome.dataset.instruction = entry.name;
   outcome.setAttribute('aria-live', 'polite');
   outcome.style.cssText = RUN_OUTCOME_STYLE;
@@ -3592,7 +3617,7 @@ function buildClockedInstruction(
     outcome.textContent = report;
     outcome.style.color = refused ? '#ffd166' : '';
   };
-  write(formatClockedOutcome(entry.outcome), entry.outcome?.status === 'refused');
+  write(formatPanelOutcome(entry.outcome), entry.outcome?.status === 'refused');
   outcome.title = entry.outcome?.message ?? '';
   reports.set(entry.name, (text) => { write(text, text.startsWith('refused')); });
 
@@ -3611,12 +3636,12 @@ function buildClockedInstruction(
   return cell;
 }
 
-function buildClockedChrome(
+function buildPanelChrome(
   container: HTMLElement,
-  layer: ClockedControlLayer,
-  actions: ClockedChromeActions,
+  layer: PanelControlLayer,
+  actions: PanelChromeActions,
   restorable: boolean,
-): ClockedChrome {
+): PanelChrome {
   const fields = new Map<string, FieldWriter>();
   const readings = new Map<string, (text: string) => void>();
   const indicators = new Map<string, (busy: boolean) => void>();
@@ -3624,25 +3649,25 @@ function buildClockedChrome(
   const releasers = new Set<() => void>();
 
   const panel = document.createElement('div');
-  panel.className = 'clocked-controls';
-  panel.style.cssText = CLOCKED_PANEL_STYLE;
+  panel.className = 'panel-controls';
+  panel.style.cssText = PANEL_STYLE;
   panel.append(buildBreadcrumb(layer.breadcrumb, layer.children,
-                               actions.focus, 'clocked'));
+                               actions.focus, 'panel'));
 
   layer.inputs.forEach((control) => {
-    panel.append(buildClockedRow(control, actions, fields, reports, releasers));
+    panel.append(buildPanelRow(control, actions, fields, reports, releasers));
   });
 
   layer.readouts.forEach((entry) => {
     const row = document.createElement('div');
-    row.className = 'clocked-readout';
+    row.className = 'panel-readout';
     row.dataset.readout = entry.id;
     row.style.cssText = 'display:flex;align-items:center;gap:8px;';
     const name = document.createElement('span');
     name.textContent = entry.label;
     name.style.cssText = 'min-width:5em;';
     const value = document.createElement('span');
-    value.className = 'clocked-readout-value';
+    value.className = 'panel-readout-value';
     value.dataset.readout = entry.id;
     value.textContent = entry.readout;
     value.style.cssText = 'font-variant-numeric:tabular-nums;';
@@ -3659,10 +3684,10 @@ function buildClockedChrome(
 
   if (layer.instructions.length > 0) {
     const row = document.createElement('div');
-    row.className = 'clocked-instructions';
+    row.className = 'panel-instructions';
     row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
     layer.instructions.forEach((entry) => {
-      row.append(buildClockedInstruction(entry, actions, indicators, reports));
+      row.append(buildPanelInstruction(entry, actions, indicators, reports));
     });
     panel.append(row);
   }
@@ -3670,10 +3695,10 @@ function buildClockedChrome(
   // The speed ladder, on every machine: how fast the machine's time runs,
   // as a multiple of real time. Nothing here stops time.
   const session = document.createElement('div');
-  session.className = 'clocked-session';
+  session.className = 'panel-session';
   session.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;';
   const speed = document.createElement('select');
-  speed.className = 'clocked-speed';
+  speed.className = 'panel-speed';
   speed.setAttribute('aria-label', 'Speed');
   speed.title = 'How fast the machine\'s time runs, as a multiple of real '
     + 'time. Every event inside a frame still fires exactly and in order.';
@@ -3694,15 +3719,15 @@ function buildClockedChrome(
     button.addEventListener('click', act);
     return button;
   };
-  const restore = sessionButton('clocked-restore', 'Restore',
+  const restore = sessionButton('panel-restore', 'Restore',
     'Put the machine back at the bank the snapshot took', () => actions.restore());
   restore.disabled = !restorable;
   session.append(
     speed,
-    sessionButton('clocked-snapshot', 'Snapshot', 'Take the machine\'s bank',
+    sessionButton('panel-snapshot', 'Snapshot', 'Take the machine\'s bank',
                   () => actions.snapshot()),
     restore,
-    sessionButton('clocked-reset', 'Reset', 'Put the machine back at its defaults',
+    sessionButton('panel-reset', 'Reset', 'Put the machine back at its defaults',
                   () => actions.reset()),
   );
   panel.append(session);
@@ -3710,7 +3735,7 @@ function buildClockedChrome(
   // A run the machine refused, across the panel rather than at a control:
   // no gesture of a maker's made it. The machine's time stopped on it.
   const refusal = document.createElement('div');
-  refusal.className = 'clocked-refusal';
+  refusal.className = 'panel-refusal';
   refusal.setAttribute('role', 'status');
   refusal.hidden = layer.refusal === null;
   refusal.textContent = layer.refusal === null ? '' : `stopped: ${layer.refusal}`;
@@ -3736,8 +3761,8 @@ function buildClockedChrome(
     indicate(name: string, busy: boolean) {
       indicators.get(name)?.(busy);
     },
-    report(key: string, outcome: ClockedOutcome | null) {
-      reports.get(key)?.(formatClockedOutcome(outcome));
+    report(key: string, outcome: PanelOutcome | null) {
+      reports.get(key)?.(formatPanelOutcome(outcome));
     },
     speed(next: number) {
       if (speed.value !== String(next)) fillSpeedControl(speed, next);

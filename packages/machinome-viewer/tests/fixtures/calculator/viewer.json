@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 8,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "crank": {
       "default": 0,
@@ -266,9 +262,9 @@
       "expression": "(54.0 - _own)"
     }
   ],
-  "clocked": {
-    "identity": "979b1a0ef4fe214106f329844ef1c5af789dd18608b5d883eaf22bfdc73ba684",
-    "clock": null,
+  "machine": {
+    "identity": "734241757059058f2c9d1d14988838f40f8ee390b8dcadba9f3b8609bfebaa77",
+    "clock": "time",
     "own": "_own",
     "commits": [
       {
@@ -528,27 +524,29 @@
     "limits": {
       "crossing_tolerance": 1e-12,
       "max_crossings": 1000
-    }
+    },
+    "rates": [],
+    "plays": []
   },
   "root": {
     "name": "Calculator",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1789664459.9788888,
+    "mtime": 1797850132.1628332,
     "operations": [],
     "children": [
       {
         "name": "w0",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1789663087.4711,
+        "mtime": 1797850132.1628332,
         "operations": [],
         "children": [
           {
             "name": "face",
             "type": "LeafNode",
             "color": null,
-            "mtime": 1789663087.4691,
+            "mtime": 1797850132.1628332,
             "operations": [
               [
                 "r",
@@ -560,8 +558,8 @@
                 ]
               ]
             ],
-            "model": "models/clocked_project/parts-Dial-9f2c3557d753.stl",
-            "piece": "696adce9d1f7"
+            "model": "models/machine_project/parts-Dial-9f2c3557d753.stl",
+            "piece": "624ab27b550b"
           }
         ]
       },
@@ -569,14 +567,14 @@
         "name": "w1",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1789663087.4711,
+        "mtime": 1797850132.1628332,
         "operations": [],
         "children": [
           {
             "name": "face",
             "type": "LeafNode",
             "color": null,
-            "mtime": 1789663087.4691,
+            "mtime": 1797850132.1628332,
             "operations": [
               [
                 "r",
@@ -588,8 +586,8 @@
                 ]
               ]
             ],
-            "model": "models/clocked_project/parts-Dial-9f2c3557d753.stl",
-            "piece": "696adce9d1f7"
+            "model": "models/machine_project/parts-Dial-9f2c3557d753.stl",
+            "piece": "624ab27b550b"
           }
         ]
       },
@@ -597,14 +595,14 @@
         "name": "w2",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1789663087.4711,
+        "mtime": 1797850132.1628332,
         "operations": [],
         "children": [
           {
             "name": "face",
             "type": "LeafNode",
             "color": null,
-            "mtime": 1789663087.4691,
+            "mtime": 1797850132.1628332,
             "operations": [
               [
                 "r",
@@ -616,8 +614,8 @@
                 ]
               ]
             ],
-            "model": "models/clocked_project/parts-Dial-9f2c3557d753.stl",
-            "piece": "696adce9d1f7"
+            "model": "models/machine_project/parts-Dial-9f2c3557d753.stl",
+            "piece": "624ab27b550b"
           }
         ]
       },
@@ -625,14 +623,14 @@
         "name": "w3",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1789663087.4711,
+        "mtime": 1797850132.1628332,
         "operations": [],
         "children": [
           {
             "name": "face",
             "type": "LeafNode",
             "color": null,
-            "mtime": 1789663087.4691,
+            "mtime": 1797850132.1628332,
             "operations": [
               [
                 "r",
@@ -644,8 +642,8 @@
                 ]
               ]
             ],
-            "model": "models/clocked_project/parts-Dial-9f2c3557d753.stl",
-            "piece": "696adce9d1f7"
+            "model": "models/machine_project/parts-Dial-9f2c3557d753.stl",
+            "piece": "624ab27b550b"
           }
         ]
       },
@@ -653,7 +651,7 @@
         "name": "crank_dial",
         "type": "LeafNode",
         "color": null,
-        "mtime": 1789663087.4691,
+        "mtime": 1797850132.1628332,
         "operations": [
           [
             "r",
@@ -665,14 +663,14 @@
             ]
           ]
         ],
-        "model": "models/clocked_project/parts-Dial-9f2c3557d753.stl",
-        "piece": "696adce9d1f7"
+        "model": "models/machine_project/parts-Dial-9f2c3557d753.stl",
+        "piece": "624ab27b550b"
       },
       {
         "name": "knob",
         "type": "LeafNode",
         "color": null,
-        "mtime": 1789663087.4691,
+        "mtime": 1797850132.1628332,
         "operations": [
           [
             "t",
@@ -683,20 +681,20 @@
             ]
           ]
         ],
-        "model": "models/clocked_project/parts-Slide-6bb4c1177681.stl",
-        "piece": "7b37025f2e28"
+        "model": "models/machine_project/parts-Slide-6bb4c1177681.stl",
+        "piece": "5ecc63fbf6c6"
       }
     ]
   },
   "pieces": [
     {
-      "id": "696adce9d1f7",
+      "id": "624ab27b550b",
       "name": "Dial",
       "sources": [
-        "clocked_project/parts.py"
+        "machine_project/parts.py"
       ],
       "models": [
-        "models/clocked_project/parts-Dial-9f2c3557d753.stl"
+        "models/machine_project/parts-Dial-9f2c3557d753.stl"
       ],
       "count": 5,
       "size": [
@@ -708,13 +706,13 @@
       "watertight": true
     },
     {
-      "id": "7b37025f2e28",
+      "id": "5ecc63fbf6c6",
       "name": "Slide",
       "sources": [
-        "clocked_project/parts.py"
+        "machine_project/parts.py"
       ],
       "models": [
-        "models/clocked_project/parts-Slide-6bb4c1177681.stl"
+        "models/machine_project/parts-Slide-6bb4c1177681.stl"
       ],
       "count": 1,
       "size": [

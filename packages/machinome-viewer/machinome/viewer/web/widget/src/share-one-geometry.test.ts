@@ -59,7 +59,7 @@ import { GeometryBatch } from './geometry-admission';
 import { EMPTY_BINDINGS } from './bindings';
 import { frameBounds } from './camera';
 import { MaterialPresentation } from './presentation';
-import { clockedScope } from './clocked/pose';
+import { bankScope } from './runtime/pose';
 import { worldBounds } from './screen';
 import { assemblyPathKey, WidgetTree } from './tree';
 import type { ManifestMarking, ManifestNode } from './types';
@@ -660,7 +660,7 @@ describe('share-one-geometry-per-model-file: the real tree', () => {
     const tree = track(new WidgetTree(doc(), at, null, EMPTY_BINDINGS, undefined, viewer));
     await serve();
     await tree.loaded;
-    const scope = clockedScope({}, 0, EMPTY_BINDINGS);
+    const scope = bankScope({}, 0, EMPTY_BINDINGS);
     tree.update(scope);
     const mountedShown = tree.children.slice(0, 2).map((child) => ownMesh(child).geometry);
     const geometries = [...new Set(mountedShown)];

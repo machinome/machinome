@@ -26,21 +26,21 @@ import type { Manifest } from '../types';
 import { COUNTERS, counting } from './counters';
 import type { Counter, Counts } from './counters';
 import { evaluateExpression } from './primitives';
-import { loadClocked } from './document';
-import { clockedMachine } from './machine';
-import type { ClockedMachine, SignalsAndRuns } from './machine';
+import { readMachine } from './document';
+import { runtimeOf } from './machine';
+import type { MachineRuntime, SignalsAndRuns } from './machine';
 
 const corpus = JSON.parse(readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
+  new URL('../machine-corpus.json', import.meta.url), 'utf8')) as {
     machines: { name: string; document: Record<string, unknown> }[];
   };
 
-function machineOf(name: string): ClockedMachine & SignalsAndRuns {
+function machineOf(name: string): MachineRuntime & SignalsAndRuns {
   const found = corpus.machines.find((one) => one.name === name);
   if (found === undefined) throw new Error(`no corpus machine ${name}`);
   const document = JSON.parse(JSON.stringify(found.document)) as Manifest;
-  const url = `clocked-corpus.json#${name}`;
-  return clockedMachine(loadClocked(document, url,
+  const url = `machine-corpus.json#${name}`;
+  return runtimeOf(readMachine(document, url,
                                     bindingTable(document, url)));
 }
 
@@ -85,7 +85,7 @@ const SCRIPT: Record<string, Fixture> = {
 };
 
 /** The machine of a fixture, standing where the fixture starts it. */
-function started(fixture: Fixture): ClockedMachine & SignalsAndRuns {
+function started(fixture: Fixture): MachineRuntime & SignalsAndRuns {
   const machine = machineOf(fixture.machine);
   if (fixture.state !== null) {
     machine.restore({
@@ -103,7 +103,7 @@ type Recorded = [[number, Record<string, number>][], [string, string][],
                  Record<string, number>];
 
 /** The bank without the clock, which today's requests never move. */
-function inputsAndStates(machine: ClockedMachine): Record<string, number> {
+function inputsAndStates(machine: MachineRuntime): Record<string, number> {
   const bank = machine.state();
   delete bank.time;
   return bank;
@@ -278,7 +278,7 @@ describe('the counting seam', () => {
 /** The same script as signals of the same travel, each followed by a run
  * of its duration, as `RECORDS` holds it: an event's landing is where the
  * signalled input stood at it. */
-function signalled(machine: ClockedMachine & SignalsAndRuns,
+function signalled(machine: MachineRuntime & SignalsAndRuns,
                    steps: Step[]): Recorded[] {
   return steps.map(([input, how, value]) => {
     machine.signal(input, { [how]: value });
@@ -356,10 +356,10 @@ describe('a motor nothing reads costs a run nothing but its pose', () => {
       it(`at ${rate} degrees a second, ${runs} run(s) of ${seconds} s`, () => {
         const manifest = document as unknown as Manifest;
         const url = `rate-fixtures.json#unread-${rate}`;
-        const loaded = loadClocked(
+        const loaded = readMachine(
           document as never, url, bindingTable(manifest, url));
         let posed: Record<string, number> = {};
-        const machine = clockedMachine(loaded, {
+        const machine = runtimeOf(loaded, {
           pose: (bank) => { posed = bank; },
         });
         machine.signal('current', { to: 1, duration: 0 });

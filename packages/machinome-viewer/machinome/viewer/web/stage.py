@@ -48,8 +48,7 @@ def _stage(node, build_dir):
     """Perform one coherent read-only staging attempt."""
     from machinome.core.pieces import PieceInventory
     from machinome.core.serializer import (
-        compiled_machine, compiled_program, document_body, drivers_table,
-        serialize_node,
+        compiled_machine, document_body, drivers_table, serialize_node,
     )
 
     if not bundle.has_bundle():
@@ -59,21 +58,13 @@ def _stage(node, build_dir):
     # A marking is staged beside the models it belongs to, by the
     # same build-relative path: the capture reads one directory.
     markings = {}
-    # A capture BAKES one instant: the node arrives keyframed and
-    # posed at whatever `--drive` asked for, and its operations hold
-    # the numbers that pose produced. So this document is not the
-    # machine's own -- there is nothing symbolic in it to bind -- and
-    # the drivers table it carries under a running root is the
-    # declaration beside the program, not a scope for expressions.
-    program, initial = compiled_program(node)
-    # And the CLOCKED machine beside it. A capture of a clocked
-    # model is refused below -- version 8 is not a version the
-    # installed viewer reports until its own cycle adds it -- but
-    # the refusal is the VERSION COMPARISON's and not a refusal of
-    # its own, so the document is assembled exactly as any other
-    # producer assembles it (OpenSpec change
-    # ``publish-the-clocked-machine``, design section 15).
-    clocked, bank = compiled_machine(node)
+    # A capture BAKES one instant: the node arrives posed at whatever
+    # `--drive` and `--time` asked for, and its operations hold the
+    # numbers that pose produced. The machine beside them is published at
+    # rest, as every document's is; the capture runs it from rest to the
+    # same instant, so what the page reads of its bank agrees with the
+    # pose.
+    machine, bank = compiled_machine(node)
     with PieceInventory(publish_facts=False) as inventory:
         root = serialize_node(
             node,
@@ -87,15 +78,11 @@ def _stage(node, build_dir):
                 artifact, artifact_path(artifact, build_dir),
             ),
         )
-        if program is not None:
-            drivers = drivers_table(dict(program.inputs))
-        elif clocked is not None:
-            drivers = drivers_table(clocked.drivers)
-        else:
-            drivers = {}
-        document = document_body(node, root, drivers, {}, program,
-                                 initial if program is not None else bank,
-                                 machine=clocked)
+        # A machine that did not compile is the document body's to refuse,
+        # naming the root, as every producer's is.
+        drivers = drivers_table(machine.drivers) if machine is not None else {}
+        document = document_body(node, root, drivers, {}, None, bank,
+                                 machine=machine)
         refuse_unreadable(document['version'])
         document["root"] = root
         document["pieces"] = inventory.pieces()

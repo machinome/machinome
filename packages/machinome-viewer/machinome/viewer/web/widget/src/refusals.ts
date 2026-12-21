@@ -103,6 +103,19 @@ export function refuseMountOptions(options: Record<string, unknown>): void {
       + `${RUN_OPTIONS[key]}.`);
 }
 
+/** The blocks a document of an earlier form carried, refused by name in a
+ * document of the one form. */
+export const REMOVED_BLOCKS = ['program', 'clocked', 'animation'] as const;
+
+/** Refuse the export page's `?autoplay=`: a machine runs from the moment
+ * it is loaded, and `?t=` states an instant. */
+export function refuseAutoplayQuery(value: string): never {
+  throw new Error(
+    `?autoplay=${value} is no longer read by the export page: a machine runs `
+    + 'from the moment it is loaded; open the page at an instant from rest '
+    + 'with ?t=seconds.');
+}
+
 /** Refuse a speed of zero: time is stopped by `machine().stop()`. */
 export function refuseSpeedZero(speed: unknown): void {
   if (speed === 0) {

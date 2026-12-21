@@ -25,7 +25,7 @@ import {
 } from './controls';
 import { ladderFor } from './playback';
 import type { OutcomeReport, OutcomeStatus } from './runControls';
-import type { ClockedStop } from './clocked/bounds';
+import type { MachineStop } from './runtime/bounds';
 import { ManifestDriver, ManifestInstruction } from './types';
 
 export type { OutcomeStatus };
@@ -38,15 +38,15 @@ export type { OutcomeStatus };
  * with a stop naming the coordinate, the side and the bound is what a
  * maker must see when the knob will not move, and it is the difference
  * between an operable machine and a broken control. */
-export interface ClockedOutcome extends OutcomeReport {
-  stops: readonly ClockedStop[];
+export interface PanelOutcome extends OutcomeReport {
+  stops: readonly MachineStop[];
   /** Every input the signal moved, where it got to, in its own unit. */
   entries?: readonly { input: string; status: OutcomeStatus;
                        admitted: number; unit: string | null }[];
 }
 
 /** One driver's control: a HANDLE. */
-export interface ClockedInputControl {
+export interface PanelInputControl {
   /** The qualified id: what `move` is called with. */
   id: string;
   label: string;
@@ -67,12 +67,12 @@ export interface ClockedInputControl {
   pinned: boolean;
   /** How far a ± press asks for, in DESIGN units. */
   nudge: number;
-  outcome: ClockedOutcome | null;
+  outcome: PanelOutcome | null;
   driver: ManifestDriver;
 }
 
 /** One state's readout: follow-only, and NEVER the source of a signal. */
-export interface ClockedReadout {
+export interface PanelReadout {
   id: string;
   label: string;
   unit: string | null;
@@ -88,15 +88,15 @@ export interface ClockedReadout {
  * control carries the outcome of the last press exactly as
  * `RunInstructionControl` does -- the travel admitted, the stops that
  * truncated it, or the refusal's own message -- and nothing else. */
-export interface ClockedInstructionControl {
+export interface PanelInstructionControl {
   name: string;
   label: string;
-  outcome: ClockedOutcome | null;
+  outcome: PanelOutcome | null;
 }
 
 /** As much of a loaded machine as the chrome reads. `LoadedMachine`
  * satisfies it; a test hand-writes one. */
-export interface ClockedMachineView {
+export interface PanelMachineView {
   drivers: Readonly<Record<string, ManifestDriver>>;
   states: Readonly<Record<string, ManifestDriver>>;
   instructions: Readonly<Record<string, ManifestInstruction>>;
@@ -110,10 +110,10 @@ export interface SpeedPlan {
   ladder: number[];
 }
 
-export interface ClockedControlsInput {
+export interface PanelControlsInput {
   /** The machine the document carries, or null for a document that
    * carries none -- which is every document below version 8. */
-  machine: ClockedMachineView | null;
+  machine: PanelMachineView | null;
   /** The committed bank, in NATIVE units, by qualified id. */
   values: Record<string, number>;
   focus: ControlPath | null;
@@ -126,7 +126,7 @@ export interface ClockedControlsInput {
   nudge?: Readonly<Record<string, number>>;
   /** The last outcome of each control, by input id or by instruction
    * name. */
-  outcomes?: Readonly<Record<string, ClockedOutcome | null>>;
+  outcomes?: Readonly<Record<string, PanelOutcome | null>>;
   /** The speed, a multiple of real time. */
   speed?: number;
   /** The message of the run the machine refused, which stopped its time,
@@ -134,15 +134,15 @@ export interface ClockedControlsInput {
   refusal?: string | null;
 }
 
-export interface ClockedControlLayer {
-  /** Whether this document has clocked chrome at all. */
+export interface PanelControlLayer {
+  /** Whether this document has panel at all. */
   present: boolean;
   breadcrumb: BreadcrumbSegment[];
   /** The next path segments that lead to a declaring layer. */
   children: string[];
-  inputs: ClockedInputControl[];
-  readouts: ClockedReadout[];
-  instructions: ClockedInstructionControl[];
+  inputs: PanelInputControl[];
+  readouts: PanelReadout[];
+  instructions: PanelInstructionControl[];
   /** The speed ladder, on every machine. */
   speed: SpeedPlan;
   /** A run the machine refused, reported across the panel, or null. */
@@ -265,11 +265,11 @@ function sliderPlan(display: number,
 
 /** One input's control, at one committed native value. Exported because
  * an accepted request re-derives exactly this and nothing else. */
-export function clockedInputControl(
+export function panelInputControl(
   id: string, driver: ManifestDriver, value: number,
   nudge: number = DEFAULT_NUDGE,
-  outcome: ClockedOutcome | null = null,
-): ClockedInputControl {
+  outcome: PanelOutcome | null = null,
+): PanelInputControl {
   const display = displayValue(value, driver);
   const slider = sliderPlan(display, driver);
   return {
@@ -305,7 +305,7 @@ function readoutText(display: number, declaration: ManifestDriver): string {
 }
 
 function readoutOf(id: string, declaration: ManifestDriver,
-                   value: number): ClockedReadout {
+                   value: number): PanelReadout {
   const display = displayValue(value, declaration);
   return {
     id,
@@ -318,9 +318,9 @@ function readoutOf(id: string, declaration: ManifestDriver,
   };
 }
 
-/** Everything the clocked chrome shows for one focused layer. */
-export function clockedControlLayer(
-  input: ClockedControlsInput): ClockedControlLayer {
+/** Everything the panel shows for one focused layer. */
+export function panelControlLayer(
+  input: PanelControlsInput): PanelControlLayer {
   const machine = input.machine;
   if (machine === null) {
     return {
@@ -345,7 +345,7 @@ export function clockedControlLayer(
   const named = <T extends { label: string }>(control: T, id: string): T =>
     unscoped ? { ...control, label: id } : control;
   // A state is a readout; the clock is not shown at all.
-  const readouts: ClockedReadout[] = within(stateIds).map((id) => named(
+  const readouts: PanelReadout[] = within(stateIds).map((id) => named(
     readoutOf(id, machine.states[id],
               input.values[id] ?? machine.states[id].default), id));
   const speed = input.speed ?? 1;
@@ -354,7 +354,7 @@ export function clockedControlLayer(
     breadcrumb: breadcrumb(input.focus, input.rootLabel),
     speed: { speed, ladder: ladderFor(speed) },
     refusal: input.refusal ?? null,
-    inputs: within(driverIds).map((id) => named(clockedInputControl(
+    inputs: within(driverIds).map((id) => named(panelInputControl(
       id, machine.drivers[id],
       input.values[id] ?? machine.drivers[id].default,
       nudge[id] ?? DEFAULT_NUDGE,
@@ -408,7 +408,7 @@ export interface Following {
  * `moved` comes from the drawing's own frame, so no comparison is made
  * twice, and an id the focused machine declares nowhere is passed over
  * rather than invented. */
-export function clockedFollowing(machine: ClockedMachineView,
+export function panelFollowing(machine: PanelMachineView,
                                  bank: Record<string, number>,
                                  moved: readonly string[]): Following {
   const inputs: FollowedInput[] = [];
@@ -440,7 +440,7 @@ export function clockedFollowing(machine: ClockedMachineView,
 /** What a control says about its last signal (design §13): on its way,
  * how far it got and why it ended, every input a signal moved, or the
  * machine's refusal. */
-export function formatClockedOutcome(report: ClockedOutcome | null): string {
+export function formatPanelOutcome(report: PanelOutcome | null): string {
   if (report === null) return '';
   if (report.status === 'refused') {
     return report.message === null ? 'refused' : `refused: ${report.message}`;
@@ -454,7 +454,7 @@ export function formatClockedOutcome(report: ClockedOutcome | null): string {
 }
 
 function ended(status: OutcomeStatus, admitted: number | null,
-               unit: string | null, stops: readonly ClockedStop[]): string {
+               unit: string | null, stops: readonly MachineStop[]): string {
   const travelled = admitted === null
     ? '' : `${formatDisplay(admitted)}${unit === null ? '' : ` ${unit}`}`;
   if (stops.length > 0) {

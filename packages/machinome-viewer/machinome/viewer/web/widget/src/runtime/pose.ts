@@ -13,14 +13,14 @@ import type { EvalScope } from '../evaluator';
 import type { ChangeSet } from '../tree';
 import { nest } from './scope';
 
-/** The evaluation scope one CLOCKED bank makes (OpenSpec
+/** The evaluation scope one bank makes (OpenSpec
  * `execute-the-commit`, design §10).
  *
  * The clock is a BANK ID like any other and needs no injection: it is in
  * `bank` already. `time` is the evaluator's `$t`, which no document of
  * the one form reads.
  */
-export function clockedScope(bank: Record<string, number>, time: number,
+export function bankScope(bank: Record<string, number>, time: number,
                              bindings: BindingTable): EvalScope {
   return {
     time,

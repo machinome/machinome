@@ -153,17 +153,16 @@ class BrowserStagingTest(TestCase):
 
     def test_the_staged_document_carries_no_bindings_key(self):
         """The web-snapshot document is keyframed and numeric by
-        construction (design.md D6-D7, tasks.md 3.1): `stage()` never
-        calls `bind_document`, so it can never carry a `bindings` key or
-        declare version 4 -- asserted here, not built, since nothing
-        about this path changed."""
+        construction (design.md D6-D7, tasks.md 3.1): its tree reads no
+        name, so it carries no `bindings` key, and it is of the one form,
+        version 17, as every document is."""
         staging = stage_module.stage(self.node, self.build_dir)
         self.addCleanup(web.withdraw, staging)
         with open(os.path.join(staging, 'viewer.json')) as handle:
             document = json.load(handle)
 
         self.assertNotIn('bindings', document)
-        self.assertIn(document['version'], (2, 3))
+        self.assertEqual(document['version'], 17)
 
     def test_stage_survives_overlapping_build_preparation(self):
         staging = stage_module.stage(self.node, self.build_dir)
@@ -257,6 +256,7 @@ class CaptureInProcessTest(TestCase):
         capture.assert_called_once_with('/tmp/staged')
         rendered = capture.return_value.render
         rendered.assert_called_once()
+        self.instant = rendered.call_args.kwargs.get('time')
         return rendered.call_args.args
 
     def test_the_staging_directory_is_photographed_at_its_size_and_time(self):
@@ -264,7 +264,10 @@ class CaptureInProcessTest(TestCase):
             CaptureRequest(time=0.25, imgsize='320x240'), 'out/shot.png')
         self.assertEqual(output, 'out/shot.png')
         self.assertEqual(imgsize, (320, 240))
-        self.assertEqual(options['time'], 0.25)
+        # The instant is the machine's, run from rest; no mount option
+        # carries it.
+        self.assertEqual(self.instant, 0.25)
+        self.assertNotIn('time', options)
         for key in ('view', 'up', 'fov'):
             self.assertNotIn(key, options)
 

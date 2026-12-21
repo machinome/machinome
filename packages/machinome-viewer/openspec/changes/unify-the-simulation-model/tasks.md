@@ -317,19 +317,19 @@ version 17). This is the framework's task 4.6.
 - [ ] 4.11 On his answer to 4.10 only: red, `src/follow-the-slider.test.ts`
   and `tests/test_follow_the_slider.py` rewritten to what he approved, then
   the panel's drag built.
-- [ ] 4.12 Red, `src/widget.test.ts` and `src/options.test.ts`: the export
+- [x] 4.12 Red, `src/widget.test.ts` and `src/options.test.ts`: the export
   page's `?t=2.5` runs the machine from rest to 2.5 s, with the signals on
   by default and nothing sent, before the first drawing, then time runs on;
   `?autoplay=` is refused naming that a machine runs from the moment it is
   loaded and `?t=` for an instant. Implement.
-- [ ] 4.13 Red, `tests/test_capture.py`: `machinome viewer capture --time
+- [x] 4.13 Red, `tests/test_capture.py`: `machinome viewer capture --time
   2.5` photographs a default-on motor's part where 2.5 s carry it; no
   `--time` photographs the machine at rest; a negative or non-finite
   `--time` is refused before any browser starts; a staged document of a
   version before 17 is refused naming the version; every staged document,
   instructions included, is captured on demand, the machine run with
   `machine().run(seconds)`. Implement in `capture.py` and `stage.py`.
-- [ ] 4.14 Red, `src/develop.test.ts`, `src/reloader.test.ts` and
+- [x] 4.14 Red, `src/develop.test.ts`, `src/reloader.test.ts` and
   `tests/test_server.py`: the development page mounts with no animation
   controls and its machine running; a republish of the same machine
   identity keeps the bank, the clock and a signal on its way; a different
@@ -344,7 +344,7 @@ version 17). This is the framework's task 4.6.
   and the package's Python for the identifiers of the framework's design
   section 21 outside the table of refusals, and fails on every hit; it
   passes when the renames are done.
-- [ ] 4.17 The API version raised once in `package.json`, as the
+- [x] 4.17 The API version raised once in `package.json`, as the
   viewer-package delta states; `describe`, the bundle and the handle agree
   (`tests/test_version.py`). `README.md`: the one sentence that names a
   posed, running or clocked machine changed in place, adding nothing.

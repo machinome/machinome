@@ -21,6 +21,7 @@
 // (every referenced id appears in the table); the gate is what makes a
 // broken producer loud instead of silent.
 
+import { REMOVED_BLOCKS } from './refusals';
 import { describe, expect, it } from 'vitest';
 import {
   assertRenderable, mountRetained, RENDERED_VERSIONS,
@@ -134,7 +135,7 @@ describe('assertRenderable reads only the one form', () => {
     expect(refused).toThrow(/carries no machine/);
   });
 
-  it.each(['program', 'clocked', 'animation'])(
+  it.each(REMOVED_BLOCKS)(
     'refuses a version 17 document carrying `%s`, naming it', (key) => {
       const refused = (): unknown => assertRenderable(
         oneForm({ [key]: key === 'animation' ? { fps: 30, frames: 360 } : {} }),

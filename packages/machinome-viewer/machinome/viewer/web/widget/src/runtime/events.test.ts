@@ -5,7 +5,7 @@
  */
 
 // The EVENT SOLVE (OpenSpec `execute-the-commit`, design §6, mirroring
-// `simulation/clocked.py`'s `Committing.next_event` and `_located`).
+// `simulation/executor.py`'s `Committing.next_event` and `_located`).
 //
 // The corpus pins the whole of it against the producer's own numbers;
 // what is pinned HERE is each rule of the solve on its own, so a
@@ -16,12 +16,12 @@ import { describe, expect, it } from 'vitest';
 import { bindingTable } from '../bindings';
 import { nextAfter } from './primitives';
 import type { Manifest } from '../types';
-import { loadClocked } from './document';
-import type { ClockedDocument, LoadedMachine } from './document';
+import { readMachine } from './document';
+import type { MachineDocument, LoadedMachine } from './document';
 import { nextEvent } from './events';
-import { clockedMachine } from './machine';
+import { runtimeOf } from './machine';
 
-function machineOf(clocked: Record<string, unknown>,
+function machineOf(block: Record<string, unknown>,
                    drivers: Record<string, unknown>,
                    states: Record<string, unknown>): LoadedMachine {
   const document = {
@@ -39,11 +39,11 @@ function machineOf(clocked: Record<string, unknown>,
       limits: { crossing_tolerance: 1e-12, max_crossings: 1000 },
       rates: [],
       plays: [],
-      ...clocked,
+      ...block,
     },
   };
   const url = 'hand.json';
-  return loadClocked(document as unknown as ClockedDocument, url,
+  return readMachine(document as unknown as MachineDocument, url,
                      bindingTable(document as unknown as Manifest, url));
 }
 
@@ -187,7 +187,7 @@ describe('where a committing relation fires on one path', () => {
 // ---------------------------------------------------------------------
 
 const corpus = JSON.parse(readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
+  new URL('../machine-corpus.json', import.meta.url), 'utf8')) as {
     machines: { name: string; document: Record<string, unknown> }[];
   };
 
@@ -195,8 +195,8 @@ function corpusMachine(name: string) {
   const found = corpus.machines.find((one) => one.name === name);
   if (found === undefined) throw new Error(`no corpus machine ${name}`);
   const document = JSON.parse(JSON.stringify(found.document)) as Manifest;
-  const url = `clocked-corpus.json#${name}`;
-  return clockedMachine(loadClocked(document as unknown as ClockedDocument,
+  const url = `machine-corpus.json#${name}`;
+  return runtimeOf(readMachine(document as unknown as MachineDocument,
                                     url, bindingTable(document, url)));
 }
 
@@ -412,7 +412,7 @@ const REFIRING = {
 
 function published(document: Record<string, unknown>, url: string) {
   const copy = JSON.parse(JSON.stringify(document)) as Manifest;
-  return clockedMachine(loadClocked(copy as unknown as ClockedDocument, url,
+  return runtimeOf(readMachine(copy as unknown as MachineDocument, url,
                                     bindingTable(copy, url)));
 }
 

@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 2,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "angle": {
       "default": 0.0,
@@ -14,19 +10,33 @@
       "scale": null
     }
   },
+  "states": {},
   "instructions": {},
+  "machine": {
+    "identity": "9e0b465c9397721268cdbf33d09099fbb697aabc5a22a96839a13fd6ae4e3fed",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
+  },
   "root": {
     "name": "Bench",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1789475324.9386523,
+    "mtime": 1797877024.7686627,
     "operations": [],
     "children": [
       {
         "name": "dial",
         "type": "LeafNode",
         "color": null,
-        "mtime": 1789475324.934652,
+        "mtime": 1797877024.7686627,
         "operations": [
           [
             "r",
@@ -47,13 +57,13 @@
           ]
         ],
         "model": "models/markings_project/dial-Dial-9f2c3557d753.stl",
-        "piece": "62f6c453fd92",
+        "piece": "851dc03019b6",
         "markings": [
           {
             "name": "digits",
             "model": "models/markings_project/dial-Dial-9f2c3557d753.marking-digits.stl",
             "color": "#FFFFFF",
-            "mtime": 1789475324.935652
+            "mtime": 1797877025.168676
           }
         ]
       },
@@ -61,22 +71,22 @@
         "name": "plate",
         "type": "LeafNode",
         "color": null,
-        "mtime": 1789475324.9386523,
+        "mtime": 1797797141.8834116,
         "operations": [],
-        "model": "models/markings_project/plate-Plate-a7cd5d8f8422.stl",
-        "piece": "2d8a0cac2bd1",
+        "model": "models/markings_project/plate-__Plate_,_markings_project_plate.py__-d5c4be96a4d1.stl",
+        "piece": "936d0b8e2eaf",
         "markings": [
           {
             "name": "badge",
-            "model": "models/markings_project/plate-Plate-a7cd5d8f8422.marking-badge.stl",
+            "model": "models/markings_project/plate-__Plate_,_markings_project_plate.py__-d5c4be96a4d1.marking-badge.stl",
             "color": "#FFFFFF",
-            "mtime": 1789475324.9386523
+            "mtime": 1797797141.8834116
           },
           {
             "name": "band",
-            "model": "models/markings_project/plate-Plate-a7cd5d8f8422.marking-band.stl",
+            "model": "models/markings_project/plate-__Plate_,_markings_project_plate.py__-d5c4be96a4d1.marking-band.stl",
             "color": "#C0C0C0",
-            "mtime": 1789475324.9386523
+            "mtime": 1797877025.168676
           }
         ]
       }
@@ -84,7 +94,7 @@
   },
   "pieces": [
     {
-      "id": "62f6c453fd92",
+      "id": "851dc03019b6",
       "name": "Dial",
       "sources": [
         "markings_project/dial.py"
@@ -102,13 +112,13 @@
       "watertight": true
     },
     {
-      "id": "2d8a0cac2bd1",
+      "id": "936d0b8e2eaf",
       "name": "Plate",
       "sources": [
         "markings_project/plate.stl"
       ],
       "models": [
-        "models/markings_project/plate-Plate-a7cd5d8f8422.stl"
+        "models/markings_project/plate-__Plate_,_markings_project_plate.py__-d5c4be96a4d1.stl"
       ],
       "count": 1,
       "size": [

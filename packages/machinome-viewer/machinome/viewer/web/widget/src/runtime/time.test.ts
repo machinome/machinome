@@ -13,12 +13,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bindingTable } from '../bindings';
 import type { Manifest } from '../types';
-import { loadClocked } from './document';
-import type { ClockedDocument } from './document';
-import { clockedMachine } from './machine';
+import { readMachine } from './document';
+import type { MachineDocument } from './document';
+import { runtimeOf } from './machine';
 
 const corpus = JSON.parse(readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
+  new URL('../machine-corpus.json', import.meta.url), 'utf8')) as {
     machines: { name: string; document: Record<string, unknown> }[];
   };
 
@@ -27,11 +27,11 @@ function counter() {
   const document = JSON.parse(JSON.stringify(
     (found as { document: unknown }).document)) as Manifest;
   // `Counter` has no motor: nothing in its document reads the clock.
-  expect((document as unknown as ClockedDocument & {
+  expect((document as unknown as MachineDocument & {
     machine: { rates: unknown[] };
   }).machine.rates).toEqual([]);
-  const url = 'clocked-corpus.json#Counter';
-  return clockedMachine(loadClocked(document as unknown as ClockedDocument,
+  const url = 'machine-corpus.json#Counter';
+  return runtimeOf(readMachine(document as unknown as MachineDocument,
                                     url, bindingTable(document, url)));
 }
 

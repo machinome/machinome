@@ -5,6 +5,27 @@ it carries release together and share one version.
 
 ## Unreleased
 
+- One machine. The viewer reads a document of version 17 alone, whose
+  `machine` block every machine carries, and refuses every earlier version
+  by name, saying to export the model again. `viewer.machine()` answers on
+  every document: `signal(name, {to, by, duration})` and `signal(name)`
+  answer a promise of one `{input, status, admitted}` per input moved;
+  `stop()`, `run()` and, on a stopped machine, `run(seconds)`, which
+  answers the run's record. The machine's time runs from the moment it is
+  loaded, every frame running it by the frame's seconds times the speed,
+  and a frame at rest draws nothing. A motor written with `rate=` turns its
+  part, and a play follows its source. The panel sends signals: a nudge, a
+  jog and a typed value on every input, the instruction buttons and the
+  speed ladder, and no play, step or elapsed readout. The export page's
+  `?t=` and `machinome viewer capture --time` are elapsed seconds, the
+  machine run from rest to the instant; `?autoplay=` is refused. The
+  development page keeps the machine across a republish of the same
+  identity and says when it reset it. `viewer.run()`, `setDriver`, `driver`,
+  `onDriverChange`, `setTime`, `trigger`, `machine().move`, `trigger`,
+  `step`, `rate`, `clockPlaying`, `setClockPlaying`, `drawing`,
+  `setSpeed(0)`, `usePose()`, `usePlay()` and the mount options `animation`,
+  `autoplay`, `time` and `run` are refused, each naming what to write.
+  Viewer API 36; document version 17 (`unify-the-simulation-model`).
 - The viewer draws each part in its material. It reads a document of
   version 16, in which a node's `color` may be a look, `{base_color,
   metallic, roughness, transmission_weight}`, alone or as a side of

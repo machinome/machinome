@@ -225,19 +225,19 @@ DRIVE = """async () => {
   machine.reset();
   machine.move('operand', { to: 4 });
   machine.move('crank', { by: 1100 });
-  const panel = host.querySelector('.clocked-controls');
+  const panel = host.querySelector('.panel-controls');
   const rows = (selector) => Array.from(
     panel.querySelectorAll(selector)).map((one) => one.dataset.input
       ?? one.dataset.readout);
   const chrome = {
     present: panel !== null,
-    inputs: rows('.clocked-input'),
-    readouts: rows('.clocked-readout'),
-    sliders: rows('.clocked-slider'),
+    inputs: rows('.panel-input'),
+    readouts: rows('.panel-readout'),
+    sliders: rows('.panel-slider'),
     // No transport: a clocked machine has no cadence to run or step,
     // and this one declares no CLOCK for one to advance either.
     transport: panel.querySelectorAll('.run-transport').length,
-    clockTransport: panel.querySelectorAll('.clocked-transport').length,
+    clockTransport: panel.querySelectorAll('.panel-transport').length,
     clockPlaying: machine.clockPlaying(),
   };
   // And the handle refuses to run a clock this machine has not got.
@@ -249,13 +249,13 @@ DRIVE = """async () => {
   }
   // A GESTURE at the control, not through the handle: press `+` on the
   // selector while the crank is off rest, and read what the panel says.
-  const plus = panel.querySelector('.clocked-plus[data-input="setting"]');
+  const plus = panel.querySelector('.panel-plus[data-input="setting"]');
   plus.click();
   // The panel is rebuilt from the layer after every gesture -- it is
   // pure data rendered whole -- so the outcome is read off the CURRENT
   // panel rather than the one the press was made on.
   const held = host.querySelector(
-    '.clocked-controls .clocked-outcome[data-input="setting"]').textContent;
+    '.panel-controls .panel-outcome[data-input="setting"]').textContent;
   const settingAfter = machine.state().setting;
 
   return {
@@ -319,13 +319,13 @@ class CalculatorInABrowserTest(TestCase):
                 }""")
                 page.wait_for_timeout(500)
                 page.screenshot(
-                    path=str(SHOTS / 'clocked-calculator-stroked.png'))
+                    path=str(SHOTS / 'panel-calculator-stroked.png'))
                 page.evaluate("""async () => {
                   window.__shot.machine().move('setting', { by: 1 });
                 }""")
                 page.wait_for_timeout(500)
                 page.screenshot(
-                    path=str(SHOTS / 'clocked-calculator-frozen.png'))
+                    path=str(SHOTS / 'panel-calculator-frozen.png'))
             finally:
                 browser.close()
 
@@ -442,8 +442,8 @@ class CalculatorInABrowserTest(TestCase):
         self.assertIn('held by knob.travel', result['held'])
         self.assertEqual(result['settingAfter'], 0)
 
-        self.assertTrue((SHOTS / 'clocked-calculator-stroked.png').is_file())
-        self.assertTrue((SHOTS / 'clocked-calculator-frozen.png').is_file())
+        self.assertTrue((SHOTS / 'panel-calculator-stroked.png').is_file())
+        self.assertTrue((SHOTS / 'panel-calculator-frozen.png').is_file())
 
     def test_the_inspector_keeps_clocked_controls_in_a_side_rail(self):
         """The inspector's navigator replaces duplicate chrome navigation."""
@@ -466,13 +466,13 @@ class CalculatorInABrowserTest(TestCase):
                   host.style.height = '260px';
                   const mounted = await MachinomeViewer.mountInspector(
                     host, 'viewer.json', { sidebar: 'collapsed' });
-                  const panel = host.querySelector('.clocked-controls');
+                  const panel = host.querySelector('.panel-controls');
                   const pane = host.querySelector('.machinome-inspector-viewer');
                   const style = getComputedStyle(panel);
                   const shown = (selector) => getComputedStyle(
                     panel.querySelector(selector)).display !== 'none';
                   const descenders = Array.from(
-                    panel.querySelectorAll('.clocked-descend'));
+                    panel.querySelectorAll('.panel-descend'));
                   const answer = {
                     panelWidth: panel.getBoundingClientRect().width,
                     paneWidth: pane.getBoundingClientRect().width,
@@ -483,29 +483,29 @@ class CalculatorInABrowserTest(TestCase):
                     visibleDescenders: descenders.filter(
                       (one) => getComputedStyle(one).display !== 'none').length,
                     visibleDescenderSeparators: Array.from(panel.querySelectorAll(
-                      '.clocked-descend-separator')).filter(
+                      '.panel-descend-separator')).filter(
                         (one) => getComputedStyle(one).display !== 'none').length,
-                    resetVisible: shown('.clocked-reset'),
-                    inputVisible: shown('.clocked-input'),
-                    instructionVisible: shown('.clocked-instruction'),
+                    resetVisible: shown('.panel-reset'),
+                    inputVisible: shown('.panel-input'),
+                    instructionVisible: shown('.panel-instruction'),
                     canReset: typeof mounted.viewer.machine().reset === 'function',
                   };
                   panel.scrollTop = panel.scrollHeight - panel.clientHeight;
                   answer.scrollBeforeSlider = panel.scrollTop;
                   const slider = panel.querySelector(
-                    '.clocked-slider[data-input="operand"]');
+                    '.panel-slider[data-input="operand"]');
                   slider.value = '4';
                   slider.dispatchEvent(new Event('change', { bubbles: true }));
                   answer.scrollAfterSlider = host.querySelector(
-                    '.clocked-controls').scrollTop;
+                    '.panel-controls').scrollTop;
                   mounted.dispose();
                   const plain = await MachinomeViewer.mount(
                     host, 'viewer.json', {});
-                  const plainPanel = host.querySelector('.clocked-controls');
+                  const plainPanel = host.querySelector('.panel-controls');
                   answer.plainDescenderVisible = getComputedStyle(
-                    plainPanel.querySelector('.clocked-descend')).display !== 'none';
+                    plainPanel.querySelector('.panel-descend')).display !== 'none';
                   answer.plainResetVisible = getComputedStyle(
-                    plainPanel.querySelector('.clocked-reset')).display !== 'none';
+                    plainPanel.querySelector('.panel-reset')).display !== 'none';
                   plain.dispose();
                   return answer;
                 }""")
@@ -555,15 +555,15 @@ PLAY = """async () => {
   });
   const viewer = await MachinomeViewer.mount(host, 'viewer.json', {});
   const machine = viewer.machine();
-  const panel = () => host.querySelector('.clocked-controls');
+  const panel = () => host.querySelector('.panel-controls');
   const field = (id) => Number(panel().querySelector(
-    `.clocked-value[data-input="${id}"]`).value);
+    `.panel-value[data-input="${id}"]`).value);
   const readout = (id) => panel().querySelector(
-    `.clocked-readout-value[data-readout="${id}"]`).textContent;
+    `.panel-readout-value[data-readout="${id}"]`).textContent;
   const button = () => panel().querySelector(
-    '.clocked-instruction[data-instruction="Stroke"]');
+    '.panel-instruction[data-instruction="Stroke"]');
   const outcome = () => panel().querySelector(
-    '.clocked-outcome[data-instruction="Stroke"]').textContent;
+    '.panel-outcome[data-instruction="Stroke"]').textContent;
   const shot = () => host.querySelector('canvas').toDataURL();
   // The test's own waits go through the RAW callback, so waiting for a
   // frame is never counted as the cost of one.
@@ -631,7 +631,7 @@ PLAY = """async () => {
   button().click();
   await frame();
   const midDrawing = field('crank');
-  panel().querySelector('.clocked-plus[data-input="feed"]').click();
+  panel().querySelector('.panel-plus[data-input="feed"]').click();
   // The gesture LANDS the instruction's drawing -- the crank stands at
   // its end -- and STARTS ITS OWN: `feed` reads the transition's ORIGIN
   // although the machine already banks its end (OpenSpec
@@ -761,15 +761,15 @@ class InstructionDrawnInABrowserTest(TestCase):
                     host, 'viewer.json', {});
                   window.__play.machine().move('operand', { to: 4 });
                   host.querySelector(
-                    '.clocked-instruction[data-instruction="Stroke"]')
+                    '.panel-instruction[data-instruction="Stroke"]')
                     .click();
                 }""")
                 page.wait_for_timeout(900)
                 page.screenshot(
-                    path=str(SHOTS / 'clocked-instruction-mid-stroke.png'))
+                    path=str(SHOTS / 'panel-instruction-mid-stroke.png'))
                 page.wait_for_timeout(1600)
                 page.screenshot(
-                    path=str(SHOTS / 'clocked-instruction-landed.png'))
+                    path=str(SHOTS / 'panel-instruction-landed.png'))
             finally:
                 browser.close()
 
@@ -886,8 +886,8 @@ class InstructionDrawnInABrowserTest(TestCase):
         self.assertEqual(result['apiVersion'], 35)
 
         self.assertTrue(
-            (SHOTS / 'clocked-instruction-mid-stroke.png').is_file())
-        self.assertTrue((SHOTS / 'clocked-instruction-landed.png').is_file())
+            (SHOTS / 'panel-instruction-mid-stroke.png').is_file())
+        self.assertTrue((SHOTS / 'panel-instruction-landed.png').is_file())
 
 
 #: A GESTURE on a HANDLE, drawn (OpenSpec `draw-every-request`). The
@@ -913,17 +913,17 @@ GESTURE = """async () => {
   // Kept for the REAL POINTER gesture the harness drives afterwards.
   window.__gesture = viewer;
   const machine = viewer.machine();
-  const panel = () => host.querySelector('.clocked-controls');
+  const panel = () => host.querySelector('.panel-controls');
   const at = (selector) => panel().querySelector(selector);
-  const box = (id) => at(`.clocked-value[data-input="${id}"]`);
+  const box = (id) => at(`.panel-value[data-input="${id}"]`);
   const field = (id) => Number(box(id).value);
   const outcome = (id) => at(
-    `.clocked-outcome[data-input="${id}"]`).textContent;
-  const plus = (id) => at(`.clocked-plus[data-input="${id}"]`);
+    `.panel-outcome[data-input="${id}"]`).textContent;
+  const plus = (id) => at(`.panel-plus[data-input="${id}"]`);
   const shot = () => host.querySelector('canvas').toDataURL();
   const frame = () => new Promise((resolve) => raw(() => resolve()));
   const setAmount = (id, amount) => {
-    const amountBox = at(`.clocked-nudge[data-input="${id}"]`);
+    const amountBox = at(`.panel-nudge[data-input="${id}"]`);
     amountBox.value = String(amount);
     amountBox.dispatchEvent(new Event('change'));
   };
@@ -953,7 +953,7 @@ GESTURE = """async () => {
   const firstPress = { admitted: outcome('crank'),
                        crank: machine.state().crank };
   for (let n = 0; n < 40; n += 1) await frame();
-  at('.clocked-reset').click();
+  at('.panel-reset').click();
   const rebuilt = { crank: machine.state().crank };
 
   // ---- 1. ONE NUDGE of a whole turn, sampled every frame ----------
@@ -1021,7 +1021,7 @@ GESTURE = """async () => {
 
   // ---- 4. A RANGED, WHOLE-NUMBER input: the slider's commit --------
   machine.reset();
-  const slider = at('.clocked-slider[data-input="operand"]');
+  const slider = at('.panel-slider[data-input="operand"]');
   slider.value = '9';
   slider.dispatchEvent(new Event('change'));
   const operandAtOnce = field('operand');
@@ -1029,7 +1029,7 @@ GESTURE = """async () => {
   const landedOperand = { operand: field('operand'),
                           bank: machine.state(),
                           thumb: Number(at(
-                            '.clocked-slider[data-input="operand"]').value) };
+                            '.panel-slider[data-input="operand"]').value) };
 
   // ---- 5. The landing IS one move('crank', {by: 360}) by hand ------
   machine.reset();
@@ -1096,7 +1096,7 @@ GESTURE = """async () => {
                 () => plus('feed').click());
   // The instruction's own PRESS, unchanged: its declared duration.
   await measure('press', 'crank', () => {},
-                () => at('.clocked-instruction[data-instruction="Stroke"]')
+                () => at('.panel-instruction[data-instruction="Stroke"]')
                   .click());
 
   // ---- 8. A gesture an interlock CLIPS is drawn for the travel the
@@ -1149,7 +1149,7 @@ WATCH_TRACK = """() => {
   const raw = window.requestAnimationFrame.bind(window);
   const read = () => {
     const box = document.querySelector(
-      '.clocked-value[data-input="operand"]');
+      '.panel-value[data-input="operand"]');
     return box === null ? null : Number(box.value);
   };
   const tick = () => {
@@ -1181,20 +1181,20 @@ FREEZE = """async (frames) => {
     callback(stamp);
   });
   const viewer = await MachinomeViewer.mount(host, 'viewer.json', {});
-  const panel = () => host.querySelector('.clocked-controls');
+  const panel = () => host.querySelector('.panel-controls');
   const at = (selector) => panel().querySelector(selector);
   viewer.machine().move('operand', { to: 4 });
-  const amount = at('.clocked-nudge[data-input="crank"]');
+  const amount = at('.panel-nudge[data-input="crank"]');
   amount.value = '360';
   amount.dispatchEvent(new Event('change'));
   // The amount reaches the button at the next rebuild, so the reset
   // that follows is what arms this nudge.
-  at('.clocked-reset').click();
+  at('.panel-reset').click();
   viewer.machine().move('operand', { to: 4 });
   budget = frames;
-  at('.clocked-plus[data-input="crank"]').click();
+  at('.panel-plus[data-input="crank"]').click();
   await new Promise((resolve) => setTimeout(resolve, 3000));
-  const read = { crank: Number(at('.clocked-value[data-input="crank"]').value),
+  const read = { crank: Number(at('.panel-value[data-input="crank"]').value),
                  bank: viewer.machine().state() };
   window.requestAnimationFrame = previous;
   return read;
@@ -1254,7 +1254,7 @@ class GestureDrawnInABrowserTest(TestCase):
                 # request, and drawn like every other.
                 page.evaluate(WATCH_TRACK)
                 track_box = page.locator(
-                    '.clocked-slider[data-input="operand"]').bounding_box()
+                    '.panel-slider[data-input="operand"]').bounding_box()
                 page.mouse.click(
                     track_box['x'] + track_box['width'] * 0.95,
                     track_box['y'] + track_box['height'] / 2)
@@ -1266,16 +1266,16 @@ class GestureDrawnInABrowserTest(TestCase):
                 # and the same nudge landed.
                 frozen = page.evaluate(FREEZE, 30)
                 page.screenshot(
-                    path=str(SHOTS / 'clocked-gesture-mid-nudge.png'))
+                    path=str(SHOTS / 'panel-gesture-mid-nudge.png'))
                 # THREE QUARTERS through the SAME two-second stroke:
                 # a second point of one tempo-drawn gesture, which a
                 # fifth of a second had no room to hold (task 4.6).
                 late = page.evaluate(FREEZE, 90)
                 page.screenshot(
-                    path=str(SHOTS / 'clocked-gesture-at-tempo.png'))
+                    path=str(SHOTS / 'panel-gesture-at-tempo.png'))
                 landed = page.evaluate(FREEZE, 10_000)
                 page.screenshot(
-                    path=str(SHOTS / 'clocked-gesture-landed.png'))
+                    path=str(SHOTS / 'panel-gesture-landed.png'))
             finally:
                 browser.close()
 
@@ -1498,9 +1498,9 @@ class GestureDrawnInABrowserTest(TestCase):
         self.assertGreater(late['crank'], frozen['crank'])
         self.assertLess(late['crank'], 360)
         self.assertEqual(landed['crank'], 360)
-        self.assertTrue((SHOTS / 'clocked-gesture-mid-nudge.png').is_file())
-        self.assertTrue((SHOTS / 'clocked-gesture-at-tempo.png').is_file())
-        self.assertTrue((SHOTS / 'clocked-gesture-landed.png').is_file())
+        self.assertTrue((SHOTS / 'panel-gesture-mid-nudge.png').is_file())
+        self.assertTrue((SHOTS / 'panel-gesture-at-tempo.png').is_file())
+        self.assertTrue((SHOTS / 'panel-gesture-landed.png').is_file())
         self.assertEqual(result['apiVersion'], 35)
 
 
@@ -1516,18 +1516,18 @@ FIRST_FRAME = """async () => {
   const raw = window.requestAnimationFrame.bind(window);
   const viewer = await MachinomeViewer.mount(host, 'viewer.json', {});
   const machine = viewer.machine();
-  const panel = () => host.querySelector('.clocked-controls');
+  const panel = () => host.querySelector('.panel-controls');
   const at = (selector) => panel().querySelector(selector);
-  const field = (id) => Number(at(`.clocked-value[data-input="${id}"]`).value);
+  const field = (id) => Number(at(`.panel-value[data-input="${id}"]`).value);
   const instruction = (name) => at(
-    `.clocked-instruction[data-instruction="${name}"]`);
-  const plus = (id) => at(`.clocked-plus[data-input="${id}"]`);
+    `.panel-instruction[data-instruction="${name}"]`);
+  const plus = (id) => at(`.panel-plus[data-input="${id}"]`);
   const frame = () => new Promise((resolve) => raw(() => resolve()));
   const frames = async (count) => {
     for (let n = 0; n < count; n += 1) await frame();
   };
   const setAmount = (id, amount) => {
-    const amountBox = at(`.clocked-nudge[data-input="${id}"]`);
+    const amountBox = at(`.panel-nudge[data-input="${id}"]`);
     amountBox.value = String(amount);
     amountBox.dispatchEvent(new Event('change'));
   };
@@ -1607,7 +1607,7 @@ FIRST_FRAME = """async () => {
   // The amount reaches the button at the next rebuild; the panel's
   // reset is that rebuild.
   setAmount('crank', 360);
-  at('.clocked-reset').click();
+  at('.panel-reset').click();
   await frames(3);
   draws = 0;
   plus('crank').click();

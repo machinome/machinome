@@ -2009,8 +2009,8 @@ class FullscreenE2ETest(TestCase):
 
     def test_f_in_a_clocked_value_field_does_not_enter_full_screen(self):
         with self.open_page(f'{self.base}/calculator/index.html') as (page, errors):
-            page.wait_for_selector('.clocked-value')
-            page.locator('.clocked-value').first.click()
+            page.wait_for_selector('.panel-value')
+            page.locator('.panel-value').first.click()
             page.keyboard.press('f')
             self.assertIsNone(page.evaluate('document.fullscreenElement'))
             self.assertEqual(errors, [])
@@ -2246,7 +2246,7 @@ class OnDemandClockedTest(TestCase):
               return {
                 canvases: host.querySelectorAll('canvas').length,
                 controls: Array.from(host.querySelectorAll(
-                  'button, input, select, textarea, .clocked-controls, '
+                  'button, input, select, textarea, .panel-controls, '
                   + '.machinome-fullscreen, .animation-controls, .run-transport'))
                   .map((element) => element.outerHTML.slice(0, 80)),
                 fullscreen: document.querySelectorAll('.machinome-fullscreen').length,

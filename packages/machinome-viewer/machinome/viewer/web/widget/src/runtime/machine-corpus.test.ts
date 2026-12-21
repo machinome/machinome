@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
-// The conformance corpus of signals and runs. `src/clocked-corpus.json` is
+// The conformance corpus of signals and runs. `src/machine-corpus.json` is
 // machinome's `tests/machine-corpus.json`, copied BYTE FOR BYTE: written by
 // the framework's `tools/generate_machine_corpus.py` from its own engine,
 // so every number in it is one that engine produced and none is
@@ -25,14 +25,15 @@
 // foot of this file is read off the replay itself, so nothing else can
 // narrow it.
 
+import { REMOVED_BLOCKS } from '../refusals';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bindingTable } from '../bindings';
 import type { Manifest } from '../types';
-import { loadClocked } from './document';
-import { clockedMachine } from './machine';
-import type { ClockedMachine, ClockedSnapshot, Run } from './machine';
+import { readMachine } from './document';
+import { runtimeOf } from './machine';
+import type { MachineRuntime, MachineSnapshot, Run } from './machine';
 
 interface CorpusSignal {
   name: string;
@@ -100,7 +101,7 @@ interface Corpus {
 // which would turn a recorded `-0.0` into `0`. A browser reading a real
 // document goes through `Response.json()`, which preserves it.
 const CORPUS_BYTES = readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url));
+  new URL('../machine-corpus.json', import.meta.url));
 
 const fixture = JSON.parse(CORPUS_BYTES.toString('utf8')) as Corpus;
 
@@ -112,11 +113,10 @@ const FLOAT = fixture.tolerance.float;
  * file skips a step. */
 const WAITING: Record<string, { from: number; waits: string }> = {};
 
-/** The framework names the refusal of a machine it cannot run
- * `MachineError`; this runtime's class is still `ClockedError` until the
- * runtime's names are renamed. The one place the two are read as one. */
+/** A refusal's kind as this runtime names it: as the framework names
+ * it. */
 function kindOf(recorded: string): string {
-  return recorded === 'MachineError' ? 'ClockedError' : recorded;
+  return recorded;
 }
 
 /** Every number nested anywhere inside a recorded step. */
@@ -144,11 +144,11 @@ function replayed(entry: CorpusMachine): number {
  * from the replay rather than asserted beside it. */
 const compared = { machines: new Set<string>(), steps: 0, numbers: 0 };
 
-function machineOf(entry: CorpusMachine): ClockedMachine {
-  const url = `clocked-corpus.json#${entry.name}`;
+function machineOf(entry: CorpusMachine): MachineRuntime {
+  const url = `machine-corpus.json#${entry.name}`;
   const document = entry.document as unknown as Manifest;
-  return clockedMachine(
-    loadClocked(document, url, bindingTable(document, url)));
+  return runtimeOf(
+    readMachine(document, url, bindingTable(document, url)));
 }
 
 function exactly(found: unknown, want: unknown, where: string): void {
@@ -199,9 +199,9 @@ function sameRun(found: Run, want: CorpusRecord, where: string): void {
   });
 }
 
-function replayStep(machine: ClockedMachine, step: CorpusStep,
+function replayStep(machine: MachineRuntime, step: CorpusStep,
                     expected: CorpusRecord,
-                    snapshots: Map<string, ClockedSnapshot>,
+                    snapshots: Map<string, MachineSnapshot>,
                     where: string, census = false): void {
   if (census) {
     compared.steps += 1;
@@ -241,7 +241,7 @@ function replayStep(machine: ClockedMachine, step: CorpusStep,
   } else if (step.snapshot !== undefined) {
     snapshots.set(step.snapshot, machine.snapshot());
   } else if (step.restore !== undefined) {
-    machine.restore(snapshots.get(step.restore) as ClockedSnapshot);
+    machine.restore(snapshots.get(step.restore) as MachineSnapshot);
   } else if (step.reset === true) {
     machine.reset();
   } else {
@@ -253,7 +253,7 @@ function replayStep(machine: ClockedMachine, step: CorpusStep,
 
 function replay(entry: CorpusMachine, census = false): void {
   const machine = machineOf(entry);
-  const snapshots = new Map<string, ClockedSnapshot>();
+  const snapshots = new Map<string, MachineSnapshot>();
   entry.script.slice(0, replayed(entry)).forEach((step, index) => {
     replayStep(machine, step, entry.requests[index], snapshots,
                `${entry.name} step ${index} ${JSON.stringify(step)}`, census);
@@ -282,9 +282,10 @@ describe('the corpus', () => {
       expect(entry.document.machine, entry.name).toBeDefined();
       expect(entry.document.root, entry.name).toBeDefined();
       expect(entry.document.states, entry.name).toBeDefined();
-      expect(entry.document.clocked, entry.name).toBeUndefined();
-      expect(entry.document.program, entry.name).toBeUndefined();
-      expect(entry.document.animation, entry.name).toBeUndefined();
+      for (const block of REMOVED_BLOCKS) {
+        expect((entry.document as Record<string, unknown>)[block], entry.name)
+          .toBeUndefined();
+      }
       expect(entry.requests.length, entry.name).toBe(entry.script.length);
     }
   });
@@ -436,14 +437,14 @@ describe('a named signal and the same signal by hand', () => {
 
   it('is reproduced by this runtime, both ways', () => {
     const machine = machineOf(entry);
-    const snapshots = new Map<string, ClockedSnapshot>();
+    const snapshots = new Map<string, MachineSnapshot>();
     entry.script.slice(0, 24).forEach((step, index) => replayStep(
       machine, step, entry.requests[index], snapshots,
       `Calculator step ${index}`));
     machine.signal('Stroke');
     const pressed = machine.run(2);
     const bankPressed = machine.state();
-    machine.restore(snapshots.get('d') as ClockedSnapshot);
+    machine.restore(snapshots.get('d') as MachineSnapshot);
     machine.signal('crank', { by: 360, duration: 2 });
     const byHand = machine.run(2);
     expect(pressed).toEqual(byHand);

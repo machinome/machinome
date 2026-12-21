@@ -1,37 +1,188 @@
 {
   "format": "machinome-export",
-  "version": 2,
-  "animation": {
-    "fps": 30,
-    "frames": 360
+  "version": 17,
+  "drivers": {
+    "on": {
+      "default": 1.0,
+      "range": [
+        0,
+        1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    }
   },
-  "drivers": {},
+  "states": {},
   "instructions": {},
+  "bindings": [
+    {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+    },
+    {
+      "name": "_b1",
+      "expression": "(360 * on)"
+    },
+    {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+    },
+    {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+    },
+    {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+    },
+    {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+    },
+    {
+      "name": "_b6",
+      "expression": "(time - _rate1_since)"
+    },
+    {
+      "name": "_b7",
+      "expression": "(_rate1_rate + _b1)"
+    },
+    {
+      "name": "_b8",
+      "expression": "(_b6 * _b7)"
+    },
+    {
+      "name": "_b9",
+      "expression": "(_b8 / 2.0)"
+    },
+    {
+      "name": "_b10",
+      "expression": "(_rate1_carried + _b9)"
+    },
+    {
+      "name": "_b11",
+      "expression": "(time - _rate2_since)"
+    },
+    {
+      "name": "_b12",
+      "expression": "(_rate2_rate + _b1)"
+    },
+    {
+      "name": "_b13",
+      "expression": "(_b11 * _b12)"
+    },
+    {
+      "name": "_b14",
+      "expression": "(_b13 / 2.0)"
+    },
+    {
+      "name": "_b15",
+      "expression": "(_rate2_carried + _b14)"
+    }
+  ],
+  "machine": {
+    "identity": "3d36aa52fd216b149a596096d609762a39344d4cd386fb72f2ff242843540ab2",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [
+      {
+        "sources": [
+          "on"
+        ],
+        "coordinate": "b0.turn",
+        "position": null,
+        "rate": "_b1",
+        "memory": {
+          "carried": "_rate0_carried",
+          "since": "_rate0_since",
+          "rate": "_rate0_rate",
+          "branches": []
+        },
+        "travel": "_b5",
+        "switches": [],
+        "shapes": {
+          "on": "affine"
+        },
+        "description": "on drives b0.turn",
+        "stated_by": "Spinner"
+      },
+      {
+        "sources": [
+          "on"
+        ],
+        "coordinate": "b1.turn",
+        "position": null,
+        "rate": "_b1",
+        "memory": {
+          "carried": "_rate1_carried",
+          "since": "_rate1_since",
+          "rate": "_rate1_rate",
+          "branches": []
+        },
+        "travel": "_b10",
+        "switches": [],
+        "shapes": {
+          "on": "affine"
+        },
+        "description": "on drives b1.turn",
+        "stated_by": "Spinner"
+      },
+      {
+        "sources": [
+          "on"
+        ],
+        "coordinate": "b2.turn",
+        "position": null,
+        "rate": "_b1",
+        "memory": {
+          "carried": "_rate2_carried",
+          "since": "_rate2_since",
+          "rate": "_rate2_rate",
+          "branches": []
+        },
+        "travel": "_b15",
+        "switches": [],
+        "shapes": {
+          "on": "affine"
+        },
+        "description": "on drives b2.turn",
+        "stated_by": "Spinner"
+      }
+    ],
+    "plays": []
+  },
   "root": {
     "name": "Spinner",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1784389226.431743,
+    "mtime": 1797846109.3370197,
     "operations": [],
     "children": [
       {
-        "name": "Hub",
+        "name": "hub",
         "type": "LeafNode",
         "color": "#cc4444",
-        "mtime": 1784389226.431743,
+        "mtime": 1797797141.9464138,
         "operations": [],
         "model": "models/spinner_project/hub-Hub-d87c9ca31f37.stl",
-        "piece": "d42b35da2362"
+        "piece": "00fc07a3ea46"
       },
       {
         "name": "b0",
         "type": "LeafNode",
         "color": "#4477cc",
-        "mtime": 1784389226.4307427,
+        "mtime": 1797846109.3370197,
         "operations": [
           [
             "r",
-            "($t * 360)",
+            "_b5",
             [
               0,
               0,
@@ -39,15 +190,24 @@
             ]
           ]
         ],
-        "model": "models/spinner_project/blade-Blade-b300137c3d8c.stl",
-        "piece": "34e02e4a2bd5"
+        "model": "models/spinner_project/blade-SpinningBlade-12706701e906.stl",
+        "piece": "69de26295801"
       },
       {
         "name": "b1",
         "type": "LeafNode",
         "color": "#4477cc",
-        "mtime": 1784389226.4307427,
+        "mtime": 1797846109.3370197,
         "operations": [
+          [
+            "r",
+            "_b10",
+            [
+              0,
+              0,
+              1
+            ]
+          ],
           [
             "r",
             "120",
@@ -56,26 +216,26 @@
               0,
               1
             ]
-          ],
-          [
-            "r",
-            "($t * 360)",
-            [
-              0,
-              0,
-              1
-            ]
           ]
         ],
-        "model": "models/spinner_project/blade-Blade-b300137c3d8c.stl",
-        "piece": "34e02e4a2bd5"
+        "model": "models/spinner_project/blade-SpinningBlade-12706701e906.stl",
+        "piece": "69de26295801"
       },
       {
         "name": "b2",
         "type": "LeafNode",
         "color": "#4477cc",
-        "mtime": 1784389226.4307427,
+        "mtime": 1797846109.3370197,
         "operations": [
+          [
+            "r",
+            "_b15",
+            [
+              0,
+              0,
+              1
+            ]
+          ],
           [
             "r",
             "240",
@@ -84,25 +244,16 @@
               0,
               1
             ]
-          ],
-          [
-            "r",
-            "($t * 360)",
-            [
-              0,
-              0,
-              1
-            ]
           ]
         ],
-        "model": "models/spinner_project/blade-Blade-b300137c3d8c.stl",
-        "piece": "34e02e4a2bd5"
+        "model": "models/spinner_project/blade-SpinningBlade-12706701e906.stl",
+        "piece": "69de26295801"
       }
     ]
   },
   "pieces": [
     {
-      "id": "d42b35da2362",
+      "id": "00fc07a3ea46",
       "name": "Hub",
       "sources": [
         "spinner_project/hub.py"
@@ -120,13 +271,13 @@
       "watertight": true
     },
     {
-      "id": "34e02e4a2bd5",
-      "name": "Blade",
+      "id": "69de26295801",
+      "name": "SpinningBlade",
       "sources": [
         "spinner_project/blade.py"
       ],
       "models": [
-        "models/spinner_project/blade-Blade-b300137c3d8c.stl"
+        "models/spinner_project/blade-SpinningBlade-12706701e906.stl"
       ],
       "count": 3,
       "size": [

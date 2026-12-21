@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
-import { refuseMountOptions } from './refusals';
+import { refuseAutoplayQuery, refuseMountOptions } from './refusals';
 import * as THREE from 'three';
 import type {
   ViewerOptions, DriverControlsMode, PartControlsMode, VectorInput,
@@ -30,13 +30,13 @@ export interface ResolvedViewerOptions {
 }
 
 /** What an on-demand mount accepts of the DOCUMENT (OpenSpec
- * `on-demand-clocked`, design D1). The options cannot answer it: they are
+ * the on-demand mount's change, design D1). The options cannot answer it: they are
  * resolved before the document is loaded, so the mount asks this at the
  * load and at every republish.
  *
  * Without a frame loop, a running PROGRAM cannot advance (its ticks are
  * the loop's), and a posed document's instructions are driver ramps the
- * loop advances. A CLOCKED machine needs neither: each request poses and
+ * loop advances. A machine needs neither: each request poses and
  * draws before it returns, and its two verbs that draw over wall seconds
  * refuse themselves (`assertFrameLoop`). */
 export function assertOnDemandDocument(
@@ -72,6 +72,24 @@ export function assertFrameLoop(
   throw new Error(
     `${verb} needs the frame loop, which a renderMode 'on-demand' viewer `
     + `does not run. ${advice}`);
+}
+
+/** The instant the export page's query states, in elapsed seconds: `?t=`,
+ * the machine run from rest to it before the first picture, or zero where
+ * the page states none. `?autoplay=` is refused, and so is a `?t=` that is
+ * not a finite number of seconds at or after zero. */
+export function exportPageInstant(search: URLSearchParams): number {
+  const autoplay = search.get('autoplay');
+  if (autoplay !== null) refuseAutoplayQuery(autoplay);
+  const stated = search.get('t');
+  if (stated === null) return 0;
+  const instant = Number(stated);
+  if (!Number.isFinite(instant) || instant < 0) {
+    throw new Error(
+      `?t=${stated} is not an instant: ?t= states the seconds the machine `
+      + 'runs from rest, a finite number at or after zero.');
+  }
+  return instant;
 }
 
 export function resolveOptions(

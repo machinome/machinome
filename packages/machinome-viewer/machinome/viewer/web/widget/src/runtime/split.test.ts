@@ -15,9 +15,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bindingTable } from '../bindings';
 import type { Manifest } from '../types';
-import { loadClocked } from './document';
-import type { ClockedDocument } from './document';
-import { clockedMachine } from './machine';
+import { readMachine } from './document';
+import type { MachineDocument } from './document';
+import { runtimeOf } from './machine';
 import type { SignalWords } from './machine';
 
 interface Step {
@@ -35,15 +35,15 @@ interface Machine {
 }
 
 const signalled = JSON.parse(readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
+  new URL('../machine-corpus.json', import.meta.url), 'utf8')) as {
     machines: Machine[];
   };
 
 function machineOf(entry: Machine) {
   const document = JSON.parse(JSON.stringify(entry.document));
-  const url = `clocked-corpus.json#${entry.name}`;
-  return clockedMachine(loadClocked(
-    document as ClockedDocument, url,
+  const url = `machine-corpus.json#${entry.name}`;
+  return runtimeOf(readMachine(
+    document as MachineDocument, url,
     bindingTable(document as Manifest, url)));
 }
 
@@ -139,9 +139,9 @@ function signalledMachine(name: string,
   const document = JSON.parse(JSON.stringify(entry.document)) as
     Record<string, unknown>;
   edit(document);
-  const url = `clocked-corpus.json#${name}`;
-  return clockedMachine(loadClocked(
-    document as unknown as ClockedDocument, url,
+  const url = `machine-corpus.json#${name}`;
+  return runtimeOf(readMachine(
+    document as unknown as MachineDocument, url,
     bindingTable(document as unknown as Manifest, url)));
 }
 
@@ -416,8 +416,8 @@ const CHATTERING = {
 describe('a bound\'s level crossed more often than the maximum', () => {
   it('halts the signal at the bound over a second, never refuses it', () => {
     const copy = JSON.parse(JSON.stringify(CHATTERING)) as Manifest;
-    const machine = clockedMachine(loadClocked(
-      copy as unknown as ClockedDocument, 'chattering.json',
+    const machine = runtimeOf(readMachine(
+      copy as unknown as MachineDocument, 'chattering.json',
       bindingTable(copy, 'chattering.json')));
     machine.restore({ identity: machine.identity(),
                       bank: { ...machine.state(), feed: 20 } });

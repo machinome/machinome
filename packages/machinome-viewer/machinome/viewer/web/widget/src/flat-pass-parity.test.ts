@@ -17,8 +17,8 @@
 // its cone left to the walk) or not served.
 //
 // What each document poses: every machine of the corpus with a bindings
-// table, by `clockedMachine` with a `pose` hook posing every bank a run
-// commits by `clockedScope`, over the corpus's own script of signals and
+// table, by `runtimeOf` with a `pose` hook posing every bank a run
+// commits by `bankScope`, over the corpus's own script of signals and
 // runs; the parity fixture's cases at their own scopes through its table.
 //
 // Every document is read from its bytes: a JSON import drops `-0`.
@@ -44,10 +44,10 @@ import { evalExpr } from './evaluator';
 import { bindingTable } from './bindings';
 import type { BindingTable } from './bindings';
 import { WidgetTree } from './tree';
-import { loadClocked } from './clocked/document';
-import { clockedMachine } from './clocked/machine';
-import type { ClockedSnapshot, SignalWords } from './clocked/machine';
-import { clockedScope } from './clocked/pose';
+import { readMachine } from './runtime/document';
+import { runtimeOf } from './runtime/machine';
+import type { MachineSnapshot, SignalWords } from './runtime/machine';
+import { bankScope } from './runtime/pose';
 import type { Manifest, ManifestNode } from './types';
 
 const read = (path: string): any => JSON.parse(
@@ -266,12 +266,12 @@ interface Step {
  * at -- its memory included, which a motor's part reads. */
 function driveMachine(prover: Prover,
                       machineOf: (pose: (bank: Record<string, number>) => void) =>
-                        ReturnType<typeof clockedMachine>,
+                        ReturnType<typeof runtimeOf>,
                       script: Step[]): void {
   const table = prover.table;
-  const machine = machineOf((bank) => prover.pose(clockedScope(bank, 0, table)));
-  prover.attempt(() => prover.pose(clockedScope(machine.snapshot().bank, 0, table)));
-  const snapshots = new Map<string, ClockedSnapshot>();
+  const machine = machineOf((bank) => prover.pose(bankScope(bank, 0, table)));
+  prover.attempt(() => prover.pose(bankScope(machine.snapshot().bank, 0, table)));
+  const snapshots = new Map<string, MachineSnapshot>();
   for (const step of script) {
     prover.attempt(() => {
       if (step.signal !== undefined) {
@@ -288,7 +288,7 @@ function driveMachine(prover: Prover,
       }
     });
     // The bank standing after the step, at a second evaluator time.
-    prover.attempt(() => prover.pose(clockedScope(machine.snapshot().bank, 0.37, table)));
+    prover.attempt(() => prover.pose(bankScope(machine.snapshot().bank, 0.37, table)));
   }
 }
 
@@ -315,17 +315,17 @@ describe('the flat pass agrees with the walk on every committed document with a 
       + '| inputs | covered | comparisons | refusals', ...lines].join('\n'));
   });
 
-  const corpus = read('./clocked-corpus.json');
+  const corpus = read('./machine-corpus.json');
   for (const entry of corpus.machines.filter((one: any) => namesOf(one.document).length > 0)) {
     it(`corpus ${entry.name}`, async () => {
-      const url = `clocked-corpus.json#${entry.name}`;
+      const url = `machine-corpus.json#${entry.name}`;
       const document = entry.document as Manifest;
       resetExpressionMetrics();
       const table = bindingTable(document, url);
       const prover = await new Prover(`corpus/${entry.name}`, table, namesOf(document),
         document.root).mount();
-      driveMachine(prover, (pose) => clockedMachine(
-        loadClocked(document as never, url, table), { pose }), entry.script);
+      driveMachine(prover, (pose) => runtimeOf(
+        readMachine(document as never, url, table), { pose }), entry.script);
       conclude(prover);
     }, 120_000);
   }

@@ -12,10 +12,10 @@ import { assertRenderable } from './viewer';
 import { RIGID, WidgetTree } from './tree';
 import { MaterialPresentation, DIM_FACTOR, placeOf } from './presentation';
 import { bindingTable } from './bindings';
-import { clockedScope } from './clocked/pose';
+import { bankScope } from './runtime/pose';
 import type { Manifest, ManifestNode } from './types';
 import posedFixture from '../../../../../tests/fixtures/state-color/posed/manifest.json';
-import clockedFixture from '../../../../../tests/fixtures/state-color/stated/manifest.json';
+import statedFixture from '../../../../../tests/fixtures/state-color/stated/manifest.json';
 
 const ON = '#ffd978', OFF = '#e5dfce';
 const choice = (when = 'powered') => ({ when, on: ON, off: OFF });
@@ -50,7 +50,7 @@ describe('model colors', () => {
   it.each([
     // A document of the one form carries its machine on every machine.
     ['posed', posedFixture],
-    ['clocked', clockedFixture],
+    ['stated', statedFixture],
   ])('loads the standard-produced %s document as a machine', (_name, raw) => {
     const loaded = assertRenderable(raw as Manifest, '/standard.json');
     expect(loaded.machine).not.toBeNull();
@@ -80,7 +80,7 @@ describe('model colors', () => {
     };
     const count = loadAsync.mock.calls.length;
     for (const powered of [1, 0, -2, 0]) {
-      tree.update(clockedScope({ powered }, 0, table), changed('powered'));
+      tree.update(bankScope({ powered }, 0, table), changed('powered'));
       expect(hex(glass)).toBe((powered ? ON : OFF).slice(1));
       expect(tree.assembly().children[0].color).toBe(powered ? ON : OFF);
       expect(hex(fixed)).toBe('112233');
@@ -102,7 +102,7 @@ describe('model colors', () => {
     ];
     const table = bindingTable(body, '/lamp.json');
     const tree = new WidgetTree(body.root, '/', null, table); await tree.loaded;
-    const scope = (powered: number, independent = 0) => clockedScope({ powered, independent }, 0, table);
+    const scope = (powered: number, independent = 0) => bankScope({ powered, independent }, 0, table);
     tree.update(scope(0));
     const before = tree.children.map(n => [...n.group.matrix.elements]);
     expect(() => tree.update(scope(3), changed('powered'))).toThrow(/later.*color/i);
@@ -142,7 +142,7 @@ describe('model colors', () => {
     const owner = new MaterialPresentation();
     const tree = new WidgetTree(body.root, '/', null, table, undefined, owner);
     await tree.loaded;
-    const scope = () => clockedScope({ powered: 1 }, 0, table);
+    const scope = () => bankScope({ powered: 1 }, 0, table);
     tree.update(scope());
     const glass = mesh(tree.children[0]);
     owner.setHighlight({ lit: [glass], others: [], color: '#00ff00', mode: 'keep' });
@@ -161,10 +161,10 @@ describe('model colors', () => {
     const lamp = document();
     const lampTable = bindingTable(lamp, '/lamp.json');
     const lit = new WidgetTree(lamp.root, '/', null, lampTable); await lit.loaded;
-    lit.update(clockedScope({ powered: 0 }, 0, lampTable));
+    lit.update(bankScope({ powered: 0 }, 0, lampTable));
     const glass = mesh(lit.children[0]), material = glass.material;
     expect(hex(lit.children[0])).toBe(OFF.slice(1));
-    lit.admit(clockedScope({ powered: 1 }, 0, lampTable), changed('powered'));
+    lit.admit(bankScope({ powered: 1 }, 0, lampTable), changed('powered'));
     expect(hex(lit.children[0])).toBe(OFF.slice(1));
     expect(glass.material).toBe(material);
     expect(lit.assembly().children[0].color).toBe(OFF);
@@ -178,7 +178,7 @@ describe('model colors', () => {
     ];
     const table = bindingTable(body, '/lamp.json');
     const tree = new WidgetTree(body.root, '/', null, table); await tree.loaded;
-    const scope = (powered: number, independent = 0) => clockedScope({ powered, independent }, 0, table);
+    const scope = (powered: number, independent = 0) => bankScope({ powered, independent }, 0, table);
     tree.update(scope(0));
     const before = tree.children.map(n => [...n.group.matrix.elements]);
     const colors = tree.children.map(hex);
@@ -198,7 +198,7 @@ describe('model colors', () => {
     } }];
     const table = bindingTable(body, '/lamp.json');
     const tree = new WidgetTree(body.root, '/', null, table); await tree.loaded;
-    const scope = (powered: number) => clockedScope({ powered }, 0, table);
+    const scope = (powered: number) => bankScope({ powered }, 0, table);
     tree.update(scope(0));
     const spring = mesh(tree.children[0]), place = placeOf(spring), geometry = spring.geometry;
     tree.update(scope(1), changed('powered'));

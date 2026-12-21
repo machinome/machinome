@@ -116,7 +116,7 @@ vi.mock('./app', async (importOriginal) => {
 // The corpus's documents, as the framework publishes them.
 
 const corpus = JSON.parse(readFileSync(
-  resolve(__dirname, 'clocked-corpus.json'), 'utf8')) as {
+  resolve(__dirname, 'machine-corpus.json'), 'utf8')) as {
     machines: { name: string; document: Record<string, unknown> }[];
   };
 

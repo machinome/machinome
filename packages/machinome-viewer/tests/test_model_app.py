@@ -199,7 +199,7 @@ class ExportPageTest(_Browser):
             self.wait_for_app(page)
             # B1: the app is drawn; no panel, no animation bar of the viewer's.
             self.assertEqual(page.locator('.calculator-app-key').count(), 2)
-            self.assertEqual(page.locator('.clocked-controls').count(), 0)
+            self.assertEqual(page.locator('.panel-controls').count(), 0)
             self.assertEqual(page.locator('.animation-controls').count(), 0)
             # The inspector's sidebar stands beside the app.
             self.assertEqual(page.locator('.machinome-inspector-sidebar').count(), 1)
@@ -279,7 +279,7 @@ class HarnessTest(_Browser):
                 "This model's app is not shown: "
                 "CalculatorApp.app = App('app/index.tsx') names a file that "
                 "does not exist")
-            self.assertEqual(page.locator('.clocked-controls').count(), 0)
+            self.assertEqual(page.locator('.panel-controls').count(), 0)
             self.assertEqual(page.locator('.calculator-app').count(), 0)
             page.wait_for_timeout(500)
             self.assertTrue(drawn(page.locator('canvas').screenshot()))
@@ -352,7 +352,7 @@ class HarnessTest(_Browser):
               machine.move('operand', { to: 4 });
               machine.move('crank', { by: 360 });
               return { app: document.querySelector('.calculator-app') !== null,
-                       panel: document.querySelector('.clocked-controls') !== null,
+                       panel: document.querySelector('.panel-controls') !== null,
                        bank: machine.state() };
             }""")
             page.wait_for_timeout(500)
@@ -450,7 +450,7 @@ class DevelopmentPageTest(_Browser):
         with self.browsing() as page:
             page.goto(self.url)
             self.wait_for_app(page)
-            self.assertEqual(page.locator('.clocked-controls').count(), 0)
+            self.assertEqual(page.locator('.panel-controls').count(), 0)
             self.assertEqual(page.locator('.animation-controls').count(), 0)
             self.assertEqual(page.locator('.machinome-inspector-sidebar').count(), 1)
             digits = self.press_stroke(page)
@@ -491,7 +491,7 @@ class DevelopmentPageTest(_Browser):
               sheets: [...document.querySelectorAll(
                 'link[rel="stylesheet"][href*="app-"]')].length,
               apps: document.querySelectorAll('.calculator-app').length,
-              panel: document.querySelector('.clocked-controls') !== null,
+              panel: document.querySelector('.panel-controls') !== null,
             })""")
             self.assertEqual(after['marker'], 'the same page')
             self.assertTrue(after['sameCanvas'])

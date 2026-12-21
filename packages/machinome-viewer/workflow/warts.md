@@ -1191,11 +1191,11 @@ load is open.
   2026. That change follows a dragged thumb only while no transport plays
   and leaves this case as it was.
 
-- **Not taken up.** No project and no fixture of this repository carries a
-  clock beside a ranged input. Two ways were set aside for that reason:
-  stopping the transport when a slider is pressed, as starting a drawing
-  already does, and having the transport write the panel in place instead
-  of rebuilding it.
+- **Taken up** as the change `unify-the-simulation-model`: the transport
+  is gone, the machine's time running every frame without rebuilding the
+  panel, which follows the bank field by field; how a dragged slider
+  follows the hand waits for the pilot (that change's tasks 4.10 and
+  4.11).
 
 ## An update that asks for a file still being fetched is given the earlier request's bytes
 
@@ -1432,4 +1432,6 @@ the app's builder observed them.
   branch `clock-with-inputs-spike`, not merged), whose opt-in switch reads
   the branch at the path's start and finds the event.
 
-- **Not taken up.** With the pilot.
+- **Taken up** as the change `unify-the-simulation-model` (its task 1.3):
+  the branch before a crossing is read where the path resumes, and the
+  corpus's `Teeth` counts 7.

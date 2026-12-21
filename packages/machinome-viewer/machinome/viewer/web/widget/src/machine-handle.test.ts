@@ -25,8 +25,8 @@ import type { MockInstance } from 'vitest';
 import { mount } from './viewer';
 import type { ViewerHandle, ViewerOptions } from './viewer';
 import { WidgetTree } from './tree';
-import { clockAdvance, clockCap } from './clocked/clock';
-import { counting } from './clocked/counters';
+import { clockAdvance, clockCap } from './runtime/clock';
+import { counting } from './runtime/counters';
 
 const bench = vi.hoisted(() => ({
   now: 0,
@@ -81,7 +81,7 @@ vi.mock('three', async (importOriginal) => {
 // The corpus's documents, as the framework publishes them.
 
 const corpus = JSON.parse(readFileSync(
-  resolve(__dirname, 'clocked-corpus.json'), 'utf8')) as {
+  resolve(__dirname, 'machine-corpus.json'), 'utf8')) as {
     machines: { name: string; document: Record<string, unknown> }[];
   };
 

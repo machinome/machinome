@@ -155,5 +155,5 @@ class MachineDocumentVersionTest(TestCase):
         """The version comparison is the ONE thing consulted: no name of
         the machine's block appears in the seam at all."""
         source = SEAM.read_text()
-        for named in ('clocked', 'State', 'states'):
+        for named in ("'machine'", '"machine"', 'State', 'states'):
             self.assertNotIn(named, source)

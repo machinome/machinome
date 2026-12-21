@@ -12,17 +12,17 @@
 // is decided here.
 
 import { describe, expect, it } from 'vitest';
-import * as panel from './clockedControls';
+import * as panel from './panelControls';
 import {
-  clockedControlLayer, clockedFollowing, clockedInputControl,
-  DEFAULT_NUDGE, formatClockedOutcome, GESTURE_SECONDS, gestureSeconds,
-} from './clockedControls';
-import type { ClockedMachineView, ClockedOutcome } from './clockedControls';
+  panelControlLayer, panelFollowing, panelInputControl,
+  DEFAULT_NUDGE, formatPanelOutcome, GESTURE_SECONDS, gestureSeconds,
+} from './panelControls';
+import type { PanelMachineView, PanelOutcome } from './panelControls';
 import type { ManifestInstruction } from './types';
 
 const FREE = { default: 0, range: null, unit: null, dtype: null, scale: null };
 
-const MACHINE: ClockedMachineView = {
+const MACHINE: PanelMachineView = {
   drivers: {
     crank: { ...FREE, unit: 'deg' },
     setting: { ...FREE, unit: 'digit' },
@@ -36,9 +36,9 @@ const MACHINE: ClockedMachineView = {
   clock: null,
 };
 
-describe('the clocked chrome', () => {
+describe('the panel', () => {
   it('is absent for a document carrying no machine', () => {
-    const layer = clockedControlLayer({ machine: null, values: {},
+    const layer = panelControlLayer({ machine: null, values: {},
                                         focus: null });
     expect(layer.present).toBe(false);
     expect(layer.inputs).toEqual([]);
@@ -47,7 +47,7 @@ describe('the clocked chrome', () => {
 
   it('makes a DRIVER a handle: a readout, a nudge and a slider where a '
      + 'range is declared', () => {
-    const layer = clockedControlLayer({
+    const layer = panelControlLayer({
       machine: MACHINE, values: { crank: 720, operand: 4 }, focus: null,
     });
     expect(layer.present).toBe(true);
@@ -66,7 +66,7 @@ describe('the clocked chrome', () => {
   });
 
   it('makes a STATE a follow-only readout, and never a handle', () => {
-    const layer = clockedControlLayer({
+    const layer = panelControlLayer({
       machine: MACHINE, values: { 'w0.digit': 3 }, focus: ['w0'],
     });
     // Under the focused layer the state is a readout; no input of the
@@ -75,7 +75,7 @@ describe('the clocked chrome', () => {
     expect(layer.readouts[0].kind).toBe('state');
     expect(layer.readouts[0].display).toBe(3);
     for (const focus of [null, ['w0'], ['w1']] as (string[] | null)[]) {
-      const found = clockedControlLayer({
+      const found = panelControlLayer({
         machine: MACHINE, values: {}, focus,
       });
       expect(found.inputs.map((one) => one.id))
@@ -89,7 +89,7 @@ describe('the clocked chrome', () => {
     // The CLOCK, which declares no dtype, keeps the fixed decimals a
     // continuous quantity wants.
     // The `Regulator`'s own shape: an int state beside a clock.
-    const layer = clockedControlLayer({
+    const layer = panelControlLayer({
       machine: { ...MACHINE, states: { count: { ...FREE, dtype: 'int' } },
                  clock: 'time' },
       values: { count: 5, time: 5.25 }, focus: null,
@@ -99,7 +99,7 @@ describe('the clocked chrome', () => {
   });
 
   it('shows no clock: neither a handle nor a readout of elapsed time', () => {
-    const layer = clockedControlLayer({
+    const layer = panelControlLayer({
       machine: { ...MACHINE, clock: 'time' }, values: { time: 12.5 },
       focus: null,
     });
@@ -110,10 +110,10 @@ describe('the clocked chrome', () => {
   it('LISTS declared instructions PRESSABLE, carrying the outcome of the '
      + 'last press and nothing else', () => {
        // OpenSpec `play-the-instruction`, design §9: the disabled flag
-       // and its reason are GONE -- an instruction under a clocked root
+       // and its reason are GONE -- an instruction under a root
        // is one request the viewer draws -- and the control carries an
        // `outcome` exactly as `RunInstructionControl` does.
-       const layer = clockedControlLayer({
+       const layer = panelControlLayer({
          machine: MACHINE, values: {}, focus: null,
        });
        expect(layer.instructions).toHaveLength(1);
@@ -126,17 +126,17 @@ describe('the clocked chrome', () => {
      });
 
   it('reports a press WHERE IT WAS MADE, by the instruction\'s name', () => {
-    const held: ClockedOutcome = {
+    const held: PanelOutcome = {
       status: 'completed', admitted: 12, unit: 'deg', message: null,
       stops: [{ coordinate: 'knob.travel', side: 'high', bound: 0, value: 0,
                 input: 12, fraction: 1 }],
     };
-    const layer = clockedControlLayer({
+    const layer = panelControlLayer({
       machine: MACHINE, values: {}, focus: null,
       outcomes: { 'Turn crank': held },
     });
     expect(layer.instructions[0].outcome).toBe(held);
-    expect(formatClockedOutcome(layer.instructions[0].outcome))
+    expect(formatPanelOutcome(layer.instructions[0].outcome))
       .toBe('moved 12 deg, held by knob.travel (high 0)');
     // And an instruction's outcome does NOT leak onto a driver of the
     // same layer: the two are keyed in one table, by different names.
@@ -144,9 +144,9 @@ describe('the clocked chrome', () => {
   });
 
   it('offers the speed ladder on every machine, and no transport', () => {
-    const layer = clockedControlLayer({
+    const layer = panelControlLayer({
       machine: MACHINE, values: {}, focus: null, speed: 60,
-    } as Parameters<typeof clockedControlLayer>[0]);
+    } as Parameters<typeof panelControlLayer>[0]);
     expect(Object.keys(layer).sort()).toEqual(
       ['breadcrumb', 'children', 'inputs', 'instructions', 'present',
        'readouts', 'refusal', 'speed']);
@@ -157,10 +157,10 @@ describe('the clocked chrome', () => {
   });
 
   it('carries a refused run across the panel, not at a control', () => {
-    const layer = clockedControlLayer({
+    const layer = panelControlLayer({
       machine: MACHINE, values: {}, focus: null,
       refusal: 'two relations write count at one event',
-    } as Parameters<typeof clockedControlLayer>[0]);
+    } as Parameters<typeof panelControlLayer>[0]);
     expect((layer as unknown as { refusal: string | null }).refusal)
       .toBe('two relations write count at one event');
   });
@@ -289,19 +289,19 @@ describe('the clocked chrome', () => {
 
   it('says what became of a signal: on its way, cancelled, blocked, and every input', () => {
     const base = { admitted: 2, unit: 'deg', message: null, stops: [] };
-    expect(formatClockedOutcome({ ...base, status: 'active' })).toBe('running…');
-    expect(formatClockedOutcome({ ...base, status: 'cancelled' }))
+    expect(formatPanelOutcome({ ...base, status: 'active' })).toBe('running…');
+    expect(formatPanelOutcome({ ...base, status: 'cancelled' }))
       .toBe('cancelled after 2 deg');
-    expect(formatClockedOutcome({ ...base, status: 'blocked' }))
+    expect(formatPanelOutcome({ ...base, status: 'blocked' }))
       .toBe('blocked after 2 deg');
-    expect(formatClockedOutcome({ ...base, status: 'completed', entries: [
+    expect(formatPanelOutcome({ ...base, status: 'completed', entries: [
       { input: 'a', status: 'completed', admitted: 2, unit: 'deg' },
       { input: 'b', status: 'blocked', admitted: 1, unit: null },
     ] })).toBe('a moved 2 deg; b blocked after 1');
   });
 
   it('keeps `range` presentation and never a clamp', () => {
-    const control = clockedInputControl(
+    const control = panelInputControl(
       'operand', MACHINE.drivers.operand, 12);
     expect(control.display).toBe(12);
     expect(control.readout).toBe('12.0000');
@@ -311,7 +311,7 @@ describe('the clocked chrome', () => {
 
   it('reports the STOPS that truncated a request, at the control that '
      + 'made it', () => {
-    const held: ClockedOutcome = {
+    const held: PanelOutcome = {
       status: 'completed',
       admitted: 0,
       unit: 'digit',
@@ -321,32 +321,32 @@ describe('the clocked chrome', () => {
         input: 0, fraction: 0,
       }],
     };
-    expect(formatClockedOutcome(held))
+    expect(formatPanelOutcome(held))
       .toBe('held by knob.travel (low 0)');
-    const partial: ClockedOutcome = { ...held, admitted: -2 };
-    expect(formatClockedOutcome(partial))
+    const partial: PanelOutcome = { ...held, admitted: -2 };
+    expect(formatPanelOutcome(partial))
       .toBe('moved -2 digit, held by knob.travel (low 0)');
-    const whole: ClockedOutcome = {
+    const whole: PanelOutcome = {
       status: 'completed', admitted: 3, unit: 'digit', message: null,
       stops: [],
     };
-    expect(formatClockedOutcome(whole)).toBe('moved 3 digit');
-    const refused: ClockedOutcome = {
+    expect(formatPanelOutcome(whole)).toBe('moved 3 digit');
+    const refused: PanelOutcome = {
       status: 'refused', admitted: null, unit: null,
       message: 'the clock cannot advance', stops: [],
     };
-    expect(formatClockedOutcome(refused))
+    expect(formatPanelOutcome(refused))
       .toBe('refused: the clock cannot advance');
-    expect(formatClockedOutcome(null)).toBe('');
+    expect(formatPanelOutcome(null)).toBe('');
   });
 
   it('scopes its controls to the focused layer, by SEGMENT and never by '
      + 'string prefix', () => {
-    const machine: ClockedMachineView = {
+    const machine: PanelMachineView = {
       drivers: { 'x_axis.motor': FREE, 'x_axis_two.motor': FREE },
       states: {}, instructions: {}, clock: null,
     };
-    const layer = clockedControlLayer({
+    const layer = panelControlLayer({
       machine, values: {}, focus: ['x_axis'],
     });
     expect(layer.inputs.map((one) => one.id)).toEqual(['x_axis.motor']);
@@ -365,7 +365,7 @@ describe('the clocked chrome', () => {
 describe('what a drawn frame rewrites in the panel', () => {
   it('names only the ids the frame moved, split into handles and '
      + 'readouts', () => {
-       const following = clockedFollowing(
+       const following = panelFollowing(
          MACHINE, { crank: 360, operand: 4, 'w0.digit': 7 },
          ['crank', 'w0.digit']);
        expect(following.inputs.map((one) => one.id)).toEqual(['crank']);
@@ -373,7 +373,7 @@ describe('what a drawn frame rewrites in the panel', () => {
      });
 
   it('says what each says, in the SAME words the rebuilt panel uses', () => {
-    const following = clockedFollowing(
+    const following = panelFollowing(
       MACHINE, { crank: 360, 'w0.digit': 7 }, ['crank', 'w0.digit']);
     const crank = following.inputs[0];
     expect(crank.display).toBe(360);
@@ -386,24 +386,24 @@ describe('what a drawn frame rewrites in the panel', () => {
 
   it('carries the slider position where the driver declares a range, '
      + 'PINNED at the end rather than clamping the value', () => {
-       const following = clockedFollowing(MACHINE, { operand: 12 },
+       const following = panelFollowing(MACHINE, { operand: 12 },
                                           ['operand']);
        expect(following.inputs[0].display).toBe(12);
        expect(following.inputs[0].slider?.position).toBe(9);
      });
 
   it('ignores an id the focused machine declares nowhere', () => {
-    const following = clockedFollowing(MACHINE, { crank: 1 },
+    const following = panelFollowing(MACHINE, { crank: 1 },
                                        ['crank', 'nothing.at.all']);
     expect(following.inputs.map((one) => one.id)).toEqual(['crank']);
     expect(following.readouts).toEqual([]);
   });
 
   it('does not follow the clock: no elapsed time is shown', () => {
-    const clocked: ClockedMachineView = {
+    const view: PanelMachineView = {
       ...MACHINE, clock: 'time',
     };
-    const following = clockedFollowing(clocked, { time: 2.5 }, ['time']);
+    const following = panelFollowing(view, { time: 2.5 }, ['time']);
     expect(following.inputs).toEqual([]);
     expect(following.readouts).toEqual([]);
   });
@@ -413,17 +413,17 @@ describe('what a drawn frame rewrites in the panel', () => {
 // `unscoped`, the panel lists every input, state readout and instruction
 // by its whole id and offers no descent. The flag goes
 // through a cast, so this file loads on a build that does not know it.
-describe('K3: an unscoped clocked control layer', () => {
-  const NESTED: ClockedMachineView = {
+describe('K3: an unscoped control layer', () => {
+  const NESTED: PanelMachineView = {
     drivers: { crank: { ...FREE }, 'a.b.setting': { ...FREE } },
     states: { 'w0.digit': { ...FREE, dtype: 'int' } },
     instructions: { 'a.Turn': { targets: { crank: 360 }, duration: 1 } },
     clock: 'time',
   };
   const unscopedLayer = (focus: string[] | null, unscoped?: boolean) =>
-    clockedControlLayer({
+    panelControlLayer({
       machine: NESTED, values: {}, focus, unscoped,
-    } as Parameters<typeof clockedControlLayer>[0]);
+    } as Parameters<typeof panelControlLayer>[0]);
 
   it.each([[null], [['a']], [['w0']]] as Array<[string[] | null]>)(
     'lists every id by its whole id at focus %j', (focus) => {

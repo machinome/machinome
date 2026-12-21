@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
-// HOW FAR ONE RENDERED FRAME ADVANCES A CLOCKED MACHINE'S CLOCK
+// HOW FAR ONE RENDERED FRAME ADVANCES A MACHINE'S CLOCK
 // (OpenSpec `run-the-clock`, design §5).
 //
 // Pure on purpose, exactly as `playback.ts` is: nothing here touches the

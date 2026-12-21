@@ -1050,7 +1050,7 @@ class ExportPageTest(_Browsing):
             page.goto(f'{base}/index.html')
             self.wait_for_app(page)
             self.assertEqual(page.locator('.calculator-app-key').count(), 2)
-            self.assertEqual(page.locator('.clocked-controls').count(), 0)
+            self.assertEqual(page.locator('.panel-controls').count(), 0)
             self.assertIn(f'{base}/{app["script"]}', requested)
             self.assertEqual(self.digits(page), dict.fromkeys(DIGITS, 0))
 

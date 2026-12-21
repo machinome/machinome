@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
-// ONE REQUEST on a clocked machine: the clip, the events, the commits
-// and the pose (`simulation/clocked.py`'s `Clocked.move`, `_clipped`,
+// ONE REQUEST on a machine: the clip, the events, the commits
+// and the pose (`simulation/executor.py`'s `Machine.run`, `_clipped`,
 // `_judged`, `_next_event` and the session verbs; OpenSpec
 // `execute-the-commit`, design §3, §6, §7, §8, §9, §12, and
 // `run-the-clock`, design §1, §2, §3).
@@ -19,10 +19,10 @@
 // would run it backwards is REFUSED rather than stopped.
 //
 // A pure SYNCHRONOUS library: no DOM, no three.js, no `postMessage`. A
-// clocked request is not a cadence -- it is one gesture, one solve, one
+// request is not a cadence -- it is one gesture, one solve, one
 // pose -- so putting it in a worker would add a structured-clone round
 // trip and a task hop to EVERY gesture, for a computation the whole
-// clocked discipline exists to make cheap (design §3). Being a pure
+// discipline exists to make cheap (design §3). Being a pure
 // library is also what lets the conformance corpus replay IN THREAD,
 // where a divergence is a stack trace rather than a message that never
 // came back.
@@ -30,12 +30,12 @@
 import {
   clip, clipJoint, levelReading, movesWith, tooManyStopsAtOnce,
 } from './bounds';
-import type { ClockedStop, JointPlan, LevelReading } from './bounds';
+import type { MachineStop, JointPlan, LevelReading } from './bounds';
 import { degreeOf } from './degree';
 import { committed, halfToEven } from './commit';
 import {
-  capturedAt, CLOCK, ClockedConflict, ClockedError, ClockedRangeError,
-  ClockedRequestError, TooManyEvents,
+  capturedAt, CLOCK, MachineConflict, MachineError, MachineRangeError,
+  MachineRequestError, TooManyEvents,
 } from './document';
 import type {
   LoadedBound, LoadedCommit, LoadedMachine, LoadedRate,
@@ -60,7 +60,7 @@ import { retainedKinkLevels, withExpressions } from '../expressions';
  * land on one float ARE one event -- they read the same pre-event bank
  * and their targets take their results together, and declaration order
  * is not observable between them. */
-export interface ClockedCommit {
+export interface MachineCommit {
   relations: string[];
   fraction: number;
   value: number;
@@ -73,15 +73,15 @@ export interface ClockedCommit {
  * bounds it STOPPED at. `stops` is empty exactly when the whole travel
  * was made.
  *
- * Mirrors the producer's `Request` field for field (`clocked.py`'s
+ * Mirrors the producer's `Request` field for field (`executor.py`'s
  * `Request`). */
-export interface ClockedRequest {
+export interface MachineRequest {
   input: string;
   by: number | null;
   to: number | null;
   /** The value the moving input STOOD AT when the request began, taken
    * verbatim from the bank and therefore in that input's own NATIVE
-   * units -- the units every `ClockedCommit.value` speaks, so that every
+   * units -- the units every `MachineCommit.value` speaks, so that every
    * event's value lies on the segment the two ends span.
    *
    * A deliberate asymmetry with `admitted`, which speaks DESIGN units
@@ -95,9 +95,9 @@ export interface ClockedRequest {
    * afterwards, native, equal to `origin` for a request admitted at zero
    * travel. */
   end: number;
-  commits: ClockedCommit[];
+  commits: MachineCommit[];
   admitted: number;
-  stops: ClockedStop[];
+  stops: MachineStop[];
 }
 
 /** ONE EVENT of a run: which committing relation (or relations) fired,
@@ -156,12 +156,12 @@ export interface SignalWords {
  * document publishes, so a bank taken against one machine is refused
  * against another and a changed RANGE changes the identity
  * (ADR-128 §13). */
-export interface ClockedSnapshot {
+export interface MachineSnapshot {
   identity: string;
   bank: Record<string, number>;
 }
 
-export interface ClockedMachine {
+export interface MachineRuntime {
   identity(): string;
   /** The id the clock is banked under: `time`, on every machine. */
   clock(): string;
@@ -171,8 +171,8 @@ export interface ClockedMachine {
   state(): Record<string, number>;
   drivers(): Record<string, ManifestDriver>;
   states(): Record<string, ManifestDriver>;
-  snapshot(): ClockedSnapshot;
-  restore(state: ClockedSnapshot): void;
+  snapshot(): MachineSnapshot;
+  restore(state: MachineSnapshot): void;
   reset(): void;
 }
 
@@ -215,8 +215,8 @@ function native(declaration: ManifestDriver, target: number): number {
 
 function twoAnswers(identifier: string, first: LoadedCommit,
                     second: LoadedCommit, inputId: string,
-                    landing: number): ClockedConflict {
-  return new ClockedConflict(
+                    landing: number): MachineConflict {
+  return new MachineConflict(
     `the state '${identifier}' is written by two committing relations at ` +
     `ONE event -- ${first.description} and ${second.description} both fire ` +
     `at ${inputId} = ${landing}. A state may be written at several ` +
@@ -263,9 +263,9 @@ function noTimeBetween(last: Row, instant: number, name: string,
   return landing === there || landing === beyond;
 }
 
-export function clockedMachine(machine: LoadedMachine,
+export function runtimeOf(machine: LoadedMachine,
                                options: MachineOptions = {}):
-ClockedMachine & SignalsAndRuns {
+MachineRuntime & SignalsAndRuns {
   let bank: Record<string, number> = { ...machine.initial };
 
   const posed = (next: Record<string, number>): void => {
@@ -403,7 +403,7 @@ ClockedMachine & SignalsAndRuns {
       const moving = new Set(names);
       const base = bound.plans.get(sorted[0]);
       if (base === undefined) {
-        throw new ClockedError(
+        throw new MachineError(
           `${bound.description}: no plan for '${sorted[0]}'`);
       }
       const { skeleton } = base.plan;
@@ -445,7 +445,7 @@ ClockedMachine & SignalsAndRuns {
    * driver, refused by name otherwise (`Machine._signalled`). */
   const signalled = (inputId: string): ManifestDriver => {
     if (inputId === CLOCK) {
-      throw new ClockedRequestError(
+      throw new MachineRequestError(
         `signal('${CLOCK}', ...) names this machine's clock, and the clock ` +
         'is not a signal: machine.run(seconds) lets machine time pass, and ' +
         'nothing else moves it.');
@@ -453,7 +453,7 @@ ClockedMachine & SignalsAndRuns {
     const driver = machine.drivers[inputId];
     if (driver !== undefined) return driver;
     if (machine.states[inputId] !== undefined) {
-      throw new ClockedRequestError(
+      throw new MachineRequestError(
         `signal('${inputId}', ...) names a State. A state is written by ` +
         'the machine at an event, through the committing relation that ' +
         'names it as a target, and a signal carries an INPUT: name the ' +
@@ -462,7 +462,7 @@ ClockedMachine & SignalsAndRuns {
     const inputs = Object.keys(machine.drivers).sort().join(', ') || 'none';
     const instructions = Object.keys(machine.instructions).sort()
       .join(', ') || 'none';
-    throw new ClockedRequestError(
+    throw new MachineRequestError(
       `signal('${inputId}', ...) names nothing this machine declares: a ` +
       'signal names a declared input or a declared instruction by its ' +
       'qualified name -- a joint coordinate\'s value comes from the pose ' +
@@ -478,7 +478,7 @@ ClockedMachine & SignalsAndRuns {
     const declaration = signalled(inputId);
     const said = asked ?? `signal('${inputId}', ...)`;
     if ((by === undefined) === (to === undefined)) {
-      throw new ClockedRequestError(
+      throw new MachineRequestError(
         `${said} states exactly one of by= (how far to carry the input) ` +
         'and to= (where to carry it), both in design units; got ' +
         `by=${shown(by)} and to=${shown(to)}.`);
@@ -487,7 +487,7 @@ ClockedMachine & SignalsAndRuns {
     if (duration !== undefined) {
       if (typeof duration !== 'number' || !Number.isFinite(duration)
           || duration < 0) {
-        throw new ClockedRequestError(
+        throw new MachineRequestError(
           `${said} gives duration=${shown(duration)}: a duration is a ` +
           'finite number of seconds of machine time, zero or more; one ' +
           'second where none is given.');
@@ -496,7 +496,7 @@ ClockedMachine & SignalsAndRuns {
       if (seconds === 0) {
         const part = machine.positions.get(inputId);
         if (part !== undefined) {
-          throw new ClockedRequestError(
+          throw new MachineRequestError(
             `${said} gives duration=0, and the position of '${part}' reads ` +
             `'${inputId}': nothing moves in zero time. Give the signal a ` +
             'duration; a signal of zero duration is for an input that only ' +
@@ -521,7 +521,7 @@ ClockedMachine & SignalsAndRuns {
       .filter((word) => words[word] !== undefined)
       .map((word) => `${word}=${shown(words[word])}`);
     if (given.length > 0) {
-      throw new ClockedRequestError(
+      throw new MachineRequestError(
         `signal('${name}', ${given.join(', ')}) gives words of its own to ` +
         `the instruction '${name}', which states its own targets and its ` +
         `duration: write machine.signal('${name}').`);
@@ -581,7 +581,7 @@ ClockedMachine & SignalsAndRuns {
         ? `multiplies ${listed}, which would glide together, so it curves ` +
           'in time'
         : `curves as ${listed} glide${names.length === 1 ? 's' : ''}`;
-      throw new ClockedError(
+      throw new MachineError(
         `${rate.description}: its rate ${rate.shown}, of the sources ` +
         `${rate.sources.join(', ')}, ${why}, and what a rate carries is ` +
         'the trapezoid, right only while the rate is straight in time. ' +
@@ -600,7 +600,7 @@ ClockedMachine & SignalsAndRuns {
         if (names.length < 2 || !sendsOne(names)) continue;
         const listed = names.join(', ');
         if (!timing) {
-          throw new ClockedError(
+          throw new MachineError(
             `${relation.description}: its event level reads ${listed}, ` +
             'which signals of zero duration would move together before the ' +
             'clock starts, where an event is located on one moving name. ' +
@@ -608,7 +608,7 @@ ClockedMachine & SignalsAndRuns {
             'duration.');
         }
         if (jointOf(relation, names) === null) {
-          throw new ClockedError(
+          throw new MachineError(
             `${relation.description}: its event level ${relation.level} ` +
             `reads ${listed}, and curves when they move together. An event ` +
             'is SOLVED and never searched, so a level read by names that ' +
@@ -623,14 +623,14 @@ ClockedMachine & SignalsAndRuns {
         if (names.length < 2 || !sendsOne(names)) continue;
         const listed = names.join(', ');
         if (!timing) {
-          throw new ClockedError(
+          throw new MachineError(
             `${bound.description}: its level reads ${listed}, which signals ` +
             'of zero duration would move together before the clock starts, ' +
             `where a stop is located on one moving name. ${asked} is ` +
             'refused and nothing changed: give one of them a duration.');
         }
         if (together(bound, names) === null) {
-          throw new ClockedError(
+          throw new MachineError(
             `${bound.description}: its level ${bound.level} reads ${listed}, ` +
             'and curves when they move together, or carries a jump whose ' +
             `argument does. A stop is SOLVED and never searched. ${asked} is ` +
@@ -645,7 +645,7 @@ ClockedMachine & SignalsAndRuns {
   const checkedSeconds = (seconds: unknown): number => {
     if (typeof seconds !== 'number' || !Number.isFinite(seconds)
         || seconds < 0) {
-      throw new ClockedRequestError(
+      throw new MachineRequestError(
         `run(${shown(seconds)}): a run lets a finite number of seconds of ` +
         'machine time pass, zero or more, and this machine stands at ' +
         `${bank[CLOCK]} seconds. Time never runs backwards: restore a ` +
@@ -673,7 +673,7 @@ ClockedMachine & SignalsAndRuns {
       // the clock.
       const jump = jointOf(relation, names);
       if (jump === null) {
-        throw new ClockedError(
+        throw new MachineError(
           `${relation.description}: its event level reads ` +
           `${names.join(', ')}, which move together on this piece and along ` +
           'which it curves.');
@@ -789,7 +789,7 @@ ClockedMachine & SignalsAndRuns {
         // Landed in the clock, along every moving input it reads.
         const joint = together(bound, names);
         if (joint === null) {
-          throw new ClockedError(
+          throw new MachineError(
             `${bound.description}: its level reads ${names.join(', ')}, ` +
             'which move together on this piece and along which it curves.');
         }
@@ -923,7 +923,7 @@ ClockedMachine & SignalsAndRuns {
       for (const name of bound.names) values[name] = next[name];
       values[machine.own] = level.values[machine.own];
       if (evaluateExpression(machine, bound.level, values) > level.threshold) {
-        throw new ClockedRangeError(
+        throw new MachineRangeError(
           `${bound.node}: joint '${bound.joint}' -- the coordinate ` +
           `'${bound.coordinate}' -- declares a ${bound.side} bound of ` +
           `${evaluateExpression(machine, bound.bound, values)} ` +
@@ -1143,14 +1143,14 @@ ClockedMachine & SignalsAndRuns {
 
     snapshot: () => ({ identity: machine.identity, bank: { ...bank } }),
 
-    restore(state: ClockedSnapshot): void {
+    restore(state: MachineSnapshot): void {
       if (state === null || typeof state !== 'object'
           || typeof state.identity !== 'string') {
-        throw new ClockedRequestError(
+        throw new MachineRequestError(
           'restore() takes a bank taken by machine.snapshot().');
       }
       if (state.identity !== machine.identity) {
-        throw new ClockedRequestError(
+        throw new MachineRequestError(
           `that snapshot was taken over the machine ${state.identity} and ` +
           `this one is ${machine.identity}. A snapshot restores into the ` +
           'machine it was taken from: its drivers, its states and its ' +

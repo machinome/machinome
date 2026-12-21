@@ -5,7 +5,7 @@
  */
 
 // Where a committing relation FIRES on one request path
-// (`simulation/clocked.py`'s `Committing.next_event` and `_located`,
+// (`simulation/executor.py`'s `Committing.next_event` and `_located`,
 // mirrored step for step; OpenSpec `execute-the-commit`, design §6).
 //
 // This module is a CONSUMER of the running executor's locator and adds
@@ -15,7 +15,7 @@
 // surface, `deduplicated` folds a crossing located twice, and
 // `farSideOf` walks the landing in float ordinal space. Nothing here
 // bisects, samples or compares a value to a surface, and NO TOLERANCE
-// IS INTRODUCED AT ALL: under a clocked root every crossing is SOLVED,
+// IS INTRODUCED AT ALL: under a root every crossing is SOLVED,
 // so two relations fire at one event exactly when their far-side
 // landings are the same float.
 
@@ -69,7 +69,7 @@ export interface LocatedEvent {
   landing: number;
 }
 
-/** `JumpPlan._level`'s refusal rules, over a clocked level
+/** `JumpPlan._level`'s refusal rules, over a level
  * (`_leveled`): a level quantity that is not a finite number refuses
  * the request for an INTEGER-branch primitive, and is an ordinary
  * reading for a comparison or a `sign`, whose one surface is zero. */
@@ -104,7 +104,7 @@ function unlandedEvent(commit: LoadedCommit,
     `${commit.description}: ${commit.targets.join(', ')} was cut at a ` +
     `surface of ${jump.primitive} and no value within reach of the ` +
     'segment\'s own arithmetic reads the other branch, so the cut placed ' +
-    'the input nowhere. That is a broken invariant of the clocked ' +
+    'the input nowhere. That is a broken invariant of the ' +
     'solver. The request committed nothing.');
 }
 

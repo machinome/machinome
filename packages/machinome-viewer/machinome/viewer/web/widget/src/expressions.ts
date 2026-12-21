@@ -445,7 +445,7 @@ export function prepare(expression: string): NodeId {
 // document is settled installed or abandoned (`DocumentSettlement`), and
 // at every viewer's disposal (`releaseExpressions`), the last one
 // emptying the store whatever it holds. Ordinary operations -- poses,
-// drawn frames, clocked requests, run ticks, tree updates -- never
+// drawn frames, requests, run ticks, tree updates -- never
 // reclaim, so a loaded graph of any size is reused from one operation to
 // the next. `everyOperation` is a source-only switch for the widget's
 // own tests: when true, every outermost operation also empties the store

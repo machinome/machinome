@@ -7,26 +7,26 @@
 // The commit, its atomicity and the session, through signals and runs
 // (OpenSpec `execute-the-commit`, design §7, §12; `unify-the-simulation-
 // model`). What a run finds on every machine of the corpus is the corpus
-// replay's (`clocked-corpus.test.ts`).
+// replay's (`machine-corpus.test.ts`).
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bindingTable } from '../bindings';
 import type { Manifest } from '../types';
 import { halfToEven } from './commit';
-import { loadClocked } from './document';
-import type { ClockedDocument, LoadedMachine } from './document';
-import { clockedMachine } from './machine';
+import { readMachine } from './document';
+import type { MachineDocument, LoadedMachine } from './document';
+import { runtimeOf } from './machine';
 import type { MachineOptions } from './machine';
 
 const fixture = JSON.parse(readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
+  new URL('../machine-corpus.json', import.meta.url), 'utf8')) as {
     machines: { name: string; document: Record<string, unknown> }[];
   };
 
 function loaded(document: Record<string, unknown>): LoadedMachine {
   const url = 'machine.json';
-  return loadClocked(document as unknown as ClockedDocument, url,
+  return readMachine(document as unknown as MachineDocument, url,
                      bindingTable(document as unknown as Manifest, url));
 }
 
@@ -37,7 +37,7 @@ function corpusDocument(name: string): Record<string, unknown> {
 }
 
 function corpusMachine(name: string, options: MachineOptions = {}) {
-  return clockedMachine(loaded(corpusDocument(name)), options);
+  return runtimeOf(loaded(corpusDocument(name)), options);
 }
 
 const FREE = { default: 0, range: null, unit: null, dtype: null, scale: null };
@@ -47,7 +47,7 @@ const COUNT = {
 
 /** A free input `x` and a state `n` committed at every whole `x`. */
 function handMade(law: string, options: MachineOptions = {}) {
-  return clockedMachine(loaded({
+  return runtimeOf(loaded({
     format: 'machinome-export',
     version: 17,
     drivers: { x: FREE },
@@ -135,7 +135,7 @@ describe('the commit', () => {
     } catch (error) {
       caught = error as { kind?: string; message?: string };
     }
-    expect(caught.kind).toBe('ClockedError');
+    expect(caught.kind).toBe('MachineError');
     expect(caught.message).toContain('not a value a machine can stand at');
     expect(machine.snapshot()).toEqual(before);
   });

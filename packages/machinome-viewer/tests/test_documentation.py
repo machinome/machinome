@@ -24,7 +24,7 @@ PAGES = (
     'howto/embed-the-viewer.rst', 'reference/viewer/index.rst',
     'reference/viewer/mount.rst', 'reference/viewer/viewer-handle.rst',
     'reference/viewer/layouts.rst', 'reference/viewer/running.rst',
-    'reference/viewer/clocked.rst', 'reference/viewer/cli.rst',
+    'reference/viewer/machine.rst', 'reference/viewer/cli.rst',
     'reference/viewer/compatibility.rst',
     'reference/viewer/troubleshooting.rst',
     'reference/viewer/app.rst', 'howto/give-a-model-its-app.rst',
@@ -270,7 +270,7 @@ def test_on_demand_clocked_capture_is_documented():
     assert 'accepts a clocked machine' in mount
     assert 'refuses a running program' in mount
     assert 'no full-screen control' in mount
-    clocked = flat('reference/viewer/clocked.rst')
+    clocked = flat('reference/viewer/machine.rst')
     assert 'On-demand capture' in clocked
     assert 'setView(viewer.view())' in clocked
     assert "renderMode 'on-demand'" in clocked
@@ -299,7 +299,7 @@ def test_a_models_app_is_documented():
     assert "model's own app" in mount and "'none'" in mount
     handle = flat('reference/viewer/viewer-handle.rst')
     assert 'ViewerHandle.onMachineChange(listener)' in handle
-    clocked = flat('reference/viewer/clocked.rst')
+    clocked = flat('reference/viewer/machine.rst')
     assert 'MachineHandle.drawing()' in clocked
     assert 'API 31' in flat('reference/viewer/compatibility.rst')
     assert "This model's app is not shown:" in flat(

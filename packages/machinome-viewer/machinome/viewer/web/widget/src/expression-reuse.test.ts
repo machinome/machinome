@@ -25,9 +25,9 @@ import type { BindingTable } from './bindings';
 import { evalExpr } from './evaluator';
 import { WidgetTree } from './tree';
 import type { Manifest } from './types';
-import { loadClocked } from './clocked/document';
-import { clockedMachine } from './clocked/machine';
-import type { ClockedSnapshot, SignalWords } from './clocked/machine';
+import { readMachine } from './runtime/document';
+import { runtimeOf } from './runtime/machine';
+import type { MachineSnapshot, SignalWords } from './runtime/machine';
 
 const limit = { ...EXPRESSION_LIMITS };
 beforeEach(() => {
@@ -163,12 +163,12 @@ describe('repeated operation adds no expression state', () => {
   it('C: a second pass of every corpus script and pose prepares nothing new', async () => {
     const generation = expressionGeneration();
     let machines = 0;
-    const clocked = JSON.parse(readFileSync(new URL('./clocked-corpus.json', import.meta.url), 'utf8'));
-    for (const entry of clocked.machines) {
+    const corpus = JSON.parse(readFileSync(new URL('./machine-corpus.json', import.meta.url), 'utf8'));
+    for (const entry of corpus.machines) {
       const doc = entry.document as Manifest;
-      const machine = clockedMachine(loadClocked(doc, entry.name, bindingTable(doc, entry.name)));
+      const machine = runtimeOf(readMachine(doc, entry.name, bindingTable(doc, entry.name)));
       const pass = () => {
-        const saved = new Map<string, ClockedSnapshot>();
+        const saved = new Map<string, MachineSnapshot>();
         for (const step of entry.script as { signal?: { name: string } & SignalWords;
           run?: number; snapshot?: string; restore?: string; reset?: boolean }[]) {
           try {
@@ -189,7 +189,7 @@ describe('repeated operation adds no expression state', () => {
       pass();
       const first = expressionMetrics().nodes;
       pass();
-      expect(expressionMetrics().nodes, `clocked ${entry.name}`).toBe(first);
+      expect(expressionMetrics().nodes, `corpus ${entry.name}`).toBe(first);
       machines += 1;
     }
 

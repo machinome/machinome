@@ -15,8 +15,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bindingTable } from '../bindings';
 import type { Manifest } from '../types';
-import { loadClocked } from './document';
-import type { ClockedDocument } from './document';
+import { readMachine } from './document';
+import type { MachineDocument } from './document';
 
 interface CorpusMachine {
   name: string;
@@ -24,7 +24,7 @@ interface CorpusMachine {
 }
 
 const fixture = JSON.parse(readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
+  new URL('../machine-corpus.json', import.meta.url), 'utf8')) as {
     machines: CorpusMachine[];
   };
 
@@ -36,7 +36,7 @@ function documentOf(name: string): Record<string, unknown> {
 
 function load(document: Record<string, unknown>, url = 'machine.json') {
   const manifest = document as unknown as Manifest;
-  return loadClocked(document as unknown as ClockedDocument, url,
+  return readMachine(document as unknown as MachineDocument, url,
                      bindingTable(manifest, url));
 }
 
@@ -62,7 +62,7 @@ describe('a version 8 document is read field by field', () => {
   it('DERIVES the bank\'s id order: drivers, then states, then the clock',
      () => {
        // ADR-128 §4 publishes no `coordinates` table, because every
-       // number a clocked bank holds is already in the document. Every
+       // number a bank holds is already in the document. Every
        // bank holds the clock, a document declaring none included.
        expect(load(documentOf('Calculator')).order).toEqual([
          'crank', 'feed', 'operand', 'ring', 'setting',
@@ -174,8 +174,8 @@ describe('a version 8 document is read field by field', () => {
 
   it('never reaches a SAMPLED level: every published shape is constant, '
      + 'affine or kinked', () => {
-       // The clocked limits carry no sampling resolution and no
-       // bisection round count, because a clocked level is SOLVED. This
+       // The limits carry no sampling resolution and no
+       // bisection round count, because a level is SOLVED. This
        // is the structural claim that makes that safe.
        for (const entry of fixture.machines) {
          const machine = load(documentOf(entry.name));
@@ -208,7 +208,7 @@ describe('a version 8 document is read field by field', () => {
   });
 });
 
-describe('a clocked machine this viewer cannot execute is refused by name',
+describe('a machine this viewer cannot execute is refused by name',
          () => {
            it('when the document carries no `machine` object', () => {
              const document = documentOf('Counter');
@@ -379,7 +379,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
              // chains over the drivers and the states and NOT the clock,
              // and `_over_the_bank` refuses any free name that survives a
              // composed chain and is not a bank id
-             // (`clocked.py:1368-1377, 1448-1487`). The consumer must not
+             // (`executor.py:1368-1377, 1448-1487`). The consumer must not
              // be silently wider than the producer.
              const document = documentOf('Lift');
              const bounds = (document.machine as { bounds: unknown[] }).bounds;
@@ -447,13 +447,13 @@ describe('the producer\'s own corpus passes the clock guard', () => {
      + 'the corpus\'s machines', () => {
     let bounded = 0;
     for (const entry of fixture.machines) {
-      const clocked = entry.document.machine as {
+      const published = entry.document.machine as {
         clock: string | null;
         bounds: Record<string, unknown>[];
       };
-      const clock = clocked.clock;
+      const clock = published.clock;
       if (clock === null) continue;
-      for (const bound of clocked.bounds) {
+      for (const bound of published.bounds) {
         bounded += 1;
         expect(JSON.stringify(bound.value), entry.name).not.toContain(clock);
         expect(JSON.stringify(bound.bound), entry.name).not.toContain(clock);
@@ -612,7 +612,7 @@ interface OneFormMachine {
 }
 
 const oneForm = JSON.parse(readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
+  new URL('../machine-corpus.json', import.meta.url), 'utf8')) as {
     machines: OneFormMachine[];
   };
 

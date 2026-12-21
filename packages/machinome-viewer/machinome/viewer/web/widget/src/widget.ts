@@ -8,9 +8,11 @@
 // that need an imperative viewer import viewer.ts instead, whose module load is
 // side-effect free.
 
-import { mount, ViewerOptions } from './viewer';
-import { mountInspector } from './inspector';
+import { mount, mountAt } from './viewer';
+import { mountInspectorWith } from './inspector';
+import { mountNavigator } from './navigator';
 import { layoutChoice } from './layout';
+import { exportPageInstant } from './options';
 import { API_VERSION } from './version';
 
 export { mount } from './viewer';
@@ -25,20 +27,23 @@ export const apiVersion = API_VERSION;
 
 function autoMount(): void {
   const params = new URLSearchParams(window.location.search);
-  const options: ViewerOptions = {};
-  const time = Number(params.get('t'));
-  if (params.has('t') && !Number.isNaN(time)) {
-    options.time = time;
-  }
-  if (params.get('autoplay') === '0') {
-    options.autoplay = false;
-  }
+  // The instant the page states, `?t=` in elapsed seconds, the machine run
+  // from rest to it before the first picture; `?autoplay=` and a `?t=`
+  // that is no instant are refused on the page, nothing loaded.
+  let instant: number | Error;
+  try { instant = exportPageInstant(params); }
+  catch (error) { instant = error instanceof Error ? error : new Error(String(error)); }
   document.querySelectorAll<HTMLElement>('[data-machinome-widget]').forEach(
     (element) => {
       const sourceUrl = element.dataset.machinomeWidget;
       if (!sourceUrl) {
         return;
       }
+      if (instant instanceof Error) {
+        element.textContent = `machinome-viewer: ${instant.message}`;
+        return;
+      }
+      const at = instant;
       // The layout a container asks for (design D8): no attribute and no
       // query string mounts the plain viewer, unchanged from every page
       // written before this capability existed.
@@ -47,9 +52,12 @@ function autoMount(): void {
         element.textContent = `machinome-viewer: unknown layout "${choice.layout.unknown}"`;
         return;
       }
+      const mountHere: typeof mount = (target, url, options) =>
+        mountAt(target, url, options ?? {}, at);
       const mounted = choice.layout === 'inspector'
-        ? mountInspector(element, sourceUrl, { ...options, sidebar: choice.sidebar })
-        : mount(element, sourceUrl, options);
+        ? mountInspectorWith(mountHere, mountNavigator, element, sourceUrl,
+                             { sidebar: choice.sidebar })
+        : mountHere(element, sourceUrl, {});
       mounted.catch((error) => {
         element.textContent = `machinome-viewer: ${error.message}`;
         console.error(error);

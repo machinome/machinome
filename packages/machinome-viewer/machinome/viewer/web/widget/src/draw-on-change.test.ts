@@ -7,15 +7,17 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
-// The bench of OpenSpec `draw-only-when-the-picture-changes`, design
-// Decision 8: the REAL `mount()` in jsdom, with three.js's
-// `WebGLRenderer` replaced by a counting renderer whose `render` does to
-// the scene graph what three.js 0.156.1's does before it draws, and whose
-// animation loop is kept and driven here frame by frame, with timestamps
-// the test chooses. Nothing else of the viewer is replaced: the trees,
-// the holder, the drivers, the clocked machine, the run (in thread, as a
-// page without a worker runs it), the orbit controls and the pointer
-// surface are the ones a page gets.
+// The viewer draws when the picture changed, and only then (OpenSpec
+// `draw-only-when-the-picture-changes`; "A continuous viewer draws a frame
+// only when its picture has changed"). The bench of that change's design
+// Decision 8: the REAL `mount()` in jsdom, with three.js's `WebGLRenderer`
+// replaced by a counting renderer whose `render` does to the scene graph
+// what three.js 0.156.1's does before it draws, and whose animation loop
+// is kept and driven here frame by frame, with timestamps the test
+// chooses. Nothing else of the viewer is replaced: the trees, the holder,
+// the machine, the orbit controls and the pointer surface are the ones a
+// page gets. Every frame runs the machine by its wall seconds times the
+// speed; a frame in which nothing a part reads moved draws nothing.
 //
 // D, the detector, reads everything a draw reads -- the camera, the
 // canvas's size, and for every object of the scene its identity, its
@@ -27,9 +29,9 @@
 // its version, a buffer written without its version, state outside
 // three.js objects, pixels.
 //
-// Counts and constants named W1, O1 and M1 to M6 were printed on the
-// base (`56de33dd`) before any source change and are written here as
-// they printed (evidence.md); they are not regenerated.
+// The documents are of the one form: the framework's corpus, the fixtures
+// its export regenerated at version 17, and a flexible part exported the
+// same way (`VALVETRAIN`).
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -39,11 +41,10 @@ import {
 } from 'vitest';
 import type { MockInstance } from 'vitest';
 import { mount } from './viewer';
-import type { ViewerHandle, ViewerOptions } from './viewer';
+import type { Outcome, ViewerHandle, ViewerOptions } from './viewer';
 import { WidgetTree } from './tree';
 import type { Changed } from './tree';
-import { FlexibleShape } from './flexible';
-import { RunRuntime } from './run/runtime';
+import { clockAdvance } from './runtime/clock';
 
 // ---------------------------------------------------------------------
 // The bench's shared state, reachable from the mocked modules.
@@ -141,6 +142,7 @@ vi.mock('three/examples/jsm/loaders/STLLoader.js', async () => {
   };
 });
 
+
 // ---------------------------------------------------------------------
 // Documents.
 
@@ -150,147 +152,61 @@ const FIXTURES = resolve(__dirname, '../../../../../tests/fixtures');
 const fixture = (path: string): string =>
   readFileSync(resolve(FIXTURES, path), 'utf8');
 
-const FLOAT = (range: [number, number] | null = null, unit: string | null = null) => ({
-  default: 0, range, unit, dtype: null, scale: null,
-});
-const INT = (range: [number, number] | null = null) => ({
-  default: 0, range, unit: null, dtype: 'int', scale: null,
-});
-const leaf = (name: string, operations: unknown[], extra: Record<string, unknown> = {}) => ({
-  name, type: 'LeafNode', color: '#8899aa', mtime: 1, operations,
-  model: `models/${name}.stl`, ...extra,
-});
-const assembly = (name: string, children: unknown[], operations: unknown[] = []) => ({
-  name, type: 'AssemblyNode', color: null, mtime: 1, operations, children,
-});
-const SPRING = {
-  name: 'spring', type: 'LeafNode', color: '#a0a0a0', mtime: 1, operations: [],
-  flexible: {
-    tech: 'molejo',
-    spec: {
-      molejo: '0.1',
-      profile: { type: 'circle', radius: 2.0 },
-      path: [{ type: 'helix', radius: 14.0, turns: 6.5, height: { param: 'height' } }],
-      loop: false,
-      tessellation: { path: 48, profile: 8 },
-    },
-    params: { height: '(46.8 - lift)' },
-  },
+const corpus = JSON.parse(readFileSync(resolve(__dirname, 'machine-corpus.json'), 'utf8')) as {
+  machines: { name: string; document: Record<string, unknown> }[];
 };
-const MARKINGS = [
-  { name: 'digits', model: 'models/digits.stl', color: '#FFFFFF', mtime: 1 },
-  { name: 'band', model: 'models/band.stl', color: '#C0C0C0', mtime: 1 },
-];
-
-/** A hand-written version 2 document: one part on a driver. */
-const V2 = {
-  format: 'machinome-export', version: 2, animation: { fps: 30, frames: 360 },
-  drivers: { x: FLOAT([0, 10], 'mm') }, instructions: {},
-  root: assembly('root', [leaf('block', [['t', ['x', '0', '0']]]), leaf('base', [])]),
+const fromCorpus = (name: string): string => {
+  const found = corpus.machines.find((one) => one.name === name);
+  if (found === undefined) throw new Error(`no corpus machine ${name}`);
+  return JSON.stringify(found.document);
 };
 
-/** A hand-written POSED document (version 14) carrying drivers, an
- * integer driver, instructions, a timeline, a colour choice, markings and
- * a flexible part. */
-const POSED = {
-  format: 'machinome-export', version: 14, animation: { fps: 30, frames: 360 },
-  drivers: {
-    x: FLOAT([0, 10], 'mm'), n: INT([0, 10]), lift: FLOAT([0, 12], 'mm'),
-    powered: FLOAT([0, 1]),
-  },
-  instructions: {
-    Slide: { targets: { x: 5 }, duration: 0.5 },
-    Advance: { targets: { n: 3 }, duration: 1.0 },
-  },
-  root: assembly('root', [
-    leaf('carriage', [['t', ['x', '0', '0']]], { markings: MARKINGS }),
-    leaf('wheel', [['r', '(n * 36)', [0, 0, 1]]]),
-    leaf('spinner', [['r', '($t * 360)', [0, 0, 1]], ['t', ['0', '20', '0']]]),
-    leaf('lamp', [['t', ['0', '-20', '0']]], {
-      color: { when: '(powered > 0.5)', on: '#ffd978', off: '#e5dfce' },
-    }),
-    SPRING,
-    assembly('frame', [leaf('left', [['t', ['-30', '0', '0']]]),
-                       leaf('right', [['t', ['30', '0', '0']]])]),
-  ]),
-};
+/** The framework's `tests/flexible_project/spring.py:Valvetrain`, a spring
+ * whose height its driver `lift` sets, as `machinome export
+ * tests/flexible_project/spring.py:Valvetrain --no-widget` wrote it,
+ * verbatim (its models are this bench's stand-in boxes). */
+const VALVETRAIN = "{\n  \"format\": \"machinome-export\",\n  \"version\": 17,\n  \"drivers\": {\n    \"lift\": {\n      \"default\": 0.0,\n      \"range\": [\n        0.0,\n        12.0\n      ],\n      \"unit\": \"mm\",\n      \"dtype\": null,\n      \"scale\": null\n    }\n  },\n  \"states\": {},\n  \"instructions\": {},\n  \"bindings\": [\n    {\n      \"name\": \"_b0\",\n      \"expression\": \"(46.8 - lift)\"\n    }\n  ],\n  \"machine\": {\n    \"identity\": \"17ba3d43e60c63679772f6eb54e13b26f910949922b2339ebc8d9c60d2e0a35e\",\n    \"clock\": \"time\",\n    \"own\": \"_own\",\n    \"commits\": [],\n    \"bounds\": [],\n    \"limits\": {\n      \"crossing_tolerance\": 1e-12,\n      \"max_crossings\": 1000\n    },\n    \"rates\": [],\n    \"plays\": []\n  },\n  \"root\": {\n    \"name\": \"Valvetrain\",\n    \"type\": \"AssemblyNode\",\n    \"color\": null,\n    \"mtime\": 1797845844.5921736,\n    \"operations\": [],\n    \"children\": [\n      {\n        \"name\": \"retainer\",\n        \"type\": \"LeafNode\",\n        \"color\": null,\n        \"mtime\": 1797845844.5921736,\n        \"operations\": [\n          [\n            \"t\",\n            [\n              \"0\",\n              \"0\",\n              \"_b0\"\n            ]\n          ]\n        ],\n        \"model\": \"models/flexible_project/spring-Retainer-4d4beb05cb06.stl\",\n        \"piece\": \"a282f94dac9d\"\n      },\n      {\n        \"name\": \"spring\",\n        \"type\": \"LeafNode\",\n        \"color\": null,\n        \"mtime\": 1797845844.5921736,\n        \"operations\": [],\n        \"flexible\": {\n          \"tech\": \"molejo\",\n          \"spec\": {\n            \"molejo\": \"0.1\",\n            \"profile\": {\n              \"type\": \"circle\",\n              \"radius\": 2.0\n            },\n            \"path\": [\n              {\n                \"type\": \"helix\",\n                \"radius\": 14.0,\n                \"turns\": 6.5,\n                \"height\": {\n                  \"param\": \"height\"\n                }\n              }\n            ],\n            \"loop\": false,\n            \"tessellation\": {\n              \"path\": 240,\n              \"profile\": 16\n            }\n          },\n          \"params\": {\n            \"height\": \"_b0\"\n          }\n        }\n      }\n    ]\n  },\n  \"pieces\": [\n    {\n      \"id\": \"a282f94dac9d\",\n      \"name\": \"Retainer\",\n      \"sources\": [\n        \"flexible_project/spring.py\"\n      ],\n      \"models\": [\n        \"models/flexible_project/spring-Retainer-4d4beb05cb06.stl\"\n      ],\n      \"count\": 1,\n      \"size\": [\n        32.0,\n        31.990053176879883,\n        3.0\n      ],\n      \"volume\": 1055.1376950581155,\n      \"watertight\": true\n    }\n  ]\n}";
 
-/** A posed document with drivers and an instruction, nothing else. */
-const INSTRUCTED = {
-  format: 'machinome-export', version: 2, animation: { fps: 30, frames: 360 },
-  drivers: { x: FLOAT([0, 10], 'mm') },
-  instructions: { Slide: { targets: { x: 5 }, duration: 0.5 } },
-  root: assembly('root', [leaf('block', [['t', ['x', '0', '0']]])]),
-};
-
-/** One flexible part. */
-const FLEXIBLE = {
-  format: 'machinome-export', version: 3, animation: { fps: 30, frames: 360 },
-  drivers: { lift: FLOAT([0, 12], 'mm') }, instructions: {},
-  root: assembly('root', [SPRING, leaf('valve', [['t', ['0', '0', 'lift']]])]),
-};
-
-/** Markings on a part. */
-const MARKED = {
-  format: 'machinome-export', version: 2, animation: { fps: 30, frames: 360 },
-  drivers: { angle: FLOAT(null, 'deg') }, instructions: {},
-  root: assembly('root', [
-    leaf('dial', [['r', 'angle', [0, 0, 1]]], { markings: MARKINGS }),
-    leaf('plate', [], { markings: [MARKINGS[1]] }),
-  ]),
-};
-
-/** A hand-written CLOCKED document whose instructions are drawn, on an
- * integer input, with no clock. */
-const CLOCKED = {
-  format: 'machinome-export', version: 8, animation: { fps: 30, frames: 360 },
-  drivers: { n: INT() }, states: {},
-  instructions: {
-    Press: { by: { n: 1 }, duration: 0.2 },
-    Turn: { by: { n: 3 }, duration: 1.0 },
-  },
-  bindings: [],
-  clocked: {
-    identity: 'hand-written-drawn', clock: null, own: '_own',
-    commits: [], bounds: [],
-    limits: { crossing_tolerance: 1e-12, max_crossings: 1000 },
-  },
-  root: assembly('root', [
-    leaf('wheel', [['r', '(n * 36)', [0, 0, 1]]]),
-    leaf('stand', [['t', ['0', '-10', '0']]]),
-  ]),
-};
+/** The `columns` export with a colour on its root, which its parts
+ * inherit: a part drawn in no colour is drawn by its normals, which a
+ * hover's lift does not change, so the hover cases need a coloured part. */
+const COLOURED_COLUMNS = (() => {
+  const document = JSON.parse(fixture('direct-motion/columns/manifest.json'));
+  document.root.color = '#8899aa';
+  return JSON.stringify(document);
+})();
 
 const DOCUMENTS: Record<string, string> = {
-  'v2.json': JSON.stringify(V2),
-  'posed.json': JSON.stringify(POSED),
-  'instructed.json': JSON.stringify(INSTRUCTED),
-  'flexible.json': JSON.stringify(FLEXIBLE),
-  'markings.json': JSON.stringify(MARKED),
-  'clocked.json': JSON.stringify(CLOCKED),
-  'regulator.json': fixture('regulator/viewer.json'),
-  'touched.json': fixture('touched/viewer.json'),
+  'counter.json': fromCorpus('Counter'),
+  'machine.json': fromCorpus('Calculator'),
+  'regulator.json': fromCorpus('Regulator'),
+  'soroban.json': fromCorpus('Soroban'),
+  'columns.json': fixture('direct-motion/columns/manifest.json'),
+  'coloured-columns.json': COLOURED_COLUMNS,
   'spinner.json': fixture('spinner/manifest.json'),
   'marked.json': fixture('marked/manifest.json'),
   'state-color.json': fixture('state-color/posed/manifest.json'),
   'calculator.json': fixture('calculator/viewer.json'),
+  'valvetrain.json': VALVETRAIN,
 };
 
-/** Every kind of document a page mounts, each with the options a still
- * page of it has. */
+/** The documents whose machine stands at rest once loaded. */
 const KINDS: Array<[string, string, ViewerOptions]> = [
-  ['a hand-written version 2 document', 'v2.json', {}],
-  ['regulator (clocked, clock paused)', 'regulator.json', {}],
-  ['touched (running, run paused)', 'touched.json', {}],
+  ['Counter (corpus)', 'counter.json', {}],
+  ['Calculator (corpus)', 'machine.json', {}],
+  ['Soroban (corpus, no State)', 'soroban.json', {}],
+  ['direct-motion/columns (controls)', 'columns.json', {}],
   ['state-color/posed (a colour choice)', 'state-color.json', {}],
-  ['spinner (timeline, autoplay false)', 'spinner.json', { autoplay: false }],
-  ['a posed document with drivers and an instruction', 'instructed.json', {}],
-  ['a flexible part', 'flexible.json', {}],
-  ['markings', 'markings.json', {}],
-  ['the whole posed document', 'posed.json', { autoplay: false }],
-  ['marked (fixture)', 'marked.json', {}],
-  ['calculator (clocked fixture)', 'calculator.json', {}],
-  ['a hand-written clocked document with drawn instructions', 'clocked.json', {}],
+  ['marked (markings)', 'marked.json', {}],
+  ['calculator (instructions)', 'calculator.json', {}],
+  ['Valvetrain (a flexible part)', 'valvetrain.json', {}],
+];
+
+/** The documents whose motor turns a part from the moment they are
+ * loaded. */
+const TURNING: Array<[string, string, ViewerOptions]> = [
+  ['Regulator (corpus, a motor)', 'regulator.json', {}],
+  ['spinner (a motor)', 'spinner.json', {}],
 ];
 
 // ---------------------------------------------------------------------
@@ -570,7 +486,7 @@ afterEach(() => {
 
 describe('D0: the detector sees every kind of write a draw reads', () => {
   it('fails naming each field written behind the viewer\'s back, and passes again once undone', async () => {
-    await rested('v2.json');
+    await rested('calculator.json');
     await frames(1);
     if (bench.record === undefined) await frames(1);
     expectDrawn();
@@ -632,11 +548,13 @@ describe('D0: the detector sees every kind of write a draw reads', () => {
 // ---------------------------------------------------------------------
 // I1, I2, S0. A still page.
 
-describe('I1: a still page draws and updates nothing', () => {
-  it.each(KINDS)('%s: thirty still frames draw nothing and update nothing', async (_kind, name, options) => {
-    await rested(name, options);
+describe('I1: a page at rest draws and updates nothing, while its time runs', () => {
+  it.each(KINDS)('%s: thirty frames at rest draw nothing and update nothing', async (_kind, name, options) => {
+    const viewer = await rested(name, options);
+    const started = viewer.machine()!.state().time;
     const still = await counted(() => frames(30));
     expect({ draws: still.draws, updates: still.updates }).toEqual({ draws: 0, updates: 0 });
+    expect(viewer.machine()!.state().time).toBeGreaterThan(started);
   });
 });
 
@@ -644,14 +562,14 @@ describe('I2: a zero-sized container is still too', () => {
   it('thirty frames of a container with no size draw nothing', async () => {
     bench.width = 0;
     bench.height = 0;
-    await rested('v2.json');
+    await rested('calculator.json');
     const still = await counted(() => frames(30));
     expect(still.draws).toBe(0);
   });
 });
 
 describe('S0: the first frame after a mount is drawn', () => {
-  it.each(KINDS)('%s: the first frame draws once, and D matches', async (_kind, name, options) => {
+  it.each([...KINDS, ...TURNING])('%s: the first frame draws once, and D matches', async (_kind, name, options) => {
     await open(name, options);
     const first = await counted(() => frames(1));
     expect(first.draws).toBe(1);
@@ -679,7 +597,7 @@ function cameraNumbers(): number[] {
 
 describe('S1 to S8: each source of a changed picture is drawn within one frame, and not after', () => {
   it('S1: a wheel event on the canvas', async () => {
-    await rested('v2.json');
+    await rested('calculator.json');
     const before = cameraNumbers();
     wheel(120);
     await expectShownOnce();
@@ -687,7 +605,7 @@ describe('S1 to S8: each source of a changed picture is drawn within one frame, 
   });
 
   it('S2: a pointer drag on the canvas turns the model', async () => {
-    await rested('v2.json');
+    await rested('calculator.json');
     const before = cameraNumbers();
     pointer('pointerdown', 400, 300);
     pointer('pointermove', 460, 330);
@@ -697,7 +615,7 @@ describe('S1 to S8: each source of a changed picture is drawn within one frame, 
   });
 
   it('S3: a resize is drawn inside the observer\'s callback, then nothing', async () => {
-    await rested('v2.json');
+    await rested('calculator.json');
     await frames(1);
     bench.width = 640;
     bench.height = 480;
@@ -706,10 +624,9 @@ describe('S1 to S8: each source of a changed picture is drawn within one frame, 
     expectDrawn();
     expect(canvas().width).toBe(640);
     await expectStill(10);
-    // Added in review: an observation at an unchanged size is drawn too.
-    // Every `setSize` is followed by a draw, because a browser may clear
-    // the canvas whenever its size is set; headless Chromium does not at
-    // an equal size, so only this count holds the rule.
+    // An observation at an unchanged size is drawn too: every `setSize`
+    // is followed by a draw, because a browser may clear the canvas
+    // whenever its size is set.
     const again = await counted(() => { observe(); });
     expect(again.draws, 'draws at an unchanged size').toBe(1);
     expectDrawn();
@@ -717,7 +634,7 @@ describe('S1 to S8: each source of a changed picture is drawn within one frame, 
   });
 
   it('S4: a hover on a touchable part, and its end by moving away', async () => {
-    const viewer = await rested('touched.json');
+    const viewer = await rested('coloured-columns.json');
     await frames(1);
     const control = viewer.controls().find((one) => one.point !== null)!;
     const plain = materialsUnder(control.part);
@@ -732,7 +649,7 @@ describe('S1 to S8: each source of a changed picture is drawn within one frame, 
   });
 
   it('S5: a hover ended by the window\'s blur', async () => {
-    const viewer = await rested('touched.json');
+    const viewer = await rested('coloured-columns.json');
     await frames(1);
     const control = viewer.controls().find((one) => one.point !== null)!;
     const plain = materialsUnder(control.part);
@@ -747,7 +664,7 @@ describe('S1 to S8: each source of a changed picture is drawn within one frame, 
   });
 
   it('S6: reload() shows the new tree', async () => {
-    const viewer = await rested('v2.json');
+    const viewer = await rested('calculator.json');
     await frames(1);
     const shown = (bench.scene as THREE.Scene).children.find((child) => child instanceof THREE.Group);
     await viewer.reload();
@@ -757,14 +674,14 @@ describe('S1 to S8: each source of a changed picture is drawn within one frame, 
   });
 
   it('S7: a restored graphics context draws the next frame', async () => {
-    await rested('v2.json');
+    await rested('calculator.json');
     await frames(1);
     canvas().dispatchEvent(new Event('webglcontextrestored'));
     await expectShownOnce();
   });
 
   it('S8: a page shown again draws the next frame', async () => {
-    await rested('v2.json');
+    await rested('calculator.json');
     await frames(1);
     expect(document.hidden).toBe(false);
     document.dispatchEvent(new Event('visibilitychange'));
@@ -775,50 +692,57 @@ describe('S1 to S8: each source of a changed picture is drawn within one frame, 
 // ---------------------------------------------------------------------
 // S9. Every call that draws still draws before it returns.
 
-type Call = [string, string, ViewerOptions, (viewer: ViewerHandle) => Promise<void> | void];
+type Call = [string, string, (viewer: ViewerHandle) => Promise<void> | void];
+
+/** The machine stopped, `crank` signalled by 90 over a second and run half
+ * of it: the signal on its way, standing. */
+function halfway(viewer: ViewerHandle): void {
+  const machine = viewer.machine()!;
+  machine.stop();
+  void machine.signal('crank', { by: 90, duration: 1 });
+  machine.run(0.5);
+}
 
 const CALLS: Call[] = [
-  ['setView', 'posed.json', { autoplay: false }, (viewer) => {
+  ['setView', 'state-color.json', (viewer) => {
     viewer.setView({ camera: [120, -80, 90], target: [0, 0, 0] });
   }],
-  ['setView with a new up', 'posed.json', { autoplay: false }, (viewer) => {
+  ['setView with a new up', 'state-color.json', (viewer) => {
     viewer.setView({ camera: [120, -80, 90], target: [0, 0, 0], up: [0, 1, 0], fov: 30 });
   }],
-  ['setDriver', 'posed.json', { autoplay: false }, (viewer) => { viewer.setDriver('x', 3); }],
-  ['setTime', 'posed.json', { autoplay: false }, (viewer) => { viewer.setTime(0.25); }],
-  ['setVisible off', 'posed.json', { autoplay: false }, (viewer) => { viewer.setVisible(['wheel'], false); }],
-  ['setRoot', 'posed.json', { autoplay: false }, (viewer) => { viewer.setRoot(['frame']); }],
-  ['highlight', 'posed.json', { autoplay: false }, (viewer) => {
-    viewer.highlight([['wheel']], { others: 'dim' });
+  ['setVisible off', 'calculator.json', (viewer) => { viewer.setVisible(['w0'], false); }],
+  ['setRoot', 'calculator.json', (viewer) => { viewer.setRoot(['w1']); }],
+  ['highlight', 'calculator.json', (viewer) => {
+    viewer.highlight([['crank_dial']], { others: 'dim' });
   }],
-  ['artifactChanged', 'posed.json', { autoplay: false }, async (viewer) => {
-    await viewer.artifactChanged('models/wheel.stl');
+  ['artifactChanged', 'state-color.json', async (viewer) => {
+    const document = JSON.parse(DOCUMENTS['state-color.json']);
+    await viewer.artifactChanged(document.root.children[0].model);
   }],
-  ['manifestChanged', 'posed.json', { autoplay: false }, async (viewer) => {
-    const moved = structuredClone(POSED);
-    (moved.root.children[1] as { operations: unknown[] }).operations =
-      [['r', '(n * 36)', [0, 0, 1]], ['t', ['0', '0', '7']]];
-    (moved.root.children[0] as { color: string }).color = '#22aa22';
-    bench.documents.set('posed.json', JSON.stringify(moved));
+  ['manifestChanged', 'state-color.json', async (viewer) => {
+    const moved = JSON.parse(DOCUMENTS['state-color.json']);
+    moved.root.children[0].operations = [...moved.root.children[0].operations,
+      ['t', ['0', '0', '7']]];
+    bench.documents.set('state-color.json', JSON.stringify(moved));
     await viewer.manifestChanged();
   }],
-  ['machine().move', 'clocked.json', {}, (viewer) => { viewer.machine()!.move('n', { by: 2 }); }],
-  ['machine().restore', 'clocked.json', {}, (viewer) => {
-    const machine = viewer.machine()!;
-    const rest = machine.snapshot();
-    machine.move('n', { by: 4 });
-    machine.restore(rest);
+  ['machine().run(seconds) on a stopped machine', 'calculator.json', (viewer) => {
+    halfway(viewer);
   }],
-  ['machine().reset', 'clocked.json', {}, (viewer) => {
-    const machine = viewer.machine()!;
-    machine.move('n', { by: 4 });
-    machine.reset();
+  ['machine().restore', 'calculator.json', (viewer) => {
+    const rest = viewer.machine()!.snapshot();
+    halfway(viewer);
+    viewer.machine()!.restore(rest);
+  }],
+  ['machine().reset', 'calculator.json', (viewer) => {
+    halfway(viewer);
+    viewer.machine()!.reset();
   }],
 ];
 
 describe('S9: every call that draws still draws before it returns, and nothing after', () => {
-  it.each(CALLS)('%s', async (_name, document, options, call) => {
-    const viewer = await rested(document, options);
+  it.each(CALLS)('%s', async (_name, document, call) => {
+    const viewer = await rested(document);
     await frames(1);
     const inside = await counted(() => call(viewer));
     expect(inside.draws, 'draws inside the call').toBeGreaterThan(0);
@@ -827,8 +751,8 @@ describe('S9: every call that draws still draws before it returns, and nothing a
   });
 
   it('highlight\'s put-back', async () => {
-    const viewer = await rested('posed.json', { autoplay: false });
-    const restore = viewer.highlight([['wheel']], { others: 'ghost' });
+    const viewer = await rested('calculator.json');
+    const restore = viewer.highlight([['crank_dial']], { others: 'ghost' });
     await frames(1);
     const inside = await counted(() => { restore(); });
     expect(inside.draws, 'draws inside the put-back').toBeGreaterThan(0);
@@ -837,11 +761,11 @@ describe('S9: every call that draws still draws before it returns, and nothing a
   });
 
   it('setVisible on again, and setRoot back', async () => {
-    const viewer = await rested('posed.json', { autoplay: false });
-    viewer.setVisible(['wheel'], false);
-    viewer.setRoot(['frame']);
+    const viewer = await rested('calculator.json');
+    viewer.setVisible(['w0'], false);
+    viewer.setRoot(['w1']);
     await frames(1);
-    for (const call of [() => viewer.setVisible(['wheel'], true), () => viewer.setRoot(null)]) {
+    for (const call of [() => viewer.setVisible(['w0'], true), () => viewer.setRoot(null)]) {
       const inside = await counted(call);
       expect(inside.draws).toBeGreaterThan(0);
       expectDrawn();
@@ -855,7 +779,7 @@ describe('S9: every call that draws still draws before it returns, and nothing a
 
 describe('S10: two changes before one frame cost one draw', () => {
   it('a wheel event and a hover before one frame: one draw, showing both', async () => {
-    const viewer = await rested('touched.json');
+    const viewer = await rested('coloured-columns.json');
     await frames(1);
     const control = viewer.controls().find((one) => one.point !== null)!;
     const plain = materialsUnder(control.part);
@@ -872,287 +796,184 @@ describe('S10: two changes before one frame cost one draw', () => {
   });
 });
 
-// ---------------------------------------------------------------------
-// S11. A republish drawn while its new program starts.
-
-describe('S11: a republish applied while its new program starts is drawn by the next frame', () => {
-  it('the frame between the application and the call\'s own draw is drawn, and nothing after', async () => {
-    const viewer = await rested('touched.json');
-    await frames(1);
-    const original = RunRuntime.start.bind(RunRuntime);
-    let release!: () => void;
-    let held = false;
-    const spy = vi.spyOn(RunRuntime, 'start').mockImplementation((document, options) => {
-      const real = original(document, options);
-      const ready = real.ready;
-      const gate = new Promise<void>((resolve) => { release = resolve; });
-      held = true;
-      Object.defineProperty(real, 'ready', { value: gate.then(() => ready) });
-      return real;
-    });
-    // A republish that moves a part and publishes another mechanism, so
-    // the run restarts and the call awaits the new program's start.
-    const moved = JSON.parse(DOCUMENTS['touched.json']);
-    moved.program.identity = `${moved.program.identity}-republished`;
-    moved.root.children[0].operations = [['t', ['0', '0', '9.0']], ['r', '120', [1, 1, 1]]];
-    bench.documents.set('touched.json', JSON.stringify(moved));
-    const renders = bench.renders;
-    let returned = false;
-    const call = viewer.manifestChanged().then(() => { returned = true; });
-    await settle();
-    expect(held, 'the new program\'s start was not reached').toBe(true);
-    expect(spy).toHaveBeenCalledTimes(1);
-    expect(returned).toBe(false);
-    expect(bench.renders, 'the call drew before its program started').toBe(renders);
-    const between = await counted(() => frames(1));
-    expect(between.draws, 'the frame while the new program starts').toBe(1);
-    expectDrawn();
-    release();
-    await call;
-    expect(returned).toBe(true);
-    expect(bench.renders).toBeGreaterThan(renders + 1);
-    expectDrawn();
-    await expectStill(10);
-  });
-});
-
-// ---------------------------------------------------------------------
-// The constants recorded on the base (`56de33dd`), before any source
-// change, from the lines this file prints as `RECORDED <name> <json>`
-// (evidence.md, "Constants recorded on the base"). Never regenerated.
-
-const RECORDED: Record<string, unknown> = {
-  'W1.clock':
-    {"first":0.016,"second":0.036000000000000004},
-  'W1.press':
-    {"landedOnFrame":14,"originFrames":13},
-  'W1.ramp':
-    {"landedOnFrame":32,"elapsedMs":512,"value":5},
-  'M1':
-    [[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,1],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,1],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,1]],
-  'M2':
-    [[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2],[2,2]],
-  'M3':
-    [[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1],[3,1]],
-  'M4':
-    [[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,1],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,1],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,1]],
-  'M5':
-    [[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1],[2,1]],
-  'M6':
-    [[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0]],
-  // Recorded on the base (56de33dd) in review, on a clean checkout.
-  'M7':
-    [[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0],[1,0]],
-  'O1':
-    [["setTime",1],["setView",1],["setDriver",1],["setDriver (colour)",1],["setVisible off",1],["setVisible on",1],["highlight",1],["put-back",1],["observer",0],["webglcontextrestored",0],["visibilitychange",0],["machine().move",1],["machine().move again",1],["machine().restore",1],["machine().reset",1],["setTime",1],["observer",0]],
-};
-
-/** Print what was measured, then require the constant recorded on the
- * base. */
-function expectRecorded(name: string, measured: unknown): void {
-  console.log(`RECORDED ${name} ${JSON.stringify(measured)}`);
-  expect(RECORDED[name], `no constant recorded for ${name}`).toBeDefined();
-  expect(measured).toEqual(RECORDED[name]);
-}
-
-function busy(): boolean {
-  return container.querySelector('[aria-busy="true"]') !== null;
-}
-
-function matrixOf(path: number[]): number[] {
-  const scene = bench.scene as THREE.Scene;
-  let node = scene.children.find((child) => child instanceof THREE.Group) as THREE.Object3D;
-  for (const index of path) {
-    node = node.children.filter((child) => child instanceof THREE.Group)[index];
-  }
-  node.updateWorldMatrix(true, false);
-  return [...node.matrixWorld.elements];
+/** The machine's time after `count` frames `ms` apart from `from`, summed
+ * as the frame loop runs it. */
+function advanced(count: number, ms: number, from: number): number {
+  let time = from;
+  for (let i = 0; i < count; i += 1) time += clockAdvance(ms / 1000, 1);
+  return time;
 }
 
 // ---------------------------------------------------------------------
-// W1. Still frames lose and double no time.
+// W1. Frames at rest take no time from a signal and add none to it.
 
-describe('W1: still frames take no time from a motion and add none to it', () => {
-  it('the clock\'s first played frame after sixty still frames advances by that frame only', async () => {
-    const viewer = await rested('regulator.json');
+describe('W1: frames at rest take no time from a signal and add none to it', () => {
+  it('a signal sent after sixty frames at rest moves in the next frame by that frame\'s seconds only', async () => {
+    const viewer = await rested('calculator.json');
     await frames(60, 16);
     const machine = viewer.machine()!;
-    machine.setClockPlaying(true);
+    const sent = machine.state().time;
+    void machine.signal('crank', { by: 360, duration: 2 });
     await frames(1, 16);
-    const first = machine.state().time;
+    const first = machine.state();
+    expect(first.time).toBe(advanced(1, 16, sent));
+    expect(first.crank).toBeCloseTo(360 * (first.time - sent) / 2, 9);
     await frames(1, 20);
-    const second = machine.state().time;
-    machine.setClockPlaying(false);
-    expectRecorded('W1.clock', { first, second });
+    expect(machine.state().crank).toBeCloseTo(360 * (machine.state().time - sent) / 2, 9);
   });
 
-  it('a drawn press after sixty still frames stands at its origin first and lands when its duration has passed', async () => {
-    const viewer = await rested('clocked.json');
+  it('a named signal sent after sixty frames at rest ends on the frame its duration is reached', async () => {
+    const viewer = await rested('calculator.json');
     await frames(60, 16);
-    const origin = matrixOf([0]);
-    viewer.machine()!.trigger('Press');
-    const poses: Array<{ busy: boolean; atOrigin: boolean }> = [];
-    for (let i = 0; i < 40 && (i === 0 || poses[i - 1].busy); i += 1) {
-      await frames(1, 16);
-      poses.push({ busy: busy(), atOrigin: matrixOf([0]).every((v, j) => Object.is(v, origin[j])) });
-    }
-    expect(poses[0].atOrigin, 'the first frame of the drawing').toBe(true);
-    expectRecorded('W1.press', {
-      landedOnFrame: poses.findIndex((one) => !one.busy) + 1,
-      originFrames: poses.filter((one) => one.atOrigin).length,
-    });
-  });
-
-  it('a ramp across still frames lands on the frame the clock reaches its end', async () => {
-    const viewer = await rested('instructed.json');
-    await frames(60, 16);
-    const triggered = bench.now;
-    const handle = viewer.trigger('Slide');
-    let landedAt: number | null = null;
-    void handle.done.then(() => { landedAt = bench.now; });
+    const machine = viewer.machine()!;
+    const sent = machine.state().time;
+    let answered: Outcome[] | null = null;
+    void machine.signal('Set four').then((entries) => { answered = entries; });
     let frame = 0;
-    while (landedAt === null && frame < 100) {
+    while (answered === null && frame < 100) {
       await frames(1, 16);
       frame += 1;
     }
-    expectRecorded('W1.ramp', { landedOnFrame: frame, elapsedMs: (landedAt ?? 0) - triggered,
-                                value: viewer.driver('x') });
+    // `Set four` takes half a second: it ends in the first frame whose
+    // clock reaches it.
+    let expected = 1;
+    while (advanced(expected, 16, sent) - sent < 0.5) expected += 1;
+    expect(frame).toBe(expected);
+    expect(answered).toEqual([{ input: 'operand', status: 'completed', admitted: 3 }]);
+    expect(machine.state().operand).toBe(4);
   });
 });
 
 // ---------------------------------------------------------------------
-// M1 to M6. During motion, every frame as on the base.
+// M1 to M7. While something moves every frame draws once, and nothing
+// after.
 
-describe('M1 to M6: while something moves every frame draws and updates as on the base, and nothing after', () => {
-  it('M1: a ramp of an integer driver slow enough that some frames move no value', async () => {
-    const viewer = await rested('posed.json', { autoplay: false });
-    const handle = viewer.trigger('Advance');
-    let landed = false;
-    void handle.done.then(() => { landed = true; });
-    const counts = await perFrame(200, 16, () => landed);
-    expect(landed).toBe(true);
-    expectRecorded('M1', counts);
+/** Per frame while `moving()`: [draws, updates naming something]. */
+async function whileMoving(moving: () => boolean, limit = 400): Promise<Array<[number, number]>> {
+  const counts: Array<[number, number]> = [];
+  while (moving() && counts.length < limit) {
+    counts.push(...await perFrame(1));
+  }
+  expect(moving(), 'the motion did not end').toBe(false);
+  return counts;
+}
+
+/** Whether a promise has settled, read synchronously. */
+function settled<T>(promise: Promise<T>): () => boolean {
+  let done = false;
+  void promise.then(() => { done = true; }, () => { done = true; });
+  return () => done;
+}
+
+describe('M1 to M7: while something moves every frame draws and poses once, and nothing after', () => {
+  it('M1: a signal on an input a part reads', async () => {
+    const viewer = await rested('calculator.json');
+    const done = settled(viewer.machine()!.signal('crank', { by: 360, duration: 0.5 }));
+    const counts = await whileMoving(() => !done());
+    expect(counts.length).toBeGreaterThan(25);
+    expect(counts.every(([draws, named]) => draws === 1 && named === 1), JSON.stringify(counts)).toBe(true);
     await expectStill(10);
   });
 
-  // Added in review. A fault planted there, the frame a motion stops in
-  // drawn only if something else called for it, passed M1 to M6: in each
-  // of them the last frame moves something, which is drawn anyway. A
-  // ramp to the value its driver already has moves nothing on any frame,
-  // the one it lands on included.
-  it('M7: a ramp that moves nothing is drawn on every frame, the one it lands on included', async () => {
-    const viewer = await rested('posed.json', { autoplay: false });
-    const first = viewer.trigger('Advance');
-    let landed = false;
-    void first.done.then(() => { landed = true; });
-    await perFrame(200, 16, () => landed);
-    expect(landed).toBe(true);
-    const second = viewer.trigger('Advance');
-    landed = false;
-    void second.done.then(() => { landed = true; });
-    const counts = await perFrame(200, 16, () => landed);
-    expect(landed).toBe(true);
-    expect(counts.every(([, named]) => named === 0), 'no frame moves a driver').toBe(true);
-    expectRecorded('M7', counts);
-    await expectStill(10);
-  });
-
-  it('M2: the timeline played on spinner, and paused', async () => {
-    await rested('spinner.json', { autoplay: false });
-    const play = container.querySelector<HTMLButtonElement>('.animation-controls button')!;
-    play.click();
+  it('M2: the spinner\'s motor, until the page stops time', async () => {
+    const viewer = await rested('spinner.json');
     const counts = await perFrame(20);
-    play.click();
-    expectRecorded('M2', counts);
+    expect(counts.every(([draws, named]) => draws === 1 && named >= 1), JSON.stringify(counts)).toBe(true);
+    viewer.machine()!.stop();
     await expectStill(10);
   });
 
-  it('M3: the clock played on regulator, and paused', async () => {
+  it('M3: the regulator\'s motor, until the page stops time', async () => {
     const viewer = await rested('regulator.json');
-    viewer.machine()!.setClockPlaying(true);
     const counts = await perFrame(20);
-    viewer.machine()!.setClockPlaying(false);
-    expectRecorded('M3', counts);
+    expect(counts.every(([draws, named]) => draws === 1 && named >= 1), JSON.stringify(counts)).toBe(true);
+    viewer.machine()!.stop();
     await expectStill(10);
   });
 
-  it('M4: a drawn press of an instruction on an integer input', async () => {
-    const viewer = await rested('clocked.json');
-    viewer.machine()!.trigger('Turn');
-    expect(busy()).toBe(true);
-    const counts = await perFrame(200, 16, () => !busy());
-    expect(busy()).toBe(false);
-    expectRecorded('M4', counts);
+  it('M4: an instruction\'s named signal', async () => {
+    const viewer = await rested('calculator.json');
+    const done = settled(viewer.machine()!.signal('Stroke'));
+    const counts = await whileMoving(() => !done());
+    expect(counts.length).toBeGreaterThan(100);
+    expect(counts.every(([draws]) => draws === 1), JSON.stringify(counts)).toBe(true);
     await expectStill(10);
   });
 
-  it('M5: a run started on touched, and paused', async () => {
-    const viewer = await rested('touched.json');
-    const run = viewer.run()!;
-    run.start();
-    run.trigger('Add one').catch(() => undefined);
-    const counts = await perFrame(30);
-    run.pause();
-    await settle();
-    expectRecorded('M5', counts);
-    await expectStill(10);
-  });
-
-  it('M6: a press held on a part of touched without moving, and let go', async () => {
-    const viewer = await rested('touched.json');
+  it('M6: a press on a touchable part sends its instruction, drawn until it ends', async () => {
+    const viewer = await rested('columns.json');
     await frames(1);
-    const control = viewer.controls().find((one) => one.point !== null)!;
+    const control = viewer.controls().find((one) => one.kind === 'button' && one.point !== null)!;
     const at = controlPoint(viewer, control.name);
+    const before = viewer.machine()!.state();
     pointer('pointerdown', at.x, at.y);
-    const held = await perFrame(10);
-    canvas().dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 1 }));
-    const after = await perFrame(1);
-    expect(viewer.run()!.running()).toBe(false);
-    expectRecorded('M6', [...held, ...after]);
+    pointer('pointerup', at.x, at.y, { buttons: 0 });
+    const input = Object.keys(viewer.instructions()[control.instruction!].by!)[0];
+    const counts = await whileMoving(() => viewer.machine()!.state()[input] !== before[input] + 1);
+    expect(counts.length).toBeGreaterThan(50);
+    expect(counts.every(([draws]) => draws === 1), JSON.stringify(counts)).toBe(true);
+    await frames(1);
+    await expectStill(10);
+  });
+
+  it('M7: a signal that moves nothing draws nothing, the frame it ends in included', async () => {
+    const viewer = await rested('calculator.json');
+    const machine = viewer.machine()!;
+    let answered: Outcome[] | null = null;
+    void machine.signal('crank', { to: machine.state().crank, duration: 0.5 })
+      .then((entries) => { answered = entries; });
+    const counts = await whileMoving(() => answered === null);
+    expect(counts.length).toBeGreaterThan(25);
+    expect(counts.every(([draws, named]) => draws === 0 && named === 0), JSON.stringify(counts)).toBe(true);
+    expect(answered).toEqual([{ input: 'crank', status: 'completed', admitted: 0 }]);
     await expectStill(10);
   });
 });
 
 // ---------------------------------------------------------------------
-// O1. On demand is unchanged.
+// O1. On demand, a call draws where it changes the picture.
 
 describe('O1: an on-demand viewer draws exactly where its calls draw', () => {
-  it('a posed and a clocked document: the base\'s draws per call, no loop, nothing on a resize or an event', async () => {
+  it('a colour choice and a machine: one draw per call that changes the picture, no loop, nothing on a resize or an event', async () => {
     const measured: Array<[string, number]> = [];
     const step = async (name: string, action: () => Promise<void> | void) => {
       measured.push([name, (await counted(action)).draws]);
     };
-    const ON_DEMAND: ViewerOptions = { renderMode: 'on-demand', animation: 'external',
-                                       autoplay: false, driverControls: 'none',
+    const ON_DEMAND: ViewerOptions = { renderMode: 'on-demand', driverControls: 'none',
                                        partControls: 'none' };
-    const posed = await open('state-color.json', ON_DEMAND);
-    await step('setTime', () => posed.setTime(0.5));
-    await step('setView', () => posed.setView({ camera: [80, -60, 50], target: [0, 0, 0] }));
-    await step('setDriver', () => posed.setDriver('independent', 2));
-    await step('setDriver (colour)', () => posed.setDriver('powered', 1));
-    await step('setVisible off', () => posed.setVisible(['glass'], false));
-    await step('setVisible on', () => posed.setVisible(['glass'], true));
+    const coloured = await open('state-color.json', ON_DEMAND);
+    await step('setView', () => coloured.setView({ camera: [80, -60, 50], target: [0, 0, 0] }));
+    await step('signal', () => { void coloured.machine()!.signal('powered', { to: 1, duration: 0.25 }); });
+    await step('run(0.25) (colour)', () => { coloured.machine()!.run(0.25); });
+    await step('setVisible off', () => coloured.setVisible(['glass'], false));
+    await step('setVisible on', () => coloured.setVisible(['glass'], true));
     let restore: () => void = () => undefined;
-    await step('highlight', () => { restore = posed.highlight([['glass']], { others: 'dim' }); });
+    await step('highlight', () => { restore = coloured.highlight([['glass']], { others: 'dim' }); });
     await step('put-back', () => restore());
     bench.width = 500;
     await step('observer', () => observe());
     await step('webglcontextrestored', () => { canvas().dispatchEvent(new Event('webglcontextrestored')); });
     await step('visibilitychange', () => { document.dispatchEvent(new Event('visibilitychange')); });
-    posed.dispose();
-    const clocked = await open('regulator.json', ON_DEMAND);
-    const machine = clocked.machine()!;
-    await step('machine().move', () => { machine.move('time', { by: 0.25 }); });
+    coloured.dispose();
+    const machined = await open('calculator.json', ON_DEMAND);
+    const machine = machined.machine()!;
+    await step('signal', () => { void machine.signal('crank', { by: 90, duration: 1 }); });
+    await step('run(0.25)', () => { machine.run(0.25); });
     const snapshot = machine.snapshot();
-    await step('machine().move again', () => { machine.move('time', { by: 0.5 }); });
-    await step('machine().restore', () => { machine.restore(snapshot); });
-    await step('machine().reset', () => { machine.reset(); });
-    await step('setTime', () => clocked.setTime(0.5));
+    await step('run(0.5)', () => { machine.run(0.5); });
+    await step('restore', () => { machine.restore(snapshot); });
+    await step('reset', () => { machine.reset(); });
     bench.width = 420;
     await step('observer', () => observe());
     expect(bench.loopCalls.some((one) => typeof one === 'function'),
            'an on-demand viewer was given an animation loop').toBe(false);
-    expectRecorded('O1', measured);
+    expect(measured).toEqual([
+      ['setView', 1], ['signal', 0], ['run(0.25) (colour)', 1], ['setVisible off', 1],
+      ['setVisible on', 1], ['highlight', 1], ['put-back', 1], ['observer', 0],
+      ['webglcontextrestored', 0], ['visibilitychange', 0],
+      ['signal', 0], ['run(0.25)', 1], ['run(0.5)', 1], ['restore', 1], ['reset', 1],
+      ['observer', 0],
+    ]);
   });
 });
 
@@ -1180,6 +1001,8 @@ interface Generated {
   restoreHighlight: (() => void) | null;
   grown: number;
   rest: unknown;
+  /** Whether the page stopped the machine's time. */
+  stopped: boolean;
 }
 
 type AssemblyEntry = { path: string[]; model: boolean };
@@ -1198,6 +1021,11 @@ function served(g: Generated): Record<string, unknown> {
   return JSON.parse(bench.documents.get(g.name)!) as Record<string, unknown>;
 }
 
+const leaf = (name: string, operations: unknown[], extra: Record<string, unknown> = {}) => ({
+  name, type: 'LeafNode', color: '#8899aa', mtime: 1, operations,
+  model: `models/${name}.stl`, ...extra,
+});
+
 type DocNode = { name: string; color?: unknown; operations: unknown[]; model?: string;
                  children?: DocNode[]; markings?: Array<{ model: string }> };
 
@@ -1212,21 +1040,25 @@ function hex(random: () => number): string {
   return `#${Math.floor(random() * 0xffffff).toString(16).padStart(6, '0')}`;
 }
 
-/** Frames until no ramp and no drawing is left, each frame checked by D.
- * A drawing is waited for by its declared duration, not by its button's
- * `aria-busy`: a panel rebuilt for another focus shows no instruction
- * button to carry it. */
-async function untilStill(_g: Generated, limit = 200): Promise<void> {
+/** Frames until no signal the sequence sent is on its way, each frame
+ * checked by D; a machine whose time the page stopped stands, and is not
+ * waited for. */
+async function untilStill(g: Generated, limit = 400): Promise<void> {
   for (let i = 0; i < limit; i += 1) {
-    if (rampsDone && !busy() && bench.now >= drawingUntil) return;
+    if (pending === 0 || g.stopped) return;
     await frames(1, 16);
     expectDrawn();
   }
-  throw new Error('a motion did not land');
+  throw new Error('a signal did not end');
 }
 
-let rampsDone = true;
-let drawingUntil = 0;
+/** The signals the sequence sent that have not ended. */
+let pending = 0;
+
+function sent(answer: Promise<Outcome[]>): void {
+  pending += 1;
+  void answer.then(() => { pending -= 1; });
+}
 
 const COMMON: Array<[string, (g: Generated) => Promise<void> | void]> = [
   ['setView', (g) => {
@@ -1266,9 +1098,12 @@ const COMMON: Array<[string, (g: Generated) => Promise<void> | void]> = [
   ['setRoot', (g) => {
     g.viewer.setRoot(g.random() < 0.4 ? null : g.pick(paths(g.viewer)).path);
   }],
-  ['setTime', (g) => { g.viewer.setTime(g.random()); }],
   ['blur', () => { window.dispatchEvent(new Event('blur')); }],
-  ['reload', async (g) => { await g.viewer.reload(); }],
+  ['reload', async (g) => {
+    // A reload loads the machine again, at rest, its time running.
+    await g.viewer.reload();
+    g.stopped = false;
+  }],
   ['manifestChanged', async (g) => {
     const document = served(g);
     const nodes = nodesOf(document.root as DocNode);
@@ -1302,47 +1137,40 @@ const COMMON: Array<[string, (g: Generated) => Promise<void> | void]> = [
   ['visibilitychange', () => { document.dispatchEvent(new Event('visibilitychange')); }],
 ];
 
-const POSED_STEPS: Array<[string, (g: Generated) => Promise<void> | void]> = [
-  ['setDriver', (g) => {
-    const id = g.pick(['x', 'n', 'lift', 'powered']);
-    g.viewer.setDriver(id, id === 'n' ? Math.floor(g.random() * 10) : g.random() * (id === 'powered' ? 1 : 10));
-  }],
-  ['trigger', async (g) => {
-    const handle = g.viewer.trigger(g.pick(['Slide', 'Advance']));
-    rampsDone = false;
-    void handle.done.then(() => { rampsDone = true; });
-    await untilStill(g);
-  }],
-];
-
-const MACHINE_STEPS = (input: string, integer: boolean): Array<[string, (g: Generated) => Promise<void> | void]> => [
-  ['machine().move', (g) => {
-    const by = integer ? 1 + Math.floor(g.random() * 3) : g.random();
-    g.viewer.machine()!.move(input, { by });
+/** What a page does with the machine of every document. */
+const MACHINE_STEPS = (input: string, by: number): Array<[string, (g: Generated) => Promise<void> | void]> => [
+  ['machine().signal', async (g) => {
+    sent(g.viewer.machine()!.signal(input, { by: by * (0.5 + g.random()),
+                                            duration: 0.1 + g.random() }));
+    if (g.random() < 0.5) await untilStill(g);
   }],
   ['machine().restore', (g) => { g.viewer.machine()!.restore(g.rest as never); }],
   ['machine().reset', (g) => { g.viewer.machine()!.reset(); }],
+  ['machine().stop', (g) => { g.viewer.machine()!.stop(); g.stopped = true; }],
+  ['machine().run()', (g) => { g.viewer.machine()!.run(); g.stopped = false; }],
+  ['machine().run(seconds)', (g) => {
+    if (g.stopped) g.viewer.machine()!.run(g.random());
+  }],
 ];
 
 const DOCUMENT_STEPS: Record<string, Array<[string, (g: Generated) => Promise<void> | void]>> = {
-  'posed.json': POSED_STEPS,
-  'regulator.json': [
-    ...MACHINE_STEPS('time', false),
-    ['clock played', (g) => { g.viewer.machine()!.setClockPlaying(true); }],
-    ['clock paused', (g) => { g.viewer.machine()!.setClockPlaying(false); }],
+  'state-color.json': [
+    ...MACHINE_STEPS('independent', 5),
+    ['colour', (g) => {
+      sent(g.viewer.machine()!.signal('powered', { to: g.random() < 0.5 ? 0 : 1,
+                                                  duration: 0.2 }));
+    }],
   ],
-  'clocked.json': [
-    ...MACHINE_STEPS('n', true),
-    ['machine().trigger', async (g) => {
-      const name = g.pick(['Press', 'Turn']);
-      g.viewer.machine()!.trigger(name);
-      // Its first frame is the next one, at most 40 ms away.
-      drawingUntil = Math.max(drawingUntil,
-        bench.now + CLOCKED.instructions[name as 'Press' | 'Turn'].duration * 1000 + 100);
+  'regulator.json': MACHINE_STEPS('gravity', 0.5),
+  'calculator.json': [
+    ...MACHINE_STEPS('crank', 90),
+    ['named signal', async (g) => {
+      sent(g.viewer.machine()!.signal(g.pick(['Set four', 'Stroke'])));
       if (g.random() < 0.7) await untilStill(g);
     }],
   ],
-  'touched.json': [
+  'coloured-columns.json': [
+    ...MACHINE_STEPS('units_entry', 1),
     ['hover', (g) => {
       const reachable = g.viewer.controls().filter((one) => one.point !== null);
       if (reachable.length === 0) return;
@@ -1350,31 +1178,23 @@ const DOCUMENT_STEPS: Record<string, Array<[string, (g: Generated) => Promise<vo
       pointer('pointermove', at.x, at.y, { buttons: 0 });
     }],
     ['hover end', () => { pointer('pointermove', 1, 1, { buttons: 0 }); }],
-    ['run started', (g) => { g.viewer.run()!.start(); }],
-    ['run paused', (g) => { g.viewer.run()!.pause(); }],
-    ['run trigger', (g) => {
-      // A second command on an input another one owns is refused by the
-      // run, which is the run's answer and not this bench's concern.
-      g.viewer.run()!.trigger(g.pick(['Add one', 'Add ten', 'Add hundred']))
-        .catch(() => undefined);
-    }],
   ],
 };
 
-const GENERATED_DOCUMENTS = ['posed.json', 'regulator.json', 'clocked.json', 'touched.json'];
+const GENERATED_DOCUMENTS = ['state-color.json', 'regulator.json', 'calculator.json',
+  'coloured-columns.json'];
 
 async function generatedSequence(seed: number): Promise<string[]> {
   const name = GENERATED_DOCUMENTS[seed % GENERATED_DOCUMENTS.length];
   bench.documents = new Map(Object.entries(DOCUMENTS));
   bench.width = 800;
   bench.height = 600;
-  rampsDone = true;
-  drawingUntil = 0;
+  pending = 0;
   const random = generator(seed);
-  const viewer = await rested(name, name === 'posed.json' ? { autoplay: false } : {});
+  const viewer = await rested(name);
   const g: Generated = {
     viewer, name, random, pick: (items) => items[Math.floor(random() * items.length)],
-    restoreHighlight: null, grown: 0, rest: viewer.machine()?.snapshot(),
+    restoreHighlight: null, grown: 0, rest: viewer.machine()!.snapshot(), stopped: false,
   };
   const vocabulary = [...COMMON, ...DOCUMENT_STEPS[name]];
   const log: string[] = [];
@@ -1390,12 +1210,11 @@ async function generatedSequence(seed: number): Promise<string[]> {
       }
     }
   }
-  // Every motion stopped, as a maker leaves the page.
-  const machine = viewer.machine();
-  if (machine !== null && machine.clockPlaying()) machine.setClockPlaying(false);
-  viewer.run()?.pause();
+  // Every motion stopped, as a page that stops the machine's time leaves
+  // it: a motor turns and a signal goes on while time runs.
+  viewer.machine()!.stop();
+  g.stopped = true;
   await settle();
-  await untilStill(g);
   await frames(1);
   expectDrawn();
   const tail = await counted(() => frames(20));

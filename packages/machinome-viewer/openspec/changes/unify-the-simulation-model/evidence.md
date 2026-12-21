@@ -2540,3 +2540,508 @@ pace, as today's panel did; the glyphs and the words "Snapshot",
 "Restore" and "stopped: ..."; Restore and Reset start again the time a
 refused run stopped; a jog on an input with no range goes on in stretches
 of one second.
+
+## The page, third part: the export page, the capture, the development page, the names
+
+Bench at `61410bdf`, the tree clean. The widget's suite at the start, the
+waiting list in force: **69 files, 1732 tests passed**.
+
+### 4.12 The export page's `?t=` and `?autoplay=`
+
+**Red**, new in `src/options.test.ts` ("exportPageInstant": no `?t=`
+stands at zero; `?t=2.5`, `?t=0`, `?t=600` read as elapsed seconds;
+`?t=-1`, `abc`, `Infinity`, `NaN` refused naming `?t=` and the value;
+`?autoplay=0`, `1` and empty refused saying that a machine runs from the
+moment it is loaded and naming `?t=`) and in `src/widget.test.ts` (now in
+jsdom: `widget.ts` imported over a page with a `data-machinome-widget`
+container, on the bench of `machine-handle.test.ts`, over the corpus's
+`Regulator`, a motor on from rest whose release is counted once a second:
+`?t=2.5`, plain and in the inspector layout, draws nothing before the first
+frame, and the first picture is posed from the bank a stopped machine
+reaches by `run(2.5)` from rest -- `time` 2.5, the same `count`, `gravity`
+untouched -- after which time runs on; no `?t=` draws its first picture at
+zero; `?autoplay=0` and `?t=-1` are refused on the page, naming them, with
+nothing fetched):
+
+    npx --no-install vitest run src/options.test.ts
+    × exportPageInstant > ... → TypeError: (0 , exportPageInstant) is not a function   (9 tests)
+    Tests  9 failed | 38 passed (47)
+    npx --no-install vitest run src/widget.test.ts
+    × ?t=2.5 runs the machine from rest to 2.5 s before the first drawing (layout undefined / inspector)
+        → AssertionError: expected null not to be null   (the mount option `time` is no longer read: ...)
+    × refuses ?autoplay= ... → expected 'machinome-viewer: the mount option `a…' to contain '?autoplay='
+    × refuses a negative ?t= ... → expected 'machinome-viewer: the mount option `t…' to contain '?t=-1'
+    Tests  4 failed | 10 passed (14)
+
+(The case with no `?t=` passed already.)
+
+**Built**: `options.ts`, `exportPageInstant(search)`: `?autoplay=` refused
+(its text in `refusals.ts`, `refuseAutoplayQuery`, the one module that
+spells the removed words), `?t=` read as seconds, refused naming the value
+unless finite and at or after zero, zero where the page states none.
+`viewer.ts`: `mount` is `mountAt(..., 0)`; `mountAt` (exported from the
+module for `widget.ts`, not re-exported by `widget.ts`, so no page writes
+it) runs the loaded machine from rest by one `run(instant)` inside the
+initial load -- a refused run refuses the mount and releases what it took
+-- posed where the tree reads what moved, as a frame's run is, and drawn by
+the first frame, which draws because nothing has been. `widget.ts`: the
+page reads its instant once and mounts every container through `mountAt`,
+the inspector layout by its seam `mountInspectorWith`; a refusal is written
+into each container with nothing fetched. No mount option, member or query
+word is added.
+
+**Green**: `widget.test.ts` 14, `options.test.ts` 47; both type checks
+clean.
+
+### 4.13 The capture's `--time`
+
+**The fixtures it photographs, regenerated at 17** by the framework's own
+export, run from `packages/machinome` on the bench's venv into the
+scratchpad (`GIT_CEILING_DIRECTORIES` above the package, so no `source`
+record), then copied over the old files, which were removed with `rm`:
+
+- `tests/fixtures/spinner/` from `machinome export
+  tests/spinner_project/spinner.py --no-widget`: the spinner whose motor
+  `on` (default 1) turns three blades a full turn a second. Its
+  `manifest.json` is byte for byte the framework's committed
+  `docs/_exports/spinner/manifest.json` (its task 4.5); the blade's mesh is
+  `blade-SpinningBlade-12706701e906.stl` in place of
+  `blade-Blade-b300137c3d8c.stl`.
+- `tests/fixtures/marked/` from `machinome export
+  tests/markings_project/assembly.py:Bench --no-widget` (was version 2):
+  the dial's two meshes byte-equal, the plate's three regenerated.
+- `tests/fixtures/calculator/` from `machinome export
+  tests/machine_project/calculator.py:Calculator --no-widget` (was
+  version 8, from `tests/clocked_project`, renamed since): `Set four` and
+  `Stroke` kept, the meshes now under `models/machine_project/`.
+
+**Red**, `tests/test_capture.py` rewritten to the one form (below), and
+the framework's command test `tests/test_manager_viewer.py`
+(`machinome viewer capture` is the framework's command; its `--time` check
+was left by the framework's task 4.4 to this task):
+
+    pytest tests/test_capture.py -q
+    E   TypeError: Capture.render() got an unexpected keyword argument 'time'          (17)
+    E   AssertionError: {'animation': 'external', 'time': 0.0, 'dri[40 chars]one'} != {'renderMode': 'on-demand', ...}
+    E   CaptureError: Browser viewer failed to mount: Error: the mount option `animation` is no longer read: ...
+    E   TypeError: Capture.write_mount_page() takes 2 positional arguments but 3 were given
+    28 failed, 14 passed
+    pytest tests/test_manager_viewer.py -k time      (framework)
+    E   - (2, '', 'Error: --time must be between 0.0 and 1.0, got 2.5\n')
+    SUBFAILED(time='-1'), (time='nan'), (time='inf') ... test_a_negative_or_non_finite_time_is_refused_before_the_viewer
+    4 failed, 1 passed
+
+**Built**:
+
+- `capture.py`: `mount_options(view, up, fov)` mounts every still on
+  demand (`renderMode: 'on-demand'`, no chrome, no part controls) and
+  carries no `animation`, `time` or `autoplay`; `Capture.render(output,
+  imgsize, options, time=0.0)` refuses, before anything is copied or any
+  browser starts, an instant that is not a finite number of seconds at or
+  after zero (naming `--time` and the value) and a staged document whose
+  version is not one the bundle reads (naming the version, saying 17 and
+  to export the model again; a document that is not an object or names no
+  version stays the loader's to refuse); the mount page lets the instant
+  pass with `viewer.machine().run(seconds)` right after the mount answers
+  (nothing at rest), then draws the public view once (`setView(view())`)
+  and records the bank in `data-state`. `carries_clocked`,
+  `carries_program`, `animates_time` and the continuous path deleted.
+  `__init__.capture` hands `request.time` to `render` as the instant.
+- `stage.py`: the staged document is assembled from `compiled_machine`
+  alone, its drivers the machine's; `compiled_program` is no longer asked
+  (the framework's serializer still defines it, answering `(None, None)`
+  for this caller only: the framework may delete it).
+- The framework's command (`packages/machinome/machinome/manager/viewer.py`):
+  `--time` is elapsed seconds, a negative or non-finite one refused before
+  the viewer is asked, in the words `machinome snapshot --time` uses; its
+  help says so.
+
+**Tests rewritten to the new rule** (`tests/test_capture.py`):
+`MountOptionsTest` (no timeline option, on demand); `StillCaptureSelectionTest`
+("eligible stills use all on-demand companion options" is now "every staged
+document is captured on demand", instructions and a malformed document
+included; "running and instruction documents keep the continuous path"
+deleted, its subject gone; the page's order: the run to the instant, then
+the redraw, then ready; nothing run at rest); new `InstantTest` in place
+of `RunningStagedDocumentTest` (a negative or non-finite `--time` refused
+before any browser; 2.5 taken; versions 16, 8, 5 and 2 refused naming the
+version, 17 and the export; the staging with no document still named
+first) -- its program and `$t` cases deleted, their subject gone;
+`RunningCapturePageTest` deleted (a program's rest state, gone); new
+`MotorInstantCaptureTest` (the spinner photographed with no `--time` at
+`{on: 1, time: 0}` and with `--time 2.5` at `{on: 1, time: 2.5}`, the two
+pictures different); `StillCapturePageTest`'s probe reads `machine()`
+alone, counts every signal, restore and reset (none) and every run (the
+instant's alone), and holds every still on demand with one redraw and no
+frame; its cases are the spinner at rest and at 2.5 s with a camera, the
+calculator's instructions on demand at 0.25 s sending nothing, and a
+document with its `machine` deleted refused by the loader.
+
+The framework's tests updated: `tests/test_manager_viewer.py`
+("a time outside the cycle is refused" is now "a time is elapsed seconds
+from rest" and "a negative or non-finite time is refused before the
+viewer"), `tests/test_web_viewer_capture.py` (the staged document is
+version 17, where it read 2 or 3; the instant reaches `render` as `time`,
+not as a mount option).
+
+**Green**: `tests/test_capture.py` **29 passed, 13 subtests**; the
+framework's `tests/test_manager_viewer.py`, `tests/test_web_viewer_capture.py`,
+`tests/test_snapshot.py` **161 passed, 1 skipped, 35 subtests** (then the
+two updated: `test_web_viewer_capture.py` 22 passed, 1 skipped).
+
+### 4.14 The development page
+
+**Red.** `src/develop.test.ts` off the waiting list: its stub cases now
+hold `mountInspector` to `{sidebar: 'open'}` (or the sidebar given) with
+no `animation` and no `autoplay` -- they passed at once, the page having
+been given its one line at 4.6 -- and three new cases mount the REAL
+development page (`mountDevelopment`, the real inspector and viewer on the
+counting renderer of `machine-handle.test.ts`) on the corpus's
+`Calculator` served as `/build/viewer.json`: no animation bar, play, step,
+transport or elapsed readout, and the clock running frame by frame; a
+signal `crank` by 360 over 2 s part way when the same machine is
+republished with its tree's colour changed: the bank and the clock exactly
+as before, the promise unanswered, the signal arriving at 360 `completed`
+afterwards, and the page saying the same machine was kept; a republish of
+`Counter` (another identity): its bank at rest, the clock at zero, its
+identity, the replaced machine's signal answered `cancelled`, and the page
+saying the machine was reset.
+
+    npx --no-install vitest run src/develop.test.ts
+    × ... keeps the bank, the clock and a signal on its way when the identity is the same → TypeError: .toMatch() expects to receive a string, but got object
+    × ... loads a machine of another identity at rest and says it was reset → TypeError: .toMatch() expects to receive a string, but got object
+    Tests  2 failed | 8 passed (10)
+
+Every assertion before the notice passed: the viewer keeps or replaces the
+machine by its identity since 4.1 (`manifestChanged`, `keepMachine`); what
+the page did not do was say which. (The test's fake socket was given the
+`close()` the page's dispose calls.)
+
+**Built** (`src/develop.ts`): before each republish the page reads the
+machine's `identity()`, and after `manifestChanged()` reads it again and
+says, in a notice of its own at the page's corner (`p` with role
+`status`, class `machinome-develop-notice`, removed on dispose), either
+that the same machine was republished and stands where it was, its
+signals still on their way, or that the rebuild published a different
+mechanism and the machine was reset to its rest state (the words of the
+run's notice this change deleted with `run/republish.ts`). Nothing is
+added to the viewer: the keep and the reset by identity are the viewer's
+own, from 4.1.
+
+**`tests/test_server.py`**: new `DevelopmentPageMachineTest` (the served
+development page over the spinner of version 17, its handle kept by the
+test from `mountDevelopment`): no animation bar, play, transport or
+elapsed readout; the clock past 0.5 s; the machine stopped, its tree's
+colour republished: the same state, the notice saying the same machine;
+the machine's identity republished different: the clock back below where
+it stood, `on` at its default, the notice saying reset. Written after the
+code; its red shown by building the bundle with the page's notice not
+shown (then restored and rebuilt):
+
+    pytest tests/test_server.py -k machine_is_kept
+    E   playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 30000ms exceeded.
+    E     - waiting for locator(".machinome-develop-notice") to be visible
+
+`src/reloader.test.ts` needed no change: the reloader decides when to
+call `manifestChanged()`, which the one machine does not touch.
+
+**Green**: `develop.test.ts` 10 and `reloader.test.ts` 9 (19 passed);
+`tests/test_server.py` 16 passed with the bundle rebuilt (its spinner, now
+version 17, renders red and blue; a republish still updates the page in
+place). Type check clean.
+
+### `src/draw-on-change.test.ts`, rewritten for the one form (no task number)
+
+Off the waiting list. Before: it imported the deleted `run/runtime` and
+failed at import (`RunRuntime`), so no case ran. Its bench (the real
+`mount()`, the counting renderer, the detector D, the frame driver) is
+kept as it was; its documents and moving cases are new.
+
+**Documents**, every one of version 17: from the corpus `Counter`,
+`Calculator`, `Regulator`, `Soroban` (no models: still pages and the
+first frame only); the regenerated fixtures `calculator` (4.13; the
+corpus's `Calculator` with meshes, used wherever the picture is read),
+`direct-motion/columns` (4.8; controls), `spinner` and `marked` (4.13),
+`state-color/posed` (the framework's script, before this part); and
+`VALVETRAIN`, the framework's `tests/flexible_project/spring.py:Valvetrain`
+exported on the bench (`machinome export ... --no-widget`) and embedded
+verbatim, in place of the hand-written flexible document, no fixture
+holding a flexible part at 17. The hover cases read the `columns` export
+with a colour put on its root in the test (`COLOURED_COLUMNS`): a part
+drawn in no colour is drawn by its normals, which a hover's lift does not
+change, so on the export as published a hover draws nothing, rightly. The
+hand-written documents of versions 2, 3, 8 and 14 (`V2`, `POSED`,
+`INSTRUCTED`, `FLEXIBLE`, `MARKED`, `CLOCKED`) and the fixtures `touched`,
+`regulator` (version 8) and the old spinner are no longer read.
+
+**Cases, each with what it proved and where it went:**
+
+- D0, I2, S0 to S8, S10, the S9 calls `setView`, `setVisible`, `setRoot`,
+  `highlight` and its put-back, `artifactChanged`, `manifestChanged`:
+  kept, on documents of the one form.
+- I1 "a still page draws and updates nothing": now over the documents at
+  rest, thirty frames drawing and updating nothing WHILE their time runs
+  (the clock asserted to have moved): the frame at rest.
+- S9 `setDriver`, `setTime` (draw inside the call): gone, both refused
+  (`refusals.test.ts`); in their place `machine().run(seconds)` on a
+  stopped machine with a signal on its way, `restore` and `reset` after it
+  (each draws inside the call, then nothing). `machine().move` likewise
+  became the run.
+- S11 "a republish applied while its new program starts is drawn by the
+  next frame": deleted, its subject (a worker program's asynchronous
+  start) gone with the run.
+- W1 (recorded constants of the clock transport, a drawn press, a ramp):
+  now a signal sent after sixty frames at rest moves in the next frame by
+  that frame's seconds only (the clock and the crank computed from
+  `clockAdvance`), and `Set four` sent after sixty frames at rest ends in
+  the first frame whose clock reaches its half second, `completed` with
+  3, the operand at 4.
+- M1 to M7 (recorded per-frame constants of ramps, the timeline, the clock
+  transport, a drawn press, a run, a held press): the constants are gone
+  with their subjects; the rule is asserted frame by frame instead. M1 a
+  signal on an input a part reads: one draw and one pose a frame until it
+  ends, then nothing; M2 and M3 the spinner's and the regulator's motors:
+  one draw a frame, then nothing once the page stops time; M4 `Stroke`'s
+  named signal: one draw a frame until it ends; M5 (a run) gone, the
+  motors are M2 and M3; M6 a press on a button part: its instruction's
+  signal drawn every frame until the input has moved by one; M7 a signal
+  to where the input stands: NO draw and no pose on any frame, the one it
+  ends in included, answered `completed` with 0 -- the reverse of the old
+  M7, whose ramp drew every frame though it moved nothing.
+- O1 on demand: a colour choice and the calculator, one draw per call that
+  changes the picture (`setView`, a run that moves something, `setVisible`,
+  `highlight`, put-back, `restore`, `reset`), none for a signal sent (it
+  moves nothing until a run), a resize, a restored context or a page shown
+  again, and no animation loop; asserted as a list in the test rather than
+  as a constant recorded on the old base, which held `setTime`,
+  `setDriver` and `move`.
+- G1: 200 seeded sequences of 30 steps, on `state-color`, `regulator`,
+  `calculator` and the coloured `columns`: the common steps (less
+  `setTime`) and, per document, signals, restore, reset, `stop()`, `run()`,
+  `run(seconds)` on a stopped machine, named signals and hovers; D after
+  every frame, and twenty frames after the page stops time drawing and
+  updating nothing.
+
+**Green**: 51 passed; G1 0 of 200 sequences failed. Type check clean.
+
+### 4.16 The names
+
+Done after the behaviour tasks above were green: the widget's whole suite,
+the waiting list in force, **71 files, 1807 tests passed** before the
+first rename (its test names kept for the comparison below).
+
+**Red.** New `src/names.test.ts` reads the text of every file but a JSON
+document, and the path of every file and directory, under the widget's
+`src` and `app`, the package's `machinome/viewer/web` and `tests`, for the
+identifiers of the framework's design section 21 (`clocked`, `Clocked`,
+`CLOCKED`, `untimed`, `UNTIMED`, `mechanistic`, `event_driven`,
+`event-driven`, `running_root`, `RunBinder`, `Time.running`,
+`Time.elapsed`, `Time(loop`), the table of refusals (`src/refusals.ts`, its
+test, the app helper's `app/host.tsx`) and itself excepted, and the files
+on the waiting list (`src/follow-the-slider.test.ts`) with its Python
+twin `tests/test_follow_the_slider.py` (task 4.11) read when they come
+off. It was written after a first scripted pass of the identifiers below
+(a slip of order, said here); before that pass the same words stood on
+about 1,000 lines in 70 files and 4 paths (`grep`). Its red, on what that
+pass left:
+
+    npx --no-install vitest run src/names.test.ts
+    × ... finds none in the widget, its app helper or the package's Python
+      → AssertionError: expected [ …(270) ] to deeply equal []
+
+**The names, before and after** (moved with `mv`, never git):
+
+| before | after |
+|---|---|
+| `widget/src/clocked/` | `widget/src/runtime/` |
+| `src/clockedControls.ts`, `.test.ts` | `src/panelControls.ts`, `.test.ts` |
+| `src/clocked-corpus.json`, `src/clocked/clocked-corpus.test.ts` | `src/machine-corpus.json`, `src/runtime/machine-corpus.test.ts` (the bytes unchanged, `cmp` equal to the framework's `tests/machine-corpus.json`) |
+| `ClockedError`, `ClockedConflict`, `ClockedRangeError`, `ClockedRequestError` | `MachineError`, `MachineConflict`, `MachineRangeError`, `MachineRequestError` |
+| `ClockedMachine`, `ClockedDocument`, `ClockedSnapshot`, `ClockedStop`, `ClockedCommit`, `ClockedRequest`, `ClockedRefusalKind` | `MachineRuntime`, `MachineDocument`, `MachineSnapshot`, `MachineStop`, `MachineCommit`, `MachineRequest`, `MachineRefusalKind` |
+| `clockedMachine()`, `loadClocked()`, `loadClockedScoped()`, `clockedScope()` | `runtimeOf()`, `readMachine()`, `readMachineScoped()`, `bankScope()` |
+| the panel: `ClockedOutcome`, `formatClockedOutcome`, `ClockedChrome`, `ClockedChromeActions`, `ClockedControlLayer`, `clockedControlLayer`, `ClockedControlsInput`, `ClockedInputControl`, `clockedInputControl`, `ClockedInstructionControl`, `ClockedMachineView`, `ClockedReadout`, `clockedFollowing`, `clockedChrome`, `rebuildClockedChrome`, `buildClockedChrome`, `buildClockedRow`, `buildClockedInstruction`, `clockedNudge`, `clockedOutcomes`, `CLOCKED_PANEL_STYLE` | `PanelOutcome`, `formatPanelOutcome`, `PanelChrome`, `PanelChromeActions`, `PanelControlLayer`, `panelControlLayer`, `PanelControlsInput`, `PanelInputControl`, `panelInputControl`, `PanelInstructionControl`, `PanelMachineView`, `PanelReadout`, `panelFollowing`, `panelChrome`, `rebuildPanelChrome`, `buildPanelChrome`, `buildPanelRow`, `buildPanelInstruction`, `panelNudge`, `panelOutcomes`, `PANEL_STYLE` (the alias deleted) |
+| the panel's classes `.clocked-…` (`controls`, `input`, `value`, `value-editor`, `slider`, `nudge`, `minus`, `plus`, `jog`, `readout`, `readout-value`, `readout-box`, `instruction`, `instructions`, `instruction-control`, `outcome`, `speed`, `snapshot`, `restore`, `reset`, `session`, `refusal`, `descend`, `descend-separator`, `breadcrumb-step`) | `.panel-…`, the same suffixes; the breadcrumb's mode `'clocked'` is `'panel'` |
+| the loader's refused blocks `['program', 'clocked', 'animation']` spelled in `viewer.ts` and its tests | `REMOVED_BLOCKS` in `src/refusals.ts`, read by `viewer.ts`, `document.test.ts` and the corpus test |
+| the framework's manual page `docs/reference/viewer/clocked.rst` | `docs/reference/viewer/machine.rst` (moved: the widget's `documentation.test.ts` reads every page of the folder, so it lets it move; the toctree, `howto/embed-the-viewer.rst`'s link, the framework's `test_docs_structure.py` list and the package's `test_documentation.py` updated; the page's title and text are the manual's, task 5.1) |
+
+Comments and messages that named the kind of machine say the thing itself
+("a machine", "the bank", "the panel", "the executor's" for the
+framework's `executor.py`); the corpus, rate and play tests' translation
+of the framework's `MachineError` to the runtime's class is gone, the two
+names being one. The test `color.test.ts` "loads the standard-produced
+clocked document" names the fixture it reads, `stated`. `tree.test.ts`'s
+"ELAPSED document" reads the `regulator` fixture, regenerated at 17 for
+it (`machinome export tests/machine_project/pendulum.py:Regulator
+--no-widget`; its models now under `machine_project/`).
+
+**The difference is names.** The widget's whole suite after the renames:
+**72 files, 1808 passed, 1 failed** -- the names test, on the package's
+Python tests only (below) -- and its test names compared with those taken
+before: every test of the 1807 is there under the same name or under the
+name with its kind word taken out (49 names, in `app.test.ts` V18,
+`color.test.ts`, `panelControls.test.ts`, `runtime/document.test.ts`,
+`tree.test.ts`), and the two names tests are new. The corpus, all 44
+machines, and the counters green and equal. Both type checks clean.
+
+**The framework's names test** (`tests/test_machine_names.py`): `PINNED`
+loses the exemptions of `tests/test_model_app.py` (it reads
+`.panel-controls`) and `tests/test_viewer_report.py` (the seam is read for
+the new block's name quoted, `'machine'` and `"machine"`, beside `State`
+and `states`, the old one being spelled nowhere); `tests/test_docs_structure.py`
+keeps its exemption, `09-clocked` and the examples' `'clocked'`, the
+manual's (task 6.1). `test_machine_names.py`, `test_viewer_report.py`,
+`test_docs_structure.py`: **66 passed, 6799 subtests**.
+
+**Left**: the package's Python tests still spell the old words on 150
+lines (`test_curta_drawing.py`, `test_calculator_document.py`,
+`test_regulator_document.py`, `test_state_color.py`,
+`test_documentation.py`, `test_conditional_document.py`,
+`test_widget_e2e.py`, `support.py`, `test_material_drawing.py`,
+`test_one_lighting.py`, `test_bundle.py`, `test_model_app.py`,
+`test_clocked_pose_admission.py`), each of them a test of the group's end
+(4.19), and the names test passes when they are.
+
+### 4.17 The API version and the package's records
+
+**Red**: `src/version.test.ts` "declares the one machine as API 36" (35's
+test now "35 or later") and `tests/test_bundle.py`
+`test_declares_api_version_fifteen` expecting 36:
+
+    × API_VERSION > declares the one machine as API 36 → expected 35 to be 36
+    E       AssertionError: 35 != 36
+
+**Built**: `package.json` `machinomeViewerApi` 36, raised once; the bundle
+rebuilt (`node build.mjs`): `version.test.ts` and `documentation.test.ts`
+110 passed, `tests/test_bundle.py tests/test_version.py` 14 passed
+(`describe()`'s `apiVersion` and the handle's `API_VERSION` are the
+declaration's). `README.md`: "the controls of a posed, running or clocked
+machine" is "the controls of its machine", nothing added.
+`CHANGELOG.md`, "Unreleased": one entry, the one machine, naming viewer
+API 36 and document version 17. `workflow/warts.md`: "A slider cannot be
+held while the clock's transport plays" and "An event-driven request loses
+an event that lies a few ulps past its start" each recorded as taken up by
+this change, in place of "Not taken up".
+
+### The framework's tests that read the viewer
+
+Updated to the one form, changing only what that required:
+
+- `tests/test_sphinx_ext.py`: the fake export the directive tests embed
+  declares version 17 with no `animation` (it declared 1, which the
+  installed viewer refuses, so the build warned and five tests failed).
+- `tests/test_viewer_seam.py` `test_the_declarations`: the web viewer
+  reads 17 (it looked for 13).
+- `tests/test_web_viewer_capture.py`: two (at 4.13).
+- `tests/test_manager_viewer.py`: the command's `--time` (at 4.13).
+- `tests/test_layers.py` x1: its project's app
+  (`tests/layers_project/app/index.tsx`) read the layers from
+  `useMachine()`, which answers `{bank}` alone since 4.7; it reads them from
+  `useLayers()`, the hook for them. Found by loading the exported page and
+  reading its error: "Cannot read properties of undefined (reading 'map')".
+- `tests/test_model_app.py`: the panel's class `.panel-controls` (4.16).
+- `tests/test_viewer_report.py`, `tests/test_machine_names.py`,
+  `tests/test_docs_structure.py`: 4.16.
+
+`tests/test_sphinx_ext.py tests/test_viewer_seam.py`: 56 passed;
+`tests/test_layers.py -k x1`: passed; `tests/test_model_app.py
+tests/test_export_one_layer.py tests/test_layers.py`: passed in the same
+run as the first five (163 passed of 170, the seven failures being the
+ones above, before their change).
+
+### 4.19 The group's end: where it stands
+
+**Not done.** The widget's suite and the framework's are in the state
+below; the package's Python and browser suite is not green.
+
+- The widget's whole suite, the waiting list holding
+  `src/follow-the-slider.test.ts` alone: **72 files, 1809 passed, 1
+  failed** -- `src/names.test.ts`, on the old words still spelled in the
+  package's Python tests listed under 4.16. Both type checks clean; the
+  corpus `cmp` equal to the framework's `tests/machine-corpus.json`, all 44
+  machines replayed; `counters.test.ts` with `TODAY`, `RECORDS`, 1.11's
+  and 2.4's numbers unchanged (green in the same run).
+- The package's Python and browser suite (`pytest tests`, the bundle
+  built, after 4.17): **100 failed, 187 passed, 3 skipped, 12 errors**,
+  and four modules that do not import (`test_conditional_document.py`,
+  `test_material_drawing.py`, `test_one_lighting.py`, `test_state_color.py`:
+  each imports `carries_clocked`, `carries_program` or `animates_time`,
+  deleted at 4.13). The failures by file: `test_widget_e2e.py` 36,
+  `test_model_app.py` 7, `test_rigid_part_normals.py` 6,
+  `test_regulator_document.py` 5, `test_follow_the_slider.py` 5 (4.11's),
+  `test_documentation.py` 5, `test_direct_motion.py` 5,
+  `test_calculator_document.py` 5, `test_real_time_playback.py` 4,
+  `test_draw_on_change.py` 4, `test_asset_load_order.py` 4,
+  `test_share_one_geometry.py` 3, `test_carriage_document.py` 3,
+  `test_clocked_pose_admission.py` 2, `test_lock_document.py` 1,
+  `test_clearing_document.py` 1, `test_cli.py` 1 (fixed since: it read the
+  document versions 1 to 16; now `[17]`, 5 passed), `test_licence.py` 1.
+  The 12 errors are class set-ups calling `machine().move`, refused.
+  Their causes, read from the failures: pages that mount with
+  `animation`, `autoplay` or `time` (refused at mount since 4.6); pages and
+  apps calling `setDriver`, `setTime`, `run()`, `machine().move` or
+  `trigger`; documents of versions before 17 (the fixtures `pascaline`,
+  `lock`, `touched`, `carriage`, `clearing`, `astrarium`, `pose-admission`,
+  `state-color/running`, `calculator-app`, `posed-app`); and the panel's
+  old classes and transport. `test_licence.py` fails on
+  `git ls-files`: the index still names the paths 4.16 moved
+  (`src/clocked-corpus.json` first), which only the commit that records
+  the moves can change -- not a fault of the files.
+- The fixtures: `spinner`, `marked`, `calculator`, `regulator` regenerated
+  at 17 (4.13, 4.16); `direct-motion`, `materials`, `conditional`,
+  `state-color` (but `state-color/running`, version 14, which its script
+  no longer writes) already at 17. Still before 17, each read by a test
+  above: `astrarium` (10), `carriage` (7), `clearing` (6), `lock`,
+  `pascaline`, `touched` (5), `pose-admission` (8), `state-color/running`
+  (14); `tree.test.ts` reads `pascaline` as a tree only. `lock`,
+  `pascaline`, `touched` and `astrarium` were published from projects and
+  no framework script writes them; `carriage` and `clearing` from
+  framework test projects of the removed program runtime.
+
+**The framework's whole suite**, once, with the bundle built (API 36):
+**5 failed, 5081 passed, 35 skipped**. The tutorial's two
+(`test_tutorial_counter.py`, the manual's); and three, each taken up:
+
+- `test_docs_structure.py` `test_the_viewer_facts_are_the_widget_s`:
+  `docs/conf.py` `source_viewer_api` '35' is '36', the declaration's.
+- `test_machine_publication.py` `ReaimedGateTest.test_each_producer_reaches_it`:
+  a fault of 4.13 -- `stage.py` read the drivers of a machine that did not
+  compile before the document body could refuse it; it now leaves that to
+  the body, which refuses naming the root, as every producer's does.
+  `test_machine_publication.py`, `test_docs_structure.py`,
+  `test_web_viewer_capture.py`: 81 passed, 1 skipped.
+- `test_release_records.py` `test_the_sdist_carries_what_the_manual_s_build_reads`:
+  it lists the files `git ls-files --cached` names, and the index still
+  names `docs/reference/viewer/clocked.rst`, moved at 4.16; as with the
+  package's `test_licence.py`, only the commit that records the move
+  changes that.
+
+So the framework's suite stands at the tutorial's two, and the two that
+read the index, which pass once the moves are committed.
+
+## Review of the page, third part (21 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree
+(the index untouched). The builder stopped at a task boundary, as told:
+4.12, 4.13, 4.14, the redrawing test and 4.17 are done; 4.16 is done in
+the widget; 4.19 is not.
+
+Run again: the widget's whole suite, **71 files passed and 1 failed, 1809
+tests passed and 1 failed**, the one being `src/names.test.ts`, which
+still finds the old words in the package's Python tests; both type checks
+clean; the corpus (now `src/machine-corpus.json`) the framework's byte for
+byte, all 44 machines replaying; the waiting list holds
+`src/follow-the-slider.test.ts` alone (4.11, the pilot's answer).
+
+Outside the viewer's package the builder changed what the capture's
+`--time` and the renames required and named each: the command's check in
+`manager/viewer.py`, the manual's facts and the moved reference page, the
+layers project's app, and eight of the framework's test files.
+
+Not rerun here, read from the builder's report: the framework's whole
+suite, 5 failed of which the tutorial's two are expected, two fixed after
+that run, and one that reads git's list of files and waits for this
+commit; and the package's own Python and browser suite, **100 failed, 187
+passed, 12 errors**, four modules not importing. That suite is what is
+left of the group: pages mounted with refused options, removed members,
+fixtures before 17, the old panel classes. It goes to a fresh builder
+with task 4.16's last hits and task 4.19.

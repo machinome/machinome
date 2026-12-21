@@ -48,8 +48,8 @@ class BundleLookupTest(TestCase):
         # the published edges rather than run in the published listing --
         # is the one after that, and it is not additive either.
         # Executing a version 8 document -- a root that declares a
-        # `State`, whose document carries a compiled CLOCKED machine
-        # instead of a program -- is the one after that (OpenSpec
+        # `State`, whose document carries a compiled machine instead of a
+        # program -- is the one after that (OpenSpec
         # `execute-the-commit`), and it is not additive either.
         # Advancing that machine's CLOCK (OpenSpec `run-the-clock`) is
         # the one after that, and PLAYING one of its declared
@@ -58,11 +58,14 @@ class BundleLookupTest(TestCase):
         # at 18 lists the same button and refuses it (OpenSpec
         # `play-the-instruction`) -- is the one after that. API 28 is the
         # film annotations (`track-a-part-on-screen`); API 29 is an
-        # on-demand mount of a clocked machine (`on-demand-clocked`).
+        # on-demand mount of a machine with a `State`.
         # API 34 reads a version 15 document, the conditional
         # (`read-a-conditional`). API 35 reads a version 16 document,
         # whose parts publish their looks (`draw-a-part-in-its-material`).
-        self.assertEqual(bundle.api_version(), 35)
+        # API 36 is the one machine (`unify-the-simulation-model`): the
+        # one form, version 17, read alone, and every machine moved by
+        # signals and its time.
+        self.assertEqual(bundle.api_version(), 36)
 
     def test_declares_the_document_versions_this_build_reads(self):
         self.assertEqual(bundle.document_versions(),

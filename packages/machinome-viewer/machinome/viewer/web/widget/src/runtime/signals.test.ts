@@ -19,13 +19,13 @@ import { describe, expect, it } from 'vitest';
 import { bindingTable } from '../bindings';
 import { nextAfter } from './primitives';
 import type { Manifest } from '../types';
-import { loadClocked } from './document';
-import type { ClockedDocument } from './document';
-import { clockedMachine } from './machine';
-import type { ClockedMachine, Run } from './machine';
+import { readMachine } from './document';
+import type { MachineDocument } from './document';
+import { runtimeOf } from './machine';
+import type { MachineRuntime, Run } from './machine';
 
 const corpus = JSON.parse(readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
+  new URL('../machine-corpus.json', import.meta.url), 'utf8')) as {
     machines: { name: string; document: Record<string, unknown> }[];
   };
 
@@ -36,14 +36,14 @@ function documentOf(name: string): Record<string, unknown> {
 }
 
 function machineOf(document: Record<string, unknown>,
-                   url = 'signals.json'): ClockedMachine {
-  return clockedMachine(loadClocked(
-    document as unknown as ClockedDocument, url,
+                   url = 'signals.json'): MachineRuntime {
+  return runtimeOf(readMachine(
+    document as unknown as MachineDocument, url,
     bindingTable(document as unknown as Manifest, url)));
 }
 
-function corpusMachine(name: string): ClockedMachine {
-  return machineOf(documentOf(name), `clocked-corpus.json#${name}`);
+function corpusMachine(name: string): MachineRuntime {
+  return machineOf(documentOf(name), `machine-corpus.json#${name}`);
 }
 
 /** The one entry of `run.signals` naming `input`. */
@@ -310,8 +310,8 @@ describe('a whole-number input glides through fractions (ruling 19)', () => {
       default: 0, range: null, unit: null, dtype: 'int', scale,
     };
     const url = 'whole.json';
-    return clockedMachine(loadClocked(
-      document as unknown as ClockedDocument, url,
+    return runtimeOf(readMachine(
+      document as unknown as MachineDocument, url,
       bindingTable(document as unknown as Manifest, url)),
     { pose: (bank) => { poses.push({ ...bank }); } });
   }
@@ -362,7 +362,7 @@ describe('what a run lists of replaced signals is bounded', () => {
   // the signal on its way and no more than one replaced signal per input:
   // the one a run has listed. A signal sent and replaced with no run
   // between is listed by no run (the framework's task 3.16).
-  const storm = (machine: ClockedMachine): void => {
+  const storm = (machine: MachineRuntime): void => {
     for (let index = 0; index < 1000; index += 1) {
       machine.signal('crank', { to: index, duration: 2 });
     }

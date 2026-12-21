@@ -148,9 +148,9 @@ DRIVE = """async () => {
     viewer.setTime(0);
     return host.querySelector('canvas').toDataURL();
   };
-  const panel = () => host.querySelector('.clocked-controls');
+  const panel = () => host.querySelector('.panel-controls');
   const at = (selector) => panel().querySelector(selector);
-  const readout = () => at('.clocked-elapsed').textContent;
+  const readout = () => at('.panel-elapsed').textContent;
 
   const mounted = {
     identity: machine.identity(),
@@ -162,15 +162,15 @@ DRIVE = """async () => {
   };
   // 1. THE PAGE OPENS AT t = 0, with the transport present and stopped.
   const opened = {
-    transport: panel().querySelectorAll('.clocked-transport').length,
-    play: at('.clocked-play').textContent,
-    step: panel().querySelectorAll('.clocked-step').length,
-    speed: panel().querySelectorAll('.clocked-speed').length,
+    transport: panel().querySelectorAll('.panel-transport').length,
+    play: at('.panel-play').textContent,
+    step: panel().querySelectorAll('.panel-step').length,
+    speed: panel().querySelectorAll('.panel-speed').length,
     // NO SCRUB and NO reverse: the clock is one-way by decision.
-    scrub: panel().querySelectorAll('.clocked-slider[data-input="time"]')
+    scrub: panel().querySelectorAll('.panel-slider[data-input="time"]')
       .length,
     // And no readout of the clock as a positional handle.
-    inputs: Array.from(panel().querySelectorAll('.clocked-input'))
+    inputs: Array.from(panel().querySelectorAll('.panel-input'))
       .map((one) => one.dataset.input),
     readout: readout(),
     // ONE panel, not two: a clocked machine's inputs are moved by
@@ -186,7 +186,7 @@ DRIVE = """async () => {
   // returns to ZERO at every whole second -- so a single picture taken
   // at the end could legitimately match the one at rest. Three samples
   // taken WHILE it swings is the honest evidence that it moved.
-  at('.clocked-play').click();
+  at('.panel-play').click();
   const startedPlaying = machine.clockPlaying();
   const swinging = [];
   for (let sample = 0; sample < 3; sample += 1) {
@@ -195,22 +195,22 @@ DRIVE = """async () => {
   }
   await sleep(250);
   const played = { bank: machine.state(), readout: readout(),
-                   label: at('.clocked-play').textContent };
+                   label: at('.panel-play').textContent };
   const playedShot = await shot();
 
   // 3. PAUSE holds the bank: nothing further is committed.
-  at('.clocked-play').click();
+  at('.panel-play').click();
   const pausedAt = machine.state();
-  const pausedLabel = at('.clocked-play').textContent;
+  const pausedLabel = at('.panel-play').textContent;
   await sleep(300);
   const heldAt = machine.state();
 
   // 4. A 2 SECOND STEP advances the clock by exactly two seconds.
-  const amount = at('.clocked-step-amount');
+  const amount = at('.panel-step-amount');
   amount.value = '2';
   amount.dispatchEvent(new Event('change'));
   const beforeStep = machine.state();
-  at('.clocked-step').click();
+  at('.panel-step').click();
   const stepped = machine.state();
   // NO pixel claim is made for the step, and the reason is the
   // machine's: the bob's period is T = 2.0 s, so a step of exactly two
@@ -228,27 +228,27 @@ DRIVE = """async () => {
   // control that stops the transport -- and a drawn played frame would
   // fight itself sixty times a second.
   const readoutBeforeStep = readout();
-  at('.clocked-step').click();
+  at('.panel-step').click();
   // The readout advances with the step, and the bank by the stated
   // seconds. (What DISCRIMINATES a drawn step is the transport below:
   // the panel is rebuilt before a drawing starts, so the elapsed
   // reading would stand at the end either way.)
   const steppedUndrawn = { readout: readout(), bank: machine.state() };
-  at('.clocked-play').click();
+  at('.panel-play').click();
   const playingBeforeStep = machine.clockPlaying();
-  at('.clocked-step').click();
+  at('.panel-step').click();
   const steppedWhilePlaying = { playing: machine.clockPlaying(),
                                 bank: machine.state() };
   await sleep(200);
   const stillPlaying = { playing: machine.clockPlaying(),
                          bank: machine.state() };
-  at('.clocked-play').click();
+  at('.panel-play').click();
 
   // 5. RESET returns the whole bank to its published defaults, with the
   // clock at zero, and STOPS the transport.
-  at('.clocked-play').click();
+  at('.panel-play').click();
   const runningBeforeReset = machine.clockPlaying();
-  host.querySelector('.clocked-reset').click();
+  host.querySelector('.panel-reset').click();
   const afterReset = { bank: machine.state(),
                        playing: machine.clockPlaying(),
                        readout: readout() };
@@ -268,7 +268,7 @@ DRIVE = """async () => {
   // an instant the machine has left.
   machine.move('time', { to: 5.25 });
   const hostMoved = { bank: machine.state(), readout: readout(),
-                      clock: at('.clocked-clock .clocked-readout-value')
+                      clock: at('.panel-clock .panel-readout-value')
                         ?.textContent };
 
   // 7. A REFUSAL is a refusal and not a stop: time never reverses.
@@ -290,15 +290,15 @@ DRIVE = """async () => {
   // uses, which already accepts a host-set multiplier the ladder lacks.
   machine.reset();
   viewer.setSpeed(100000);
-  at('.clocked-play').click();
+  at('.panel-play').click();
   const askedToRun = machine.clockPlaying();
   await sleep(400);
   const refused = {
     playing: machine.clockPlaying(),
     bank: machine.state(),
-    message: at('.clocked-refusal').textContent,
-    hidden: at('.clocked-refusal').hidden,
-    label: at('.clocked-play').textContent,
+    message: at('.panel-refusal').textContent,
+    hidden: at('.panel-refusal').hidden,
+    label: at('.panel-play').textContent,
   };
   await sleep(200);
   // Still paused, and the bank still stands: no second refused request.
@@ -351,8 +351,8 @@ DRIVE = """async () => {
   quiet.setClockPlaying(true);
   await sleep(300);
   const hosted = {
-    panels: bare.querySelectorAll('.clocked-controls').length,
-    transports: bare.querySelectorAll('.clocked-transport').length,
+    panels: bare.querySelectorAll('.panel-controls').length,
+    transports: bare.querySelectorAll('.panel-transport').length,
     playing: quiet.clockPlaying(),
     bank: quiet.state(),
   };
@@ -423,13 +423,13 @@ class RegulatorInABrowserTest(TestCase):
                     host, 'viewer.json', {});
                 }""")
                 page.wait_for_timeout(500)
-                page.screenshot(path=str(SHOTS / 'clocked-regulator-rest.png'))
+                page.screenshot(path=str(SHOTS / 'panel-regulator-rest.png'))
                 page.evaluate("""async () => {
                   window.__shot.machine().move('time', { by: 5.25 });
                 }""")
                 page.wait_for_timeout(500)
                 page.screenshot(
-                    path=str(SHOTS / 'clocked-regulator-played.png'))
+                    path=str(SHOTS / 'panel-regulator-played.png'))
             finally:
                 browser.close()
 
@@ -583,5 +583,5 @@ class RegulatorInABrowserTest(TestCase):
         self.assertGreater(hosted['bank']['time'], 0.0,
                            'the clock did not advance with the chrome off')
 
-        self.assertTrue((SHOTS / 'clocked-regulator-rest.png').is_file())
-        self.assertTrue((SHOTS / 'clocked-regulator-played.png').is_file())
+        self.assertTrue((SHOTS / 'panel-regulator-rest.png').is_file())
+        self.assertTrue((SHOTS / 'panel-regulator-played.png').is_file())

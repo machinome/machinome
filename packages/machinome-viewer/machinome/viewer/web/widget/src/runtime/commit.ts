@@ -5,7 +5,7 @@
  */
 
 // What a committing relation WRITES at one event
-// (`simulation/clocked.py`'s `Committing.commit` and
+// (`simulation/executor.py`'s `Committing.commit` and
 // `simulation/state.py`'s `State.committed`; OpenSpec
 // `execute-the-commit`, design §7).
 //
@@ -16,7 +16,7 @@
 
 import { evaluateExpression } from './primitives';
 import { COUNTING, count } from './counters';
-import { ClockedConflict } from './document';
+import { MachineConflict } from './document';
 import type { LoadedCommit, LoadedMachine } from './document';
 
 /** Python's `round`: HALF TO EVEN, and an integer result, which has no
@@ -43,7 +43,7 @@ export function halfToEven(value: number): number {
 }
 
 /** A commit that computed an infinity or a NaN
- * (`clocked.py`'s `_not_a_value`, the framework's follow-up of
+ * (`executor.py`'s `_not_a_value`, the framework's follow-up of
  * 2026-09-17).
  *
  * Judged BEFORE the integer rounding, so an integer state refuses by
@@ -53,8 +53,8 @@ export function halfToEven(value: number): number {
  * satisfies no bound and carries no later event. ADR-128 §16 states it
  * for the consumer too -- a document cannot express a raise. */
 function notAValue(commit: LoadedCommit, identifier: string,
-                   value: number): ClockedConflict {
-  return new ClockedConflict(
+                   value: number): MachineConflict {
+  return new MachineConflict(
     `${commit.description}: the law computed ${value} for the state ` +
     `'${identifier}', which is not a value a machine can stand at -- a ` +
     'bank holding it poses nothing, satisfies no bound and carries no ' +

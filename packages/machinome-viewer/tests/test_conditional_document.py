@@ -128,7 +128,7 @@ class ConditionalBrowserTest(TestCase):
     def shot(self, name=None):
         return self.page.screenshot(
             path=str(SHOTS / f'{name}.png') if name else None,
-            style='.driver-controls,.clocked-controls,.run-controls { visibility:hidden !important; }')
+            style='.driver-controls,.panel-controls,.run-controls { visibility:hidden !important; }')
 
     def test_the_bench_stops_where_the_producer_stops(self):
         self.mount('bench')

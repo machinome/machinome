@@ -45,7 +45,7 @@ import * as treeModule from './tree';
 import * as flexibleModule from './flexible';
 import { WidgetTree } from './tree';
 import { bindingTable } from './bindings';
-import { clockedScope } from './clocked/pose';
+import { bankScope } from './runtime/pose';
 import type { Manifest, ManifestNode } from './types';
 
 // ---------------------------------------------------------------------
@@ -510,7 +510,7 @@ class Bench {
   standing: Standing | null = null;
 
   scope(table = this.table) {
-    return clockedScope({ powered: this.powered }, 0, table);
+    return bankScope({ powered: this.powered }, 0, table);
   }
 
   async load(document: Manifest): Promise<void> {
@@ -1074,11 +1074,11 @@ describe('one material per appearance (R)', () => {
       const table = bindingTable(document, '/r4.json');
       const old = new WidgetTree(document.root, '/build/', null, table, undefined, holder);
       await old.loaded;
-      old.update(clockedScope({ powered: 0 }, 0, table));
+      old.update(bankScope({ powered: 0 }, 0, table));
       const before = new Set(meshesIn(old.group).map(materialOf));
       const next = new WidgetTree(document.root, '/build/', null, table, undefined, holder);
       await next.loaded;
-      next.update(clockedScope({ powered: 0 }, 0, table));
+      next.update(bankScope({ powered: 0 }, 0, table));
       holder.forget();
       old.dispose();
       const meshes = meshesIn(next.group);
@@ -1602,7 +1602,7 @@ describe('lifetime (L)', () => {
         ]);
       const tree = new WidgetTree(reds().root, '/build/', null, undefined, undefined, holder);
       await tree.loaded;
-      tree.update(clockedScope({}, 0, bindingTable(reds(), '/l1.json')));
+      tree.update(bankScope({}, 0, bindingTable(reds(), '/l1.json')));
       const step = async (name: string, run: () => Promise<void> | void) => {
         const before = new Map(meshesIn(tree.group).map((mesh) => [mesh, props(materialOf(mesh))]));
         await run();

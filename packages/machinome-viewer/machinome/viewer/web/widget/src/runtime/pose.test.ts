@@ -9,7 +9,7 @@
 // segment, the clock `time` among them.
 
 import { describe, expect, it } from 'vitest';
-import { clockedScope, posed } from './pose';
+import { bankScope, posed } from './pose';
 import { EMPTY_BINDINGS } from '../bindings';
 import { evalExpr } from '../evaluator';
 import { WidgetTree } from '../tree';
@@ -23,7 +23,7 @@ const bank = {
 
 describe('the scope a committed bank makes', () => {
   it('binds the bank nested at every segment, the clock among it', () => {
-    const scope = clockedScope({ ...bank, time: 2.5 }, 0, EMPTY_BINDINGS);
+    const scope = bankScope({ ...bank, time: 2.5 }, 0, EMPTY_BINDINGS);
     expect(scope.drivers).toEqual({
       units_entry: 1,
       units: { drum: { turn: 36 } },
@@ -34,7 +34,7 @@ describe('the scope a committed bank makes', () => {
   });
 
   it('resolves a three-segment coordinate id to its committed value', () => {
-    const scope = clockedScope({ ...bank, time: 0 }, 0, EMPTY_BINDINGS);
+    const scope = bankScope({ ...bank, time: 0 }, 0, EMPTY_BINDINGS);
     expect(evalExpr('(-1 * units.drum.turn)', scope)).toBe(-36);
     expect(evalExpr('time', scope)).toBe(0);
   });
@@ -53,12 +53,12 @@ describe('what a frame says moved', () => {
 
   it('re-evaluates only the parts that read a coordinate that moved', () => {
     const tree = new WidgetTree(root, '/', null, EMPTY_BINDINGS);
-    tree.update(clockedScope({ ...bank, time: 0 }, 0, EMPTY_BINDINGS));
+    tree.update(bankScope({ ...bank, time: 0 }, 0, EMPTY_BINDINGS));
     const idle = tree.group.children[1].matrix.clone();
     const moving = tree.group.children[0].matrix.clone();
 
     const next = { ...bank, 'units.drum.turn': 72 };
-    tree.update(clockedScope({ ...next, time: 0.1 }, 0, EMPTY_BINDINGS),
+    tree.update(bankScope({ ...next, time: 0.1 }, 0, EMPTY_BINDINGS),
                 posed(['units.drum.turn']));
 
     expect(tree.group.children[0].matrix.equals(moving)).toBe(false);

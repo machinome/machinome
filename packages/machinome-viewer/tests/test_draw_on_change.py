@@ -426,7 +426,7 @@ class DrawOnChangeInABrowserTest(TestCase):
                   // The panel is rebuilt by the press, so the button is
                   // found again each time it is read.
                   const button = () => document.querySelector(
-                    '.clocked-instruction[data-instruction="Stroke"]');
+                    '.panel-instruction[data-instruction="Stroke"]');
                   const perFrame = [];
                   let last = window.draws;
                   button().click();

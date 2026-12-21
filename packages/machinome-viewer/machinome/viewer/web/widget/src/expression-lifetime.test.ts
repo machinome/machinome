@@ -11,14 +11,14 @@ import {
   EXPRESSION_LIMITS, expressionGeneration, expressionMetrics, prepare,
   releaseExpressions, retainExpressions, valueOf, withDocumentLoad, withExpressions,
 } from './expressions';
-import { evaluateExpression } from './clocked/primitives';
+import { evaluateExpression } from './runtime/primitives';
 import { evalExpr } from './evaluator';
-import { clockedScope } from './clocked/pose';
+import { bankScope } from './runtime/pose';
 import type { Manifest } from './types';
-import { loadClocked } from './clocked/document';
-import type { ClockedDocument } from './clocked/document';
-import { clockedMachine } from './clocked/machine';
-import type { ClockedSnapshot, SignalWords } from './clocked/machine';
+import { readMachine } from './runtime/document';
+import type { MachineDocument } from './runtime/document';
+import { runtimeOf } from './runtime/machine';
+import type { MachineSnapshot, SignalWords } from './runtime/machine';
 import { WidgetTree } from './tree';
 
 const limit = EXPRESSION_LIMITS.nodes;
@@ -58,7 +58,7 @@ function document(): Manifest {
 }
 
 function loadMachine(manifest: Manifest, url: string) {
-  return loadClocked(manifest as unknown as ClockedDocument, url, bindingTable(manifest, url));
+  return readMachine(manifest as unknown as MachineDocument, url, bindingTable(manifest, url));
 }
 
 describe('expression lifetime under cache pressure', () => {
@@ -94,7 +94,7 @@ describe('expression lifetime under cache pressure', () => {
     const tableA = bindingTable(a, '/a.json'), tableB = bindingTable(b, '/b.json');
     const tree = new WidgetTree(root, '/', null, tableA);
     await tree.loaded;
-    tree.update(clockedScope({ crank: 7 }, 0, tableA));
+    tree.update(bankScope({ crank: 7 }, 0, tableA));
     expect(tree.group.matrix.elements[12]).toBe(4);
     await tree.reconcile(root, '/', null, tableB);
     tree.update({ time: 5, get bindings() { return tableB.roots(); } },
@@ -184,12 +184,12 @@ describe('expression lifetime under cache pressure', () => {
   });
 
   it('replays all corpus operations unchanged under pressure', () => {
-    const corpus = JSON.parse(readFileSync(new URL('./clocked-corpus.json', import.meta.url), 'utf8'));
+    const corpus = JSON.parse(readFileSync(new URL('./machine-corpus.json', import.meta.url), 'utf8'));
     const execute = (entry: typeof corpus.machines[number], threshold: number) => {
       EXPRESSION_LIMITS.nodes = threshold;
       EXPRESSION_LIMITS.everyOperation = threshold !== limit;
-      const machine = clockedMachine(loadMachine(entry.document as Manifest, entry.name));
-      const saved = new Map<string, ClockedSnapshot>();
+      const machine = runtimeOf(loadMachine(entry.document as Manifest, entry.name));
+      const saved = new Map<string, MachineSnapshot>();
       return entry.script.map((step: { signal?: { name: string } & SignalWords; run?: number;
         snapshot?: string; restore?: string; reset?: boolean }) => {
         prepare('98765 + unrelated');
@@ -219,7 +219,7 @@ describe('expression lifetime under cache pressure', () => {
 
   it('reconstructs a pose scope acquired before reclamation', () => {
     const table = bindingTable(document() as Manifest, '/pose.json');
-    const scope = clockedScope({ crank: 7 }, 0, table);
+    const scope = bankScope({ crank: 7 }, 0, table);
     pressure(1);
     const generation = expressionGeneration();
     prepare('400 + 500');

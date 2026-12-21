@@ -40,7 +40,7 @@ export type FullscreenPlacement = 'run-transport' | 'animation-bar' | 'corner';
 /** Where the button goes, from what the viewer just built (design D2):
  * the running transport, else the inline STYLED animation bar, else the
  * corner. A toggled or externally driven animation bar, a static model, a
- * drivers-only posed model and a clocked machine (whose transport lives in
+ * drivers-only posed model and a machine (whose transport lives in
  * the side rail) all fall through to the corner. */
 export function fullscreenPlacement(input: {
   runTransport: boolean;

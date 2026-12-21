@@ -55,8 +55,7 @@ class SphinxExtBaseTest(unittest.TestCase):
         os.makedirs(models, exist_ok=True)
         manifest = {
             'format': 'machinome-export',
-            'version': 1,
-            'animation': {'fps': 30, 'frames': 360},
+            'version': 17,
             'root': {'name': 'part', 'type': 'Machinome',
                      'color': None, 'operations': [],
                      'model': 'models/part.stl'},

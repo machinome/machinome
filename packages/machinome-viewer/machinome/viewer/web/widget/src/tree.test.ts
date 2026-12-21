@@ -28,7 +28,7 @@ vi.mock('./evaluator', async (importOriginal) => {
 import { evalExpr } from './evaluator';
 import { FLAT_PASS, flatPassMetrics } from './expressions';
 import { bindingTable, EMPTY_BINDINGS } from './bindings';
-import { clockedScope } from './clocked/pose';
+import { bankScope } from './runtime/pose';
 import {
   assemblyPathKey, liftAlongNormals, liftDecal, MARKING_LIFT, materialForColor,
   WidgetTree,
@@ -542,7 +542,7 @@ describe('WidgetTree driver-aware updates', () => {
     expect(tree.animated).toBe(false);
   });
 
-  it('is not animated for an ELAPSED clocked document either: the clock '
+  it('is not animated for an ELAPSED document either: the clock '
      + 'is not $t', async () => {
     // OpenSpec `run-the-clock`, design §6 and task 5.6. The acceptance
     // document itself: the bob's pose reads the free name `time` -- a
@@ -554,16 +554,16 @@ describe('WidgetTree driver-aware updates', () => {
                                 bindingTable(document, 'regulator'));
     await tree.loaded;
 
-    expect(document.version).toBe(8);
-    expect((document as unknown as { clocked: { clock: string } })
-      .clocked.clock).toBe('time');
+    expect(document.version).toBe(17);
+    expect((document as unknown as { machine: { clock: string } })
+      .machine.clock).toBe('time');
     expect(tree.animated).toBe(false);
   });
 
   it('IS animated where a document reads BOTH, and the two advance '
      + 'different values', async () => {
     // Where a document carries both -- a `$t` operation somewhere
-    // alongside a clocked machine with a clock -- the two controls are
+    // alongside a machine with a clock -- the two controls are
     // independent and each says what it advances: the timeline plays
     // `$t` over its frames, the transport advances the machine's
     // seconds, and neither touches the other's value. The pose reads
@@ -581,7 +581,7 @@ describe('WidgetTree driver-aware updates', () => {
 
     const matrices = () => both.children.map(
       (child) => child.group.matrix.elements.slice());
-    const scope = (time: number, seconds: number) => clockedScope(
+    const scope = (time: number, seconds: number) => bankScope(
       { time: seconds }, time, EMPTY_BINDINGS);
 
     both.update(scope(0, 0));
@@ -1349,7 +1349,7 @@ describe('WidgetTree atomic rendered transforms', () => {
       const bound = table();
       const tree = new WidgetTree(document(expression), '/build/', null, bound);
       await tree.loaded;
-      const scope = (bank: Record<string, number>) => clockedScope(bank, 0, bound);
+      const scope = (bank: Record<string, number>) => bankScope(bank, 0, bound);
       tree.update(scope(standing));
       const before = matrices(tree);
       const target = expression.includes('sqrt') ? 3 : 2;
@@ -1430,7 +1430,7 @@ describe('WidgetTree poses through the flat pass', () => {
     const bound = table();
     const tree = new WidgetTree(machine(), '/build/', null, bound);
     await tree.loaded;
-    const scope = (press: number) => clockedScope({ press, independent: 1 }, 0, bound);
+    const scope = (press: number) => bankScope({ press, independent: 1 }, 0, bound);
     const before = flatPassMetrics();
 
     tree.update(scope(1));
@@ -1456,7 +1456,7 @@ describe('WidgetTree poses through the flat pass', () => {
     const bound = table();
     const tree = new WidgetTree(machine(), '/build/', null, bound);
     await tree.loaded;
-    const scope = (press: number) => clockedScope({ press, independent: 1 }, 0, bound);
+    const scope = (press: number) => bankScope({ press, independent: 1 }, 0, bound);
     tree.update(scope(1));
     const posed = tree.children.map((child) => [...child.group.matrix.elements]);
     vi.mocked(evalExpr).mockClear();

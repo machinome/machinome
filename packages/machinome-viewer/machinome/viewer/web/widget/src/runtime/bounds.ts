@@ -5,7 +5,7 @@
  */
 
 // A declared STOP, and where it clips a request
-// (`simulation/clocked.py`'s `Bounded`, `_Level` and `Stop`; OpenSpec
+// (`simulation/executor.py`'s `Bounded`, `_Level` and `Stop`; OpenSpec
 // `execute-the-commit`, design §8; machinome ADR-126).
 //
 //     high side:   g(t) = value(t) - bound(t)
@@ -42,7 +42,7 @@ import type { ProgramPlan } from './primitives';
  * its range, what that bound evaluated to at the landing, what the
  * coordinate is worth there, where the input landed, and the fraction of
  * the REQUESTED travel that was. */
-export interface ClockedStop {
+export interface MachineStop {
   coordinate: string;
   side: 'low' | 'high';
   bound: number;
@@ -136,7 +136,7 @@ function unstopped(bound: LoadedBound,
     `${bound.description}: the level was crossed on this request and no ` +
     `value of '${inputId}' within reach of the crossing's own arithmetic ` +
     'reads the satisfied side, so the stop placed the input nowhere. That ' +
-    'is a broken invariant of the clocked solver. The request committed ' +
+    'is a broken invariant of the solver. The request committed ' +
     'nothing.');
 }
 

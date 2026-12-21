@@ -877,7 +877,7 @@ export class WidgetTree {
       // OpenSpec `evaluate-a-pose-in-one-flat-pass`: a large table's
       // formulas are computed first, in one flat pass, where an input moved.
       prepareFlatPass(scope);
-      // A clocked request poses BEFORE assigning its bank. Prepare every
+      // A request poses BEFORE assigning its bank. Prepare every
       // affected transform before touching the scene, so a later sibling's
       // domain error cannot leave an earlier sibling at the refused bank.
       const prepared: Array<{ tree: WidgetTree; matrix: THREE.Matrix4; look?: Look | null }> = [];

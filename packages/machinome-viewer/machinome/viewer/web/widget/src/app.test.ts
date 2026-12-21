@@ -232,7 +232,7 @@ const assembly = (name: string, children: unknown[]) => ({
 
 /** A machine of the one form (version 17), which without an app gets the
  * panel of one machine. */
-const CLOCKED = {
+const MACHINE = {
   format: 'machinome-export', version: 17,
   drivers: { press: FLOAT([0, 2], 'mm'), wheel: INT([0, 9]) },
   states: { count: INT() },
@@ -258,10 +258,10 @@ const CLOCKED = {
   ]),
 };
 
-const withApp = (app: unknown) => ({ ...CLOCKED, app });
+const withApp = (app: unknown) => ({ ...MACHINE, app });
 
 const DOCUMENTS: Record<string, unknown> = {
-  'plain.json': CLOCKED,
+  'plain.json': MACHINE,
   'app.json': withApp({ script: 'app.js', stylesheet: 'app.css' }),
   'refusal.json': withApp({ refusal: 'Enigma.app names app/index.tsx, which does not exist' }),
   'sheet-fails.json': withApp({ script: 'app.js', stylesheet: 'missing.css' }),
@@ -303,7 +303,7 @@ function publish(name: string, document: unknown): void {
   bench.documents.set(name, JSON.stringify(document));
 }
 
-const panel = (): Element | null => container.querySelector('.clocked-controls');
+const panel = (): Element | null => container.querySelector('.panel-controls');
 const bar = (): Element | null => container.querySelector('.animation-controls');
 const canvas = (): HTMLCanvasElement => container.querySelector('canvas')!;
 const viewport = (): HTMLElement | null => container.querySelector('.machinome-viewport');
@@ -544,7 +544,7 @@ describe('A7: a republish keeps or replaces the app in place', () => {
     expect(canvas().parentElement).toBe(viewport());
     expect(panel()).toBeNull();
 
-    publish('live.json', CLOCKED);
+    publish('live.json', MACHINE);
     await viewer.manifestChanged();
     expect(bench.disposals.map((one) => one.name)).toEqual(['app', 'other']);
     expect(appElement()).toBeNull();
@@ -612,12 +612,12 @@ describe('A9: a document without an app is mounted as before', () => {
 });
 
 // OpenSpec `export-one-layer` (viewer), design Decision 5, V18: the
-// CLOCKED panel's call site. A clocked one-layer document whose input is
+// panel's call site. A one-layer document whose input is
 // qualified under a node (`chassis`) its tree does not hold.
-describe('V18: the clocked panel of a one-layer document offers no path the tree lacks', () => {
+describe('V18: the panel of a one-layer document offers no path the tree lacks', () => {
   const oneLayer = () => ({
-    ...CLOCKED,
-    drivers: { ...CLOCKED.drivers, 'chassis.feed': FLOAT([0, 2], 'mm') },
+    ...MACHINE,
+    drivers: { ...MACHINE.drivers, 'chassis.feed': FLOAT([0, 2], 'mm') },
     layers: [{ key: 'brakes', label: 'Braking' }],
     layer: 'brakes',
   });
@@ -625,22 +625,22 @@ describe('V18: the clocked panel of a one-layer document offers no path the tree
   it('lists every input by its whole id and offers no descent', async () => {
     publish('one.json', oneLayer());
     await open('one.json');
-    expect(panel(), 'a clocked model with no app shows the clocked panel').not.toBeNull();
-    expect(panel()!.querySelectorAll('.clocked-descend')).toHaveLength(0);
-    const rows = [...panel()!.querySelectorAll('.clocked-input')];
+    expect(panel(), 'a model with no app shows the panel').not.toBeNull();
+    expect(panel()!.querySelectorAll('.panel-descend')).toHaveLength(0);
+    const rows = [...panel()!.querySelectorAll('.panel-input')];
     expect(rows.map((row) => (row as HTMLElement).dataset.input))
       .toContain('chassis.feed');
     const feed = rows.find((row) => (row as HTMLElement).dataset.input === 'chassis.feed')!;
     expect(feed.querySelector('span')!.textContent).toBe('chassis.feed');
   });
 
-  it('keeps the scoped panel of a whole clocked document', async () => {
+  it('keeps the scoped panel of a whole document', async () => {
     const whole: Record<string, unknown> = oneLayer();
     delete whole.layer;
     publish('whole.json', whole);
     await open('whole.json');
-    expect([...panel()!.querySelectorAll('.clocked-descend')]
+    expect([...panel()!.querySelectorAll('.panel-descend')]
       .map((button) => button.textContent)).toEqual(['chassis ▸']);
-    expect(panel()!.querySelector('.clocked-input[data-input="chassis.feed"]')).toBeNull();
+    expect(panel()!.querySelector('.panel-input[data-input="chassis.feed"]')).toBeNull();
   });
 });

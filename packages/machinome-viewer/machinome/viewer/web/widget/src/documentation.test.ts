@@ -19,7 +19,7 @@ const interfaces: Record<string, Record<string, string>> = {
   'viewer.ts': Object.fromEntries([
     'ViewerHandle', 'RunHandle', 'MachineHandle', 'ViewerOptions', 'ViewInput',
   ].map(name => [name, name])),
-  'clocked/machine.ts': { ClockedMachine: 'MachineHandle' },
+  'runtime/machine.ts': { MachineRuntime: 'MachineHandle' },
   'navigator.ts': { NavigatorHandle: 'NavigatorHandle', NavigatorOptions: 'NavigatorOptions' },
   'inspector.ts': { InspectorHandle: 'InspectorHandle', InspectorOptions: 'InspectorOptions' },
   'develop.ts': { DevelopmentHandle: 'DevelopmentHandle', DevelopmentOptions: 'DevelopmentOptions' },

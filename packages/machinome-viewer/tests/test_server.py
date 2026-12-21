@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 import uvicorn
 
 from machinome.viewer.web import server as server_module
-from machinome.viewer.web.bundle import BundleStale
+from machinome.viewer.web.bundle import BundleStale, bundle_path
 from machinome.viewer.web.server import WebViewer
 
 from .support import (
@@ -334,3 +334,89 @@ class DevelopmentPageReloadTest(TestCase):
                          'a page load happened between the two reads')
         self.assertLess(rows_after, rows_before,
                         'the tree did not shrink after the republish')
+
+
+@needs_bundle
+@needs_playwright
+class DevelopmentPageMachineTest(TestCase):
+    """The development page's machine runs from the moment it is loaded, and
+    a republish keeps it or loads the new one at rest by its identity,
+    saying which (OpenSpec `unify-the-simulation-model`, task 4.14)."""
+
+    # Keeps the handle the page mounted, so the test reads its machine.
+    KEEP = r"""
+const mountDevelopment = MachinomeViewer.mountDevelopment;
+MachinomeViewer = {...MachinomeViewer, mountDevelopment: (...args) =>
+  mountDevelopment(...args).then((development) => {
+    window.__development = development;
+    return development;
+  })};
+"""
+
+    setUp = DevelopmentPageReloadTest.setUp
+    stop_server = DevelopmentPageReloadTest.stop_server
+
+    def republish(self, page, change):
+        manifest = json.loads((self.build_dir / 'viewer.json').read_text())
+        change(manifest)
+        (self.build_dir / 'viewer.json').write_text(json.dumps(manifest))
+        page.evaluate('window.__sockets[window.__sockets.length - 1].close()')
+
+    def test_the_machine_is_kept_or_reset_by_its_identity(self):
+        errors = []
+        state = ('window.__development.inspector.viewer.machine().state()')
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(args=[
+                '--no-sandbox', '--disable-gpu', '--use-angle=swiftshader',
+            ])
+            try:
+                page = browser.new_page(viewport={'width': 800, 'height': 600})
+                page.on('pageerror', lambda error: errors.append(str(error)))
+                page.add_init_script("""
+                    window.__sockets = [];
+                    const Native = window.WebSocket;
+                    window.WebSocket = function(url) {
+                        const socket = new Native(url);
+                        window.__sockets.push(socket);
+                        return socket;
+                    };
+                    window.WebSocket.prototype = Native.prototype;
+                """)
+                bundle = bundle_path().read_text()
+                page.route('**/_viewer/bundle.js', lambda route: route.fulfill(
+                    body=bundle + '\n' + self.KEEP,
+                    content_type='text/javascript'))
+                page.goto(self.url)
+                page.wait_for_function('window.__development !== undefined')
+                # No animation controls; the machine's time runs.
+                for chrome in ('.animation-controls', '.panel-play',
+                               '.panel-transport', '.panel-elapsed'):
+                    self.assertEqual(page.locator(chrome).count(), 0, chrome)
+                page.wait_for_function(f'{state}.time > 0.5')
+
+                # A cosmetic edit: the same machine, kept where it stood.
+                page.evaluate('window.__development.inspector.viewer.machine().stop()')
+                kept = page.evaluate(state)
+
+                def cosmetic(manifest):
+                    manifest['root']['color'] = '#336699'
+                self.republish(page, cosmetic)
+                page.wait_for_selector('.machinome-develop-notice')
+                self.assertIn('same machine',
+                              page.locator('.machinome-develop-notice').text_content())
+                self.assertEqual(page.evaluate(state), kept)
+
+                # An edit to the mechanism: another identity, loaded at rest.
+                def mechanism(manifest):
+                    manifest['machine']['identity'] = '0' * 64
+                self.republish(page, mechanism)
+                page.wait_for_function(
+                    "document.querySelector('.machinome-develop-notice')"
+                    ".textContent.includes('reset')")
+                reset = page.evaluate(state)
+                self.assertLess(reset['time'], kept['time'])
+                self.assertEqual(reset['on'], 1.0)
+            finally:
+                browser.close()
+
+        self.assertEqual(errors, [], f'uncaught page errors: {errors}')

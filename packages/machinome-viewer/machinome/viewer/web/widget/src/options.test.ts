@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  assertFrameLoop, assertOnDemandDocument,
+  assertFrameLoop, assertOnDemandDocument, exportPageInstant,
   resolveBaseUrl, resolveOptions,
   showsPartControls, showsRunControls,
 } from './options';
@@ -176,7 +176,7 @@ describe('showsPartControls', () => {
 });
 
 // What an on-demand mount accepts of the DOCUMENT (OpenSpec
-// `on-demand-clocked`, design D1). The options cannot answer it: they
+// the on-demand mount's change, design D1). The options cannot answer it: they
 // are resolved before the document is loaded.
 describe('assertOnDemandDocument', () => {
   const machine = { identity: 'x', commits: [], bounds: [] };
@@ -215,7 +215,7 @@ describe('assertOnDemandDocument', () => {
   });
 });
 
-// The clocked verbs that draw over wall seconds need the frame loop an
+// The verbs that draw over wall seconds need the frame loop an
 // on-demand viewer does not run (design D4).
 describe('assertFrameLoop', () => {
   it('is silent in continuous mode', () => {
@@ -265,5 +265,36 @@ describe('resolveOptions: the one machine', () => {
       .toThrow(/on-demand/);
     expect(() => resolveOptions({ renderMode: 'on-demand', driverControls: 'none' }))
       .toThrow(/on-demand/);
+  });
+});
+
+// The export page's query (OpenSpec `unify-the-simulation-model`, ruling 10):
+// `?t=` is an instant in elapsed seconds, the machine run from rest to it;
+// `?autoplay=` is refused, a machine running from the moment it is loaded.
+describe('exportPageInstant', () => {
+  const query = (text: string) => new URLSearchParams(text);
+
+  it('stands at zero when the page states no instant', () => {
+    expect(exportPageInstant(query(''))).toBe(0);
+  });
+
+  it('reads ?t= as elapsed seconds', () => {
+    expect(exportPageInstant(query('t=2.5'))).toBe(2.5);
+    expect(exportPageInstant(query('t=0'))).toBe(0);
+    expect(exportPageInstant(query('layout=inspector&t=600'))).toBe(600);
+  });
+
+  it.each(['-1', 'abc', 'Infinity', 'NaN'])('refuses ?t=%s, naming it', (value) => {
+    expect(() => exportPageInstant(query(`t=${value}`)))
+      .toThrow(new RegExp(`\\?t=${value}`));
+  });
+
+  it.each(['0', '1', ''])('refuses ?autoplay=%s, saying the machine runs and naming ?t=', (value) => {
+    let message = '';
+    try { exportPageInstant(query(`autoplay=${value}`)); }
+    catch (error) { message = (error as Error).message; }
+    expect(message).toContain('?autoplay=');
+    expect(message).toContain('runs from the moment it is loaded');
+    expect(message).toContain('?t=');
   });
 });

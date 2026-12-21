@@ -105,8 +105,8 @@ const INSPECTOR_STYLESHEET = `
   min-width: 0;
   position: relative;
 }
-.machinome-inspector :is(.clocked-descend, .clocked-descend-separator),
-.machinome-inspector .clocked-reset {
+.machinome-inspector :is(.panel-descend, .panel-descend-separator),
+.machinome-inspector .panel-reset {
   display: none;
 }
 `;

@@ -23,10 +23,10 @@ import { describe, expect, it } from 'vitest';
 import { bindingTable } from '../bindings';
 import { withExpressions } from '../expressions';
 import type { Manifest } from '../types';
-import { loadClocked } from './document';
-import type { ClockedDocument } from './document';
+import { readMachine } from './document';
+import type { MachineDocument } from './document';
 import { shapeAlong } from './events';
-import { clockedMachine } from './machine';
+import { runtimeOf } from './machine';
 import type { Run } from './machine';
 
 interface Recorded {
@@ -39,7 +39,7 @@ interface Recorded {
 }
 
 const corpus = JSON.parse(readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
+  new URL('../machine-corpus.json', import.meta.url), 'utf8')) as {
     machines: {
       name: string;
       document: Record<string, unknown>;
@@ -96,8 +96,8 @@ function byTheClock(entry: Entry): Record<string, unknown> {
 
 function machineOf(document: Record<string, unknown>) {
   const url = 'joint.json';
-  return clockedMachine(loadClocked(
-    document as unknown as ClockedDocument, url,
+  return runtimeOf(readMachine(
+    document as unknown as MachineDocument, url,
     bindingTable(document as unknown as Manifest, url)));
 }
 
@@ -134,9 +134,7 @@ function replayed(entry: Entry): void {
           caught = error as { kind?: string; message?: string };
         }
         expect(caught, `${where} refused`).not.toBeNull();
-        expect(caught?.kind, `${where} kind`).toBe(
-          want.refused.kind === 'MachineError'
-            ? 'ClockedError' : want.refused.kind);
+        expect(caught?.kind, `${where} kind`).toBe(want.refused.kind);
         for (const named of want.refused.names) {
           expect(caught?.message, `${where} names ${named}`).toContain(named);
         }
@@ -206,8 +204,8 @@ describe('the shape of a level along a set of moving names', () => {
     for (const entry of corpus.machines) {
       let loaded;
       try {
-        const url = `clocked-corpus.json#${entry.name}`;
-        loaded = loadClocked(entry.document as unknown as ClockedDocument,
+        const url = `machine-corpus.json#${entry.name}`;
+        loaded = readMachine(entry.document as unknown as MachineDocument,
                              url, bindingTable(
                                entry.document as unknown as Manifest, url));
       } catch {

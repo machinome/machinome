@@ -196,10 +196,10 @@ class TheProvidersTest(TestCase):
             'render', 'preview'}))
         self.assertEqual(web.identity()[0], 'machinome-viewer')
         self.assertEqual(second.identity()[0], 'machinome-viewer-' + SECOND)
-        self.assertIn(13, web.document_versions())
-        self.assertTrue(web.readable(13))
+        self.assertIn(17, web.document_versions())
+        self.assertTrue(web.readable(17))
         self.assertIsNone(second.document_versions())
-        self.assertFalse(second.readable(13))
+        self.assertFalse(second.readable(17))
 
     def test_each_provider_offers_what_it_declares(self):
         viewers = seam()

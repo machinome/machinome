@@ -47,7 +47,7 @@ vi.mock('three/examples/jsm/loaders/STLLoader.js', async (importOriginal) => {
 import { EMPTY_BINDINGS } from './bindings';
 import { GeometryBatch } from './geometry-admission';
 import { MaterialPresentation } from './presentation';
-import { clockedScope } from './clocked/pose';
+import { bankScope } from './runtime/pose';
 import { liftDecal, WidgetTree } from './tree';
 import type { ManifestMarking, ManifestNode } from './types';
 
@@ -441,7 +441,7 @@ describe('draw-rigid-parts-without-stored-normals: the real tree', () => {
       part('c', 'cube.stl', null, 6, { operations: [['r', '30', [1, 1, 0]], ['t', ['6', '0', '0']]] }),
     ]), at));
     await tree.loaded;
-    tree.update(clockedScope({}, 0, EMPTY_BINDINGS));
+    tree.update(bankScope({}, 0, EMPTY_BINDINGS));
     tree.group.updateMatrixWorld(true);
     const meshes = partMeshes(tree);
     const twins = new THREE.Group();

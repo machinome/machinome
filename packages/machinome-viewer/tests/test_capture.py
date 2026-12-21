@@ -4,6 +4,7 @@
 
 import importlib
 import json
+import math
 import os
 import tempfile
 import urllib.request
@@ -19,7 +20,7 @@ capture_module = importlib.import_module('machinome.viewer.web.capture')
 
 from .support import (
     HAS_PIL, HAS_PLAYWRIGHT, SPINNER, needs_bundle, needs_pil,
-    needs_playwright, published_build, published_calculator, published_marked, published_run,
+    needs_playwright, published_build, published_calculator, published_marked,
     strip_markings,
 )
 
@@ -35,19 +36,27 @@ class MountOptionsTest(TestCase):
         # The chrome is suppressed: a photograph is of the model, and a
         # panel drawn over the canvas would be in the picture -- opaque
         # pixels the transparent background promises are not there.
-        self.assertEqual(mount_options(time=0.25),
-                         {'animation': 'external', 'time': 0.25,
+        # Every still is drawn on demand: the machine stands stopped from its
+        # load, and only the capture's run lets time pass.
+        self.assertEqual(mount_options(),
+                         {'renderMode': 'on-demand',
                           'driverControls': 'none',
                           'partControls': 'none'})
 
     def test_a_camera_is_passed_through_verbatim(self):
         self.assertEqual(
             mount_options(view=((1, 2, 3), (0, 0, 0)), up=(0, 0, 1), fov=22.5),
-            {'animation': 'external', 'time': 0.0,
+            {'renderMode': 'on-demand',
              'driverControls': 'none',
              'partControls': 'none',
              'view': {'camera': [1, 2, 3], 'target': [0, 0, 0]},
              'up': [0, 0, 1], 'fov': 22.5})
+
+    def test_no_option_of_a_timeline_is_given(self):
+        # The viewer refuses each at mount: there is no timeline, and the
+        # instant is the machine's time, run from rest.
+        for key in ('animation', 'autoplay', 'time', 'run'):
+            self.assertNotIn(key, mount_options())
 
 
 class CaptureFailureTest(TestCase):
@@ -114,46 +123,102 @@ class StillCaptureSelectionTest(TestCase):
         self.addCleanup(self.tempdir.cleanup)
         self.capture = Capture(self.tempdir.name)
 
-    def stage_options(self, document, options=None):
+    def stage_options(self, document, options=None, time=0.25):
         Path(self.tempdir.name, 'viewer.json').write_text(json.dumps(document))
-        supplied = mount_options(time=0.25) if options is None else options
+        supplied = mount_options() if options is None else options
         before = json.loads(json.dumps(supplied))
         with patch.object(self.capture, 'add_viewer') as stage, \
              patch.object(self.capture, 'capture'), \
              patch.object(self.capture, 'assert_not_root'):
-            self.capture.render('out.png', (320, 240), supplied)
+            self.capture.render('out.png', (320, 240), supplied, time=time)
         self.assertEqual(supplied, before)
-        return stage.call_args.args[0]
+        return stage.call_args
 
-    def test_eligible_stills_use_all_on_demand_companion_options(self):
-        for document in ({'version': 4}, {'version': 4, 'instructions': {}},
-                         {'version': 8, 'clocked': {},
-                          'instructions': {'Stroke': {}}}):
-            with self.subTest(document=document):
-                options = self.stage_options(document)
-                self.assertEqual(options['renderMode'], 'on-demand')
-                self.assertEqual(options['animation'], 'external')
-                self.assertIs(options['autoplay'], False)
-                self.assertEqual(options['driverControls'], 'none')
-                self.assertEqual(options['partControls'], 'none')
-                self.assertEqual(options['time'], 0.25)
-
-    def test_running_and_instruction_documents_keep_the_continuous_path(self):
-        for document in ({'version': 5, 'program': {}},
-                         {'version': 13, 'program': {}},
-                         {'version': 4, 'instructions': {'Press': {}}},
-                         {'version': 4, 'program': None},
+    def test_every_staged_document_is_captured_on_demand(self):
+        for document in ({'version': 17, 'machine': {}},
+                         {'version': 17, 'machine': {}, 'instructions': {}},
+                         {'version': 17, 'machine': {},
+                          'instructions': {'Stroke': {}}},
                          'invalid document'):
             with self.subTest(document=document):
-                options = self.stage_options(document, mount_options())
-                self.assertNotEqual(options.get('renderMode'), 'on-demand')
+                staged = self.stage_options(document)
+                options = staged.args[0]
+                self.assertEqual(options['renderMode'], 'on-demand')
+                self.assertEqual(options['driverControls'], 'none')
+                self.assertEqual(options['partControls'], 'none')
+                for key in ('animation', 'autoplay', 'time'):
+                    self.assertNotIn(key, options)
+                # The instant travels to the page, not to the mount.
+                self.assertEqual(staged.kwargs, {'time': 0.25})
 
-    def test_final_public_view_is_drawn_before_readiness(self):
-        self.capture.write_mount_page({'renderMode': 'on-demand'})
+    def test_the_machine_is_run_to_the_instant_before_the_final_draw(self):
+        self.capture.write_mount_page(mount_options(), 2.5)
         page = Path(self.tempdir.name, 'index.html').read_text()
-        self.assertIn('viewer.setView(viewer.view())', page)
+        self.assertIn('machine().run(2.5)', page)
+        self.assertLess(page.index('machine().run(2.5)'),
+                        page.index('viewer.setView(viewer.view())'))
         self.assertLess(page.index('viewer.setView(viewer.view())'),
                         page.index("document.body.dataset.ready = '1'"))
+
+    def test_at_rest_no_time_is_let_pass(self):
+        self.capture.write_mount_page(mount_options(), 0.0)
+        page = Path(self.tempdir.name, 'index.html').read_text()
+        self.assertNotIn('.run(', page)
+
+
+class InstantTest(TestCase):
+    """What the capture refuses before any browser starts: an instant that
+    is not elapsed seconds from rest, and a document of a version before
+    the one form."""
+
+    def setUp(self):
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tempdir.cleanup)
+        self.staging = published_build(Path(self.tempdir.name) / 'staging')
+        self.capture = Capture(str(self.staging))
+        self.output = os.path.join(self.tempdir.name, 'shot.png')
+
+    def refused(self, capture, time):
+        with patch.object(capture, 'capture') as browser, \
+             patch.object(capture, 'add_viewer') as staged:
+            with self.assertRaises(CaptureError) as raised:
+                capture.render(self.output, (320, 240), mount_options(),
+                               time=time)
+        browser.assert_not_called()
+        staged.assert_not_called()
+        self.assertFalse(os.path.exists(self.output))
+        return str(raised.exception)
+
+    def test_a_negative_or_non_finite_time_is_refused_before_any_browser(self):
+        for time in (-1.0, -0.001, math.nan, math.inf, -math.inf):
+            with self.subTest(time=time):
+                message = self.refused(self.capture, time)
+                self.assertIn('--time', message)
+                self.assertIn(str(time), message)
+
+    def test_an_instant_past_one_second_is_taken(self):
+        with patch.object(self.capture, 'capture') as browser, \
+             patch.object(self.capture, 'add_viewer') as staged:
+            self.capture.render(self.output, (320, 240), mount_options(),
+                                time=2.5)
+        browser.assert_called_once_with(self.output, (320, 240))
+        self.assertEqual(staged.call_args.kwargs, {'time': 2.5})
+
+    def test_an_older_document_is_refused_naming_its_version(self):
+        path = self.staging / 'viewer.json'
+        document = json.loads(path.read_text())
+        for version in (16, 8, 5, 2):
+            with self.subTest(version=version):
+                path.write_text(json.dumps({**document, 'version': version}))
+                message = self.refused(Capture(str(self.staging)), 0.0)
+                self.assertIn(f'version {version}', message)
+                self.assertIn('17', message)
+                self.assertIn('export', message)
+
+    def test_a_staging_without_a_document_is_still_named_first(self):
+        empty = Capture(tempfile.mkdtemp(dir=self.tempdir.name))
+        with self.assertRaisesRegex(CaptureError, 'viewer.json'):
+            empty.render(self.output, (320, 240), mount_options(), time=-1)
 
 
 class CanvasPhotographTest(TestCase):
@@ -210,11 +275,12 @@ class StagedDocumentTest(TestCase):
         self.capture = Capture(str(self.staging))
 
     def test_the_viewer_is_added_beside_the_document(self):
-        self.capture.add_viewer(mount_options(time=0.5, fov=22.5))
+        self.capture.add_viewer(mount_options(fov=22.5), time=0.5)
         page = (self.staging / 'index.html').read_text()
         self.assertTrue((self.staging / 'machinome-viewer.js').is_file())
         self.assertIn("mount('#host', 'viewer.json'", page)
-        self.assertIn(json.dumps(mount_options(time=0.5, fov=22.5)), page)
+        self.assertIn(json.dumps(mount_options(fov=22.5)), page)
+        self.assertIn('machine().run(0.5)', page)
         # A still photograph is the last place a hover affordance should
         # be able to appear (OpenSpec `drive-the-run-by-touch`, D14).
         self.assertIn('"partControls": "none"', page)
@@ -254,178 +320,54 @@ class CaptureEndToEndTest(TestCase):
 
 
 @needs_bundle
-class RunningStagedDocumentTest(TestCase):
-    """What the capture does with a document that carries a program.
-
-    A running document has no animation fraction: it has a REST STATE,
-    which is the instant the pose is defined at, and a state a machine
-    reached, which is a different picture and is not offered here.
-    """
-
-    def setUp(self):
-        self.tempdir = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tempdir.cleanup)
-        self.staging = published_run(Path(self.tempdir.name) / 'staging')
-        self.capture = Capture(str(self.staging))
-        self.output = os.path.join(self.tempdir.name, 'shot.png')
-
-    def test_an_animation_instant_is_refused_by_name_before_any_browser(self):
-        with patch.object(self.capture, 'capture') as browser, \
-             patch.object(self.capture, 'add_viewer') as staged:
-            with self.assertRaises(CaptureError) as raised:
-                self.capture.render(self.output, (320, 240),
-                                    mount_options(time=0.5))
-        message = str(raised.exception)
-        self.assertIn('--time', message)
-        self.assertIn('program', message)
-        browser.assert_not_called()
-        staged.assert_not_called()
-        self.assertFalse(os.path.exists(self.output))
-
-    def test_the_default_instant_is_accepted(self):
-        with patch.object(self.capture, 'capture') as browser:
-            self.capture.render(self.output, (320, 240), mount_options())
-        browser.assert_called_once_with(self.output, (320, 240))
-
-    def test_a_document_with_no_program_still_takes_an_instant(self):
-        staging = published_build(Path(self.tempdir.name) / 'posed')
-        capture = Capture(str(staging))
-        with patch.object(capture, 'capture') as browser:
-            capture.render(self.output, (320, 240), mount_options(time=0.5))
-        browser.assert_called_once()
-
-    def test_a_version_six_document_carries_a_program_too(self):
-        # `carries_program` is a load-time gate on "does this document
-        # carry a program", and a document declaring ANY running version
-        # does by definition -- the 6 a law reading the coordinate it
-        # drives moves it to included. A test on the number 5 alone
-        # would photograph the rest state while claiming another
-        # instant.
-        from machinome.viewer.web.capture import carries_program
-
-        self.assertTrue(carries_program({"version": 6}))
-        self.assertTrue(carries_program({"version": 5}))
-        # Version 7 -- a program carrying a BLOCK -- is now one this
-        # build RENDERS, and the floor admits it exactly as it always
-        # did: the gate did not move with the version, which is what a
-        # floor is for.
-        self.assertTrue(carries_program({"version": 7}))
-        # A version 8 document carries a compiled CLOCKED machine and no
-        # program: a root publishes one or the other, and version 8 is a
-        # property of the ROOT'S DECLARATION (OpenSpec
-        # `execute-the-commit`, design section 10).
-        self.assertFalse(carries_program({"version": 8}))
-        self.assertFalse(carries_program({"version": 5, "clocked": {}}))
-        self.assertFalse(carries_program({"version": 4}))
-        self.assertTrue(carries_program({"version": 4, "program": {}}))
-        self.assertFalse(carries_program("not a document"))
-
-    def test_a_clocked_document_honours_a_non_zero_instant(self):
-        """(8.1) A version 8 document DOES animate `$t`.
-
-        ADR-128 section 10: a clocked root publishes the ordinary
-        `animation` object, so the timeline is presented exactly as it is
-        for a version 1-4 document and a geometry that is a formula of
-        `$t` animates while the bank STANDS. A clocked staging is
-        photographed at its INITIAL BANK, and a non-zero `--time` is
-        honoured rather than refused.
-        """
-        document = json.loads((self.staging / 'viewer.json').read_text())
-        document['version'] = 8
-        document.pop('program', None)
-        document['states'] = {}
-        document['clocked'] = {}
-        (self.staging / 'viewer.json').write_text(json.dumps(document))
-        capture = Capture(str(self.staging))
-        with patch.object(capture, 'capture') as browser, \
-             patch.object(capture, 'add_viewer'):
-            capture.render(self.output, (320, 240), mount_options(time=0.5))
-        browser.assert_called_once()
-
-    def test_what_animates_time_is_a_question_of_its_own(self):
-        """(8.2) The two questions, split: "does this document carry a
-        compiled program" and "does this document animate `$t`"."""
-        from machinome.viewer.web.capture import (animates_time,
-                                               carries_clocked,
-                                               carries_program)
-
-        self.assertTrue(carries_clocked({"version": 8}))
-        self.assertTrue(carries_clocked({"version": 5, "clocked": {}}))
-        self.assertFalse(carries_clocked({"version": 7}))
-        self.assertFalse(carries_clocked("not a document"))
-        # A document carrying a compiled program has no animation cycle;
-        # every other document has one, a CLOCKED document included.
-        self.assertFalse(animates_time({"version": 5}))
-        self.assertFalse(animates_time({"version": 7}))
-        self.assertFalse(animates_time({"version": 4, "program": {}}))
-        self.assertTrue(animates_time({"version": 4}))
-        self.assertTrue(animates_time({"version": 8}))
-        self.assertTrue(animates_time({"version": 8, "clocked": {}}))
-
-    def test_an_animation_instant_is_refused_for_a_version_six_document(self):
-        document = json.loads((self.staging / 'viewer.json').read_text())
-        document['version'] = 6
-        (self.staging / 'viewer.json').write_text(json.dumps(document))
-        capture = Capture(str(self.staging))
-        with patch.object(capture, 'capture') as browser, \
-             patch.object(capture, 'add_viewer') as staged:
-            with self.assertRaises(CaptureError) as raised:
-                capture.render(self.output, (320, 240),
-                               mount_options(time=0.5))
-        self.assertIn('--time', str(raised.exception))
-        browser.assert_not_called()
-        staged.assert_not_called()
-
-    def test_a_staging_without_a_document_is_still_named_first(self):
-        empty = Capture(tempfile.mkdtemp(dir=self.tempdir.name))
-        with self.assertRaisesRegex(CaptureError, 'viewer.json'):
-            empty.render(self.output, (320, 240), mount_options(time=0.5))
-
-
-@needs_bundle
 @needs_playwright
-class RunningCapturePageTest(TestCase):
-    """The page the capture opens, for a document carrying a program."""
+@needs_pil
+class MotorInstantCaptureTest(TestCase):
+    """A machine is photographed at the instant `--time` names: the
+    spinner's motor, on by default, turns its blades a full turn a second
+    from rest, so 2.5 s carry them half a turn on, and no `--time`
+    photographs them at rest."""
 
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
         self.addCleanup(self.tempdir.cleanup)
-        self.staging = published_run(Path(self.tempdir.name) / 'staging')
-        self.capture = Capture(str(self.staging))
 
-    def test_the_rest_state_is_photographed_and_no_step_is_taken(self):
-        self.capture.add_viewer(mount_options())
-        document = json.loads((self.staging / 'viewer.json').read_text())
-        with self.capture.serve() as base, sync_playwright() as playwright:
-            browser = playwright.chromium.launch(args=[
-                '--no-sandbox', '--disable-gpu', '--use-angle=swiftshader',
-            ])
-            try:
-                page = browser.new_page(viewport={'width': 320, 'height': 240})
-                page.goto(f'{base}/index.html')
-                page.wait_for_function(
-                    'document.body.dataset.ready || document.body.dataset.error')
-                body = page.locator('body')
-                self.assertIsNone(body.get_attribute('data-error'))
-                # No step of the run was taken to produce the picture.
-                self.assertEqual(body.get_attribute('data-tick'), '0')
-                self.assertEqual(body.get_attribute('data-clock'), '0')
-                state = json.loads(body.get_attribute('data-state'))
-                # Every part stands where the program's published rest
-                # values put it.
-                for identifier, coordinate in \
-                        document['program']['coordinates'].items():
-                    self.assertEqual(state[identifier], coordinate['initial'],
-                                     identifier)
-                # And no chrome is in the photograph.
-                for selector in ('.run-controls', '.run-transport',
-                                 '.driver-controls'):
-                    self.assertEqual(
-                        page.eval_on_selector_all(selector,
-                                                  'nodes => nodes.length'),
-                        0, selector)
-            finally:
-                browser.close()
+    def photograph(self, name, time):
+        staging = published_build(Path(self.tempdir.name) / name)
+        capture = Capture(str(staging))
+        output = os.path.join(self.tempdir.name, f'{name}.png')
+        states = []
+
+        def photograph(path, imgsize):
+            with capture.serve() as base, sync_playwright() as runtime:
+                browser = capture.launch(runtime.chromium)
+                try:
+                    page = browser.new_page(viewport={'width': 320, 'height': 240})
+                    page.goto(f'{base}/index.html')
+                    page.wait_for_function(
+                        'document.body.dataset.ready || document.body.dataset.error')
+                    body = page.locator('body')
+                    self.assertIsNone(body.get_attribute('data-error'))
+                    states.append(json.loads(body.get_attribute('data-state')))
+                    page.screenshot(path=path, omit_background=True,
+                                    clip=page.locator('canvas').bounding_box())
+                finally:
+                    browser.close()
+
+        if time is None:
+            options = {}
+        else:
+            options = {'time': time}
+        with patch.object(capture, 'capture', side_effect=photograph):
+            capture.render(output, (320, 240), mount_options(), **options)
+        return states[0], Image.open(output).convert('RGBA')
+
+    def test_a_default_on_motor_is_photographed_where_its_seconds_carry_it(self):
+        rest, at_rest = self.photograph('rest', None)
+        turned, at_two_and_a_half = self.photograph('turned', 2.5)
+        self.assertEqual(rest, {'on': 1.0, 'time': 0.0})
+        self.assertEqual(turned, {'on': 1.0, 'time': 2.5})
+        self.assertNotEqual(at_rest.tobytes(), at_two_and_a_half.tobytes())
 
 
 @needs_bundle
@@ -552,16 +494,20 @@ const mount = MachinomeViewer.mount;
 MachinomeViewer = {...MachinomeViewer, mount: (...args) => mount(...args).then(viewer => {
   window.captureViewer = viewer;
   window.captureProbe = {options: args[2], view: viewer.view(), redraws: 0,
-    requests: 0, bank: viewer.machine()?.state() ?? viewer.run()?.state()};
+    requests: 0, runs: [], bank: viewer.machine().state()};
   const setView = viewer.setView;
   viewer.setView = view => { window.captureProbe.redraws++; return setView(view); };
-  for (const target of [viewer, viewer.machine(), viewer.run()].filter(Boolean)) {
-    for (const name of ['move', 'restore', 'reset', 'trigger', 'setClockPlaying']) {
-      if (typeof target[name] !== 'function') continue;
-      const original = target[name];
-      target[name] = (...args) => { window.captureProbe.requests++; return original(...args); };
+  const machineOf = viewer.machine;
+  viewer.machine = () => {
+    const machine = machineOf();
+    for (const name of ['signal', 'restore', 'reset']) {
+      const original = machine[name];
+      machine[name] = (...args) => { window.captureProbe.requests++; return original(...args); };
     }
-  }
+    const run = machine.run;
+    machine.run = (...args) => { window.captureProbe.runs.push(args[0]); return run(...args); };
+    return machine;
+  };
   return viewer;
 })};
 """
@@ -570,7 +516,7 @@ MachinomeViewer = {...MachinomeViewer, mount: (...args) => mount(...args).then(v
         self.tempdir = tempfile.TemporaryDirectory()
         self.addCleanup(self.tempdir.cleanup)
 
-    def observe(self, staging, options):
+    def observe(self, staging, options, time=0.0):
         capture = Capture(str(staging))
         output = Path(self.tempdir.name) / f'{staging.name}.png'
 
@@ -610,28 +556,21 @@ MachinomeViewer = {...MachinomeViewer, mount: (...args) => mount(...args).then(v
                         self.assertEqual(actual_view['fov'], options['fov'])
                         self.assertEqual(list(actual_view['up'].values()), options['up'])
                     document = json.loads((staging / 'viewer.json').read_text())
-                    machine = document.get('clocked', document.get('program'))
-                    if machine:
-                        expected = ({name: coordinate['initial']
-                                     for name, coordinate in machine['coordinates'].items()}
-                                    if 'program' in document else
-                                    {name: coordinate['default']
-                                     for name, coordinate in
-                                     {**document['drivers'], **document['states']}.items()})
-                        self.assertEqual(probe['bank'], expected)
-                    self.assertEqual(page.evaluate('captureViewer.machine()?.state() '
-                                                   '?? captureViewer.run()?.state()'),
-                                     probe.get('bank'))
+                    # Loaded at rest: every input and state at its default
+                    # and the clock at zero; then run for the instant alone.
+                    expected = {name: declared['default'] for name, declared in
+                                {**document['drivers'], **document['states']}.items()}
+                    self.assertEqual(probe['bank'], {**expected, 'time': 0.0})
+                    self.assertEqual(probe['runs'], [time] if time else [])
+                    self.assertEqual(page.evaluate('captureViewer.machine().state().time'),
+                                     time)
                     self.assertEqual(probe['requests'], 0)
                     frames = page.evaluate('captureFrames')
                     page.wait_for_timeout(160)
                     later = page.evaluate('captureFrames')
-                    on_demand = probe['options'].get('renderMode') == 'on-demand'
-                    self.assertEqual(probe['redraws'], 1 if on_demand else 0)
-                    if on_demand:
-                        self.assertEqual(later, frames)
-                    else:
-                        self.assertGreater(later, frames)
+                    self.assertEqual(probe['options'].get('renderMode'), 'on-demand')
+                    self.assertEqual(probe['redraws'], 1)
+                    self.assertEqual(later, frames)
                     page.screenshot(path=path, omit_background=True,
                                     clip=page.locator('canvas').bounding_box())
                     return probe
@@ -639,46 +578,35 @@ MachinomeViewer = {...MachinomeViewer, mount: (...args) => mount(...args).then(v
                     browser.close()
 
         with patch.object(capture, 'capture', side_effect=photograph):
-            capture.render(str(output), (320, 240), options)
+            capture.render(str(output), (320, 240), options, time=time)
         image = Image.open(output).convert('RGBA')
         self.assertEqual(image.size, (320, 240))
         self.assertEqual(image.getpixel((0, 0))[3], 0)
         self.assertEqual(image.getchannel('A').getextrema(), (0, 255))
         return image
 
-    def test_posed_instant_and_camera_are_preserved_without_a_frame_loop(self):
+    def test_an_instant_and_the_camera_are_kept_without_a_frame_loop(self):
         first = published_build(Path(self.tempdir.name) / 'first')
         later = published_build(Path(self.tempdir.name) / 'later')
         view = ((80, -100, 90), (0, 0, 0))
         a = self.observe(first, mount_options(view=view, up=(0, 0, 1), fov=40))
-        b = self.observe(later, mount_options(time=0.25, view=view,
-                                              up=(0, 0, 1), fov=40))
+        b = self.observe(later, mount_options(view=view, up=(0, 0, 1), fov=40),
+                         time=2.5)
         self.assertNotEqual(a.tobytes(), b.tobytes())
 
-    def test_clocked_initial_bank_with_instructions_is_drawn_without_a_loop(self):
-        staging = published_calculator(Path(self.tempdir.name) / 'clocked')
-        self.observe(staging, mount_options(time=0.25))
+    def test_a_document_with_instructions_is_drawn_on_demand_sending_nothing(self):
+        staging = published_calculator(Path(self.tempdir.name) / 'instructions')
+        document = json.loads((staging / 'viewer.json').read_text())
+        self.assertEqual(sorted(document['instructions']), ['Set four', 'Stroke'])
+        self.observe(staging, mount_options(), time=0.25)
 
-    def test_running_rest_state_keeps_its_continuous_path(self):
-        staging = published_run(Path(self.tempdir.name) / 'running')
-        self.observe(staging, mount_options())
-
-    def test_posed_instructions_keep_their_continuous_path_without_playing(self):
-        staging = published_build(Path(self.tempdir.name) / 'instructions')
-        path = staging / 'viewer.json'
-        document = json.loads(path.read_text())
-        document['drivers'] = {'angle': {'default': 0, 'range': [0, 1]}}
-        document['instructions'] = {'Press': {'targets': {'angle': 1}, 'duration': 1}}
-        path.write_text(json.dumps(document))
-        self.observe(staging, mount_options(time=0.25))
-
-    def test_a_malformed_clocked_document_remains_a_loader_refusal(self):
+    def test_a_document_carrying_no_machine_remains_a_loader_refusal(self):
         staging = published_calculator(Path(self.tempdir.name) / 'malformed')
         path = staging / 'viewer.json'
         document = json.loads(path.read_text())
-        del document['clocked']
+        del document['machine']
         path.write_text(json.dumps(document))
         output = Path(self.tempdir.name) / 'invalid.png'
-        with self.assertRaisesRegex(CaptureError, 'clocked'):
+        with self.assertRaisesRegex(CaptureError, 'machine'):
             Capture(str(staging)).render(str(output), (320, 240), mount_options())
         self.assertFalse(output.exists())

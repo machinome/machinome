@@ -98,7 +98,7 @@ vi.mock('three/examples/jsm/loaders/STLLoader.js', async () => {
 // The corpus's documents, as the framework publishes them.
 
 const corpus = JSON.parse(readFileSync(
-  resolve(__dirname, 'clocked-corpus.json'), 'utf8')) as {
+  resolve(__dirname, 'machine-corpus.json'), 'utf8')) as {
     machines: { name: string; document: Record<string, unknown> }[];
   };
 
@@ -140,7 +140,7 @@ function one<T extends Element>(selector: string): T {
 }
 
 function row(id: string): HTMLElement {
-  return one(`.clocked-input[data-input="${id}"]`);
+  return one(`.panel-input[data-input="${id}"]`);
 }
 
 function press(element: Element, type: string): void {
@@ -150,7 +150,7 @@ function press(element: Element, type: string): void {
 }
 
 function setAmount(id: string, amount: number): void {
-  const field = row(id).querySelector<HTMLInputElement>('.clocked-nudge')!;
+  const field = row(id).querySelector<HTMLInputElement>('.panel-nudge')!;
   field.value = String(amount);
   field.dispatchEvent(new Event('change', { bubbles: true }));
 }
@@ -193,21 +193,21 @@ describe('there is nothing to play', () => {
     const inputs = Object.keys(viewer.machine()!.drivers());
     for (const id of inputs) {
       const handle = row(id);
-      expect(handle.querySelector('.clocked-minus')).not.toBeNull();
-      expect(handle.querySelector('.clocked-plus')).not.toBeNull();
-      expect(handle.querySelector('.clocked-nudge')).not.toBeNull();
-      expect(handle.querySelectorAll('.clocked-jog')).toHaveLength(2);
-      expect(handle.querySelector('.clocked-value')).not.toBeNull();
+      expect(handle.querySelector('.panel-minus')).not.toBeNull();
+      expect(handle.querySelector('.panel-plus')).not.toBeNull();
+      expect(handle.querySelector('.panel-nudge')).not.toBeNull();
+      expect(handle.querySelectorAll('.panel-jog')).toHaveLength(2);
+      expect(handle.querySelector('.panel-value')).not.toBeNull();
     }
-    expect(container.querySelectorAll('.clocked-instruction'))
+    expect(container.querySelectorAll('.panel-instruction'))
       .toHaveLength(Object.keys(viewer.instructions()).length);
-    expect(container.querySelector('.clocked-speed')).not.toBeNull();
-    for (const session of ['.clocked-snapshot', '.clocked-restore', '.clocked-reset']) {
+    expect(container.querySelector('.panel-speed')).not.toBeNull();
+    for (const session of ['.panel-snapshot', '.panel-restore', '.panel-reset']) {
       expect(container.querySelector(session)).not.toBeNull();
     }
-    for (const gone of ['.clocked-play', '.clocked-step', '.clocked-transport',
-      '.clocked-elapsed', '.clocked-clock', '.animation-controls',
-      '.driver-controls', 'input[type="range"]:not(.clocked-slider)']) {
+    for (const gone of ['.panel-play', '.panel-step', '.panel-transport',
+      '.panel-elapsed', '.panel-clock', '.animation-controls',
+      '.driver-controls', 'input[type="range"]:not(.panel-slider)']) {
       expect(container.querySelector(gone)).toBeNull();
     }
     const words = [...container.querySelectorAll('button')]
@@ -218,7 +218,7 @@ describe('there is nothing to play', () => {
   it('nothing on the panel stops time', async () => {
     const viewer = await mounted('Counter');
     for (const button of container.querySelectorAll<HTMLButtonElement>(
-      '.clocked-controls button')) {
+      '.panel-controls button')) {
       button.click();
       await settle();
     }
@@ -233,20 +233,20 @@ describe('a nudge sends one signal `by` the amount shown', () => {
     const viewer = await mounted('Calculator');
     viewer.machine()!.stop();
     setAmount('crank', 90);
-    row('crank').querySelector<HTMLButtonElement>('.clocked-plus')!.click();
+    row('crank').querySelector<HTMLButtonElement>('.panel-plus')!.click();
     expect(viewer.machine()!.run(0.25).signals).toEqual([
       { input: 'crank', status: 'active', admitted: 45 }]);
     expect(viewer.machine()!.run(0.25).signals).toEqual([
       { input: 'crank', status: 'completed', admitted: 90 }]);
     await settle();
-    expect(row('crank').querySelector('.clocked-outcome')!.textContent)
+    expect(row('crank').querySelector('.panel-outcome')!.textContent)
       .toBe('moved 90 deg');
   });
 
   it('over 0.2 s where no instruction states a pace', async () => {
     const viewer = await mounted('Counter');
     viewer.machine()!.stop();
-    row('crank').querySelector<HTMLButtonElement>('.clocked-minus')!.click();
+    row('crank').querySelector<HTMLButtonElement>('.panel-minus')!.click();
     expect(viewer.machine()!.run(0.1).signals).toEqual([
       { input: 'crank', status: 'active', admitted: -0.5 }]);
     expect(viewer.machine()!.run(0.1).signals).toEqual([
@@ -259,14 +259,14 @@ describe('a nudge sends one signal `by` the amount shown', () => {
     setAmount('crank', 36);
     expect(viewer.machine()!.run(1).signals).toEqual([]);
     expect(viewer.machine()!.state().crank).toBe(0);
-    expect(row('crank').querySelector<HTMLInputElement>('.clocked-nudge')!.value).toBe('36');
+    expect(row('crank').querySelector<HTMLInputElement>('.panel-nudge')!.value).toBe('36');
   });
 });
 
 describe('a held jog', () => {
   function jog(id: string, direction: '-' | '+'): HTMLButtonElement {
     return row(id).querySelector<HTMLButtonElement>(
-      `.clocked-jog[data-direction="${direction}"]`)!;
+      `.panel-jog[data-direction="${direction}"]`)!;
   }
 
   it('runs toward the end of the range at the nudge\'s pace, and its release ends the signal where the input stands', async () => {
@@ -279,7 +279,7 @@ describe('a held jog', () => {
       { input: 'earth_1', status: 'active', admitted: 2 }]);
     press(jog('earth_1', '+'), 'pointerup');
     await settle();
-    expect(row('earth_1').querySelector('.clocked-outcome')!.textContent)
+    expect(row('earth_1').querySelector('.panel-outcome')!.textContent)
       .toBe('cancelled after 2');
     expect(viewer.machine()!.run(1).signals).toEqual([
       { input: 'earth_1', status: 'cancelled', admitted: 2 }]);
@@ -324,24 +324,24 @@ describe('instructions, typed values, the slider, states and the session', () =>
   it('a pressed instruction sends its named signal and indicates while it is on its way', async () => {
     const viewer = await mounted('Calculator');
     viewer.machine()!.stop();
-    const button = one<HTMLButtonElement>('.clocked-instruction[data-instruction="Stroke"]');
+    const button = one<HTMLButtonElement>('.panel-instruction[data-instruction="Stroke"]');
     button.click();
     expect(button.getAttribute('aria-busy')).toBe('true');
     expect(viewer.machine()!.run(2).signals).toEqual([
       { input: 'crank', status: 'completed', admitted: 360 }]);
     await settle();
     expect(button.getAttribute('aria-busy')).toBeNull();
-    expect(one('.clocked-outcome[data-instruction="Stroke"]').textContent)
+    expect(one('.panel-outcome[data-instruction="Stroke"]').textContent)
       .toBe('moved 360 deg');
   });
 
   it('an instruction a reset ends is reported cancelled at its button', async () => {
     const viewer = await mounted('Calculator');
     viewer.machine()!.stop();
-    one<HTMLButtonElement>('.clocked-instruction[data-instruction="Set four"]').click();
-    one<HTMLButtonElement>('.clocked-reset').click();
+    one<HTMLButtonElement>('.panel-instruction[data-instruction="Set four"]').click();
+    one<HTMLButtonElement>('.panel-reset').click();
     await settle();
-    expect(one('.clocked-outcome[data-instruction="Set four"]').textContent)
+    expect(one('.panel-outcome[data-instruction="Set four"]').textContent)
       .toMatch(/^cancelled/);
   });
 
@@ -349,8 +349,8 @@ describe('instructions, typed values, the slider, states and the session', () =>
     const viewer = await mounted('Calculator');
     viewer.machine()!.stop();
     const handle = row('operand');
-    const figure = handle.querySelector<HTMLElement>('.clocked-value')!;
-    const editor = handle.querySelector<HTMLInputElement>('.clocked-value-editor')!;
+    const figure = handle.querySelector<HTMLElement>('.panel-value')!;
+    const editor = handle.querySelector<HTMLInputElement>('.panel-value-editor')!;
     figure.click();
     editor.value = '7';
     editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -366,7 +366,7 @@ describe('instructions, typed values, the slider, states and the session', () =>
   it('a drag of a slider\'s thumb sends nothing and moves nothing', async () => {
     const viewer = await mounted('Bench');
     viewer.machine()!.stop();
-    const slider = row('lift').querySelector<HTMLInputElement>('.clocked-slider')!;
+    const slider = row('lift').querySelector<HTMLInputElement>('.panel-slider')!;
     slider.value = '1';
     slider.dispatchEvent(new Event('input', { bubbles: true }));
     slider.dispatchEvent(new Event('change', { bubbles: true }));
@@ -379,37 +379,37 @@ describe('instructions, typed values, the slider, states and the session', () =>
     const viewer = await mounted('Bench');
     void viewer.machine()!.signal('lift', { to: 1, duration: 0.1 });
     await frames(12);
-    const slider = row('lift').querySelector<HTMLInputElement>('.clocked-slider')!;
+    const slider = row('lift').querySelector<HTMLInputElement>('.panel-slider')!;
     expect(Number(slider.value)).toBe(1);
-    expect(row('lift').querySelector('.clocked-value')!.textContent).toBe('1.0000');
+    expect(row('lift').querySelector('.panel-value')!.textContent).toBe('1.0000');
   });
 
   it('a state is a readout following the bank, with no handle', async () => {
     const viewer = await mounted('Counter');
-    expect(container.querySelector('.clocked-input[data-input="units"]')).toBeNull();
+    expect(container.querySelector('.panel-input[data-input="units"]')).toBeNull();
     void viewer.machine()!.signal('crank', { by: 360, duration: 0.1 });
     await frames(12);
-    expect(one('.clocked-readout-value[data-readout="units"]').textContent).toBe('1');
+    expect(one('.panel-readout-value[data-readout="units"]').textContent).toBe('1');
   });
 
   it('snapshot, restore and reset operate the bank', async () => {
     const viewer = await mounted('Counter');
     viewer.machine()!.stop();
-    one<HTMLButtonElement>('.clocked-snapshot').click();
+    one<HTMLButtonElement>('.panel-snapshot').click();
     void viewer.machine()!.signal('crank', { by: 720, duration: 0.5 });
     viewer.machine()!.run(1);
     expect(viewer.machine()!.state().crank).toBe(720);
-    one<HTMLButtonElement>('.clocked-restore').click();
+    one<HTMLButtonElement>('.panel-restore').click();
     expect(viewer.machine()!.state().crank).toBe(0);
     void viewer.machine()!.signal('crank', { by: 360, duration: 0.5 });
     viewer.machine()!.run(1);
-    one<HTMLButtonElement>('.clocked-reset').click();
+    one<HTMLButtonElement>('.panel-reset').click();
     expect(viewer.machine()!.state().crank).toBe(0);
   });
 
   it('the speed ladder sets the speed', async () => {
     const viewer = await mounted('Counter');
-    const speed = one<HTMLSelectElement>('.clocked-speed');
+    const speed = one<HTMLSelectElement>('.panel-speed');
     speed.value = '10';
     speed.dispatchEvent(new Event('change', { bubbles: true }));
     expect(viewer.speed()).toBe(10);
@@ -419,7 +419,7 @@ describe('instructions, typed values, the slider, states and the session', () =>
     const viewer = await mounted('Conflict');
     void viewer.machine()!.signal('crank', { by: 200 });
     await frames(80);
-    const refusal = one<HTMLElement>('.clocked-refusal');
+    const refusal = one<HTMLElement>('.panel-refusal');
     expect(refusal.hidden).toBe(false);
     expect(refusal.textContent).toMatch(/count/);
     const then = viewer.machine()!.state().time;

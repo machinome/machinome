@@ -348,8 +348,8 @@ describe('the stylesheet', () => {
     // The panel of one machine, on every machine: its descent buttons,
     // their separators and its Reset; the handle keeps `reset()`.
     expect(text).toContain(
-      '.machinome-inspector :is(.clocked-descend, .clocked-descend-separator)');
-    expect(text).toContain('.machinome-inspector .clocked-reset');
+      '.machinome-inspector :is(.panel-descend, .panel-descend-separator)');
+    expect(text).toContain('.machinome-inspector .panel-reset');
     expect(text).toContain('display: none');
     // No rule names a panel that no machine has any more.
     expect(text).not.toMatch(/\.(driver|run)-descend/);

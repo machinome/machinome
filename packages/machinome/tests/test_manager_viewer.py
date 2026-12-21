@@ -358,14 +358,21 @@ class CaptureVerbTest(TestCase):
         request = self.captured('--fov', '30', '--imgsize', '800x600')
         self.assertEqual(request, CaptureRequest(imgsize='800x600', fov=30.0))
 
-    def test_a_time_outside_the_cycle_is_refused_before_the_viewer(self):
-        with patch.object(viewers, 'require') as required:
-            status, output, errors = run('capture', 'st', '-o', 'o.png',
-                                         '--time', '2')
-        self.assertEqual((status, output), (2, ''))
-        self.assertEqual(
-            errors, 'Error: --time must be between 0.0 and 1.0, got 2.0\n')
-        required.assert_not_called()
+    def test_a_time_is_elapsed_seconds_from_rest(self):
+        request = self.captured('--time', '2.5')
+        self.assertEqual(request, CaptureRequest(time=2.5))
+
+    def test_a_negative_or_non_finite_time_is_refused_before_the_viewer(self):
+        for given in ('-1', 'nan', 'inf'):
+            with self.subTest(time=given):
+                with patch.object(viewers, 'require') as required:
+                    status, output, errors = run('capture', 'st', '-o',
+                                                 'o.png', f'--time={given}')
+                self.assertEqual((status, output), (2, ''))
+                self.assertEqual(
+                    errors, 'Error: --time is elapsed seconds from rest, a '
+                    f'finite number not below 0, got {float(given)}\n')
+                required.assert_not_called()
 
     def test_a_capture_the_viewer_cannot_make(self):
         provider = Provider()

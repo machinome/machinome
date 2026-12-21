@@ -20,6 +20,7 @@ command runs, so the help of the command and of its verbs loads no viewer.
 
 import argparse
 import json
+import math
 import os
 import signal
 import sys
@@ -100,7 +101,9 @@ class Viewer:
                              metavar='WxH',
                              help='Image size (default: 1920x1080)')
         capture.add_argument('--time', type=float, default=0.0,
-                             help='Animation time, 0.0 to 1.0 (default: 0.0)')
+                             help='Elapsed seconds: the machine is built at '
+                                  'rest and run to this instant before it is '
+                                  'photographed (default: 0.0, at rest)')
         capture.add_argument('--view', type=_view, default=None,
                              metavar='EYE,TARGET',
                              help='Camera eye and target: ex,ey,ez,tx,ty,tz')
@@ -145,9 +148,11 @@ class Viewer:
         wait(session)
 
     def capture(self, args, needed_by):
-        if not 0.0 <= args.time <= 1.0:
-            sys.stderr.write(f'Error: --time must be between 0.0 and 1.0, '
-                             f'got {args.time}\n')
+        # An instant is elapsed seconds, the machine run from rest to it.
+        if not (math.isfinite(args.time) and args.time >= 0.0):
+            sys.stderr.write(
+                f'Error: --time is elapsed seconds from rest, a finite '
+                f'number not below 0, got {args.time}\n')
             sys.exit(2)
         from machinome import viewer as viewers
         try:

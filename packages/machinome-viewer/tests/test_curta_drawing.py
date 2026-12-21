@@ -113,7 +113,7 @@ PLAY = """async (kind) => {
   const read = () => {
     if (kind === 'clocked') {
       const field = host.querySelector(
-        '.clocked-value[data-input="crank_rotation"]');
+        '.panel-value[data-input="crank_rotation"]');
       return field === null ? null : Number(field.value);
     }
     return viewer.driver('crank_turns');
@@ -169,7 +169,7 @@ PLAY = """async (kind) => {
 #: `crank_rotation` publishes `range: null`, so its row has no slider at
 #: all: a number field, `-`, `+` and the amount box. That is the row the
 #: project's own record tells a maker to operate
-#: (`simulation/docs/clocked-curta-2026-09-17.md:42`).
+#: (`simulation/docs/panel-curta-2026-09-17.md:42`).
 GESTURE = """async (amount) => {
   const host = document.getElementById('host');
   const raw = window.requestAnimationFrame.bind(window);
@@ -189,17 +189,17 @@ GESTURE = """async (amount) => {
   await new Promise((resolve) => setTimeout(resolve, 3000));
   const settled = host.querySelector('canvas').toDataURL().length;
   const machine = viewer.machine();
-  const panel = () => host.querySelector('.clocked-controls');
+  const panel = () => host.querySelector('.panel-controls');
   const at = (selector) => panel().querySelector(selector);
-  const box = () => at('.clocked-value[data-input="crank_rotation"]');
+  const box = () => at('.panel-value[data-input="crank_rotation"]');
   const field = () => Number(box().value);
 
   // The nudge AMOUNT reaches the row's buttons only at the next rebuild
   // of the panel, so the reset that follows is what ARMS this gesture.
-  const amountBox = at('.clocked-nudge[data-input="crank_rotation"]');
+  const amountBox = at('.panel-nudge[data-input="crank_rotation"]');
   amountBox.value = String(amount);
   amountBox.dispatchEvent(new Event('change'));
-  at('.clocked-reset').click();
+  at('.panel-reset').click();
 
   // IDLE FIRST, on the same page: frames with NO drawing running, so
   // what a frame of a drawing costs can be told from what a frame of
@@ -241,7 +241,7 @@ GESTURE = """async (amount) => {
   };
 
   const nudged = await watch(() => {
-    at('.clocked-plus[data-input="crank_rotation"]').click();
+    at('.panel-plus[data-input="crank_rotation"]').click();
   }, 8.0);
   const typed = await watch(() => {
     box().value = String(amount * 2);
@@ -253,12 +253,12 @@ GESTURE = """async (amount) => {
 
   // A TWELFTH of the declared travel, on the same page: the rate the
   // document states, on a gesture nobody declared.
-  const smallBox = at('.clocked-nudge[data-input="crank_rotation"]');
+  const smallBox = at('.panel-nudge[data-input="crank_rotation"]');
   smallBox.value = '30';
   smallBox.dispatchEvent(new Event('change'));
-  at('.clocked-reset').click();
+  at('.panel-reset').click();
   const small = await watch(() => {
-    at('.clocked-plus[data-input="crank_rotation"]').click();
+    at('.panel-plus[data-input="crank_rotation"]').click();
   }, 8.0);
 
   return { mount, settled, idle, idleWall, nudged, typed, declared, small,
@@ -294,21 +294,21 @@ FREEZE = """async ({frames, stride, wait}) => {
   });
   const viewer = await MachinomeViewer.mount(host, 'viewer.json', {});
   await new Promise((resolve) => setTimeout(resolve, 3000));
-  const panel = () => host.querySelector('.clocked-controls');
+  const panel = () => host.querySelector('.panel-controls');
   const at = (selector) => panel().querySelector(selector);
-  const amount = at('.clocked-nudge[data-input="crank_rotation"]');
+  const amount = at('.panel-nudge[data-input="crank_rotation"]');
   amount.value = '360';
   amount.dispatchEvent(new Event('change'));
-  at('.clocked-reset').click();
+  at('.panel-reset').click();
   budget = frames;
-  at('.clocked-plus[data-input="crank_rotation"]').click();
+  at('.panel-plus[data-input="crank_rotation"]').click();
   // Waited UNTIL IT LANDS rather than for a fixed 1500 ms: a gesture of
   // a whole turn is now drawn over the two seconds this build declares
   // (OpenSpec `draw-at-the-declared-tempo`), and at this host's frame
   // rate 1500 ms caught the picture part-way through. The FROZEN case
   // never lands -- its budget runs out first -- and waits out the cap.
   const reading = () => Number(
-    at('.clocked-value[data-input="crank_rotation"]').value);
+    at('.panel-value[data-input="crank_rotation"]').value);
   const until = performance.now() + wait;
   while (performance.now() < until) {
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -394,7 +394,7 @@ class CurtaDrawingTest(TestCase):
                     'typeof MachinomeViewer !== "undefined"')
                 clocked = page.evaluate(PLAY, 'clocked')
                 SHOTS.mkdir(parents=True, exist_ok=True)
-                page.screenshot(path=str(SHOTS / 'curta-clocked-landed.png'))
+                page.screenshot(path=str(SHOTS / 'curta-panel-landed.png'))
                 page.goto(fast_url)
                 page.wait_for_function(
                     'typeof MachinomeViewer !== "undefined"')

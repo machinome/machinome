@@ -33,7 +33,7 @@ import * as flexibleModule from './flexible';
 import { MaterialPresentation, drawOrderSort, placeOf } from './presentation';
 import { assertRenderable } from './viewer';
 import { bindingTable } from './bindings';
-import { clockedScope } from './clocked/pose';
+import { bankScope } from './runtime/pose';
 import type { Manifest, ManifestNode } from './types';
 import posedFixture from '../../../../../tests/fixtures/materials/posed/manifest.json';
 import countingFixture from '../../../../../tests/fixtures/materials/counting/manifest.json';
@@ -101,7 +101,7 @@ async function mounted(document: Manifest = posed()) {
   const owner = new MaterialPresentation();
   const tree = new T.WidgetTree(document.root, '/', null, table, undefined, owner);
   await tree.loaded;
-  const scope = (bank: Record<string, number>) => clockedScope(bank, 0, table);
+  const scope = (bank: Record<string, number>) => bankScope(bank, 0, table);
   tree.update(scope({ switch: 0 }));
   return { tree, owner, table, scope };
 }
@@ -422,7 +422,7 @@ describe('the look a part shows (Decision 5)', () => {
   it('chooses the off look for a finite zero and refuses a non-finite condition', () => {
     const choice = { when: 'switch', on: CHROME, off: GLASS };
     const table = bindingTable({ drivers: {}, bindings: [] } as unknown as Manifest, '/m.json');
-    const scope = (value: number) => clockedScope({ switch: value }, 0, table);
+    const scope = (value: number) => bankScope({ switch: value }, 0, table);
     expect(C.resolveLook(choice, scope(0), 'knob')).toEqual({ color: '#eef3f2', metalness: 0, roughness: 0.5, transmission: 1 });
     expect(C.resolveLook(choice, scope(-2), 'knob')).toEqual({ color: '#e1e5de', metalness: 1, roughness: 0.05, transmission: 0 });
     expect(C.initialLook(choice)).toEqual({ color: '#eef3f2', metalness: 0, roughness: 0.5, transmission: 1 });
@@ -466,7 +466,7 @@ describe('the look a part shows (Decision 5)', () => {
     const table = bindingTable(document, '/spring.json');
     const tree = new T.WidgetTree(document.root, '/', null, table, undefined, new MaterialPresentation());
     await tree.loaded;
-    const scope = (powered: number) => clockedScope({ powered }, 0, table);
+    const scope = (powered: number) => bankScope({ powered }, 0, table);
     tree.update(scope(0));
     const spring = meshOf(tree.children[0]), place = placeOf(spring);
     expect(drawnValues(spring.material as THREE.Material)).toMatchObject({ color: 'eef3f2', transparent: true, depthWrite: false });
