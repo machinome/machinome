@@ -198,7 +198,15 @@ written into the specs of this change.
    having moved it. `run: {nudge, jog}` go with item 4.
 4. What the panel's nudge and jog ask for once a request is a signal over a
    duration, and whether the panel shows the machine's clock on every
-   machine.
+   machine. **Ruled on 21 December 2026 ("Accept"), the nudge and the
+   jog:** a nudge sends one signal `by` the amount the panel shows,
+   editable as today, over the pace the model's own instruction states for
+   that input, or 0.2 s where it states none, in machine time; a jog stays
+   on every input: holding sends a signal toward the end of the input's
+   range at the nudge's pace, keeps going on an input with no range, and
+   releasing ends the signal where the input stands; one pace an input
+   serves both; `run: {nudge, jog}` at mount are refused with the rest of
+   `run`, nothing replacing them.
 
 ## Capabilities
 
