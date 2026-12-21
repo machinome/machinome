@@ -54,8 +54,8 @@ def test_the_pages_are_in_the_manual():
 
 
 def test_model_color_is_an_unreleased_source_capability():
-    assert widget()['machinomeViewerApi'] == 35
-    assert widget()['machinomeDocumentVersions'] == list(range(1, 17))
+    assert widget()['machinomeViewerApi'] == 36
+    assert widget()['machinomeDocumentVersions'] == [17]
     entry = (ROOT / 'CHANGELOG.md').read_text().split('## Unreleased\n')[1].split('\n## ')[0]
     assert 'Viewer API 30' in entry
     assert 'document versions 1 through 14' in entry
@@ -142,8 +142,8 @@ def test_release_facts_stay_separate_from_current_source_capability():
     assert conf_value('viewer_api') == '29'
     assert conf_value('document_versions') == '1 to 13'
     assert conf_value('source_viewer_api') == str(widget()['machinomeViewerApi'])
-    assert conf_value('source_viewer_api') == '35'
-    assert conf_value('source_document_versions') == '1 to 16'
+    assert conf_value('source_viewer_api') == '36'
+    assert conf_value('source_document_versions') == '17 to 17'
     assert conf_value('viewer_version') == widget()['version']
 
 
@@ -204,7 +204,6 @@ def test_profile_contact_is_documented_as_part_of_the_release():
     # record below pins what 0.7.0 declared (OpenSpec
     # `track-a-part-on-screen`, D9).
     assert widget()['machinomeViewerApi'] >= 27
-    assert 13 in widget()['machinomeDocumentVersions']
     compatibility = (MANUAL / 'reference/viewer/compatibility.rst').read_text()
     running = (MANUAL / 'reference/viewer/running.rst').read_text()
     changelog = (ROOT / 'CHANGELOG.md').read_text()
@@ -223,9 +222,8 @@ def test_profile_contact_is_documented_as_part_of_the_release():
 def test_film_annotations_are_documented_as_part_of_the_0_8_0_release():
     """OpenSpec `track-a-part-on-screen`, as released by `release-0-8-0`:
     API 28 arrives in 0.8.0, and the recorded 0.7.1 facts stay at API 27."""
-    # 28 or later: `on-demand-clocked` declares 29 on top of it.
+    # 28 or later: the on-demand mount of a machine declares 29 on top of it.
     assert widget()['machinomeViewerApi'] >= 28
-    assert set(range(1, 14)) <= set(widget()['machinomeDocumentVersions'])
     compatibility = flat('reference/viewer/compatibility.rst')
     assert 'This release declares:' in compatibility
     assert '**Viewer API** |viewer_api|' in compatibility
@@ -260,20 +258,16 @@ def test_film_annotations_are_documented_as_part_of_the_0_8_0_release():
             assert word not in text, (name, word)
 
 
-def test_on_demand_clocked_capture_is_documented():
-    """OpenSpec `on-demand-clocked`: API 29, released in 0.8.0; the
-    manual states the on-demand rules for a clocked machine, and the
-    0.8.0 changelog section records it."""
+def test_on_demand_capture_is_documented():
+    """API 29, released in 0.8.0; the manual states the on-demand rules for
+    a machine, and the 0.8.0 changelog section records it."""
     assert widget()['machinomeViewerApi'] >= 29
-    assert set(range(1, 14)) <= set(widget()['machinomeDocumentVersions'])
     mount = flat('reference/viewer/mount.rst')
-    assert 'accepts a clocked machine' in mount
-    assert 'refuses a running program' in mount
     assert 'no full-screen control' in mount
-    clocked = flat('reference/viewer/machine.rst')
-    assert 'On-demand capture' in clocked
-    assert 'setView(viewer.view())' in clocked
-    assert "renderMode 'on-demand'" in clocked
+    machine = flat('reference/viewer/machine.rst')
+    assert 'On-demand capture' in machine
+    assert 'setView(viewer.view())' in machine
+    assert "renderMode 'on-demand'" in machine
     compatibility = flat('reference/viewer/compatibility.rst')
     assert 'API 29 adds' in compatibility
     changelog = (ROOT / 'CHANGELOG.md').read_text()
@@ -293,14 +287,12 @@ def test_a_models_app_is_documented():
     for name in ('Viewport', 'useMachine', 'usePlay', 'useViewer',
                  '@machinome/viewer/app'):
         assert name in app, name
-    assert 'this model is not a clocked machine' in app
     assert 're-renders' in app
     mount = flat('reference/viewer/mount.rst')
     assert "model's own app" in mount and "'none'" in mount
     handle = flat('reference/viewer/viewer-handle.rst')
     assert 'ViewerHandle.onMachineChange(listener)' in handle
-    clocked = flat('reference/viewer/machine.rst')
-    assert 'MachineHandle.drawing()' in clocked
+    assert 'MachineHandle.drawing()' in flat('reference/viewer/machine.rst')
     assert 'API 31' in flat('reference/viewer/compatibility.rst')
     assert "This model's app is not shown:" in flat(
         'reference/viewer/troubleshooting.rst')

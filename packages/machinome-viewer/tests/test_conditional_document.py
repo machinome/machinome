@@ -1,14 +1,14 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
-"""A document of version 15: the conditional `(C ? A : B)`.
+"""The conditional `(C ? A : B)` in a document of the one form.
 
 The framework's `machinome.math.when` publishes the language's own
-conditional and declares version 15 (machinome `choose-by-a-condition`),
-for the Pobeda car's seat, gear selector and hand brake, whose bounds
-choose by state, and its lamps, whose colours do. OpenSpec
-`read-a-conditional`. The fixtures are the framework scratch model's
-standard exports (`tests/fixtures/conditional/`), mounted in the shipped
-bundle and compared with the producer's own values in their receipt.
+conditional (machinome `choose-by-a-condition`), for the Pobeda car's seat,
+gear selector and hand brake, whose bounds choose by state, and its lamps,
+whose colours do. OpenSpec `read-a-conditional`. The fixtures are the
+framework scratch model's standard exports (`tests/fixtures/conditional/`),
+mounted in the shipped bundle and compared with the producer's own values
+in their receipt.
 """
 from hashlib import sha256
 import io
@@ -19,8 +19,7 @@ import tempfile
 from unittest import TestCase
 
 from machinome.viewer.web.bundle import bundle_path
-from machinome.viewer.web.capture import (Capture, animates_time, carries_clocked,
-                                         carries_program, mount_options)
+from machinome.viewer.web.capture import Capture, mount_options
 from .support import needs_bundle, needs_pil, needs_playwright, serve_directory
 from .test_widget_e2e import HARNESS_PAGE
 
@@ -28,34 +27,6 @@ FIXTURE = Path(__file__).parent / 'fixtures' / 'conditional'
 SHOTS = Path(__file__).parent / '_shots' / 'conditional'
 RECEIPT = json.loads((FIXTURE / 'receipt.json').read_text())
 DARK, LIT = RECEIPT['lamp']['off'], RECEIPT['lamp']['on']
-
-
-class VersionFifteenKindTest(TestCase):
-    """From version 14 on the payload, not the number, says the kind."""
-
-    def test_a_posed_version_fifteen_document_is_neither_clocked_nor_running(self):
-        document = {'version': 15}
-        self.assertFalse(carries_clocked(document))
-        self.assertFalse(carries_program(document))
-        self.assertTrue(animates_time(document))
-
-    def test_a_clocked_version_fifteen_document_is_clocked(self):
-        document = {'version': 15, 'clocked': {}}
-        self.assertTrue(carries_clocked(document))
-        self.assertFalse(carries_program(document))
-
-    def test_a_running_version_fifteen_document_carries_its_program(self):
-        document = {'version': 15, 'program': {}}
-        self.assertFalse(carries_clocked(document))
-        self.assertTrue(carries_program(document))
-        self.assertFalse(animates_time(document))
-
-    def test_the_rules_below_fourteen_do_not_move(self):
-        self.assertTrue(carries_clocked({'version': 8}))
-        self.assertTrue(carries_program({'version': 5}))
-        self.assertFalse(carries_program({'version': 4}))
-        self.assertFalse(carries_clocked({'version': 14}))
-        self.assertFalse(carries_program({'version': 14}))
 
 
 class ConditionalFixtureTest(TestCase):
@@ -66,19 +37,18 @@ class ConditionalFixtureTest(TestCase):
                 root = FIXTURE / name
                 raw = (root / 'manifest.json').read_bytes()
                 self.assertEqual(sha256(raw).hexdigest(), expected['sha256'])
-                self.assertEqual(json.loads(raw)['version'], 15)
+                self.assertEqual(json.loads(raw)['version'], 17)
                 for model, digest in expected['models'].items():
                     self.assertEqual(sha256((root / model).read_bytes()).hexdigest(), digest)
 
-    def test_each_holds_a_conditional_and_is_executed_by_its_payload(self):
+    def test_each_holds_a_conditional_and_its_machine(self):
         bench = json.loads((FIXTURE / 'bench' / 'manifest.json').read_text())
         lamp = json.loads((FIXTURE / 'lamp' / 'manifest.json').read_text())
-        self.assertIn(' ? ', json.dumps(bench['clocked']['bounds']))
+        self.assertIn(' ? ', json.dumps(bench['machine']['bounds']))
         self.assertIn(' ? ', json.dumps(lamp['root']))
-        self.assertTrue(carries_clocked(bench))
-        self.assertFalse(carries_program(bench))
-        self.assertFalse(carries_clocked(lamp))
-        self.assertFalse(carries_program(lamp))
+        for document in (bench, lamp):
+            self.assertIn('machine', document)
+            self.assertNotIn('program', document)
 
     def test_the_receipt_holds_the_seat_catch(self):
         # Held while the lever is down, stopped at either end once lifted.
@@ -119,8 +89,7 @@ class ConditionalBrowserTest(TestCase):
     def mount(self, name, controls=False):
         self.page.evaluate("""async ({name,controls}) => {
           window.viewer = await MachinomeViewer.mount('#host', `fixture/${name}/manifest.json`, {
-            animation:'external', autoplay:false, partControls:'none',
-            driverControls:controls ? 'inline' : 'none',
+            partControls:'none', driverControls:controls ? 'inline' : 'none',
             ...(controls ? {} : {renderMode:'on-demand'}) });
           viewer.setView({camera:[30,-60,50],target:[0,0,0]});
         }""", {'name': name, 'controls': controls})
@@ -131,9 +100,11 @@ class ConditionalBrowserTest(TestCase):
             style='.driver-controls,.panel-controls,.run-controls { visibility:hidden !important; }')
 
     def test_the_bench_stops_where_the_producer_stops(self):
+        # On demand the machine stands stopped from its load: each step of
+        # the producer's script is a signal and a run of one second, as the
+        # receipt's `Sim` made it.
         self.mount('bench')
         page = self.page
-        self.assertIsNone(page.evaluate('viewer.run()'))
         held = self.shot('bench-held')
         found = page.evaluate("""script => {
           const machine = viewer.machine();
@@ -148,12 +119,13 @@ class ConditionalBrowserTest(TestCase):
             const left = Math.min(...xs), top = Math.min(...ys);
             return {x: left, y: top, width: Math.max(...xs) - left, height: Math.max(...ys) - top};
           };
-          return script.map(({input, ...request}) => {
-            const answer = machine.move(input, request);
+          return script.map(({input, ...words}) => {
+            machine.signal(input, words);
+            const run = machine.run(1);
             const bank = machine.state();
-            return {bank, admitted: answer.admitted,
-              commits: answer.commits.map(c => [c.relations, c.fraction, c.value, c.targets]),
-              stops: answer.stops.map(s => [s.coordinate, s.side, s.bound, s.value, s.input, s.fraction]),
+            return {bank, admitted: run.signals.map(s => s.admitted),
+              commits: run.commits.map(c => [c.relations, c.time, c.signals, c.targets]),
+              stops: run.stops.map(s => [s.coordinate, s.side, s.bound, s.value, s.time, s.signals]),
               seat: viewer.partOnScreen(['seat']).rect, placed: placed(bank.slide)};
           });
         }""", RECEIPT['bench']['script'])
@@ -162,13 +134,17 @@ class ConditionalBrowserTest(TestCase):
         for index, (one, want) in enumerate(zip(found, expected)):
             with self.subTest(step=index, request=RECEIPT['bench']['script'][index]):
                 self.assertEqual(one['bank'], want['bank'])
-                self.assertEqual(one['admitted'], want['admitted'])
+                self.assertEqual(one['admitted'], [want['admitted']])
                 self.assertEqual(one['commits'], want['commits'])
                 self.assertEqual(one['stops'], want['stops'])
                 for key in ('x', 'y', 'width', 'height'):
                     self.assertAlmostEqual(one['seat'][key], one['placed'][key], places=6)
         # Lifted and slid to the high stop, the seat is drawn elsewhere.
-        page.evaluate("viewer.machine().move('lift',{to:1}); viewer.machine().move('slide',{to:30})")
+        page.evaluate("""() => {
+          const machine = viewer.machine();
+          machine.signal('lift', {to: 1}); machine.run(1);
+          machine.signal('slide', {to: 30}); machine.run(1);
+        }""")
         self.assertEqual(page.evaluate('viewer.machine().state().slide'), RECEIPT['bench']['travel'])
         self.assertNotEqual(self.shot('bench-at-the-high-stop'), held)
         self.assertEqual(self.errors, [])
@@ -178,20 +154,29 @@ class ConditionalBrowserTest(TestCase):
         self.assertIsNotNone(point)
         return image.getpixel((round(point['x']), round(point['y'])))[:3]
 
+    def type_switch(self, value):
+        """Type `value` into the panel's exact value of `switch` and wait
+        for the signal it sends to end there."""
+        page = self.page
+        page.click('.panel-value[data-input="switch"]')
+        editor = page.locator('.panel-value-editor[data-input="switch"]')
+        editor.fill(str(value))
+        editor.press('Enter')
+        page.wait_for_function(
+            'value => viewer.machine().state().switch === value', arg=value)
+        page.wait_for_timeout(200)
+
     def test_the_lamp_chooses_its_colour(self):
         from PIL import Image
         self.mount('lamp', controls=True)
         page = self.page
-        self.assertIsNone(page.evaluate('viewer.run()'))
-        self.assertIsNone(page.evaluate('viewer.machine()'))
         color = 'viewer.assembly().children[0].color'
         self.assertEqual(page.evaluate(color), DARK)
         dark = self.shot('lamp-dark')
-        slider = page.get_by_role('slider', name='switch', exact=True)
-        slider.fill('1'); slider.dispatch_event('input')
+        self.type_switch(1)
         self.assertEqual(page.evaluate(color), LIT)
         lit = self.shot('lamp-lit')
-        slider.fill('0'); slider.dispatch_event('input')
+        self.type_switch(0)
         self.assertEqual(page.evaluate(color), DARK)
         self.assertEqual(self.shot('lamp-dark-again'), dark)
         self.assertNotEqual(lit, dark)
@@ -218,7 +203,7 @@ class ConditionalBrowserTest(TestCase):
 @needs_playwright
 @needs_pil
 class ConditionalCaptureTest(TestCase):
-    def test_both_exports_capture_as_their_kinds(self):
+    def test_both_exports_capture(self):
         from PIL import Image
         with tempfile.TemporaryDirectory() as directory:
             for name in ('bench', 'lamp'):

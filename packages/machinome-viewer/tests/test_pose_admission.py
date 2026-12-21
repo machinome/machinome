@@ -20,7 +20,7 @@ SHOTS = Path(__file__).parent / "_shots" / "pose-admission"
 
 @needs_bundle
 @needs_playwright
-class ClockedPoseAdmissionTest(TestCase):
+class PoseAdmissionTest(TestCase):
     def setUp(self):
         from playwright.sync_api import sync_playwright
 
@@ -47,8 +47,7 @@ class ClockedPoseAdmissionTest(TestCase):
         self.page.goto(url + "/harness.html")
         self.page.evaluate("""async () => {
           window.viewer = await MachinomeViewer.mount('#host', 'fixture/manifest.json', {
-            renderMode:'on-demand', animation:'external', autoplay:false,
-            driverControls:'none', partControls:'none' });
+            renderMode:'on-demand', driverControls:'none', partControls:'none' });
           viewer.setView({camera:[0,-60,90], target:[5,0,0]});
           window.machine = viewer.machine();
           window.visible = () => ['earlier','arm/body'].map(
@@ -83,7 +82,7 @@ class ClockedPoseAdmissionTest(TestCase):
         else:
             self.assertEqual(actual, expected)
 
-    def test_invalid_move_instruction_restore_keep_bank_pixels_and_recovery(self):
+    def test_an_invalid_signal_or_restore_keeps_bank_pixels_and_recovery(self):
         page = self.page
         origin = page.evaluate("machine.snapshot()")
         screens = page.evaluate("visible()")
@@ -92,12 +91,13 @@ class ClockedPoseAdmissionTest(TestCase):
         SHOTS.mkdir(parents=True, exist_ok=True)
         before = page.locator("#host").screenshot(path=str(SHOTS / "before.png"))
         receipts = []
-        # All requests use the real rendered descendant. The +3 request
-        # crosses three commits, so a bank-only guard cannot fake rollback.
+        # Every signal reaches the real rendered descendant. The run to 3
+        # crosses three commits, so a bank-only guard cannot fake rollback;
+        # each signal replaces the refused one still waiting on `press`.
         for operation in [
-            "machine.move('press',{to:2.000001})",
-            "machine.move('press',{to:-0.000001})",
-            "machine.move('press',{to:3})",
+            "machine.signal('press',{to:2.000001}), machine.run(1)",
+            "machine.signal('press',{to:-0.000001}), machine.run(1)",
+            "machine.signal('press',{to:3}), machine.run(1)",
             "machine.restore({...machine.snapshot(),"
             "bank:{...machine.state(),press:3,count:7}})",
         ]:
@@ -123,31 +123,38 @@ class ClockedPoseAdmissionTest(TestCase):
         page.locator("#host").screenshot(path=str(SHOTS / "after-refusal.png"))
         # Restore original bank, then repopulate a failed candidate cache.
         page.evaluate("machine.restore(machine.snapshot())")
-        page.evaluate("() => { try { machine.move('press',{to:3}); } catch (_) {} }")
+        page.evaluate("() => { try { machine.signal('press',{to:3}); machine.run(1); } catch (_) {} }")
+        # The refused signal still waits on `press`: replaced where it
+        # stands, the machine runs again.
         independent = page.evaluate("""() => {
-              const answer=machine.move('independent',{to:4});
+              machine.signal('press',{to:0});
+              machine.signal('independent',{to:4});
+              const answer=machine.run(1);
               return {answer,bank:machine.state(),screens:visible()};
             }""")
         self.assertEqual(
-            independent["bank"], {"press": 0, "independent": 4, "count": 0}
+            independent["bank"], {"press": 0, "independent": 4, "count": 0, "time": 1}
         )
         self.assertEqual(independent["answer"]["commits"], [])
         self.assert_same_screen(independent["screens"][1], screens[1])
         self.assertNotEqual(independent["screens"][0], screens[0])
         valid = page.evaluate("""() => {
-              const answer=machine.move('press',{to:1.5});
+              machine.signal('press',{to:1.5});
+              const answer=machine.run(1);
               return {answer,bank:machine.state(),screens:visible()};
             }""")
-        self.assertEqual(valid["bank"], {"press": 1.5, "independent": 4, "count": 1})
+        self.assertEqual(valid["bank"],
+                         {"press": 1.5, "independent": 4, "count": 1, "time": 2})
         self.assertEqual(len(valid["answer"]["commits"]), 1)
-        self.assertEqual(valid["answer"]["end"], 1.5)
+        self.assertEqual(valid["answer"]["signals"],
+                         [{"input": "press", "admitted": 1.5, "status": "completed"}])
         self.assert_finite(valid["screens"])
         self.assertNotEqual(valid["screens"][1], screens[1])
         page.locator("#host").screenshot(path=str(SHOTS / "valid-recovery.png"))
         # Same complete bank from a clean reset gives the same explicit
         # standing-press/new-independent geometry, independently of caches.
         page.evaluate("machine.reset()")
-        page.evaluate("machine.move('independent',{to:4})")
+        page.evaluate("machine.signal('independent',{to:4}), machine.run(1)")
         self.assert_same_screen(page.evaluate("visible()"), independent["screens"])
         (SHOTS / "receipt.json").write_text(
             json.dumps(
@@ -159,35 +166,39 @@ class ClockedPoseAdmissionTest(TestCase):
         )
         self.assertEqual(self.errors, [])
 
-    def test_continuous_instruction_refuses_before_drawing_or_committing(self):
+    def test_a_refused_frame_stops_time_where_the_last_frame_left_it(self):
+        """The instruction `Invalid` carries `press` to 3 over 0.1 s; past
+        2 the arm's pose is not finite, and the frame whose run reaches it
+        is refused: time stops, and the machine stands, and is drawn,
+        where the previous frame left it."""
         page = self.page
         page.evaluate("""async () => {
           viewer.dispose();
           window.viewer = await MachinomeViewer.mount('#host', 'fixture/manifest.json', {
-            renderMode:'continuous', animation:'external', autoplay:false,
             driverControls:'none', partControls:'none' });
           viewer.setView({camera:[0,-60,90], target:[5,0,0]});
           window.machine = viewer.machine();
         }""")
-        before = page.evaluate("({bank:machine.snapshot(),screens:visible()})")
-        pixels = page.locator("#host").screenshot()
-        answer = page.evaluate("""() => {
-          let error = null, result = null;
-          try { result = machine.trigger('Invalid'); }
-          catch(e) { error=String(e.message); }
-          return {error,result,bank:machine.snapshot(),screens:visible()};
+        sent = page.evaluate("""async () => {
+          const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+          void machine.signal('Invalid');
+          const seen = [];
+          for (let n = 0; n < 60; n += 1) { await frame(); seen.push(machine.snapshot()); }
+          return seen;
         }""")
-        self.assertRegex(answer["error"], r"arm.*operation 0")
-        self.assertIsNone(answer["result"])
-        self.assertEqual(answer["bank"], before["bank"])
-        self.assert_same_screen(answer["screens"], before["screens"])
-        self.assertEqual(page.locator("#host").screenshot(), pixels)
-        # A subsequent frame must still show the standing bank, with no
-        # instruction drawing or asynchronous page error leaked by refusal.
+        standing = sent[-1]
+        self.assertLessEqual(standing['bank']['press'], 2)
+        self.assertGreater(standing['bank']['press'], 0)
+        # Time stopped on the refusal: no later frame moved anything.
+        self.assertEqual(sent[-10:], [standing] * 10)
         page.evaluate("""() => new Promise(resolve => requestAnimationFrame(
               () => requestAnimationFrame(resolve)))""")
-        self.assertEqual(page.evaluate("machine.snapshot()"), before["bank"])
-        self.assert_same_screen(page.evaluate("visible()"), before["screens"])
+        self.assertEqual(page.evaluate("machine.snapshot()"), standing)
+        screens = page.evaluate("visible()")
+        self.assert_finite(screens)
+        # The picture is the standing bank's: restored to it, the same.
+        page.evaluate("machine.restore(machine.snapshot())")
+        self.assert_same_screen(page.evaluate("visible()"), screens)
         self.assertEqual(self.errors, [])
 
 
@@ -199,7 +210,7 @@ class PoseAdmissionFixtureTest(TestCase):
                 sha256((FIXTURE / name).read_bytes()).hexdigest(), expected
             )
         document = json.loads((FIXTURE / "manifest.json").read_text())
-        self.assertEqual(document["version"], 8)
+        self.assertEqual(document["version"], 17)
         self.assertEqual(
             document["bindings"], [{"name": "_b0", "expression": "(press * 10)"}]
         )

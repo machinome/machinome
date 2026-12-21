@@ -6,9 +6,10 @@
 
 The fixture under tests/fixtures/spinner is a widget-less
 `machinome export` of the framework's spinner test project -- a red hub and
-three blue blades turning with `$t`. It is committed rather than produced
-here because this repository does not depend on the framework: the viewer
-reads documents, it does not make them.
+three blue blades a motor turns a turn a second from the moment the machine
+is loaded. It is committed rather than produced here because this
+repository does not depend on the framework: the viewer reads documents, it
+does not make them.
 """
 
 import glob
@@ -26,45 +27,28 @@ from machinome.viewer.web.bundle import bundle_path, index_path
 
 FIXTURES = Path(__file__).parent / 'fixtures'
 SPINNER = FIXTURES / 'spinner'
-#: The Pascaline module's own published build: a version 5 document
-#: carrying a compiled mechanical program, beside stand-in meshes.
-PASCALINE = FIXTURES / 'pascaline'
 #: The pin tumbler lock's own published build: a version 5 document
 #: whose spans READ OTHER COORDINATES, beside stand-in meshes. See its
-#: own README.
+#: own README. Its test waits for the lock project's migration
+#: (`waiting.py`).
 LOCK = FIXTURES / 'lock'
-#: The same module's classes published with a `controls` table: a
-#: version 5 document whose six controls make three dials touchable,
-#: beside stand-in meshes. See its own README.
-TOUCHED = FIXTURES / 'touched'
-#: The framework's own marked bench, exported verbatim: a version 2
+#: The framework's own marked bench, exported verbatim: a version 17
 #: document whose two parts carry three markings between them, beside
 #: REAL part meshes and their decal sheets. See its own README.
 MARKED = FIXTURES / 'marked'
-#: The Curta's own clearing interface, exported from the framework's own
-#: test machine: a version 6 document whose six law edges each READ THE
-#: COORDINATE THEY DRIVE, beside a stand-in mesh. See its own README.
-CLEARING = FIXTURES / 'clearing'
 #: The Curta-SHAPED fixture, exported from the framework's own
-#: `tests/clocked_project/calculator.py:Calculator`: a version 8
-#: document carrying a compiled CLOCKED machine -- four wheels of one
-#: class, a stroke over four digits and an operand, a clearing relation
-#: per wheel, a selector wired through a port, an anti-reversal ratchet
-#: and an off-rest freeze -- beside the meshes it names. See its own
-#: README.
+#: `tests/machine_project/calculator.py:Calculator`: a version 17
+#: document whose machine has four wheels of one class, a stroke over
+#: four digits and an operand, a clearing relation per wheel, a selector
+#: wired through a port, an anti-reversal ratchet and an off-rest freeze,
+#: beside the meshes it names. See its own README.
 CALCULATOR = FIXTURES / 'calculator'
 #: The PENDULUM regulator, exported from the framework's own
-#: `tests/clocked_project/pendulum.py:Regulator`: a version 8 document
-#: whose machine declares a CLOCK -- a bob posed by a formula of elapsed
-#: seconds and a count the machine writes twice a period -- beside the
-#: one mesh it names. See its own README.
+#: `tests/machine_project/pendulum.py:Regulator`: a version 17 document
+#: whose motor turns the escape wheel from the moment the machine is
+#: loaded, a bob swinging with its travel and a count the machine writes
+#: at every release, beside the meshes it names. See its own README.
 REGULATOR = FIXTURES / 'regulator'
-#: The Curta's own CARRIAGE, exported from the framework's own test
-#: machine: a version 7 document whose nine law edges hold ONE BLOCK of
-#: seven -- four dials on the carriage and three levers on the frame,
-#: a cycle every carriage position breaks -- beside the meshes it names.
-#: See its own README.
-CARRIAGE = FIXTURES / 'carriage'
 
 try:
     from PIL import Image, ImageChops  # noqa: F401
@@ -125,13 +109,6 @@ def published_build(target):
     return Path(target)
 
 
-def published_run(target):
-    """Stage the running fixture: a version 5 document carrying a
-    program, already named ``viewer.json``, beside the meshes it names."""
-    shutil.copytree(PASCALINE, target)
-    return Path(target)
-
-
 def published_lock(target):
     """Stage the LOCK fixture: the lock's own published version 5
     document, whose bounds read other coordinates, beside the stand-in
@@ -142,25 +119,9 @@ def published_lock(target):
 
 def published_calculator(target):
     """Stage the CALCULATOR fixture: the Curta-shaped machine as a
-    version 8 document -- a `states` table and a compiled `clocked`
-    object with three bounds -- already named ``viewer.json``, beside
-    the meshes it names."""
+    version 17 document, already named ``viewer.json``, beside the meshes
+    it names."""
     shutil.copytree(CALCULATOR, target)
-    return Path(target)
-
-
-def published_carriage(target):
-    """Stage the CARRIAGE fixture: the Curta's own carriage as a
-    version 7 document -- nine law edges of which seven form one block --
-    already named ``viewer.json``, beside the meshes it names."""
-    shutil.copytree(CARRIAGE, target)
-    return Path(target)
-
-
-def published_touched(target):
-    """Stage the TOUCHABLE running fixture: the same shape as
-    :func:`published_run`, with a `controls` table beside the program."""
-    shutil.copytree(TOUCHED, target)
     return Path(target)
 
 
@@ -183,26 +144,13 @@ def published_marked(target):
     return Path(target)
 
 
-def export_touched(target):
-    """Copy the TOUCHED (running) fixture into ``target`` and complete it
-    with the installed widget files, exactly as `machinome export` would
-    have -- :func:`export_with_widget`'s shape, over the running touched
-    fixture. The fixture ships published (``viewer.json``); an EXPORT
-    names its document ``manifest.json``, as the shipped ``index.html``
-    expects (OpenSpec `go-fullscreen`)."""
-    shutil.copytree(TOUCHED, target)
-    (Path(target) / 'viewer.json').rename(Path(target) / 'manifest.json')
-    shutil.copy2(bundle_path(), Path(target) / 'machinome-viewer.js')
-    shutil.copy2(index_path(), Path(target) / 'index.html')
-    return Path(target)
-
-
 def export_calculator(target):
-    """Copy the CALCULATOR (clocked) fixture into ``target`` and complete
-    it with the installed widget files, exactly as `machinome export`
-    would have -- :func:`export_with_widget`'s shape, over the clocked
-    calculator fixture. Renamed to ``manifest.json`` for the same reason
-    as :func:`export_touched` (OpenSpec `go-fullscreen`)."""
+    """Copy the CALCULATOR fixture into ``target`` and complete it with
+    the installed widget files, exactly as `machinome export` would have
+    -- :func:`export_with_widget`'s shape, over the calculator fixture. The
+    fixture ships published (``viewer.json``); an EXPORT names its
+    document ``manifest.json``, as the shipped ``index.html`` expects
+    (OpenSpec `go-fullscreen`)."""
     shutil.copytree(CALCULATOR, target)
     (Path(target) / 'viewer.json').rename(Path(target) / 'manifest.json')
     shutil.copy2(bundle_path(), Path(target) / 'machinome-viewer.js')

@@ -142,9 +142,12 @@ def leaf(name, model, colour, x=0.0, y=0.0):
 
 
 def document(children):
-    return {'format': 'machinome-export', 'version': 2,
-            'animation': {'fps': 30, 'frames': 30},
-            'drivers': {}, 'instructions': {},
+    return {'format': 'machinome-export', 'version': 17,
+            'drivers': {}, 'states': {}, 'instructions': {},
+            'machine': {'identity': 'rigid-parts', 'clock': 'time', 'own': '_own',
+                        'commits': [], 'bounds': [],
+                        'limits': {'crossing_tolerance': 1e-12, 'max_crossings': 1000},
+                        'rates': [], 'plays': []},
             'root': {'name': 'root', 'type': 'AssemblyNode', 'color': None,
                      'mtime': 1, 'operations': [], 'children': children}}
 
@@ -164,8 +167,7 @@ DOCUMENTS = {
     'empty.json': document([]),
 }
 
-OPTIONS = {'renderMode': 'on-demand', 'animation': 'external', 'autoplay': False,
-           'driverControls': 'none', 'partControls': 'none'}
+OPTIONS = {'renderMode': 'on-demand', 'driverControls': 'none', 'partControls': 'none'}
 
 WIDTH, HEIGHT = 321, 241
 

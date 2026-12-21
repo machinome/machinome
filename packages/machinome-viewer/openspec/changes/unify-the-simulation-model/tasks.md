@@ -338,7 +338,7 @@ version 17). This is the framework's task 4.6.
 - [x] 4.15 Red, `src/inspector.test.ts`: the inspector's machine chrome has
   no descendant-focus buttons and no Reset button on every machine; a plain
   viewer keeps both. Implement.
-- [ ] 4.16 Rename (design, decision 12): the runtime's directory,
+- [x] 4.16 Rename (design, decision 12): the runtime's directory,
   `clockedControls.ts`, the `Clocked…` error classes and interfaces, the
   test files. Red first: new `src/names.test.ts` greps the widget's source
   and the package's Python for the identifiers of the framework's design

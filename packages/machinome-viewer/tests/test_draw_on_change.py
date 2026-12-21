@@ -11,14 +11,19 @@ committed fixtures:
 - B1: a still page makes no WebGL draw call.
 - B2: every kind of change reaches the canvas -- after each, the canvas
   as the page shows it equals the canvas after a forced redraw of the
-  same state (`setTime(0)`: no fixture here reads `$t`, so it re-poses
-  nothing and draws), and differs from the previous step's where the step
-  changes what is seen; and ten frames after each step make no draw call.
+  same state (`setView(viewer.view())`, which moves nothing and draws),
+  and differs from the previous step's where the step changes what is
+  seen; and ten frames after each step make no draw call.
 - B3: a resize shows the picture in the frame in which the canvas is
   resized: a second resize observer, notified after the viewer's, reads
   the canvas and finds the picture, not the blank canvas of that size.
-- B4: a drawn press makes draw calls on every frame until it lands, and
-  none in the thirty frames after.
+- B4: a pressed instruction makes draw calls on every frame until its
+  signal ends, and none in the thirty frames after.
+
+The documents are the committed fixtures of version 17; `columns` is the
+`direct-motion` export, given a colour on its parts in the test's own copy:
+a part drawn in no colour is drawn by its normals, which a hover's lift
+does not change.
 
 What these cannot see: what a real GPU does; a source not scripted; a
 device pixel ratio change; a browser other than headless Chromium that
@@ -26,13 +31,14 @@ might not keep a canvas's last picture while nothing is drawn.
 """
 
 import io
+import json
 import shutil
 import tempfile
 from pathlib import Path
 from unittest import TestCase
 
 from tests.support import (
-    CALCULATOR, MARKED, REGULATOR, TOUCHED, needs_bundle, needs_pil,
+    CALCULATOR, FIXTURES, MARKED, REGULATOR, needs_bundle, needs_pil,
     needs_playwright, serve_directory,
 )
 from machinome.viewer.web.bundle import bundle_path
@@ -112,9 +118,15 @@ class DrawOnChangeInABrowserTest(TestCase):
         self.addCleanup(self.tempdir.cleanup)
         out = Path(self.tempdir.name) / 'site'
         out.mkdir()
-        for name, source in (('touched', TOUCHED), ('regulator', REGULATOR),
-                             ('marked', MARKED), ('calculator', CALCULATOR)):
+        for name, source in (('columns', FIXTURES / 'direct-motion' / 'columns'),
+                             ('regulator', REGULATOR), ('marked', MARKED),
+                             ('calculator', CALCULATOR)):
             shutil.copytree(source, out / name)
+        columns = out / 'columns' / 'manifest.json'
+        coloured = json.loads(columns.read_text())
+        for child in coloured['root']['children']:
+            child['color'] = '#b08d57'
+        columns.write_text(json.dumps(coloured))
         shutil.copy2(bundle_path(), out / 'machinome-viewer.js')
         (out / 'harness.html').write_text(HARNESS_PAGE)
         server = serve_directory(out)
@@ -148,17 +160,18 @@ class DrawOnChangeInABrowserTest(TestCase):
         errors = []
         counts = {}
         with sync_playwright() as playwright:
-            for document in ('marked/manifest.json', 'regulator/viewer.json',
-                             'touched/viewer.json'):
+            for document in ('marked/manifest.json', 'calculator/viewer.json',
+                             'columns/manifest.json'):
                 browser, page = self.open(playwright, errors)
                 try:
                     self.mount(page, document)
+                    before = page.evaluate('() => viewer.machine().state().time')
                     counts[document] = page.evaluate(
                         '() => window.drawsOver(30)')
-                    paused = page.evaluate("""() => ({
-                      clock: viewer.machine()?.clockPlaying() ?? false,
-                      run: viewer.run()?.running() ?? false })""")
-                    self.assertEqual(paused, {'clock': False, 'run': False})
+                    # The machine's time ran: a frame at rest adds time and
+                    # draws nothing.
+                    after = page.evaluate('() => viewer.machine().state().time')
+                    self.assertGreater(after, before)
                 finally:
                     browser.close()
         print(f'\n  B1 draw calls over thirty still frames: {counts}')
@@ -183,7 +196,7 @@ class DrawOnChangeInABrowserTest(TestCase):
             page.evaluate('() => window.frames(3)')
             draws = page.evaluate('() => window.drawsOver(10)')
             shown = pixels(canvas.screenshot())
-            page.evaluate('() => { window.viewer.setTime(0); }')
+            page.evaluate('() => { window.viewer.setView(window.viewer.view()); }')
             redrawn = pixels(canvas.screenshot())
             report.append({
                 'step': name, 'draws': draws,
@@ -207,7 +220,7 @@ class DrawOnChangeInABrowserTest(TestCase):
         drew = {line['step']: line['draws'] for line in ran if line['draws']}
         self.assertEqual(drew, {}, 'frames after these steps made draw calls')
 
-    def test_b2_every_kind_of_change_reaches_the_canvas_on_touched(self):
+    def test_b2_every_kind_of_change_reaches_the_canvas_on_columns(self):
         errors = []
 
         def js(source):
@@ -243,6 +256,9 @@ class DrawOnChangeInABrowserTest(TestCase):
         def wheel(page):
             page.mouse.move(500, 300)
             page.mouse.wheel(0, 240)
+            # The pointer is taken off the model again, so the hover below
+            # starts from no part hovered.
+            page.mouse.move(5, 5)
             return None
 
         def hover(page):
@@ -319,11 +335,8 @@ class DrawOnChangeInABrowserTest(TestCase):
             ('the host restored', js("document.getElementById('host').style.width = '800px';"), True),
             ('reload()', js('await viewer.reload();'), False),
             ('the context lost and restored', lose, False),
-            ('run().step(240) after a trigger', js("""
-              const run = viewer.run();
-              const triggered = run.trigger('Add one').catch(() => undefined);
-              await run.step(240);
-              await triggered;
+            ('an instruction signalled to its end', js("""
+              await viewer.machine().signal('Add one');
             """), True),
             ('full screen', full_screen, True),
             ('full screen left', leave_full_screen, True),
@@ -331,12 +344,11 @@ class DrawOnChangeInABrowserTest(TestCase):
         with sync_playwright() as playwright:
             browser, page = self.open(playwright, errors)
             try:
-                # The panels drawn over the canvas are left out (the
-                # handle keeps the whole run and machine API): a screenshot
-                # of the canvas's box takes in whatever overlays it, and
-                # the overlays are not the picture under test.
-                self.mount(page, 'touched/viewer.json', "{ driverControls: 'none' }")
-                self.assertFalse(page.evaluate('() => viewer.run().running()'))
+                # The panel drawn over the canvas is left out (the handle
+                # keeps the whole machine API): a screenshot of the canvas's
+                # box takes in whatever overlays it, and the overlays are
+                # not the picture under test.
+                self.mount(page, 'columns/manifest.json', "{ driverControls: 'none' }")
                 report = self.run_steps(page, steps)
             finally:
                 browser.close()
@@ -349,15 +361,15 @@ class DrawOnChangeInABrowserTest(TestCase):
             return lambda page: page.evaluate(f'async () => {{ {source} }}')
 
         steps = [
-            ('machine().move', js("window.rest = viewer.machine().snapshot(); "
-                                  "viewer.machine().move('time', { to: 0.25 });"), True),
+            ('machine().run(0.25)', js("window.rest = viewer.machine().snapshot(); "
+                                       "viewer.machine().run(0.25);"), True),
             ('machine().restore', js('viewer.machine().restore(window.rest);'), True),
-            ('machine().move again', js("viewer.machine().move('time', { to: 0.75 });"), True),
+            ('machine().run(0.75)', js("viewer.machine().run(0.75);"), True),
             ('machine().reset', js('viewer.machine().reset();'), True),
-            ('the clock played for half a second and paused', js("""
-              viewer.machine().setClockPlaying(true);
+            ('the time ran for half a second and stopped', js("""
+              viewer.machine().run();
               await new Promise((done) => setTimeout(done, 500));
-              viewer.machine().setClockPlaying(false);
+              viewer.machine().stop();
             """), True),
             ('a wheel step', lambda page: (page.mouse.move(500, 300),
                                            page.mouse.wheel(0, -240), None)[2], True),
@@ -365,7 +377,9 @@ class DrawOnChangeInABrowserTest(TestCase):
         with sync_playwright() as playwright:
             browser, page = self.open(playwright, errors)
             try:
+                # Its motor turns from the load: stopped, it stands.
                 self.mount(page, 'regulator/viewer.json', "{ driverControls: 'none' }")
+                page.evaluate('async () => { viewer.machine().stop(); await window.frames(3); }')
                 report = self.run_steps(page, steps)
             finally:
                 browser.close()
@@ -387,14 +401,14 @@ class DrawOnChangeInABrowserTest(TestCase):
                     empty.height = canvas.height;
                     return empty.toDataURL();
                   };
-                  window.viewer = await MachinomeViewer.mount(host, 'touched/viewer.json', {});
+                  window.viewer = await MachinomeViewer.mount(host, 'columns/manifest.json', {});
                   // Made after the mount, so notified after the viewer's
                   // own observer, in the same rendering update.
                   const observer = new ResizeObserver(() => {
                     const canvas = host.querySelector('canvas');
                     const read = canvas.toDataURL();
                     const empty = blank(canvas);
-                    viewer.setTime(0);
+                    viewer.setView(viewer.view());
                     reads.push({ width: canvas.width, blank: read === empty,
                                  current: read === canvas.toDataURL() });
                   });
@@ -416,15 +430,14 @@ class DrawOnChangeInABrowserTest(TestCase):
 
     # -- B4 ---------------------------------------------------------------
 
-    def test_b4_a_press_is_drawn_until_it_lands_and_not_after(self):
+    def test_b4_a_press_is_drawn_until_its_signal_ends_and_not_after(self):
         errors = []
         with sync_playwright() as playwright:
             browser, page = self.open(playwright, errors)
             try:
                 self.mount(page, 'calculator/viewer.json')
                 result = page.evaluate("""async () => {
-                  // The panel is rebuilt by the press, so the button is
-                  // found again each time it is read.
+                  // The button is found again each time it is read.
                   const button = () => document.querySelector(
                     '.panel-instruction[data-instruction="Stroke"]');
                   const perFrame = [];
@@ -452,10 +465,10 @@ class DrawOnChangeInABrowserTest(TestCase):
               f"draw calls per frame {min(frames)} to {max(frames)}; "
               f"after the landing, thirty frames: {result['after']}")
         self.assertEqual(errors, [], f'the page logged errors: {errors}')
-        self.assertTrue(result['pressed'], 'the press started no drawing')
+        self.assertTrue(result['pressed'], 'the press sent no signal')
         self.assertEqual(result['crank'], 360)
         self.assertGreater(len(frames), 10)
         self.assertEqual([index for index, count in enumerate(frames) if count == 0],
-                         [], 'frames of the drawing made no draw call')
+                         [], 'frames of the signal made no draw call')
         self.assertEqual(result['after'], 0,
-                         'frames after the landing made draw calls')
+                         'frames after the signal ended made draw calls')

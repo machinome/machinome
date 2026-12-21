@@ -35,7 +35,7 @@ import {
 } from './tree';
 import { Manifest, ManifestNode } from './types';
 import { drawOrderSort, placeOf } from './presentation';
-import pascaline from '../../../../../tests/fixtures/pascaline/viewer.json';
+import columns from '../../../../../tests/fixtures/direct-motion/columns/manifest.json';
 import regulator from '../../../../../tests/fixtures/regulator/viewer.json';
 import markedFixture from '../../../../../tests/fixtures/marked/manifest.json';
 
@@ -527,18 +527,15 @@ describe('WidgetTree driver-aware updates', () => {
   });
 
   it('is not animated for a document a committed bank poses', async () => {
-    // A version 5 document has no `$t`: its poses name bank
-    // coordinates, so `animated` is false and the animation bar is not
-    // built at all. Pinned on the acceptance document itself, so a
-    // change that made both the timeline and the transport appear
-    // beside each other would be loud here (OpenSpec
-    // `drive-the-run-on-screen`, task 2.2).
-    const document = pascaline as unknown as Manifest;
+    // A document of the one form has no `$t`: its poses name the
+    // inputs of its bank, so `animated` is false. Pinned on an export of
+    // the framework's control fixtures, whose joints are posed by inputs.
+    const document = columns as unknown as Manifest;
     const tree = new WidgetTree(document.root, './', null,
-                               bindingTable(document, 'pascaline'));
+                               bindingTable(document, 'columns'));
     await tree.loaded;
 
-    expect(document.version).toBe(5);
+    expect(document.version).toBe(17);
     expect(tree.animated).toBe(false);
   });
 

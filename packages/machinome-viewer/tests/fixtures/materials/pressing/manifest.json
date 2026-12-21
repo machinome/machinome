@@ -1,0 +1,545 @@
+{
+  "format": "machinome-export",
+  "version": 17,
+  "drivers": {
+    "switch": {
+      "default": 0.0,
+      "range": [
+        0.0,
+        1.0
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    }
+  },
+  "states": {},
+  "instructions": {
+    "Switch on": {
+      "targets": {
+        "switch": 1.0
+      },
+      "duration": 0.5
+    }
+  },
+  "controls": {
+    "press knob": {
+      "kind": "button",
+      "part": [
+        "knob",
+        "cap"
+      ],
+      "instruction": "Switch on",
+      "joint": [
+        "knob"
+      ],
+      "coordinate": "knob.push",
+      "unit": "mm",
+      "domain": "translational",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "operation_span": [
+        0,
+        1
+      ]
+    }
+  },
+  "machine": {
+    "identity": "522c4d30e4279fdb17559433c6f9da9b2355b5b2767dd507ca96639cc545493c",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
+  },
+  "root": {
+    "name": "PressingCabin",
+    "type": "AssemblyNode",
+    "color": null,
+    "mtime": 1797884540.301003,
+    "operations": [],
+    "children": [
+      {
+        "name": "floor",
+        "type": "LeafNode",
+        "color": {
+          "base_color": "#5288a4",
+          "metallic": 0.0,
+          "roughness": 0.3,
+          "transmission_weight": 0.0
+        },
+        "mtime": 1797884540.301003,
+        "operations": [
+          [
+            "t",
+            [
+              "0",
+              "0",
+              "-1"
+            ]
+          ]
+        ],
+        "model": "models/materials_project/model-Floor-d268c9c44920.stl",
+        "piece": "d0943e8f6c45"
+      },
+      {
+        "name": "seat",
+        "type": "LeafNode",
+        "color": {
+          "base_color": "#5288a4",
+          "metallic": 0.0,
+          "roughness": 0.3,
+          "transmission_weight": 0.0
+        },
+        "mtime": 1797884540.301003,
+        "operations": [
+          [
+            "t",
+            [
+              "0",
+              "0",
+              "12"
+            ]
+          ]
+        ],
+        "model": "models/materials_project/model-Seat-ae4e74c66116.stl",
+        "piece": "800990c84c85"
+      },
+      {
+        "name": "knob",
+        "type": "AssemblyNode",
+        "color": null,
+        "mtime": 1797884540.301003,
+        "operations": [
+          [
+            "t",
+            [
+              "0",
+              "(2.0 * switch)",
+              "0"
+            ]
+          ],
+          [
+            "t",
+            [
+              "32",
+              "-22",
+              "4"
+            ]
+          ]
+        ],
+        "children": [
+          {
+            "name": "cap",
+            "type": "LeafNode",
+            "color": {
+              "base_color": "#e1e5de",
+              "metallic": 1.0,
+              "roughness": 0.05,
+              "transmission_weight": 0.0
+            },
+            "mtime": 1797884540.301003,
+            "operations": [],
+            "model": "models/materials_project/model-Knob-ca07c594b020.stl",
+            "piece": "8a13b4287e62"
+          }
+        ]
+      },
+      {
+        "name": "front",
+        "type": "LeafNode",
+        "color": {
+          "base_color": "#eef3f2",
+          "metallic": 0.0,
+          "roughness": 0.5,
+          "transmission_weight": 1.0
+        },
+        "mtime": 1797884540.301003,
+        "operations": [
+          [
+            "t",
+            [
+              "0",
+              "-50",
+              "25"
+            ]
+          ]
+        ],
+        "model": "models/materials_project/model-Pane-3fb404a72b8f.stl",
+        "piece": "9b81faf39b36"
+      },
+      {
+        "name": "rear",
+        "type": "LeafNode",
+        "color": {
+          "base_color": "#eef3f2",
+          "metallic": 0.0,
+          "roughness": 0.5,
+          "transmission_weight": 1.0
+        },
+        "mtime": 1797884540.301003,
+        "operations": [
+          [
+            "t",
+            [
+              "0",
+              "50",
+              "25"
+            ]
+          ]
+        ],
+        "model": "models/materials_project/model-Pane-3fb404a72b8f.stl",
+        "piece": "9b81faf39b36"
+      },
+      {
+        "name": "filmed",
+        "type": "LeafNode",
+        "color": {
+          "base_color": "#20242a",
+          "metallic": 0.0,
+          "roughness": 0.5,
+          "transmission_weight": 0.3
+        },
+        "mtime": 1797884540.301003,
+        "operations": [
+          [
+            "t",
+            [
+              "-62",
+              "0",
+              "20"
+            ]
+          ]
+        ],
+        "model": "models/materials_project/model-FilmPane-cdde74c01594.stl",
+        "piece": "940305d95a27"
+      },
+      {
+        "name": "trim",
+        "type": "AssemblyNode",
+        "color": {
+          "base_color": "#5288a4",
+          "metallic": 0.0,
+          "roughness": 0.3,
+          "transmission_weight": 0.0
+        },
+        "mtime": 1797884540.301003,
+        "operations": [
+          [
+            "t",
+            [
+              "62",
+              "0",
+              "10"
+            ]
+          ]
+        ],
+        "children": [
+          {
+            "name": "panel",
+            "type": "LeafNode",
+            "color": null,
+            "mtime": 1797884540.301003,
+            "operations": [],
+            "model": "models/materials_project/model-TrimPanel-3401556b7e8f.stl",
+            "piece": "03c5c87cbec8"
+          },
+          {
+            "name": "glass",
+            "type": "LeafNode",
+            "color": {
+              "base_color": "#eef3f2",
+              "metallic": 0.0,
+              "roughness": 0.5,
+              "transmission_weight": 1.0
+            },
+            "mtime": 1797884540.301003,
+            "operations": [
+              [
+                "t",
+                [
+                  "0",
+                  "0",
+                  "18"
+                ]
+              ]
+            ],
+            "model": "models/materials_project/model-TrimGlass-7a2ccd762e9e.stl",
+            "piece": "c5c09945d93f"
+          }
+        ]
+      },
+      {
+        "name": "bare",
+        "type": "LeafNode",
+        "color": null,
+        "mtime": 1797884540.301003,
+        "operations": [
+          [
+            "t",
+            [
+              "-30",
+              "-30",
+              "3"
+            ]
+          ]
+        ],
+        "model": "models/materials_project/model-Bare-60dc370026bc.stl",
+        "piece": "10d47c378026"
+      },
+      {
+        "name": "legacy",
+        "type": "LeafNode",
+        "color": "#5b6770",
+        "mtime": 1797884540.301003,
+        "operations": [
+          [
+            "t",
+            [
+              "30",
+              "30",
+              "5"
+            ]
+          ]
+        ],
+        "model": "models/materials_project/model-Legacy-1432897a6136.stl",
+        "piece": "9041054a7276"
+      },
+      {
+        "name": "lamp",
+        "type": "AssemblyNode",
+        "color": null,
+        "mtime": 1797884540.301003,
+        "operations": [
+          [
+            "t",
+            [
+              "0",
+              "0",
+              "62"
+            ]
+          ]
+        ],
+        "children": [
+          {
+            "name": "lens",
+            "type": "LeafNode",
+            "color": {
+              "when": "(switch > 0.5)",
+              "on": "#ffe684",
+              "off": {
+                "base_color": "#eef3f2",
+                "metallic": 0.0,
+                "roughness": 0.5,
+                "transmission_weight": 1.0
+              }
+            },
+            "mtime": 1797884540.301003,
+            "operations": [],
+            "model": "models/materials_project/model-Lens-4317a99a9cea.stl",
+            "piece": "22171f535b5d"
+          }
+        ]
+      }
+    ]
+  },
+  "pieces": [
+    {
+      "id": "d0943e8f6c45",
+      "name": "Floor",
+      "sources": [
+        "materials_project/model.py"
+      ],
+      "models": [
+        "models/materials_project/model-Floor-d268c9c44920.stl"
+      ],
+      "count": 1,
+      "size": [
+        120.0,
+        140.0,
+        2.0
+      ],
+      "volume": 33600.0,
+      "watertight": true
+    },
+    {
+      "id": "800990c84c85",
+      "name": "Seat",
+      "sources": [
+        "materials_project/model.py"
+      ],
+      "models": [
+        "models/materials_project/model-Seat-ae4e74c66116.stl"
+      ],
+      "count": 1,
+      "size": [
+        50.0,
+        30.0,
+        24.0
+      ],
+      "volume": 36000.0,
+      "watertight": true
+    },
+    {
+      "id": "8a13b4287e62",
+      "name": "Knob",
+      "sources": [
+        "materials_project/model.py"
+      ],
+      "models": [
+        "models/materials_project/model-Knob-ca07c594b020.stl"
+      ],
+      "count": 1,
+      "size": [
+        8.0,
+        8.0,
+        8.0
+      ],
+      "volume": 512.0,
+      "watertight": true
+    },
+    {
+      "id": "9b81faf39b36",
+      "name": "Pane",
+      "sources": [
+        "materials_project/model.py"
+      ],
+      "models": [
+        "models/materials_project/model-Pane-3fb404a72b8f.stl"
+      ],
+      "count": 2,
+      "size": [
+        90.0,
+        2.0,
+        50.0
+      ],
+      "volume": 9000.0,
+      "watertight": true
+    },
+    {
+      "id": "940305d95a27",
+      "name": "FilmPane",
+      "sources": [
+        "materials_project/model.py"
+      ],
+      "models": [
+        "models/materials_project/model-FilmPane-cdde74c01594.stl"
+      ],
+      "count": 1,
+      "size": [
+        2.0,
+        60.0,
+        40.0
+      ],
+      "volume": 4800.0,
+      "watertight": true
+    },
+    {
+      "id": "03c5c87cbec8",
+      "name": "TrimPanel",
+      "sources": [
+        "materials_project/model.py"
+      ],
+      "models": [
+        "models/materials_project/model-TrimPanel-3401556b7e8f.stl"
+      ],
+      "count": 1,
+      "size": [
+        2.0,
+        40.0,
+        20.0
+      ],
+      "volume": 1600.0,
+      "watertight": true
+    },
+    {
+      "id": "c5c09945d93f",
+      "name": "TrimGlass",
+      "sources": [
+        "materials_project/model.py"
+      ],
+      "models": [
+        "models/materials_project/model-TrimGlass-7a2ccd762e9e.stl"
+      ],
+      "count": 1,
+      "size": [
+        2.0,
+        20.0,
+        12.0
+      ],
+      "volume": 480.0,
+      "watertight": true
+    },
+    {
+      "id": "10d47c378026",
+      "name": "Bare",
+      "sources": [
+        "materials_project/model.py"
+      ],
+      "models": [
+        "models/materials_project/model-Bare-60dc370026bc.stl"
+      ],
+      "count": 1,
+      "size": [
+        10.0,
+        10.0,
+        6.0
+      ],
+      "volume": 600.0,
+      "watertight": true
+    },
+    {
+      "id": "9041054a7276",
+      "name": "Legacy",
+      "sources": [
+        "materials_project/model.py"
+      ],
+      "models": [
+        "models/materials_project/model-Legacy-1432897a6136.stl"
+      ],
+      "count": 1,
+      "size": [
+        10.0,
+        10.0,
+        10.0
+      ],
+      "volume": 1000.0,
+      "watertight": true
+    },
+    {
+      "id": "22171f535b5d",
+      "name": "Lens",
+      "sources": [
+        "materials_project/model.py"
+      ],
+      "models": [
+        "models/materials_project/model-Lens-4317a99a9cea.stl"
+      ],
+      "count": 1,
+      "size": [
+        20.0,
+        20.0,
+        4.0
+      ],
+      "volume": 1600.0,
+      "watertight": true
+    }
+  ],
+  "source": {
+    "revision": "aadc37eace13b58e226b228ed4ac9466908bbcda",
+    "dirty": true
+  }
+}

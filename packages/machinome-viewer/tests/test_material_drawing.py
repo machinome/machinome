@@ -9,8 +9,8 @@ The documents are the framework's scratch model of glass over an interior,
 exported as `tests/fixtures/materials/` (a floor and a seat of painted
 steel, a chromed knob, a front and a rear pane of clear glass, a pane under
 window film, a painted assembly, a colourless part, a legacy colour string
-and a lamp whose glass lens is lit by a switch; the running cabin's knob is
-also a press that switches the lamp on), read through the shipped
+and a lamp whose glass lens is lit by a switch; the pressing cabin's knob
+is also a press that switches the lamp on), read through the shipped
 bundle in Chromium with SwiftShader and never patched.
 
 A clear pane is drawn at an opacity of 0.1 over what is behind it, blended
@@ -45,7 +45,6 @@ import unittest
 from pathlib import Path
 
 from machinome.viewer.web.bundle import bundle_path
-from machinome.viewer.web.capture import carries_clocked, carries_program
 from tests.support import FIXTURES, needs_bundle, needs_pil, needs_playwright, serve_directory
 from tests.test_one_lighting import capture_options, launch, serve
 
@@ -57,7 +56,7 @@ except ImportError:  # pragma: no cover - guarded by needs_pil
 
 FIXTURE = FIXTURES / 'materials'
 RECEIPT = json.loads((FIXTURE / 'receipt.json').read_text())
-ROOTS = {'posed': 'Cabin', 'running': 'RunningCabin', 'clocked': 'ClockedCabin'}
+ROOTS = {'posed': 'Cabin', 'counting': 'CountingCabin', 'pressing': 'PressingCabin'}
 
 #: The most a pixel may move, in steps of 255, when a clear pane before it
 #: is shown or hidden: its opacity of 0.1 times the widest step, 255.
@@ -86,7 +85,7 @@ SEAT_FRONT = [0, -15, 12]
 REAR_ABOVE_SEAT = [30, 50, 40]
 SEAT_LEFT = [-25, 0, 12]
 LENS_TOP = [0, 0, 64]
-#: The centre of the running cabin's knob, which the front pane covers
+#: The centre of the pressing cabin's knob, which the front pane covers
 #: seen from `FRONT`.
 KNOB = [32, -22, 4]
 
@@ -116,9 +115,9 @@ class MaterialFixtureTest(unittest.TestCase):
                 raw = (root / 'manifest.json').read_bytes()
                 self.assertEqual(hashlib.sha256(raw).hexdigest(), expected['sha256'])
                 document = json.loads(raw)
-                self.assertEqual(document['version'], 16)
-                self.assertEqual(carries_program(document), expected['program'])
-                self.assertEqual(carries_clocked(document), expected['clocked'])
+                self.assertEqual(document['version'], 17)
+                self.assertTrue(expected['machine'])
+                self.assertIn('machine', document)
                 for model, digest in expected['models'].items():
                     self.assertEqual(hashlib.sha256((root / model).read_bytes()).hexdigest(), digest)
                 published = {}
@@ -158,8 +157,7 @@ class MaterialDrawingTest(unittest.TestCase):
         self.page.evaluate("""async ([name, view]) => {
           if (window.viewer) viewer.dispose();
           window.viewer = await MachinomeViewer.mount('#host', `fixture/${name}/manifest.json`, {
-            animation: 'external', autoplay: false, partControls: 'none', driverControls: 'none',
-            ...(name === 'running' ? {run: {autostart: false, dt: 0.1}} : {renderMode: 'on-demand'}),
+            renderMode: 'on-demand', partControls: 'none', driverControls: 'none',
             view: {camera: view.camera, target: view.target}});
           viewer.setView(view);
           const flat = (node, path, out) => {
@@ -214,13 +212,12 @@ class MaterialDrawingTest(unittest.TestCase):
 
     # -- the documents -------------------------------------------------
 
-    def test_each_kind_of_version_16_runs_as_its_own(self):
-        for name in ('posed', 'running', 'clocked'):
+    def test_each_export_mounts_with_its_machine(self):
+        for name in ROOTS:
             with self.subTest(name=name):
                 self.mount(name)
-                self.assertEqual(self.page.evaluate('viewer.run() !== null'), name == 'running')
-                self.assertEqual(self.page.evaluate('viewer.machine() !== null'), name == 'clocked')
-                self.assertEqual(self.page.evaluate("viewer.driver('switch')"), 0)
+                self.assertEqual(self.page.evaluate('viewer.machine() !== null'), True)
+                self.assertEqual(self.page.evaluate("viewer.machine().state().switch"), 0)
 
     def test_the_assembly_colour_is_the_base_colour_of_each_look(self):
         """A string or null: the base colour of the look the part shows,
@@ -313,7 +310,9 @@ class MaterialDrawingTest(unittest.TestCase):
         sequence = RECEIPT['lens']['sequence']
         seen = []
         for step in sequence:
-            self.page.evaluate("(value) => viewer.setDriver('switch', value)", step['switch'])
+            self.page.evaluate("""(value) => {
+              viewer.machine().signal('switch', {to: value}); viewer.machine().run(1);
+            }""", step['switch'])
             self.assertEqual(self.page.evaluate('colours()')['lamp/lens'], base_colour(step['color']))
             seen.append(self.pixel(LENS_TOP))
         self.hide('lamp/lens')
@@ -341,18 +340,17 @@ class MaterialDrawingTest(unittest.TestCase):
         self.assertIsNotNone(self.page.evaluate("viewer.partOnScreen(['seat']).point"))
 
     def test_a_press_on_a_control_seen_through_a_pane_names_no_control(self):
-        """The running cabin's one control, a press on its knob that
+        """The pressing cabin's one control, a press on its knob that
         switches the lamp on, seen from before the cabin through the front
         pane. The press lands on the pane and names no control, as it does
         on any part in front; with the pane hidden the same press names the
-        knob and the run switches the lamp on."""
+        knob and its signal switches the lamp on."""
         self.page.evaluate("""async (view) => {
-          window.viewer = await MachinomeViewer.mount('#host', 'fixture/running/manifest.json', {
-            animation: 'external', autoplay: false, driverControls: 'none',
-            run: {dt: 0.1}, view: {camera: view.camera, target: view.target}});
+          window.viewer = await MachinomeViewer.mount('#host', 'fixture/pressing/manifest.json', {
+            driverControls: 'none', view: {camera: view.camera, target: view.target}});
           viewer.setView(view);
-          window.outcomes = [];
-          viewer.run().onOutcome((outcome) => outcomes.push(outcome));
+          window.changes = 0;
+          viewer.onMachineChange(() => { changes += 1; });
           window.knob = () => viewer.controls().find((control) => control.name === 'press knob');
         }""", FRONT)
         self.assertEqual(self.page.evaluate('viewer.controls().map((c) => c.name)'), ['press knob'])
@@ -362,14 +360,14 @@ class MaterialDrawingTest(unittest.TestCase):
         at = self.page.evaluate('viewer.project(%s)' % json.dumps(KNOB))
         self.page.mouse.click(at['x'], at['y'])
         self.page.wait_for_timeout(1500)
-        self.assertEqual(self.page.evaluate('outcomes'), [], 'the press through the pane was taken')
-        self.assertEqual(self.page.evaluate("viewer.run().state().switch"), 0)
+        self.assertEqual(self.page.evaluate('changes'), 0, 'the press through the pane was taken')
+        self.assertEqual(self.page.evaluate("viewer.machine().state().switch"), 0)
         self.hide('front')
         self.assertIsNotNone(self.page.evaluate('knob().point'), 'the bare knob is not reached')
         self.page.mouse.click(at['x'], at['y'])
-        self.page.wait_for_function("viewer.run().state().switch === 1", timeout=10_000)
-        print('press at', at, 'through the pane: no outcome; without it:',
-              self.page.evaluate('outcomes'), flush=True)
+        self.page.wait_for_function("viewer.machine().state().switch === 1", timeout=10_000)
+        print('press at', at, 'through the pane: no change; without it:',
+              self.page.evaluate('changes'), 'changes', flush=True)
 
 
 # ---------------------------------------------------------------------
@@ -507,7 +505,7 @@ class PicturesTest(unittest.TestCase):
         views = {'default': None, 'front': FRONT, 'left': LEFT, 'above': ABOVE}
         self.photograph(browser, url, 'machinome-viewer.js', 'manifest.json', document, views,
                         'cabin', shots)
-        lit = "viewer.setDriver('switch', 1)"
+        lit = "() => { viewer.machine().signal('switch', {to: 1}); viewer.machine().run(1); }"
         self.photograph(browser, url, 'machinome-viewer.js', 'manifest.json', document,
                         {'default': None, 'above': ABOVE}, 'cabin-lamp-on', shots, before=lit)
         # Each highlight inside a function: Playwright calls a string

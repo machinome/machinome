@@ -60,9 +60,12 @@ def part(name, model, x, colour='#c08040'):
 
 def document(models):
     colours = ['#c08040', '#4080c0', '#40c080', '#c04080']
-    return {'format': 'machinome-export', 'version': 2,
-            'animation': {'fps': 30, 'frames': 30},
-            'drivers': {}, 'instructions': {},
+    return {'format': 'machinome-export', 'version': 17,
+            'drivers': {}, 'states': {}, 'instructions': {},
+            'machine': {'identity': 'shared-geometry', 'clock': 'time', 'own': '_own',
+                        'commits': [], 'bounds': [],
+                        'limits': {'crossing_tolerance': 1e-12, 'max_crossings': 1000},
+                        'rates': [], 'plays': []},
             'root': {'name': 'root', 'type': 'AssemblyNode', 'color': None,
                      'mtime': 1, 'operations': [],
                      'children': [part(name, model, 2 * index, colours[index])
@@ -103,7 +106,7 @@ COUNT_BUFFERS = """
 })();
 """
 
-OPTIONS = ("{renderMode:'on-demand',animation:'external',autoplay:false,"
+OPTIONS = ("{renderMode:'on-demand',"
            "driverControls:'none',partControls:'none',"
            "view:{camera:[3,-10,6],target:[3,0,0]}}")
 
