@@ -222,14 +222,16 @@ describe('assertRenderable on a flexible document', () => {
     // `execute-running-time-drives`: version 10 is executed; 11 is refused.
     // `read-a-conditional`: version 15 is read, so the refused one is 16.
     // `draw-a-part-in-its-material`: version 16 is read; 17 is refused.
+    // `unify-the-simulation-model`: version 17, the one form, is read;
+    // 18 is refused.
     const manifest = document({
-      version: 17 as unknown as Manifest['version'],
+      version: 18 as unknown as Manifest['version'],
       root: node('root', []),
     });
 
-    expect(() => assertRenderable(manifest, '/m.json')).toThrow(/\b17\b/);
+    expect(() => assertRenderable(manifest, '/m.json')).toThrow(/\b18\b/);
     expect(() => assertRenderable(manifest, '/m.json'))
-      .toThrow(/1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16/);
+      .toThrow(/1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17/);
     expect(() => assertRenderable(manifest, '/m.json')).toThrow(/m\.json/);
   });
 
@@ -509,8 +511,8 @@ function withProgram(overrides: Record<string, unknown> = {},
 }
 
 describe('assertRenderable on a document carrying a program', () => {
-  it('renders versions 1 through 16 and says so in its list', () => {
-    expect(RENDERED_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+  it('renders versions 1 through 17 and says so in its list', () => {
+    expect(RENDERED_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
   });
 
   it('accepts a version 6 document -- one whose program carries a law '

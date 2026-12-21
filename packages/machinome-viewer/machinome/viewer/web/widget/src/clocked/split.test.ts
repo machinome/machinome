@@ -202,7 +202,7 @@ function twoInputs() {
     (document.drivers as Record<string, unknown>).feed = {
       default: 0, range: null, unit: 'mm', dtype: null, scale: null,
     };
-    ((document.clocked as { bounds: unknown[] }).bounds).push({
+    ((document.machine as { bounds: unknown[] }).bounds).push({
       coordinate: 'slide.travel', side: 'high', unit: 'mm', value: 'feed',
       bound: 5, plan: null, shapes: { feed: { level: 'affine', jumps: [] } },
       node: 'Slide', joint: 'travel',

@@ -375,7 +375,12 @@ export function nextEvent(machine: LoadedMachine, commit: LoadedCommit,
       // AT THE LANDING -- which is the nearest point of the piece the path
       // is going into, and the only reading available where the crossing
       // is the request's own endpoint (design §6).
-      if (branchAt(landing) > before) return { where, landing };
+      // A switch of a motor's rate law fires on a change of branch either
+      // way.
+      const after = branchAt(landing);
+      if (after > before || (commit.either && after !== before)) {
+        return { where, landing };
+      }
     }
     return null;
   };
@@ -483,7 +488,10 @@ export function nextEventJoint(machine: LoadedMachine, commit: LoadedCommit,
       // A strict surface reached exactly at the piece's end belongs to the
       // motion that carries past it.
       if (landing > stop) continue;
-      if (branchAt(landing) > before) return { where, landing };
+      const after = branchAt(landing);
+      if (after > before || (commit.either && after !== before)) {
+        return { where, landing };
+      }
     }
     return null;
   };

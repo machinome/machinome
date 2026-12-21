@@ -26,10 +26,10 @@ function counter() {
   const found = corpus.machines.find((one) => one.name === 'Counter');
   const document = JSON.parse(JSON.stringify(
     (found as { document: unknown }).document)) as Manifest;
-  // `Counter` declares no clock: its document's `clocked.clock` is null.
+  // `Counter` has no motor: nothing in its document reads the clock.
   expect((document as unknown as ClockedDocument & {
-    clocked: { clock: unknown };
-  }).clocked.clock).toBeNull();
+    machine: { rates: unknown[] };
+  }).machine.rates).toEqual([]);
   const url = 'clocked-corpus.json#Counter';
   return clockedMachine(loadClocked(document as unknown as ClockedDocument,
                                     url, bindingTable(document, url)));

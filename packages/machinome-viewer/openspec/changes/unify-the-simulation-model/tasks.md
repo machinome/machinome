@@ -151,9 +151,9 @@ until the one form the document publishes neither `rates` nor `plays`, so
 this group is built with task 4.1 of this change (the loader of the one
 form) on the corpus regenerated as version 17.
 
-- [ ] 2.1 Red: the regenerated corpus copied byte for byte; its new cases
+- [x] 2.1 Red: the regenerated corpus copied byte for byte; its new cases
   fail on the runtime.
-- [ ] 2.2 Red, new `src/clocked/rate.test.ts` and the corpus: a motor's part
+- [x] 2.2 Red, new `src/clocked/rate.test.ts` and the corpus: a motor's part
   stands where the closed form says at scripted instants, through a glide,
   split across runs, through zero rate, with a position law and a rate on
   one relation; a gear and a part placed by a law of the motor's part
@@ -168,19 +168,19 @@ form) on the corpus regenerated as version 17.
   at a flank and released on reversal; a chain of three plays; a stop
   through the chain halts the originating signal. Implement the held memory
   and its captures.
-- [ ] 2.4 Red then green, `src/clocked/counters.test.ts`: a motor nothing
+- [x] 2.4 Red then green, `src/clocked/counters.test.ts`: a motor nothing
   reads does no `nextEvent` call, no level evaluation and no solve over one
   run of 10 s or 1000 s and over 60 or 6000 runs, its final position
   bit-exact; a frame at rest with such a motor adds to `time` and nothing
   else.
-- [ ] 2.5 Red: the refusals by name when the signal that would cause them is
+- [x] 2.5 Red: the refusals by name when the signal that would cause them is
   sent, nothing changed (a rate curved in a source when an event reads the
   part; a cam over a part whose rate glides; a rate multiplying two sources
   gliding together; a rate curved in a gliding source). A range on a part
   a `rate=` relation moves is not refused at load: by the framework's
   ruling 18 it is judged where a run ends and at scheduled instants, as a
   range the engine cannot follow is.
-- [ ] 2.5a Red, `src/clocked/rate.test.ts` (ruling 20, framework task
+- [x] 2.5a Red, `src/clocked/rate.test.ts` (ruling 20, framework task
   3.15): a motor whose rate switches at every turn of its own part, run for
   ten seconds in one run, switches some two thousand times and is admitted,
   its part where the closed form puts it; the astrarium's motor wound
@@ -195,12 +195,12 @@ form) on the corpus regenerated as version 17.
 Waits on framework task 3.5 (an instruction naming two drivers sends two
 signals) and the corpus regenerated after it.
 
-- [ ] 3.1 Red, `src/clocked/signals.test.ts`: a named signal whose
+- [x] 3.1 Red, `src/clocked/signals.test.ts`: a named signal whose
   instruction names two drivers sends two signals together over its
   duration and answers a list of two entries; the refusal of an instruction
   naming several drivers goes, the refusal of one targeting a state stays.
   Implement.
-- [ ] 3.2 Group end, as 1.12.
+- [x] 3.2 Group end, as 1.12.
 
 ## 4. The one form, the page, the app, the panel
 
@@ -216,7 +216,7 @@ version 17). This is the framework's task 4.6.
   carrying `program` or `animation`, is refused by name; `package.json`
   declares document versions `[17]`, and the bundle, `describe` and the
   handle report it. Implement the loader of the one form.
-- [ ] 4.2 The corpus regenerated as version 17 copied byte for byte; its
+- [x] 4.2 The corpus regenerated as version 17 copied byte for byte; its
   test pins the bytes and replays it green.
 - [ ] 4.3 Move what the runtime imports from `widget/src/run` (`nextAfter`,
   the jump walk, `evaluateExpression`, `JUMP_PRIMITIVES`, `PathHost`,

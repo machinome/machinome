@@ -110,33 +110,12 @@ const FLOAT = fixture.tolerance.float;
 /** The machines this runtime does not replay yet, each from the step at
  * which it stops and with what it waits for. The next builders empty
  * this; nothing else in this file skips a step. */
-const MOTOR = 'the memory a `rate=` relation keeps (`_rate0_...`), which ' +
-  'its event levels read and a version 8 document does not declare: ' +
-  '`rate=` in the runtime and the `rates` of the document';
 const WAITING: Record<string, { from: number; waits: string }> = {
-  Regulator: { from: 0, waits: MOTOR },
-  Lift: { from: 0, waits: MOTOR },
-  ClockAlone: { from: 0, waits: MOTOR },
-  Joint: { from: 0, waits: MOTOR },
-  Bilinear: { from: 0, waits: MOTOR },
-  Cubic: { from: 0, waits: MOTOR },
-  SwitchMotor: { from: 0, waits: MOTOR },
-  FastMotor: { from: 0, waits: MOTOR },
-  ReversibleEngine: { from: 0, waits: MOTOR },
-  MarbleCrank: { from: 0, waits: MOTOR },
   BoundedTrain: {
     from: 0,
-    waits: 'the held positions two `Play` relations keep (`_play0_held`, ' +
-      '`_play1_held`), which a version 8 document does not declare: ' +
-      '`Play` in the runtime and the `plays` of the document',
-  },
-  Teeth: {
-    from: 4,
-    waits: 'the inputs a part\'s position reads, derived from the pose ' +
-      'expressions of the document\'s tree, which the corpus\'s documents ' +
-      'do not carry (the generator\'s `DOCUMENT_KEYS` leave out `root`): ' +
-      'its zero-duration signal on the crank `crank_dial` is placed from ' +
-      'is refused by the framework and cannot be refused from the document',
+    waits: 'the rest position of a `Play` relation\'s follower, which the ' +
+      'engine holds from where the machine was built and the document does ' +
+      'not publish: the loader refuses the document by name',
   },
 };
 
@@ -297,24 +276,22 @@ describe('the corpus', () => {
   });
 
   it('is the producer\'s file, byte for byte', () => {
-    expect(CORPUS_BYTES.length).toBe(271374);
+    expect(CORPUS_BYTES.length).toBe(337765);
     expect(createHash('md5').update(CORPUS_BYTES).digest('hex'))
-      .toBe('83683a8257b13dd8c824cc4b1f658297');
+      .toBe('af5c4c25c375f04399920133776f7b03');
   });
 
-  it('carries forty-three machines, version 8 but for one publishing a '
-     + 'conditional, each recording every step', () => {
-    expect(fixture.machines.length).toBe(43);
-    const conditional = fixture.machines
-      .filter((entry) => JSON.stringify(entry.document).includes(' ? '))
-      .map((entry) => entry.name);
-    expect(conditional).toEqual(['Bench']);
+  it('carries forty-four machines, each a version 17 document with its '
+     + '`machine` block and its tree, each recording every step', () => {
+    expect(fixture.machines.length).toBe(44);
     for (const entry of fixture.machines) {
-      expect(entry.document.version, entry.name)
-        .toBe(conditional.includes(entry.name) ? 15 : 8);
-      expect(entry.document.clocked, entry.name).toBeDefined();
+      expect(entry.document.version, entry.name).toBe(17);
+      expect(entry.document.machine, entry.name).toBeDefined();
+      expect(entry.document.root, entry.name).toBeDefined();
       expect(entry.document.states, entry.name).toBeDefined();
+      expect(entry.document.clocked, entry.name).toBeUndefined();
       expect(entry.document.program, entry.name).toBeUndefined();
+      expect(entry.document.animation, entry.name).toBeUndefined();
       expect(entry.requests.length, entry.name).toBe(entry.script.length);
     }
   });
@@ -332,9 +309,9 @@ describe('the census', () => {
     (total, entry) => total + entry.requests.reduce(
       (sum, one) => sum + numbersIn(one), 0), 0);
 
-  it('is 233 steps and 2292 recorded numbers over 43 machines', () => {
-    expect(steps).toBe(233);
-    expect(numbers).toBe(2292);
+  it('is 236 steps and 2312 recorded numbers over 44 machines', () => {
+    expect(steps).toBe(236);
+    expect(numbers).toBe(2312);
   });
 
   it('names only machines the corpus carries as waiting, each with a '
@@ -348,21 +325,27 @@ describe('the census', () => {
     }
   });
 
-  it('keeps out of the list every machine whose documents need no memory',
-     () => {
-    // A machine whose banks hold an id its document declares nowhere is
-    // one whose levels read a motor's or a play's memory; the list names
-    // every such machine, and the rest are replayed.
-    const remembering = fixture.machines.filter((entry) => {
+  it('holds in every recorded bank only what the document declares: its '
+     + 'drivers, its states, the clock and the memory of its rates and '
+     + 'plays', () => {
+    for (const entry of fixture.machines) {
+      const block = entry.document.machine as {
+        rates: { memory: { carried: string; since: string; rate: string;
+                           branches: string[] } }[];
+        plays: { held: string }[];
+      };
       const declared = new Set([
         ...Object.keys(entry.document.drivers as object),
-        ...Object.keys(entry.document.states as object), 'time']);
-      return entry.requests.some((one) => Object.keys(one.bank)
-        .some((id) => !declared.has(id)));
-    }).map((entry) => entry.name).sort();
-    expect(Object.entries(WAITING)
-      .filter(([, waiting]) => waiting.from === 0)
-      .map(([name]) => name).sort()).toEqual(remembering);
+        ...Object.keys(entry.document.states as object), 'time',
+        ...block.rates.flatMap(({ memory }) => [
+          memory.carried, memory.since, memory.rate, ...memory.branches]),
+        ...block.plays.map((play) => play.held)]);
+      for (const one of entry.requests) {
+        for (const id of Object.keys(one.bank)) {
+          expect(declared.has(id), `${entry.name} ${id}`).toBe(true);
+        }
+      }
+    }
   });
 });
 

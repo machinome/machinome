@@ -56,20 +56,39 @@ function entryOf(name: string): Entry {
 
 const JOINT = entryOf('Joint');
 
-/** The motor's part as the corpus's document reads it. */
-const MOTOR = '(_rate0_carried + (((time - _rate0_since) * (_rate0_rate + ' +
-  '(1 * on))) / 2.0))';
-
-/** A corpus document with its timer read as the clock. */
+/** A corpus document with its timer read as the clock: the motor's
+ * `travel`, a binding the timer's placement and the commits read, put in
+ * the clock's place, and the motor and the bindings of its memory gone. */
 function byTheClock(entry: Entry): Record<string, unknown> {
-  const text = JSON.stringify(entry.document);
-  expect(text.split(MOTOR).length).toBe(2);
-  const document = JSON.parse(text.replace(MOTOR, 'time')) as {
-    clocked: { commits: { sources: string[]; shapes: Record<string, string> }[] };
+  const original = entry.document as {
+    bindings: { name: string; expression: string }[];
+    machine: { rates: { travel: string; coordinate: string }[] };
   };
-  for (const commit of document.clocked.commits) {
+  expect(original.machine.rates).toHaveLength(1);
+  const [{ travel, coordinate }] = original.machine.rates;
+  const gone = new Set<string>();
+  for (const binding of original.bindings) {
+    if (binding.expression.includes('_rate0_')
+        || [...gone].some((name) => new RegExp(`\\b${name}\\b`)
+          .test(binding.expression))) {
+      gone.add(binding.name);
+    }
+  }
+  expect(gone.has(travel)).toBe(true);
+  const text = JSON.stringify({
+    ...original,
+    bindings: original.bindings.filter((binding) => !gone.has(binding.name)),
+  }).replace(new RegExp(`\\b${travel}\\b`, 'g'), 'time');
+  const document = JSON.parse(text) as {
+    machine: {
+      rates: unknown[];
+      commits: { sources: string[]; shapes: Record<string, string> }[];
+    };
+  };
+  document.machine.rates = [];
+  for (const commit of document.machine.commits) {
     commit.sources = commit.sources.map(
-      (id) => (id === 'timer.turn' ? 'time' : id));
+      (id) => (id === coordinate ? 'time' : id));
     delete commit.shapes.on;
   }
   return document as unknown as Record<string, unknown>;

@@ -35,10 +35,12 @@ import type { ClockedStop, JointPlan, LevelReading } from './bounds';
 import { degreeOf } from './degree';
 import { committed, halfToEven } from './commit';
 import {
-  CLOCK, ClockedConflict, ClockedError, ClockedRangeError,
+  capturedAt, CLOCK, ClockedConflict, ClockedError, ClockedRangeError,
   ClockedRequestError, TooManyEvents,
 } from './document';
-import type { LoadedBound, LoadedCommit, LoadedMachine } from './document';
+import type {
+  LoadedBound, LoadedCommit, LoadedMachine, LoadedRate,
+} from './document';
 import { COUNTING, count } from './counters';
 import { nextEvent, nextEventJoint, shapeAlong } from './events';
 import type { EventJump } from './events';
@@ -452,10 +454,40 @@ ClockedMachine & SignalsAndRuns {
     }
     signals = new Map();
   };
-  /** Whether any committing relation's level reads the clock: a piece
-   * along which only the clock moves examines no relation otherwise. */
-  const readsClock = machine.commits.some(
-    (relation) => relation.jumps.has(CLOCK));
+  /** Every relation a run locates: the committing relations, then the
+   * runtime's own on each switch of a motor's rate law (`_located`). */
+  const located: readonly LoadedCommit[] = [
+    ...machine.commits, ...machine.captures,
+  ];
+  /** Whether any relation's level reads the clock: a piece along which
+   * only the clock moves examines no relation otherwise. */
+  const readsClock = located.some((relation) => relation.jumps.has(CLOCK));
+  /** The ids of the memory the motors keep: in the bank and every
+   * snapshot, never in what `state()` answers. */
+  const memory = new Set(machine.memory);
+  /** Whether anything keeps memory a run captures. */
+  const memorised = machine.rates.length > 0;
+
+  /** Capture into `after`, at `instant`, every motor whose rate's course
+   * changes there: whose rate reads an input of `inputs`, a signal on
+   * which starts, arrives or is halted there; whose rate or switches read
+   * a state of `written`, which an event wrote there; or which `switched`
+   * there. What each carried is read from `before`, its branches and its
+   * rate from `after` (`Machine._capture`). */
+  const capture = (before: Record<string, number>,
+                   after: Record<string, number>, instant: number,
+                   inputs: ReadonlySet<string> = new Set(),
+                   written: Record<string, number> = {},
+                   switched: ReadonlySet<LoadedRate> = new Set()): void => {
+    const writes = Object.keys(written);
+    const hit = machine.rates.filter((rate) => switched.has(rate)
+      || [...rate.reads].some((name) => inputs.has(name))
+      || writes.some((name) => rate.reads.has(name)
+                     || rate.switchReads.has(name)));
+    if (hit.length > 0) {
+      Object.assign(after, capturedAt(machine, hit, before, after, instant));
+    }
+  };
 
   /** Per committing relation and per SET of names moving together on a
    * piece, the jump its level is located on there, classified once and
@@ -669,13 +701,42 @@ ClockedMachine & SignalsAndRuns {
     if (readsClock) timed.add(CLOCK);
     const asked = [...inputs].sort()
       .map((inputId) => `signal('${inputId}', ...)`).join(', ');
+    // A motor's rate must glide straight: what a rate carries between two
+    // captures is the trapezoid, right to the last bit only while the rate
+    // is straight in time, and signals move their inputs on straight
+    // lines, so the rate must be straight in every input of it that
+    // glides (`Machine._refuse_gliding_rates`).
+    for (const rate of machine.rates) {
+      const names = [...rate.reads]
+        .filter((name) => name !== CLOCK && timed.has(name)).sort();
+      if (names.length === 0 || !names.some((name) => inputs.has(name))) {
+        continue;
+      }
+      const gliding = new Set(names);
+      const shape = shapeAlong(machine, rate.rate, gliding);
+      if (shape === 'constant' || shape === 'affine') continue;
+      const listed = names.join(', ');
+      const why = names.length > 1
+        && degreeOf(machine, rate.rate, gliding) === 2
+        ? `multiplies ${listed}, which would glide together, so it curves ` +
+          'in time'
+        : `curves as ${listed} glide${names.length === 1 ? 's' : ''}`;
+      throw new ClockedError(
+        `${rate.description}: its rate ${rate.shown}, of the sources ` +
+        `${rate.sources.join(', ')}, ${why}, and what a rate carries is ` +
+        'the trapezoid, right only while the rate is straight in time. ' +
+        `${asked} is refused and nothing changed: let the other signal ` +
+        'arrive first, or switch the input in zero time.');
+    }
     const sendsOne = (names: string[]): boolean =>
       names.some((name) => inputs.has(name));
     for (const [moving, timing] of [[timed, true], [sudden, false]] as const) {
       if (moving.size < 2 || !sendsOne([...moving])) continue;
-      for (const relation of machine.commits) {
+      for (const relation of located) {
         const names = [...relation.jumps.keys()]
-          .filter((name) => moving.has(name)).sort();
+          .filter((name) => moving.has(name)
+                  // A motor's rate carries nothing while the clock stands.
+                  && (timing || !relation.rated.has(name))).sort();
         if (names.length < 2 || !sendsOne(names)) continue;
         const listed = names.join(', ');
         if (!timing) {
@@ -740,7 +801,12 @@ ClockedMachine & SignalsAndRuns {
   const locate = (relation: LoadedCommit, values: Record<string, number>,
                   first: Point, point: Point, end: Point,
                   moving: string[]): Located | null => {
-    const names = moving.filter((name) => relation.jumps.has(name));
+    let names = moving.filter((name) => relation.jumps.has(name));
+    if (relation.rated.size > 0 && !moving.includes(CLOCK)) {
+      // Read only through a motor's rate: while the clock stands nothing
+      // it carries changes.
+      names = names.filter((name) => !relation.rated.has(name));
+    }
     if (names.length === 0) return null;
     if (names.length > 1) {
       // Located along every moving name the level reads, and landed in
@@ -788,7 +854,7 @@ ClockedMachine & SignalsAndRuns {
     if (moving.length === 1 && moving[0] === CLOCK && !readsClock) return [];
     let earliest: Located | null = null;
     const landings = new Map<LoadedCommit, Located>();
-    for (const relation of machine.commits) {
+    for (const relation of located) {
       if (COUNTING.counts !== null) count('relations_examined');
       const found = locate(relation, values, first, point, end, moving);
       if (found === null) continue;
@@ -802,7 +868,7 @@ ClockedMachine & SignalsAndRuns {
     const [earliestName, earliestLanding, earliestLanded] = earliest;
     const instant = earliestLanded[CLOCK];
     const groups = new Map<string, [Point, string, number, LoadedCommit[]]>();
-    for (const relation of machine.commits) {
+    for (const relation of located) {
       const found = landings.get(relation);
       if (found === undefined) continue;
       const [name, landing, landed] = found;
@@ -928,19 +994,36 @@ ClockedMachine & SignalsAndRuns {
    * found it and before the first event (`Machine._path`). */
   const pathOf = (levels: LevelReading[], motions: Map<string, Signal>,
                   origin: number, end: number):
-  { pieces: Piece[]; stops: Stop[]; halted: Map<string, number> } => {
+  { pieces: Piece[]; stops: Stop[]; halted: Map<string, number>;
+    stopping: Set<string>[]; early: Set<string> } => {
     let point: Point = { [CLOCK]: origin };
     for (const inputId of motions.keys()) point[inputId] = bank[inputId];
     const pieces: Piece[] = [];
     const stops: Stop[] = [];
     const halted = new Map<string, number>();
+    // Per piece, the inputs that stop moving where it ends; and those that
+    // stop where the run starts, before any piece.
+    const stopping: Set<string>[] = [];
+    const early = new Set<string>();
+    const stopped = (before: Set<string>, counted: number): void => {
+      const gone = [...before].filter((inputId) => !motions.has(inputId));
+      for (let at = counted; at < pieces.length; at += 1) {
+        stopping.push(new Set());
+      }
+      if (gone.length === 0) return;
+      const into = stopping.length > 0 ? stopping[stopping.length - 1] : early;
+      for (const inputId of gone) into.add(inputId);
+    };
     const sudden = [...motions.values()]
       .filter((signal) => signal.ends === signal.began);
     if (sudden.length > 0) {
       const target = { ...point };
       for (const signal of sudden) target[signal.input] = signal.target;
+      const before = new Set(motions.keys());
+      const counted = pieces.length;
       point = piece(levels, point, target, motions, pieces, stops, halted);
       for (const signal of sudden) motions.delete(signal.input);
+      stopped(before, counted);
     }
     let instant = origin;
     while (instant < end) {
@@ -957,13 +1040,16 @@ ClockedMachine & SignalsAndRuns {
         target[inputId] = signal === undefined
           ? point[inputId] : signalAt(signal, boundary);
       }
+      const before = new Set(motions.keys());
+      const counted = pieces.length;
       point = piece(levels, point, target, motions, pieces, stops, halted);
       instant = point[CLOCK];
       for (const [inputId, signal] of [...motions]) {
         if (signal.ends <= instant) motions.delete(inputId);
       }
+      stopped(before, counted);
     }
-    return { pieces, stops, halted };
+    return { pieces, stops, halted, stopping, early };
   };
 
   /** Every compiled constraint, over the bank a run ends at
@@ -1006,6 +1092,20 @@ ClockedMachine & SignalsAndRuns {
     fired.set(relation, [instant, name, landing, row]);
     const most = machine.limits.maxCrossings;
     if (row <= most) return;
+    if (relation.motor !== null) {
+      // A rate that switches again as soon as it has switched
+      // (`_chattering`).
+      throw new TooManyEvents(
+        `${asked}: the rate of ${relation.motor.description} would switch ` +
+        `at ${relation.primitive} of ${relation.level} more than ${most} ` +
+        'times in a row with no time passing between them, so the machine ' +
+        'never settles. A part driven against a stop that retreats more ' +
+        'slowly than it advances switches so, meeting the stop again at ' +
+        'every representable instant, and such a part is not carried: let ' +
+        'the stop retreat at least as fast as the part advances, or switch ' +
+        'the motor off first. The run committed nothing: the bank and the ' +
+        'tree stand as they were.');
+    }
     if (timeless) {
       throw new TooManyEvents(
         `${asked}: a signal of zero duration carries '${name}' across more ` +
@@ -1037,13 +1137,24 @@ ClockedMachine & SignalsAndRuns {
     const moving = new Map(signals);
     const levels = machine.bounds.map(
       (bound) => levelReading(machine, bound, bank));
-    const { pieces, stops, halted } = pathOf(levels, new Map(moving), origin,
-                                             end);
+    const { pieces, stops, halted, stopping, early } = pathOf(
+      levels, new Map(moving), origin, end);
     const working: Record<string, number> = { ...bank };
     const commits: Commit[] = [];
     // Each run starts every relation's row afresh.
     const fired = new Map<LoadedCommit, Row>();
-    for (const [first, last, inputs] of pieces) {
+    if (memorised) {
+      // A motor whose rate reads an input a signal starts to carry here is
+      // captured here, where the rate's course changes.
+      const starting = new Set(early);
+      for (const [inputId, signal] of moving) {
+        if (signal.began === origin) starting.add(inputId);
+      }
+      capture(working, working, origin, starting);
+    }
+    for (let at = 0; at < pieces.length; at += 1) {
+      const [first, last, inputs] = pieces[at];
+      const ending = stopping[at];
       // A piece of no duration: signals of zero duration carried at the
       // standing clock.
       const timeless = first[CLOCK] === last[CLOCK];
@@ -1080,8 +1191,9 @@ ClockedMachine & SignalsAndRuns {
           for (const relation of firing) {
             settling(fired, relation, landed[CLOCK], name, landing, asked,
                      timeless);
-            const written = committed(machine, relation, atEvent, name,
-                                      landing);
+            // A switch of a motor's rate law writes nothing.
+            const written = relation.motor !== null ? {}
+              : committed(machine, relation, atEvent, name, landing);
             for (const identifier of Object.keys(written)) {
               const writer = writers.get(identifier);
               if (writer !== undefined) {
@@ -1092,14 +1204,26 @@ ClockedMachine & SignalsAndRuns {
             }
           }
           Object.assign(working, landed, staged);
-          if (COUNTING.counts !== null) count('events');
-          commits.push({
-            relations: firing.map((relation) => relation.description),
-            targets: { ...staged },
-            time: landed[CLOCK],
-            signals: Object.fromEntries(
-              inputs.map((inputId) => [inputId, landed[inputId]])),
-          });
+          if (memorised) {
+            // A motor whose rate switched here, or reads a state written
+            // here: what it carried read before the event, its rate after.
+            const switched = new Set(firing
+              .map((relation) => relation.motor)
+              .filter((rate): rate is LoadedRate => rate !== null));
+            capture(atEvent, working, landed[CLOCK], new Set(), staged,
+                    switched);
+          }
+          const reported = firing.filter((relation) => relation.motor === null);
+          if (reported.length > 0) {
+            if (COUNTING.counts !== null) count('events');
+            commits.push({
+              relations: reported.map((relation) => relation.description),
+              targets: { ...staged },
+              time: landed[CLOCK],
+              signals: Object.fromEntries(
+                inputs.map((inputId) => [inputId, landed[inputId]])),
+            });
+          }
           // The path resumes from every name's own landing, so no event
           // fired at this instant can fire again.
           resume = { ...landed };
@@ -1108,6 +1232,11 @@ ClockedMachine & SignalsAndRuns {
         Object.assign(working, point);
       }
       Object.assign(working, last);
+      if (ending.size > 0 && memorised) {
+        // A signal arrived or was halted where the piece ends: the motors
+        // whose rates read its input are captured.
+        capture(working, working, last[CLOCK], ending);
+      }
     }
     judgedRun(levels, working, asked);
     posed(working);
@@ -1142,7 +1271,11 @@ ClockedMachine & SignalsAndRuns {
     identity: () => machine.identity,
     clock: () => CLOCK,
     order: () => machine.order,
-    state: () => ({ ...bank }),
+    // The bank a page reads: every declared driver and state and the
+    // clock, the memory the motors keep left out (`Machine.state`).
+    state: () => (memory.size === 0 ? { ...bank }
+      : Object.fromEntries(Object.entries(bank)
+        .filter(([id]) => !memory.has(id)))),
     drivers: () => ({ ...machine.drivers }),
     states: () => ({ ...machine.states }),
 
@@ -1267,7 +1400,18 @@ ClockedMachine & SignalsAndRuns {
           'relations are what its bank means.');
       }
       const standing = bank;
-      posed({ ...state.bank });
+      const restored = { ...state.bank };
+      // A snapshot carries no signal, so whatever glided when it was taken
+      // stands from here on: a motor whose rate there is not the rate it
+      // was captured with was gliding, and is captured where the glide
+      // ends. Its part stands where it stood.
+      const gliding = machine.rates.filter((rate) => evaluateExpression(
+        machine, rate.rate, restored) !== restored[rate.memory.rate]);
+      if (gliding.length > 0) {
+        Object.assign(restored, capturedAt(machine, gliding, restored,
+                                           restored, restored[CLOCK]));
+      }
+      posed(restored);
       // The pose took the snapshot: every signal on its way ends where
       // its input stood. A refused pose threw above and left them.
       endSignals(standing);
@@ -1294,12 +1438,20 @@ ClockedMachine & SignalsAndRuns {
           `trigger('${name}') names no declared instruction of this ` +
           `machine; declared: ${declared}.`);
       }
-      // ONE driver, and exactly one form: the producer's compile refused
-      // every other arity before this document existed, and this
-      // viewer's loader refuses a document carrying one (design §10).
+      // A request moves ONE input: an instruction naming several is sent
+      // as the signals it states, together, and never as a request over
+      // the first of them.
       const relative = instruction.by !== undefined;
       const stated = (relative ? instruction.by : instruction.targets) as
         Record<string, number>;
+      const named = Object.keys(stated);
+      if (named.length !== 1) {
+        throw new ClockedRequestError(
+          `trigger('${name}') makes the ONE request an instruction states, ` +
+          `and '${name}' names ${named.length} drivers (${named.join(', ')}), ` +
+          'which one request cannot move together: their signals are sent ' +
+          'together by signalling the instruction.');
+      }
       const [inputId, amount] = Object.entries(stated)[0];
       return this.move(inputId, relative ? { by: amount } : { to: amount });
     },

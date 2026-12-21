@@ -54,7 +54,7 @@ import { RunRuntime } from './run/runtime';
 import type { CommittedFrame, Outcome } from './run/runtime';
 import type { RunState } from './run/run';
 import { clockedScope, posed, poseScope } from './run/pose';
-import { loadClocked } from './clocked/document';
+import { loadClocked, ONE_FORM_VERSION } from './clocked/document';
 import type { ClockedDocument, LoadedMachine } from './clocked/document';
 import { clockAdvance } from './clocked/clock';
 import { clockedMachine } from './clocked/machine';
@@ -80,6 +80,7 @@ import {
 } from './types';
 import {
   chooseMode, intersectPlane, MIN_RADIUS, normalize3, readControls,
+  controlCoordinates,
   sub3, sweepAngle, TurnPlanner, visibleUpTo, worldLine, slidePosition,
 } from './partControls';
 import type {
@@ -2396,7 +2397,9 @@ export async function mount(
     slider = undefined;
     const plan = controlPlan(resolved.animation, tree!.animated);
     playing = tree!.animated && !plan.hostDriven && resolved.autoplay;
-    animation = document.animation;
+    // A document of the one form carries no animation block: nothing in
+    // it reads `$t`, and the timeline keeps the block it starts with.
+    animation = document.animation ?? { fps: 30, frames: 360 };
     cycleSeconds = cycleSecondsFor(animation, speed);
     speedControl = undefined;
     readout = undefined;
@@ -4123,7 +4126,10 @@ function assertRenderableScoped(document: Manifest,
   // DECLARATION and it dominates (OpenSpec `execute-the-commit`,
   // design §1).
   // Version 9 returns to the running-program branch for PLAY.
+  // From version 17 every machine carries its block as `machine`, the
+  // one form, and is loaded here whatever it declares.
   const clocked = Number(document.version) === 8
+    || Number(document.version) >= ONE_FORM_VERSION
     || (document as ClockedDocument).clocked !== undefined;
   const machine = clocked
     ? loadClocked(document as ClockedDocument, sourceUrl, table) : null;
@@ -4139,7 +4145,12 @@ function assertRenderableScoped(document: Manifest,
   // bindings table and an inexecutable program already stand on. A
   // document with no key gets `[]` and reaches exactly the code it
   // reached before (D2).
-  const controls = readControls(document, sourceUrl, program);
+  // A document of the one form publishes each control's coordinate with
+  // its unit and domain, there being no program to read them from.
+  const controls = readControls(
+    document, sourceUrl,
+    program === null && Number(document.version) >= ONE_FORM_VERSION
+      ? controlCoordinates(document, sourceUrl) : program);
 
   const uncomputed = program === null
     ? EMPTY : uncomputedValues(program);

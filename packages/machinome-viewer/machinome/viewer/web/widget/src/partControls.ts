@@ -116,6 +116,54 @@ function requireVector(refuse: (why: string) => never,
   return [value[0], value[1], value[2]];
 }
 
+/** What a document of the one form says of the coordinates its controls
+ * move: each coordinate's declared `unit` and `domain`, read off the
+ * controls that name it, as the program of an earlier version published
+ * them. A control whose `unit` or `domain` cannot be read, or two that
+ * disagree on one coordinate, are refused by name. */
+export function controlCoordinates(document: Manifest,
+                                   sourceUrl: string): ControlProgramView {
+  const coordinates: Record<string, { unit: string | null;
+                                      domain: string }> = {};
+  const table = document.controls;
+  if (table === undefined || table === null || typeof table !== 'object'
+      || Array.isArray(table)) {
+    return { coordinates };
+  }
+  for (const [name, entry] of Object.entries(table as Record<string, unknown>)) {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+      continue;
+    }
+    const control = entry as Record<string, unknown>;
+    const refuse = (why: string): never => {
+      throw new Error(
+        `${sourceUrl} declares the control "${name}" ${why}. Refusing the `
+        + 'document rather than presenting a control the viewer cannot '
+        + 'resolve.');
+    };
+    if (control.unit !== null && typeof control.unit !== 'string') {
+      refuse(`whose "unit" is ${shown(control.unit)}, which is neither a `
+             + 'unit nor null');
+    }
+    if (control.domain !== 'rotational' && control.domain !== 'translational') {
+      refuse(`whose "domain" is ${shown(control.domain)}, which is neither `
+             + '"rotational" nor "translational"');
+    }
+    if (typeof control.coordinate !== 'string') continue;
+    const unit = control.unit as string | null;
+    const domain = control.domain as string;
+    const known = coordinates[control.coordinate];
+    if (known !== undefined && (known.unit !== unit || known.domain !== domain)) {
+      refuse(`naming the coordinate ${shown(control.coordinate)} with the `
+             + `unit ${shown(unit)} and the domain ${shown(domain)}, where `
+             + `another control names it with ${shown(known.unit)} and `
+             + `${shown(known.domain)}`);
+    }
+    coordinates[control.coordinate] = { unit, domain };
+  }
+  return { coordinates };
+}
+
 /** Read, validate and order a document's `controls` table (design D1).
  *
  * Every refusal names the document, the control's key and the offending

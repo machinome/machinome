@@ -487,3 +487,65 @@ describe('a signal of zero duration', () => {
     expect(machine.run(0).commits).toHaveLength(1);
   });
 });
+
+// ---------------------------------------------------------------------
+// An instruction naming several drivers sends one signal on each,
+// together, over its duration (the framework's task 3.5): the corpus's
+// `Product` and `Soroban`, given an instruction stating the two signals
+// their scripts send by hand, run exactly as the corpus records.
+// ---------------------------------------------------------------------
+
+describe('an instruction naming several drivers', () => {
+  const recorded = (name: string) => corpus.machines.find(
+    (one) => one.name === name) as unknown as {
+      requests: (Run & { bank: Record<string, number> })[];
+    };
+
+  it('sends a signal TO each target together, and the run lists both', () => {
+    const document = documentOf('Product');
+    document.instructions = {
+      Both: { targets: { a: 30, b: 30 }, duration: 1 },
+    };
+    const machine = machineOf(document);
+    machine.signal('Both');
+    const { bank, ...want } = recorded('Product').requests[2];
+    const ran = machine.run(1);
+    expect(ran).toEqual(want);
+    expect(ran.signals.map((one) => one.input)).toEqual(['a', 'b']);
+    expect(machine.snapshot().bank).toEqual(bank);
+  });
+
+  it('sends a signal BY each travel together', () => {
+    const document = documentOf('Soroban');
+    document.instructions = {
+      Push: { by: { earth_2: 2.5, earth_9: 4 }, duration: 1 },
+    };
+    const machine = machineOf(document);
+    machine.signal('Push');
+    const { bank, ...want } = recorded('Soroban').requests[2];
+    expect(machine.run(1)).toEqual(want);
+    expect(machine.snapshot().bank).toEqual(bank);
+  });
+
+  it('still refuses, at load, an instruction targeting a state', () => {
+    const document = documentOf('Product');
+    document.instructions = {
+      Both: { targets: { a: 30, count: 1 }, duration: 1 },
+    };
+    expect(() => machineOf(document)).toThrow(/"count".*declared state/);
+  });
+
+  it('is refused by the request path, which moves one input', () => {
+    const document = documentOf('Product');
+    document.instructions = {
+      Both: { targets: { a: 30, b: 30 }, duration: 1 },
+    };
+    const machine = machineOf(document);
+    const before = machine.snapshot().bank;
+    const { kind, message } = refusal(() => machine.trigger('Both'));
+    expect(kind).toBe('ValueError');
+    expect(message).toContain("trigger('Both')");
+    expect(message).toContain('a, b');
+    expect(machine.snapshot().bank).toEqual(before);
+  });
+});

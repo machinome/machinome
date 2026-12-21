@@ -525,14 +525,12 @@ describe('an instruction this viewer could not play is refused at load',
              expect(message).toContain('names 0 drivers');
            });
 
-           it('refuses one naming TWO drivers', () => {
-             const message = refusal(withInstruction({
+           it('accepts one naming TWO drivers, the signals it sends', () => {
+             const machine = load(withInstruction({
                by: { crank: 360, ring: 500 }, duration: 1,
              }));
-             expect(message).toContain('`instructions.Play`');
-             expect(message).toContain('names 2 drivers');
-             expect(message).toContain('crank');
-             expect(message).toContain('ring');
+             expect(machine.instructions.Play)
+               .toEqual({ by: { crank: 360, ring: 500 }, duration: 1 });
            });
 
            it('refuses one naming a STATE', () => {
@@ -597,3 +595,110 @@ describe('an instruction this viewer could not play is refused at load',
                 }
               });
          });
+
+// ---------------------------------------------------------------------
+// The one form: a version 17 document carries its `machine` block on
+// every machine, with `rates` and `plays` (the framework's evidence,
+// "What the document says, decided in task 4.1"). The documents are the
+// framework's corpus as it publishes them, and a fixture of a machine
+// with no `State`.
+// ---------------------------------------------------------------------
+
+interface OneFormMachine {
+  name: string;
+  document: Record<string, unknown>;
+  script: Record<string, unknown>[];
+  requests: { bank: Record<string, number> }[];
+}
+
+const oneForm = JSON.parse(readFileSync(
+  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
+    machines: OneFormMachine[];
+  };
+
+function oneFormOf(name: string): OneFormMachine {
+  const found = oneForm.machines.find((one) => one.name === name);
+  if (found === undefined) throw new Error(`no corpus machine ${name}`);
+  return JSON.parse(JSON.stringify(found)) as OneFormMachine;
+}
+
+const STATELESS = JSON.parse(readFileSync(new URL(
+  '../../../../../../tests/fixtures/state-color/posed/manifest.json',
+  import.meta.url), 'utf8')) as Record<string, unknown>;
+
+describe('a version 17 document is read from its `machine` block', () => {
+  it('reads a machine with a State and a motor: the block, the rate and '
+     + 'the memory it keeps', () => {
+    const entry = oneFormOf('SwitchMotor');
+    const machine = load(entry.document);
+    const block = entry.document.machine as Record<string, unknown>;
+    expect(machine.identity).toBe(block.identity);
+    expect(machine.own).toBe('_own');
+    expect(machine.order).toEqual(['current', 'presses', 'time']);
+    expect(machine.memory)
+      .toEqual(['_rate0_carried', '_rate0_rate', '_rate0_since']);
+    expect(machine.rates.map((rate) => rate.coordinate))
+      .toEqual(['shaft.turn']);
+    expect(machine.rates[0].memory).toEqual({
+      carried: '_rate0_carried', since: '_rate0_since', rate: '_rate0_rate',
+      branches: [],
+    });
+    expect(machine.plays).toEqual([]);
+    // The bank the machine rests at, the memory captured there: the
+    // corpus's first recorded bank, a signal having moved nothing.
+    expect(entry.script[0]).toHaveProperty('signal');
+    expect(machine.initial).toEqual(entry.requests[0].bank);
+  });
+
+  it('reads a motor with a position and a switch, and a commit reading '
+     + 'its part', () => {
+    const entry = oneFormOf('MarbleCrank');
+    const machine = load(entry.document);
+    expect(machine.memory).toEqual(
+      ['_rate0_b0', '_rate0_carried', '_rate0_rate', '_rate0_since']);
+    expect(machine.rates[0].switches.map((one) => one.branch))
+      .toEqual(['_rate0_b0']);
+    expect(machine.commits[0].sources).toEqual(['crank.turn', 'turns']);
+    expect(entry.script[0]).toHaveProperty('signal');
+    expect(machine.initial).toEqual(entry.requests[0].bank);
+  });
+
+  it('reads a machine with no State: its block, its commits empty', () => {
+    const machine = load(STATELESS);
+    expect(STATELESS.version).toBe(17);
+    expect(machine.commits).toEqual([]);
+    expect(machine.bounds).toEqual([]);
+    expect(machine.rates).toEqual([]);
+    expect(machine.plays).toEqual([]);
+    expect(machine.memory).toEqual([]);
+    expect(machine.order).toEqual(
+      [...Object.keys(STATELESS.drivers as object), 'time']);
+  });
+
+  it('loads every machine of the corpus but the one keeping a play', () => {
+    for (const entry of oneForm.machines) {
+      if (entry.name === 'BoundedTrain') continue;
+      expect(() => load(entry.document), entry.name).not.toThrow();
+    }
+  });
+
+  it('refuses a play, whose follower\'s rest position the document does '
+     + 'not publish', () => {
+    expect(refusal(oneFormOf('BoundedTrain').document))
+      .toMatch(/machine\.plays\[0\].*"y\.turn".*_play0_held.*rest/s);
+  });
+
+  it('refuses a malformed `rates` or `plays` by name', () => {
+    const rates = oneFormOf('SwitchMotor').document;
+    (rates.machine as Record<string, unknown>).rates = {};
+    expect(refusal(rates)).toMatch(/machine\.rates.*not a list/);
+    const memory = oneFormOf('SwitchMotor').document;
+    const rate = ((memory.machine as Record<string, unknown>).rates as
+      Record<string, Record<string, unknown>>[])[0];
+    rate.memory.since = 'current';
+    expect(refusal(memory)).toMatch(/machine\.rates\[0\].*"current"/);
+    const plays = oneFormOf('SwitchMotor').document;
+    (plays.machine as Record<string, unknown>).plays = null;
+    expect(refusal(plays)).toMatch(/machine\.plays.*not a list/);
+  });
+});

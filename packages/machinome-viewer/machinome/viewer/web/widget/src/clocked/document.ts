@@ -34,6 +34,7 @@ import { freeVariables } from '../evaluator';
 import { retainedKinkLevels, NodeId, prepare, withExpressions } from
   '../expressions';
 import type { KinkLevel, PathShape } from '../expressions';
+import { branchOf } from '../run/jumps';
 import { evaluateExpression, JUMP_PRIMITIVES } from '../run/program';
 import type {
   JumpPrimitive, PathHost, ProgramJump, ProgramLimits, ProgramPlan,
@@ -116,6 +117,65 @@ export interface LoadedCommit {
   jumps: ReadonlyMap<string, ProgramJump>;
   description: string;
   statedBy: string;
+  /** The inputs the level reads only through what a motor's rate has
+   * carried, its `travel`: they move it only as the clock runs, so a
+   * piece of no duration does not locate it along them
+   * (`Committing.rated`). */
+  rated: ReadonlySet<string>;
+  /** Whether a change of branch EITHER way is an event: true only for
+   * the runtime's own relation on a switch of a motor's rate law. */
+  either: boolean;
+  /** The motor a switch belongs to, and `null` for a published commit.
+   * Where such a relation fires, the motor is captured; it writes
+   * nothing and is not reported. */
+  motor: LoadedRate | null;
+}
+
+/** One switch of a motor's rate law, as the document publishes it: its
+ * primitive, its level with the part read through where the motor
+ * stands, the memory id of the branch it keeps, and per input that can
+ * move the level its shape. */
+export interface LoadedSwitch {
+  primitive: JumpPrimitive;
+  level: string;
+  branch: string;
+  shapes: Readonly<Record<string, PathShape>>;
+}
+
+/** One `rate=` relation, as the document's `machine.rates` publishes it
+ * (the framework's `_Motor`, read backwards). The part stands at its
+ * `position` plus its `travel`, an expression over the bank, the memory
+ * and the clock, which the tree already reads: nothing here poses. */
+export interface LoadedRate {
+  /** The relation's sources in written order, the part among them where
+   * the rate switches on it. */
+  sources: readonly string[];
+  /** The part's qualified id, which no published expression reads. */
+  coordinate: string;
+  position: string | null;
+  /** The rate law, each switch standing as its branch's memory id. */
+  rate: string;
+  memory: {
+    carried: string; since: string; rate: string;
+    branches: readonly string[];
+  };
+  /** What the rate has carried by now: `carried + (time - since) *
+   * (rate + <rate>) / 2`, a binding of the document. */
+  travel: string;
+  switches: readonly LoadedSwitch[];
+  /** The rate's shape in each declared input it reads. */
+  shapes: Readonly<Record<string, string>>;
+  /** The bank ids the rate law reads, its branches excluded
+   * (`_Motor.reads`). */
+  reads: ReadonlySet<string>;
+  /** The bank ids its switches read (`_Motor.switches`). */
+  switchReads: ReadonlySet<string>;
+  /** How a refusal names it: the document publishes no description of a
+   * rate relation, so it is named by the part it moves. */
+  description: string;
+  /** The rate law as a refusal shows it, every binding it reads written
+   * out. */
+  shown: string;
 }
 
 /** One compiled constraint's plan as ONE moving input sees it
@@ -187,6 +247,19 @@ export interface LoadedMachine extends PathHost {
   initial: Readonly<Record<string, number>>;
   commits: readonly LoadedCommit[];
   bounds: readonly LoadedBound[];
+  /** Every motor: a part a `rate=` relation moves, and the memory the
+   * machine keeps for it in the bank. */
+  rates: readonly LoadedRate[];
+  /** Every `Play` relation. A document carrying one is refused at load
+   * (`loadClocked`), so this is empty on every machine loaded. */
+  plays: readonly unknown[];
+  /** The runtime's own relations, one per switch of a motor's rate law
+   * that an input can move, located beside the commits (`_captures_of`). */
+  captures: readonly LoadedCommit[];
+  /** The ids of the memory the motors keep, sorted: in the bank, so a
+   * snapshot carries them, and never in what a page reads as the
+   * machine's state. */
+  memory: readonly string[];
   /** Every id an expression of this document may name: the bank's ids.
    * A plan's branch placeholders are legal only inside that plan. */
   declaredNames: ReadonlySet<string>;
@@ -205,8 +278,13 @@ export interface ClockedDocument extends Omit<Partial<Manifest>, 'version'> {
   version: number;
   states?: unknown;
   clocked?: unknown;
+  machine?: unknown;
   program?: unknown;
 }
+
+/** The document version from which every machine publishes its block as
+ * `machine`, with `rates` and `plays`: the one form. */
+export const ONE_FORM_VERSION = 17;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -252,41 +330,48 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
       'part of a machine it does not understand.');
   };
 
+  // From version 17 every machine publishes its block as `machine`, with
+  // `rates` and `plays`; before it, a root with a `State` published it as
+  // `clocked`. Both are read here, field for field the same.
+  const oneForm = Number(document.version) >= ONE_FORM_VERSION;
+  const block = oneForm ? 'machine' : 'clocked';
   if (document.program !== undefined) {
-    refuse('it carries a `program` object as well as a `clocked` one, ' +
+    refuse(`it carries a \`program\` object as well as a \`${block}\` one, ` +
            'which is two machines. A root publishes one or the other: ' +
            'version 8 is a property of the ROOT\'S DECLARATION, and it ' +
            'dominates');
   }
-  const raw = document.clocked;
+  const raw = oneForm ? document.machine : document.clocked;
   if (raw === undefined) {
-    refuse('it declares version 8 and carries no `clocked` object. A ' +
-           'clocked document carries its compiled machine, exactly as a ' +
-           'version 5 document carries its `program`');
+    refuse(oneForm
+      ? `it declares version ${document.version} and carries no \`machine\` ` +
+        'object, which every machine of the one form carries'
+      : 'it declares version 8 and carries no `clocked` object. A ' +
+        'clocked document carries its compiled machine, exactly as a ' +
+        'version 5 document carries its `program`');
   }
   if (!isObject(raw)) {
-    refuse(`its \`clocked\` is ${quoted(raw)}, not an object`);
+    refuse(`its \`${block}\` is ${quoted(raw)}, not an object`);
   }
   const clocked = raw as Record<string, unknown>;
 
   if (typeof clocked.identity !== 'string' || clocked.identity === '') {
-    refuse(`its \`clocked.identity\` is ${quoted(clocked.identity)}, not a ` +
+    refuse(`its \`${block}.identity\` is ${quoted(clocked.identity)}, not a ` +
            'string');
   }
   if (clocked.clock !== null && typeof clocked.clock !== 'string') {
-    refuse(`its \`clocked.clock\` is ${quoted(clocked.clock)}, which is ` +
+    refuse(`its \`${block}.clock\` is ${quoted(clocked.clock)}, which is ` +
            'neither a name nor null');
   }
   if (typeof clocked.own !== 'string' || clocked.own === '') {
-    refuse(`its \`clocked.own\` is ${quoted(clocked.own)}, not the reserved ` +
+    refuse(`its \`${block}.own\` is ${quoted(clocked.own)}, not the reserved ` +
            'name a bound reads its own coordinate under');
   }
-  if (clocked.clock !== null && clocked.clock !== CLOCK) {
-    refuse(`its \`clocked.clock\` is ${quoted(clocked.clock)}; a machine's ` +
+  if ((clocked.clock !== null || oneForm) && clocked.clock !== CLOCK) {
+    refuse(`its \`${block}.clock\` is ${quoted(clocked.clock)}; a machine's ` +
            `clock is banked as "${CLOCK}"`);
   }
   const identity = clocked.identity as string;
-  const clock = clocked.clock as string | null;
   const own = clocked.own as string;
 
   // --- the two tables -----------------------------------------------
@@ -323,7 +408,65 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   // pose is defined at (ADR-127).
   initial[CLOCK] = 0;
 
-  const declaredNames = new Set(order);
+  // --- the motors and the plays, and the memory they keep -------------
+  const rawRates = oneForm ? clocked.rates : [];
+  if (!Array.isArray(rawRates)) {
+    refuse(`its \`${block}.rates\` is ${quoted(rawRates)}, not a list`);
+  }
+  const rawPlays = oneForm ? clocked.plays : [];
+  if (!Array.isArray(rawPlays)) {
+    refuse(`its \`${block}.plays\` is ${quoted(rawPlays)}, not a list`);
+  }
+  const taken = new Set([...order, own]);
+  const minted = (id: unknown, where: string): string => {
+    if (typeof id !== 'string' || id === '') {
+      refuse(`${where} is ${quoted(id)}, not a memory id`);
+    }
+    if (taken.has(id as string)) {
+      refuse(`${where} names "${id as string}", which the bank already ` +
+             'holds; the memory a machine keeps is held under ids of its own');
+    }
+    taken.add(id as string);
+    return id as string;
+  };
+  const memoryOf = (raw: unknown, at: number) => {
+    const where = `its \`${block}.rates[${at}].memory\``;
+    if (!isObject(raw)) refuse(`${where} is ${quoted(raw)}, not an object`);
+    const memory = raw as Record<string, unknown>;
+    if (!Array.isArray(memory.branches)) {
+      refuse(`${where}.branches is ${quoted(memory.branches)}, not a list`);
+    }
+    return {
+      carried: minted(memory.carried, `${where}.carried`),
+      since: minted(memory.since, `${where}.since`),
+      rate: minted(memory.rate, `${where}.rate`),
+      branches: (memory.branches as unknown[]).map(
+        (one, index) => minted(one, `${where}.branches[${index}]`)),
+    };
+  };
+  const rateMemory = (rawRates as unknown[]).map(
+    (entry, at) => memoryOf(isObject(entry) ? entry.memory : entry, at));
+  (rawPlays as unknown[]).forEach((entry, at) => {
+    const where = `its \`${block}.plays[${at}]\``;
+    if (!isObject(entry)) refuse(`${where} is ${quoted(entry)}, not an object`);
+    const play = entry as Record<string, unknown>;
+    // The engine holds a play's follower from where the machine was BUILT
+    // (`_rest_held`, the follower's value as the rest render left it), and
+    // the document publishes no such value: neither the entry, nor the
+    // tables, nor the tree, whose follower is placed from the held id
+    // itself. A follower started anywhere else would be posed where the
+    // machine never stood.
+    refuse(`${where} holds the follower ${quoted(play.follower)} of ` +
+           `${quoted(play.source)} under ${quoted(play.held)}, and the ` +
+           'document publishes no rest position to hold it at: the engine ' +
+           'starts it where the rest render left the follower, which no ' +
+           'field of the document carries');
+  });
+  const memory = rateMemory.flatMap(
+    (one) => [one.carried, one.since, one.rate, ...one.branches]).sort();
+  for (const id of memory) initial[id] = 0;
+
+  const declaredNames = new Set([...order, ...memory]);
 
   // --- the expression store ------------------------------------------
   const nodeOf = (expression: string): NodeId =>
@@ -350,13 +493,13 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   // --- the limits ----------------------------------------------------
   const rawLimits = clocked.limits;
   if (!isObject(rawLimits)) {
-    refuse(`its \`clocked.limits\` is ${quoted(rawLimits)}, not an object`);
+    refuse(`its \`${block}.limits\` is ${quoted(rawLimits)}, not an object`);
   }
   const limitsObject = rawLimits as Record<string, unknown>;
   const finite = (key: string): number => {
     const value = limitsObject[key];
     if (typeof value !== 'number' || !Number.isFinite(value)) {
-      refuse(`its \`clocked.limits.${key}\` is ${quoted(value)}, not a ` +
+      refuse(`its \`${block}.limits.${key}\` is ${quoted(value)}, not a ` +
              'finite number');
     }
     return value as number;
@@ -382,30 +525,109 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   // --- the commits ---------------------------------------------------
   const rawCommits = clocked.commits;
   if (!Array.isArray(rawCommits)) {
-    refuse(`its \`clocked.commits\` is ${quoted(rawCommits)}, not a list`);
+    refuse(`its \`${block}.commits\` is ${quoted(rawCommits)}, not a list`);
   }
   const commits = (rawCommits as unknown[]).map((entry, index) =>
     readCommit(entry, index, {
-      refuse, drivers, states, clock: CLOCK, order, declaredNames, namesOf,
-      assertNames, nodeOf, bindings,
+      refuse, block, drivers, states, clock: CLOCK, order, declaredNames,
+      namesOf, assertNames, nodeOf, bindings,
+      parts: new Set((rawRates as unknown[]).map(
+        (one) => (isObject(one) ? one.coordinate : undefined))
+        .filter((one): one is string => typeof one === 'string')),
     }));
 
   // --- the bounds ----------------------------------------------------
   const rawBounds = clocked.bounds;
   if (!Array.isArray(rawBounds)) {
-    refuse(`its \`clocked.bounds\` is ${quoted(rawBounds)}, not a list`);
+    refuse(`its \`${block}.bounds\` is ${quoted(rawBounds)}, not a list`);
   }
   const bounds = (rawBounds as unknown[]).map((entry, index) =>
     readBound(entry, index, {
-      refuse, drivers, clock: CLOCK, own, declaredNames, namesOf, assertNames,
-      nodeOf, bindings, placeholders, order, limits,
+      refuse, block, drivers, clock: CLOCK, own, declaredNames, namesOf,
+      assertNames, nodeOf, bindings, placeholders, order, limits,
     }));
+
+  // --- the rates ----------------------------------------------------
+  const travels = new Set<string>();
+  const rates = (rawRates as unknown[]).map((entry, index) => readRate(
+    entry, index, rateMemory[index], {
+      refuse, block, drivers, states, declaredNames, namesOf, assertNames,
+      written: writtenOut(document.bindings ?? []),
+    }));
+  for (const rate of rates) travels.add(rate.travel);
+  /** The drivers `expression` reads only through what a motor's rate has
+   * carried (`_rated`): every driver it reads, less those it reads
+   * without descending into a rate's `travel`. */
+  const outside = namesOutside(document.bindings ?? [], travels);
+  const ratedOf = (expression: string): Set<string> => {
+    const direct = outside(expression);
+    return new Set([...namesOf(expression)].filter(
+      (name) => Object.prototype.hasOwnProperty.call(drivers, name)
+        && !direct.has(name)));
+  };
+  for (const commit of commits) {
+    (commit as { rated: ReadonlySet<string> }).rated = ratedOf(commit.level);
+  }
+  const captures: LoadedCommit[] = [];
+  rates.forEach((rate, index) => {
+    rate.switches.forEach((one, at) => {
+      const inputs = Object.keys(one.shapes);
+      // A switch only an event's write moves is not located: the motor
+      // is captured at that event anyway.
+      if (inputs.length === 0) return;
+      const jumps = new Map<string, ProgramJump>();
+      for (const input of inputs) {
+        const shape = one.shapes[input];
+        jumps.set(input, {
+          name: `rates[${index}].switches[${at}]`,
+          primitive: one.primitive,
+          level: one.level,
+          affine: shape === 'affine',
+          shape,
+          kinks: shape === 'kinked'
+            ? retainedKinkLevels(one.level, bindings.roots) : null,
+        });
+      }
+      const reads = [...namesOf(one.level)]
+        .filter((name) => declaredNames.has(name)).sort();
+      captures.push({
+        sources: [],
+        reads,
+        targets: [],
+        primitive: one.primitive,
+        level: one.level,
+        law: [],
+        jumps,
+        description: `${rate.description}, its rate switching at ` +
+          `${one.primitive} of ${one.level}`,
+        statedBy: '',
+        rated: ratedOf(one.level),
+        either: true,
+        motor: rate,
+      });
+    });
+  });
+
+  // Every motor captured where the machine rests: nothing carried yet,
+  // the rate its inputs give it there (`Machine.__init__`).
+  Object.assign(initial, capturedAt(
+    { bindings, limits, nodeOf }, rates, initial, initial, initial[CLOCK]));
+
+  // A machine whose time a page can run: before the one form, the clock
+  // the document declared; in it, the clock wherever a motor reads it.
+  const clock = oneForm ? (rates.length > 0 ? CLOCK : null)
+    : clocked.clock as string | null;
 
   return {
     identity,
     clock,
     own,
-    positions: positionReads(document.root, namesOf),
+    rates,
+    plays: [],
+    captures,
+    memory,
+    positions: positionReads(document.root,
+                             namesOutside(document.bindings ?? [], travels)),
     order,
     drivers,
     states,
@@ -423,6 +645,217 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
 }
 
 type Refuse = (reason: string) => never;
+
+/** `expression`'s free names, every binding it reads resolved to what it
+ * reads in turn, except the bindings of `stop`, whose names are not
+ * followed at all: what a part's position reads, a rate's `travel` left
+ * out (the framework's `_position_reads`, posed with `travel=False`). */
+export function namesOutside(bindings: readonly { name: string;
+                                                  expression: string }[],
+                             stop: ReadonlySet<string>):
+(expression: string) => Set<string> {
+  const table = new Map(bindings.map((one) => [one.name, one.expression]));
+  const resolved = new Map<string, Set<string>>();
+  const of = (expression: string): Set<string> => {
+    const found = new Set<string>();
+    for (const name of freeVariables(expression)) {
+      if (stop.has(name)) continue;
+      const bound = table.get(name);
+      if (bound === undefined) {
+        found.add(name);
+        continue;
+      }
+      let inner = resolved.get(name);
+      if (inner === undefined) {
+        inner = of(bound);
+        resolved.set(name, inner);
+      }
+      for (const one of inner) found.add(one);
+    }
+    return found;
+  };
+  return of;
+}
+
+/** `expression` with every binding name it reads replaced, transitively,
+ * by the expression the binding stands for: the text a refusal shows. */
+function writtenOut(bindings: readonly { name: string; expression: string }[]):
+(expression: string) => string {
+  const table = new Map(bindings.map((one) => [one.name, one.expression]));
+  const out = (expression: string): string => expression.replace(
+    /[A-Za-z_][A-Za-z0-9_.]*/g,
+    (name) => (table.has(name) ? out(table.get(name) as string) : name));
+  return out;
+}
+
+/** The memory of `rates` captured at `instant` (the framework's
+ * `_captured`): what each rate has carried, read from the bank `before`;
+ * its branches and its rate, read from the bank `after` with the
+ * carried travel and the instant written. */
+export function capturedAt(host: PathHost, rates: readonly LoadedRate[],
+                           before: Record<string, number>,
+                           after: Record<string, number>,
+                           instant: number): Record<string, number> {
+  const written: Record<string, number> = {};
+  for (const rate of rates) {
+    written[rate.memory.carried] = evaluateExpression(host, rate.travel,
+                                                      before);
+    written[rate.memory.since] = instant;
+  }
+  const values = { ...after, ...written };
+  for (const rate of rates) {
+    rate.switches.forEach((one) => {
+      const branch = branchOf(one.primitive,
+                              evaluateExpression(host, one.level, values));
+      values[one.branch] = branch;
+      written[one.branch] = branch;
+    });
+  }
+  for (const rate of rates) {
+    written[rate.memory.rate] = evaluateExpression(host, rate.rate, values);
+  }
+  return written;
+}
+
+interface RateContext {
+  refuse: Refuse;
+  /** An expression with every binding it reads written out. */
+  written(expression: string): string;
+  block: string;
+  drivers: Record<string, ManifestDriver>;
+  states: Record<string, ManifestDriver>;
+  declaredNames: ReadonlySet<string>;
+  namesOf(expression: string): Set<string>;
+  assertNames(expression: string, allowed: ReadonlySet<string>,
+              where: string): void;
+}
+
+const RATE_SHAPES: readonly string[] = ['affine', 'kinked', 'curved'];
+
+function readRate(entry: unknown, index: number,
+                  memory: LoadedRate['memory'],
+                  context: RateContext): LoadedRate {
+  const { refuse } = context;
+  const where = `its \`${context.block}.rates[${index}]\``;
+  if (!isObject(entry)) refuse(`${where} is ${quoted(entry)}, not an object`);
+  const rate = entry as Record<string, unknown>;
+  const has = (table: Record<string, unknown>, id: string): boolean =>
+    Object.prototype.hasOwnProperty.call(table, id);
+  const coordinate = rate.coordinate;
+  if (typeof coordinate !== 'string' || coordinate === '') {
+    refuse(`${where}.coordinate is ${quoted(coordinate)}, not a part's ` +
+           'qualified id');
+  }
+  const sources = rate.sources;
+  if (!Array.isArray(sources)
+      || !sources.every((one) => typeof one === 'string')) {
+    refuse(`${where}.sources is ${quoted(sources)}, not a list of ids`);
+  }
+  for (const id of sources as string[]) {
+    if (!has(context.drivers, id) && !has(context.states, id)
+        && id !== coordinate) {
+      refuse(`${where}.sources names "${id}", which is neither a declared ` +
+             'input, a declared state nor the part the rate moves');
+    }
+  }
+  const expression = (key: string, nullable = false): string | null => {
+    const value = rate[key];
+    if (nullable && value === null) return null;
+    if (typeof value !== 'string') {
+      refuse(`${where}.${key} is ${quoted(value)}, not an expression`);
+    }
+    context.assertNames(value as string, context.declaredNames,
+                        `${where}.${key}`);
+    return value as string;
+  };
+  const position = expression('position', true);
+  const law = expression('rate') as string;
+  const travel = expression('travel') as string;
+  const rawSwitches = rate.switches;
+  if (!Array.isArray(rawSwitches)
+      || rawSwitches.length !== memory.branches.length) {
+    refuse(`${where}.switches is ${quoted(rawSwitches)}, not one switch ` +
+           `for each of the ${memory.branches.length} branches its memory ` +
+           'keeps');
+  }
+  const switches = (rawSwitches as unknown[]).map((raw, at) => {
+    const here = `${where}.switches[${at}]`;
+    if (!isObject(raw)) refuse(`${here} is ${quoted(raw)}, not an object`);
+    const one = raw as Record<string, unknown>;
+    if (typeof one.primitive !== 'string'
+        || !EVENT_PRIMITIVES.includes(one.primitive)) {
+      refuse(`${here}.primitive is ${quoted(one.primitive)}; a rate ` +
+             `switches at one of ${EVENT_PRIMITIVES.join(', ')}`);
+    }
+    if (typeof one.level !== 'string') {
+      refuse(`${here}.level is ${quoted(one.level)}, not an expression`);
+    }
+    context.assertNames(one.level as string, context.declaredNames,
+                        `${here}.level`);
+    if (one.branch !== memory.branches[at]) {
+      refuse(`${here}.branch is ${quoted(one.branch)}, where its memory ` +
+             `keeps "${memory.branches[at]}"`);
+    }
+    if (!isObject(one.shapes)) {
+      refuse(`${here}.shapes is ${quoted(one.shapes)}, not an object`);
+    }
+    const shapes: Record<string, PathShape> = {};
+    for (const [input, shape] of Object.entries(
+      one.shapes as Record<string, unknown>)) {
+      if (!has(context.drivers, input) && input !== CLOCK) {
+        refuse(`${here}.shapes names "${input}", which is neither a ` +
+               'declared driver nor the clock');
+      }
+      if (shape !== 'affine' && shape !== 'kinked') {
+        refuse(`${here}.shapes.${input} is ${quoted(shape)}; a switch's ` +
+               'level is published `affine` or `kinked`');
+      }
+      shapes[input] = shape as PathShape;
+    }
+    return {
+      primitive: one.primitive as JumpPrimitive,
+      level: one.level as string,
+      branch: one.branch as string,
+      shapes,
+    };
+  });
+  if (!isObject(rate.shapes)) {
+    refuse(`${where}.shapes is ${quoted(rate.shapes)}, not an object`);
+  }
+  const shapes: Record<string, string> = {};
+  for (const [input, shape] of Object.entries(
+    rate.shapes as Record<string, unknown>)) {
+    if (!has(context.drivers, input)) {
+      refuse(`${where}.shapes names "${input}", which is not a declared ` +
+             'driver');
+    }
+    if (typeof shape !== 'string' || !RATE_SHAPES.includes(shape)) {
+      refuse(`${where}.shapes.${input} is ${quoted(shape)}; a rate is ` +
+             `published ${RATE_SHAPES.join(', ')} in an input`);
+    }
+    shapes[input] = shape as string;
+  }
+  const banked = (name: string): boolean =>
+    has(context.drivers, name) || has(context.states, name);
+  const reads = new Set([...context.namesOf(law)].filter(
+    (name) => !memory.branches.includes(name)));
+  const switchReads = new Set(switches.flatMap(
+    (one) => [...context.namesOf(one.level)].filter(banked)));
+  return {
+    sources: sources as string[],
+    coordinate: coordinate as string,
+    position,
+    rate: law,
+    memory,
+    travel,
+    switches,
+    shapes,
+    reads,
+    switchReads,
+    description: `the rate= relation moving '${coordinate as string}'`,
+    shown: context.written(law),
+  };
+}
 
 /** `{name: part}` for every name a published pose expression of `root`'s
  * tree reads, each with the path of the first part, in a depth-first
@@ -562,33 +995,35 @@ Record<string, ManifestInstruction> {
       refuse(`${at(relative ? 'by' : 'targets')} is ` +
              `${quoted(stated)}, not an object`);
     }
+    // One signal on each driver it names, sent together over its duration
+    // (the framework's `Machine._named`); one naming none would send
+    // nothing.
     const named = Object.keys(stated as Record<string, unknown>);
-    if (named.length !== 1) {
-      refuse(`${where} names ${named.length} drivers ` +
-             `(${named.map((one) => `"${one}"`).join(', ') || 'none'}); ` +
-             'an instruction under a clocked root is ONE request over ONE ' +
-             'driver, and sequencing several is a program\'s job');
+    if (named.length === 0) {
+      refuse(`${where} names 0 drivers; an instruction sends one signal on ` +
+             'each driver it names, and one naming none would send nothing');
     }
-    const [inputId] = named;
-    if (!Object.prototype.hasOwnProperty.call(drivers, inputId)) {
-      if (Object.prototype.hasOwnProperty.call(states, inputId)) {
-        refuse(`${where} names "${inputId}", which is a declared state ` +
-               'and not a driver: a state is written by the machine at an ' +
-               'event, and a request moves a DRIVER');
+    for (const inputId of named) {
+      if (!Object.prototype.hasOwnProperty.call(drivers, inputId)) {
+        if (Object.prototype.hasOwnProperty.call(states, inputId)) {
+          refuse(`${where} names "${inputId}", which is a declared state ` +
+                 'and not a driver: a state is written by the machine at an ' +
+                 'event, and a signal moves a DRIVER');
+        }
+        if (clock !== null && inputId === clock) {
+          refuse(`${where} names "${inputId}", which is this machine\'s ` +
+                 'clock: elapsed seconds are advanced by a run and by ' +
+                 'nothing else, and no instruction may name them');
+        }
+        refuse(`${where} names "${inputId}", which this machine declares ` +
+               `nowhere; declared: ${Object.keys(drivers).sort().join(', ')
+                 || 'none'}`);
       }
-      if (clock !== null && inputId === clock) {
-        refuse(`${where} names "${inputId}", which is this machine\'s ` +
-               'clock: elapsed seconds are advanced by the transport and ' +
-               'by nothing else, and no instruction may name them');
+      const amount = (stated as Record<string, unknown>)[inputId];
+      if (typeof amount !== 'number' || !Number.isFinite(amount)) {
+        refuse(`${where} states ${quoted(amount)} for "${inputId}", which ` +
+               'is not a finite number of design units');
       }
-      refuse(`${where} names "${inputId}", which this machine declares ` +
-             `nowhere; declared: ${Object.keys(drivers).sort().join(', ')
-               || 'none'}`);
-    }
-    const amount = (stated as Record<string, unknown>)[inputId];
-    if (typeof amount !== 'number' || !Number.isFinite(amount)) {
-      refuse(`${where} states ${quoted(amount)} for "${inputId}", which is ` +
-             'not a finite number of design units');
     }
     const duration = instruction.duration;
     if (typeof duration !== 'number' || !Number.isFinite(duration)
@@ -604,6 +1039,11 @@ Record<string, ManifestInstruction> {
 
 interface CommitContext {
   refuse: Refuse;
+  block: string;
+  /** The parts a motor moves: a commit may read one among its sources,
+   * every expression it publishes reading it through where the motor
+   * stands. */
+  parts: ReadonlySet<string>;
   drivers: Record<string, ManifestDriver>;
   states: Record<string, ManifestDriver>;
   clock: string | null;
@@ -619,24 +1059,25 @@ interface CommitContext {
 function readCommit(entry: unknown, index: number,
                     context: CommitContext): LoadedCommit {
   const { refuse } = context;
-  const where = `its \`clocked.commits[${index}]\``;
+  const where = `its \`${context.block}.commits[${index}]\``;
   if (!isObject(entry)) refuse(`${where} is ${quoted(entry)}, not an object`);
   const commit = entry as Record<string, unknown>;
-  const idList = (key: string): string[] => {
+  const idList = (key: string,
+                  parts: ReadonlySet<string> = new Set()): string[] => {
     const value = commit[key];
     if (!Array.isArray(value)
         || !value.every((one) => typeof one === 'string')) {
       refuse(`${where}.${key} is ${quoted(value)}, not a list of ids`);
     }
     for (const id of value as string[]) {
-      if (!context.declaredNames.has(id)) {
+      if (!context.declaredNames.has(id) && !parts.has(id)) {
         refuse(`${where}.${key} names "${id}", which this machine ` +
                'declares nowhere');
       }
     }
     return value as string[];
   };
-  const sources = idList('sources');
+  const sources = idList('sources', context.parts);
   const targets = idList('targets');
   for (const id of targets) {
     if (!Object.prototype.hasOwnProperty.call(context.states, id)) {
@@ -710,7 +1151,7 @@ function readCommit(entry: unknown, index: number,
   if (typeof commit.stated_by !== 'string') {
     refuse(`${where}.stated_by is ${quoted(commit.stated_by)}`);
   }
-  const reads = [...sources];
+  const reads = sources.filter((name) => context.declaredNames.has(name));
   for (const name of context.namesOf(level)) {
     if (context.declaredNames.has(name) && !reads.includes(name)) {
       reads.push(name);
@@ -726,11 +1167,16 @@ function readCommit(entry: unknown, index: number,
     jumps,
     description: commit.description as string,
     statedBy: commit.stated_by as string,
+    // Derived by the loader once every motor is read.
+    rated: new Set(),
+    either: false,
+    motor: null,
   };
 }
 
 interface BoundContext {
   refuse: Refuse;
+  block: string;
   drivers: Record<string, ManifestDriver>;
   /** The machine's clock name, or `null`. A compiled CONSTRAINT may not
    * name it anywhere (`run-the-clock`, design §4). */
@@ -750,7 +1196,7 @@ interface BoundContext {
 function readBound(entry: unknown, index: number,
                    context: BoundContext): LoadedBound {
   const { refuse, own } = context;
-  const where = `its \`clocked.bounds[${index}]\``;
+  const where = `its \`${context.block}.bounds[${index}]\``;
   if (!isObject(entry)) refuse(`${where} is ${quoted(entry)}, not an object`);
   const bound = entry as Record<string, unknown>;
   const text = (key: string): string => {

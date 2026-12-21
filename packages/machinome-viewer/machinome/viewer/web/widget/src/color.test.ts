@@ -15,7 +15,7 @@ import { bindingTable } from './bindings';
 import { clockedScope } from './run/pose';
 import type { Manifest, ManifestNode } from './types';
 import posedFixture from '../../../../../tests/fixtures/state-color/posed/manifest.json';
-import clockedFixture from '../../../../../tests/fixtures/state-color/clocked/manifest.json';
+import clockedFixture from '../../../../../tests/fixtures/state-color/stated/manifest.json';
 import runningFixture from '../../../../../tests/fixtures/state-color/running/manifest.json';
 import profileFixture from './run/profile-overlap-v13.json';
 import followFixture from './run/follow-wrapped-v12.json';
@@ -52,7 +52,8 @@ describe('version-14 model colors', () => {
     expect(() => assertRenderable(document(color), '/lamp.json')).toThrow(/color/i);
   });
   it.each([
-    ['posed', posedFixture, false, false],
+    // A document of the one form carries its machine on every machine.
+    ['posed', posedFixture, true, false],
     ['clocked', clockedFixture, true, false],
     ['running', runningFixture, false, true],
   ])('selects the standard-produced %s runtime by payload', (_name, raw, clocked, running) => {

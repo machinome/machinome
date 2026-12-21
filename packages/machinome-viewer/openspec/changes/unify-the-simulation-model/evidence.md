@@ -758,3 +758,501 @@ Found, and what is done with each:
   that reads the input) cannot be replayed because the corpus's documents
   carry no tree. The framework's task 4.3 gives the corpus's documents
   what a runtime needs to know which inputs a part's placement reads.
+
+## The loader of the one form, the corpus of version 17, motors and instructions of several drivers
+
+Bench at `1d172b4c`, the tree clean. The widget's suite at 89 files: 86
+passed, 3 failed (`src/color.test.ts`, `src/conditional.test.ts`,
+`src/draw-on-change.test.ts`, on the `state-color` fixtures the framework's
+task 4.5 regenerated as version 17 and renamed), 1 skipped.
+
+### 4.2 The corpus of version 17, copied (done first)
+
+Done before the loader, so the loader's tests read the producer's own
+version 17 documents rather than hand-written ones. The framework's
+`packages/machinome/tests/machine-corpus.json` copied over
+`src/clocked-corpus.json` with `cp`; `cmp` finds them equal: 337,765
+bytes, md5 `af5c4c25c375f04399920133776f7b03`, 44 machines, 236 steps,
+2,312 recorded numbers, no negative zero; every document version 17 with
+its `machine` block and its `root`, none carrying `clocked`, `program` or
+`animation`; refusal kinds `ValueError` 3, `MachineError` 2,
+`TooManyEvents` 1, `JointRangeError` 1.
+
+`src/clocked/clocked-corpus.test.ts`: the bytes pinned (length, md5), the
+form pinned (44 machines, version 17, `machine` and `root` present,
+`clocked`, `program`, `animation` absent), the census 236 steps and 2,312
+numbers. **Red**:
+
+    npx --no-install vitest run src/clocked/clocked-corpus.test.ts
+    Error: clocked-corpus.json#Counter carries a clocked machine this viewer cannot execute: it declares version 8 and carries no `clocked` object. ...
+    Tests  37 failed | 7 passed (44)
+
+Every replayed machine fails to load (the pins, the census and the
+recorded named-signal comparison pass).
+
+### 4.1, the part that loads: the one form read beside the older versions
+
+**Red**, new in `src/clocked/document.test.ts` ("a version 17 document is
+read from its `machine` block", 6 tests, on the corpus's `SwitchMotor`,
+`MarbleCrank` and `BoundedTrain` and on `tests/fixtures/state-color/posed`,
+a version 17 machine with no `State`), in `src/partControls.test.ts` ("the
+one form: a control carries its coordinate's unit and domain", 2 tests,
+the controls of the framework's `machine_project/controls.py` `Selector`
+as `tests/base.published_document` publishes them, from a scratch script
+on the bench's venv, nothing written under `packages/machinome/`), and
+`src/version.test.ts` (`machinomeDocumentVersions` 1 to 17):
+
+    npx --no-install vitest run src/clocked/document.test.ts src/version.test.ts src/partControls.test.ts
+    → machine.json carries a clocked machine this viewer cannot execute: it declares version 8 and carries no `clocked` object. ...   (the six loader tests)
+    → (0 , controlCoordinates) is not a function
+    → expected [ 1, 2, ..., 16 ] to deeply equal [ 1, 2, ..., 17 ]
+    Tests  9 failed | 107 passed (116)
+
+**Built.**
+
+- `src/clocked/document.ts`: a document declaring version 17 or above is
+  read from `machine` (`ONE_FORM_VERSION`), an older one from `clocked`,
+  field for field the same, every refusal naming the block it read;
+  `machine.clock` must be `"time"`. `rates` and `plays` are read
+  (lists, refused by name otherwise). Each `rates` entry is read whole
+  (`readRate`: `sources` drivers, states or the part itself;
+  `coordinate`; `position` and `rate` and `travel` as expressions over
+  the bank and the memory; `switches`, one per branch its memory keeps,
+  each with its primitive, level, branch and shapes; `shapes` affine,
+  kinked or curved per driver); its memory ids are refused where they
+  collide with a declared id, the clock, the own-name or one another.
+  The memory is in the bank (`initial`, and so every snapshot) and in the
+  names an expression may read, and NOT in `order`; it starts at zero and
+  every motor is captured at the rest bank (`capturedAt`, the
+  framework's `_captured`), so `initial` is the corpus's first recorded
+  bank for `SwitchMotor` and `MarbleCrank`. A commit may name a motor's
+  part among its `sources` (`MarbleCrank`'s `crank.turn`), which its
+  `reads` leave out; each commit knows the inputs its level reads only
+  through a rate's `travel` (`rated`, the framework's `_rated`: the
+  drivers read, less those read without descending into a `travel`
+  binding). Each switch an input can move becomes a relation of the
+  runtime's own (`captures`: `either`, its `motor`, its published level
+  and shapes). The inputs a part's position reads (zero duration) are read
+  without descending into a `travel` binding, as the framework's
+  `_position_reads` poses the tree with `travel=False`. `LoadedMachine.clock`
+  is, for the one form, the clock where a motor reads it and `null`
+  otherwise, so a page offers its transport and `move('time')` exactly
+  where the clock moves something, as for an older document that declared
+  one.
+- `src/viewer.ts`: a document of version 17 or above is loaded as a
+  machine whatever it declares; with no `program`, its controls are read
+  against `controlCoordinates(document)` (`src/partControls.ts`): each
+  coordinate's `unit` and `domain` off the controls naming it, a `unit`
+  neither text nor null, a `domain` neither rotational nor translational,
+  or two controls disagreeing on one coordinate refused by the control's
+  name. A document carrying no `animation` keeps the timeline the viewer
+  starts with (`{fps: 30, frames: 360}`); nothing of it reads `$t`.
+- `package.json`: `machinomeDocumentVersions` 1 to 17. The API version is
+  not raised (task 4.17).
+
+**Found: the document does not publish where a play holds its follower at
+rest.** The engine starts a play's `held` memory where the rest render left
+the follower (`_rest_held`, `executor.py`), which is the model's own
+rest-default guard in `simulate()`. The `plays` entry publishes `source`,
+`follower`, `low`, `high` and the `held` id; the tree places the follower
+from the `held` id itself; `drivers`, `states` and `machine` carry nothing
+else; the spec ("The machine block publishes its plays", and "`machine`
+SHALL NOT carry a table of the BANK... every value in it is already
+published") assumes the memory needs no value of its own, and the
+generator's own consumer derivation (`_initial`) leaves the memory out.
+Shown by `BoundedTrain`'s step 0 (`signal x to 100`): the recorded bank
+holds `_play0_held: 0.0`, `_play1_held: 0.0`, which the document carries
+nowhere. A runtime starting the follower anywhere else poses the machine
+where it never stood. Not decided here: the loader refuses a document
+whose `plays` holds an entry, naming the entry, the follower, its source,
+the `held` id and that no rest position is published. Task 2.3 is stopped
+on it (below).
+
+**Not reached: a control of the one form still fails the placement
+check.** `readControls` checks that a turn's joint is posed by the
+coordinate (`leadingRotation(jointNode) !== control.coordinate`) and that
+an operation span is affine in it (`affineCoordinate(expression,
+control.coordinate)`), which a document of an earlier version satisfied
+because its operations read the program's coordinates; the one form's
+operations read the inputs (`Selector`: `["t", ["0", "(6.0 * setting)",
+"0"]]`). Controls on every machine are the viewer's task 4.8.
+
+**The three red files, green, changing only what the renaming and the new
+form required:**
+
+- `src/color.test.ts`: the fixture import `state-color/clocked` ->
+  `state-color/stated`; "selects the standard-produced posed runtime by
+  payload" now expects a machine for the posed fixture, which, being the
+  one form, carries one.
+- `src/conditional.test.ts`: the same import; the three tests that
+  declare a fixture or the corpus's `Bench` at 15 or 14 do it through a
+  new helper `dated(raw, version)`, which puts the block under the name it
+  had below 17 (`clocked` on a machine with a `State`, none without);
+  "the producer's own version 15 machines load as their kinds" reads
+  `Bench` at the version the framework now publishes, 17.
+- `src/draw-on-change.test.ts`: unchanged; its three failures were the
+  viewer reading `document.animation` of a document that carries none.
+
+Other tests that read the corpus's old block or the old version list,
+rewritten to the new form: `src/clocked/joint.test.ts` (`byTheClock`
+puts the clock where the motor's `travel` binding stands, drops the
+bindings of the memory and the `rates` entry, as it replaced the
+motor's inline expression before), `src/clocked/split.test.ts`
+(`twoInputs` pushes its bound into `machine`), `src/clocked/time.test.ts`
+(`Counter` has no motor, where it read `clocked.clock` null),
+`src/document.test.ts` (the refused version is 18; versions 1 to 17).
+`src/clocked/clocked-corpus.test.ts`: `Teeth` off `WAITING` (its last
+step, refused naming `crank`, `time` and `crank_dial`, now replays from
+the document's tree); `Regulator`, `Lift`, `ClockAlone`, `Joint`,
+`Bilinear` and `Cubic` off it (their motors are never switched, and they
+replay whole as published); `SwitchMotor`, `FastMotor`,
+`ReversibleEngine`, `MarbleCrank` waiting from their step 1 for the
+captures (group 2); `BoundedTrain` from 0, refused at load. The census
+test "keeps out of the list every machine whose documents need no
+memory" is rewritten as "holds in every recorded bank only what the
+document declares" (drivers, states, the clock, the memory of `rates`
+and `plays`), the corpus now declaring the memory.
+
+**Green**: `document.test.ts`, `version.test.ts`, `partControls.test.ts`
+116 passed; the replay 54 passed. Python: `tests/test_bundle.py` pinned
+to 1 to 17 (two places); `tests/test_bundle.py tests/test_version.py`: 12
+passed, 1 skipped, 1 failed, `test_describe_reports_the_packages_own_document_versions`
+on `BundleMissing` (no `widget/dist` on the bench). Both type checks clean.
+The whole widget suite: **89 files passed, 1 skipped; 2510 tests passed,
+2 skipped**.
+
+### 2.1 The corpus's motors fail on the runtime
+
+The corpus is the one copied at 4.2. With the loader of the one form, the
+replay taken off `WAITING` for every motor machine:
+
+    npx --no-install vitest run src/clocked/clocked-corpus.test.ts
+    × replays SwitchMotor       → SwitchMotor step 1 {"run":0} bank _rate0_rate: expected +0 to be 6
+    × replays FastMotor         → FastMotor step 1 {"run":1} bank _rate0_carried: expected +0 to be 45
+    × replays ReversibleEngine  → ReversibleEngine step 1 {"run":1} commits: expected +0 to be 1
+    × replays MarbleCrank       → MarbleCrank step 1 {"run":4} bank _rate0_b0: expected +0 to be 1
+
+Each is a motor whose memory a signal must capture: switched on in zero
+time (`SwitchMotor`, `ReversibleEngine`'s key), signalled on over a second
+(`FastMotor`), switched at a switch of its rate law (`MarbleCrank`). The
+six motors never switched (`Regulator`, `Lift`, `ClockAlone`, `Joint`,
+`Bilinear`, `Cubic`) replay whole already: their memory, captured at the
+rest bank by the loader, never changes, and their parts and events read
+it through the published `travel`. The four wait from their step 1.
+
+### 2.2 The memory, its captures and the pose through the published expression
+
+**Built** against 2.1's red, ported from `executor.py` in the same
+arithmetic and order (`src/clocked/machine.ts`, `document.ts`,
+`events.ts`):
+
+- `capturedAt` (`_captured`): what each rate carried, read from the bank
+  before; `since` the instant; the branches in switch order, then the
+  rate, read from the bank after with those written.
+- `capture` (`Machine._capture`): the motors whose rate reads an input of
+  the given set, whose rate or switches read a state an event wrote, or
+  which switched there.
+- The run: captured at its start for the inputs whose signal starts
+  there (`began === origin`) and those `pathOf` stops before any piece
+  (`early`); at each event for the states it wrote and the switches that
+  fired, what was carried read before the event (`atEvent`) and the rate
+  after (`working`); where a piece ends, for the inputs whose signal
+  arrived or was halted there. `pathOf` returns, per piece, the inputs
+  that stop moving where it ends, and `early` (`_path`'s `stopped`).
+- The switches of a rate law (`machine.captures`, read by the loader) are
+  located beside the commits (`located`), as an event is, firing on a
+  change of branch EITHER way (`either`, in `nextEvent` and
+  `nextEventJoint`), writing nothing (no `committed` call, so no
+  `commits` count), never reported nor counted as an event, and counted
+  toward the relation's row with no time between (`settling`; past the
+  maximum, `TooManyEvents` saying the rate never settles, the
+  framework's `_chattering`).
+- `locate` drops the inputs a relation reads only through a rate when
+  the clock does not move (`rated`); `refuseMovingTogether` does the same
+  for signals of zero duration, over every located relation.
+- `state()` leaves the memory out; `snapshot()` carries it; `restore`
+  captures, at the restored instant, every motor whose rate at the
+  restored bank is not the rate it was captured with (the glide a
+  snapshot was taken in, the framework's "Found on the way").
+- The pose: the bank a run poses carries the memory and the clock, and
+  the tree places a motor's part by the published `travel` binding; no
+  evaluator of the viewer's own.
+
+**Fixtures**: `src/clocked/rate-fixtures.json`, 16 scenarios over the
+framework's `tests/machine_project/motors.py` (its `test_machine_rate.py`
+scripts: the switched motor, the engine switched, a glide in one run and
+split, the key off during a glide, through zero rate, the marble crank,
+the train, the memory, the astrarium; and the refusals of 2.5 and the
+long runs of 2.5a), each the document `tests/base.published_document`
+publishes and, after each step, the engine's whole bank, its run record
+or refusal, and each named part's value: written by a scratch script run
+on the bench's venv (`.../scratchpad/p2/rates.py`, read-only use of the
+framework), the trees' `mtime` dropped.
+
+**Red**, new `src/clocked/rate.test.ts` (11 tests: each scenario replayed,
+the run's record, the whole bank, `state()` without the memory and each
+part's value by its published placement compared bit for bit; the memory
+in the snapshot and not in `state()` or `order`), shown against the
+runtime with its captures switched off (`memorised` made false, one line,
+put back):
+
+    npx --no-install vitest run src/clocked/rate.test.ts
+    → switched step 1 {"run":10} bank: expected { current: 1, presses: 1, …(4) } to deeply equal { _rate0_carried: +0, …(5) }
+    → engine step 2 {"run":10} commits: expected [ …(8) ] to deeply equal [ …(33) ]
+    → marble step 2 {"run":4} commits: expected [ { …(4) } ] to deeply equal [ { …(4) }, { …(4) } ]
+    → astrarium step 0 {"run":20} bank: expected { Object (enabled, wind, ...) } to deeply equal { _rate0_b0: 1, _rate0_b1: +0, …(7) }
+    → memory step 2 {"run":0.25} commits: expected [] to deeply equal [ { …(4) } ]
+    Tests  9 failed | 2 passed (11)
+
+(The train passes either way: its motor is never switched.)
+
+**Green**: `rate.test.ts` 11 passed, every number bit for bit, the
+astrarium included (its positions 0, -2, -1, -1, -1 doubles from the
+closed form, as the engine's). The corpus: `SwitchMotor`, `FastMotor`,
+`ReversibleEngine` and `MarbleCrank` replay whole and are off `WAITING`,
+`SwitchMotor`'s restore of a snapshot taken during a glide included.
+The runtime's tests: 14 files, 344 passed, `counters.test.ts` unchanged.
+
+### 2.3 `Play` in the runtime: stopped
+
+Not built. The document does not publish where a play holds its follower
+at rest (the finding under 4.1 above), so a runtime cannot start the
+`held` memory where the engine does, and the corpus's `BoundedTrain`
+shows it at its step 0. The loader refuses a document carrying a play by
+name; `BoundedTrain` stays on `WAITING` from its step 0, with that
+reason. The rest of the task (the captures of `held` where a signal on
+the chain's input starts, arrives or is halted, `_capture`'s
+`play.origin`; the follower placed by its published expression; a stop
+through the chain) waits on the decision of what the document publishes.
+
+### 2.4 A motor nothing reads costs a run nothing but its pose
+
+New in `src/clocked/counters.test.ts`, "a motor nothing reads costs a run
+nothing but its pose", 8 tests: the framework's `motor_class(6)` and
+`motor_class(6000)` (`rate-fixtures.json`'s `unread`, the documents as
+published and where the engine stands the shaft and the clock), switched
+on in zero time and run 0 s, then one run of 10 s, one of 1000 s, 60 runs
+and 6000 runs of 1/60 s: the counters read `requests` and `poses` equal
+to the runs and every other counter zero (no relation examined, no
+`nextEvent` call, no level evaluation, no solve); the bank changes in
+`time` alone, the memory included; the shaft, by its published placement
+over the bank the last run posed, and the clock bit for bit where the
+engine stands them (60.0, 6000.0, 6.000000000000008, 599.9999999999736
+at 6 degrees a second; 60000.0 to 599999.9999999737 at 6000).
+
+**Red then green**: the 8 passed when first run. Shown red against the
+runtime with its captures switched off (`memorised` false, one line, put
+back), the motor never captured at its switch:
+
+    npx --no-install vitest run src/clocked/counters.test.ts -t "nothing but its pose"
+    → expected 30 to be 60
+    → expected 3.000000000000004 to be 6.000000000000008
+    → expected 299.9999999999868 to be 599.9999999999736
+
+`counters.test.ts`: 40 passed, `TODAY` and `RECORDS` and 1.11's numbers
+unchanged. A frame at rest belongs to the page (task 4.4); what it will
+make, a run with nothing on its way, counts `requests` 1 and `poses` 1
+and changes `time` alone on such a machine.
+
+### 2.5 Refused by name when the signal is sent, nothing changed
+
+New in `src/clocked/rate.test.ts`, "refused by name when the signal is
+sent, nothing changed", 4 tests on the framework's `Cam`, `ProductRate`,
+`SineRateUnread` and `CubicPart` (`rate-fixtures.json`): each refusal of
+kind `ClockedError` (the framework's `MachineError`), naming the part,
+the inputs and the signal (`signal('throttle', ...)`), and saying why;
+the bank unchanged, a run of no time listing only the signals already on
+their way; then each scenario replayed against the engine (switched in
+zero time, the cam and the sine admitted, the sine's part at `600 *
+sin(2)` bit for bit). The fifth case, "a rate curved in a source when an
+event reads the part" (`SineRate`), is refused by the framework at
+construction (`_Motor.readable`): no document of it exists.
+
+**Red**:
+
+    npx --no-install vitest run src/clocked/rate.test.ts
+    × a rate multiplying two sources gliding together
+      → expected '(crankshaft.turn, turns) commits turn…' to contain 'multiplies'
+    × a rate curved in a gliding source; switched in zero time, admitted and exact
+      → sine refused: expected null not to be null
+    Tests  2 failed | 13 passed (15)
+
+The cam and the cubic part were refused already, by the event level
+curving along the names moving together (1.6's refusal, now over the
+level read through the motor's `travel`); the product was refused by the
+same rule, one relation too late and for the wrong reason; the sine
+rate, read by no event, was not refused at all.
+
+**Built** (`Machine._refuse_gliding_rates`, in `refuseMovingTogether`
+before the relations, as the framework calls it): for each motor, the
+inputs its rate reads that would glide on a timed piece, one of them
+sent; the rate's shape along them together (`shapeAlong`, the shape a
+level takes with every other name held) must be constant or affine;
+otherwise refused, saying the rate `multiplies` them where it is of
+degree two in them together, and `curves as ... glide(s)` otherwise. A
+rate relation has no description in the document, so it is named by its
+part (`the rate= relation moving 'crankshaft.turn'`) and its rate law
+shown with every binding written out (`LoadedRate.shown`:
+`((600.0 * key) * throttle)`, `(600.0 * sin(throttle))`, the framework's
+own texts).
+
+**A range on a part a motor moves** (ruling 18) is not refused at load:
+new "a range on a motor's part is not refused at load", 2 tests, on the
+framework's `RangedMotor` and `RangedShaft`, whose documents publish no
+bound (the engine judges the range, `judged`, and compiles no
+constraint); each loads and a run of 100 s halts nothing. They passed
+when first run: the loader of 4.1 refuses only a published constraint
+that reads the clock, and none is published (design decision 1, ruling
+18).
+
+**Green**: `rate.test.ts` 17 passed.
+
+### 2.5a A rate's switches are never refused for their number (ruling 20)
+
+New in `src/clocked/rate.test.ts`, "a rate's switches are never refused
+for their number", 2 tests:
+
+- the framework's `Alternating` (a rate of `72000` degrees a second on an
+  even turn of its own part and half of it on an odd one), one run of
+  ten seconds: no event, its two switches examined at 1334 instants
+  (`relations_examined` 2668: 1999 switches, 666 of them whole pairs
+  landing with a whole turn), admitted; the bank and the shaft
+  (`480060.00000001094`) bit for bit where the engine stands them;
+- the astrarium held at 20 s and wound slowly (`wind` 0 to 2 over 4 s,
+  half a degree a second against the shaft's one): the run refused,
+  `TooManyEvents`, naming the rate relation (`the rate= relation moving
+  'shaft.turn'`) and the switch's level as published, saying it
+  "retreats more slowly" and "no time passing", saying nothing of
+  splitting or of shorter runs; the snapshot and the state unchanged; and
+  the scenario replayed against the engine's refusal.
+
+**Red**: the row for each switch was built with the captures in 2.2 (a
+switch is located as a relation and counted by `settling`, which every
+fired relation goes through); both tests passed when first run. Shown red
+with the switch's own refusal switched off (the `relation.motor !== null`
+branch of `settling` made unreachable, one line, put back), the refusal
+then saying what a committing relation does:
+
+    npx --no-install vitest run src/clocked/rate.test.ts -t "retreats"
+    → expected 'the run machine.run(4): the committin…' to contain 'retreats more slowly'
+
+Without the row at all the run does not end: the switch fires at every
+representable instant over four seconds. Not shown for that reason.
+
+**Green**: `rate.test.ts` 19 passed.
+
+### 2.6 Group end
+
+Not closed: 2.3 is stopped (a play's rest position, above). Everything
+else of the group is built and shown; the suite and the counters are at
+3.2 below.
+
+### 3.1 An instruction naming several drivers
+
+**Red**, new in `src/clocked/signals.test.ts`, "an instruction naming
+several drivers", 4 tests: the corpus's `Product` given `Both: {targets:
+{a: 30, b: 30}, duration: 1}` and `Soroban` given `Push: {by: {earth_2:
+2.5, earth_9: 4}, duration: 1}` -- the two signals their scripts send by
+hand -- each signalled by name and run one second: the run equal, field
+for field, to the corpus's record of the same signals sent by hand (two
+entries, in the order the instruction states them; `Product` both
+`blocked` at the bound of degree two, `Soroban` one `completed` and one
+`blocked` on the repeated part), the whole bank as recorded; an
+instruction targeting a state still refused at load; and the request
+path's `trigger`, which moves one input, refusing such an instruction by
+name, nothing changed. `src/clocked/document.test.ts`'s "refuses one
+naming TWO drivers" is rewritten to the new rule, "accepts one naming TWO
+drivers, the signals it sends".
+
+    npx --no-install vitest run src/clocked/signals.test.ts src/clocked/document.test.ts
+    → signals.json carries a clocked machine this viewer cannot execute: its `instructions.Both` names 2 drivers ("a", "b"); an instruction under a clocked root is ONE request over ONE driver, and sequencing several is a program's job. ...
+    Tests  5 failed | 89 passed (94)
+
+**Built**: `readInstructions` (`src/clocked/document.ts`) checks every
+driver an instruction names (a state, the clock, an id nothing declares,
+an amount that is not a finite number each refused by name, as for one)
+and refuses only one naming none; `signal(name)` already sent the signals
+an instruction states, one per driver in the order stated (`named`, the
+framework's `Machine._named`). `trigger(name)` (`src/clocked/machine.ts`),
+the request path the page's buttons still take until group 4, plays one
+request and so refuses an instruction naming several drivers by name,
+rather than moving the first of them alone.
+
+**Green**: 94 passed.
+
+### 3.2 Group end, and the replay
+
+- The widget's whole suite, once: **90 files passed, 1 skipped; 2541
+  tests passed, 2 skipped** (70 s). At the start: 89 files, 86 passed and
+  3 failed. The new file is `src/clocked/rate.test.ts` (19 tests) with its
+  fixture `src/clocked/rate-fixtures.json`. vitest printed its known
+  unhandled `Timeout calling "onTaskUpdate"` once; no test failed.
+- `npx --no-install tsc --noEmit` and `... -p tsconfig.app.json`: clean.
+- The corpus: `src/clocked-corpus.json` and the framework's
+  `tests/machine-corpus.json` compare equal (`cmp`); the replay passes
+  every step and every recorded number of 43 of its 44 machines, bit for
+  bit, `Teeth`'s last step (from the document's tree) and the `Soroban`
+  included. `WAITING` holds one machine, `BoundedTrain`, from its step 0:
+  the document publishes no rest position for a play's follower (4.1's
+  finding), and the loader refuses it by name.
+- The counters: `counters.test.ts` holds 1.1's `TODAY` and `RECORDS` and
+  1.11's numbers unchanged, and 2.4's motor nothing reads at `requests`
+  and `poses` alone.
+- Tasks ticked: 2.1, 2.2, 2.4, 2.5, 2.5a, 3.1, 3.2, 4.2. Left: 2.3 and
+  2.6 (a play's rest position), 4.1 (its refusals of the older versions,
+  the next builder's).
+
+**The loader as left, for the next builder.** Every version 1 to 17
+loads (`package.json`'s `machinomeDocumentVersions`; the API version is
+still 35). The two paths meet in `assertRenderableScoped`
+(`src/viewer.ts`): a document of version 8, of version 17 or above, or
+carrying a `clocked` object is loaded by `loadClocked`
+(`src/clocked/document.ts`), which reads its block from `machine` from
+version 17 (`ONE_FORM_VERSION`) and from `clocked` below; a document of
+version 5 to 13 or carrying a `program` goes to `loadProgram`; one
+carrying both is refused. So a version 17 machine with no `State` is
+now a clocked machine on the page: `viewer.machine()` answers it, the
+posed driver chrome is not built for it, and `setDriver` writes the
+driver table it is not posed from (the next builder's handle and
+refusals). `LoadedMachine.clock`, which decides the transport and
+`move('time')`, is for version 17 the clock where a motor reads it (a
+`rates` entry exists) and `null` otherwise. Its controls are read against
+the controls' own `unit` and `domain` (`controlCoordinates`), and still
+fail the joint-placement check, which compares the joint's operations
+with the coordinate's name (task 4.8). A document with no `animation`
+keeps the viewer's starting timeline. `trigger` and the panel's presses
+refuse an instruction naming several drivers; `signal(name)` sends them.
+
+## Review of the loader of the one form and of groups 2 and 3 (21 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree
+(the index untouched, every change inside `packages/machinome-viewer/`).
+
+Run again: the widget's whole suite, **90 files passed, 1 skipped; 2541
+tests passed, 2 skipped**; both type checks clean; the widget's
+`src/clocked-corpus.json` is the framework's corpus byte for byte (`cmp`).
+43 of the corpus's 44 machines replay whole; `BoundedTrain` waits.
+
+Accepted as built. What it found, and what is done with each:
+
+- **A play's follower at rest is not in the document.** The engine starts
+  each play's held memory where the model's rest render left the follower
+  (`_rest_held`), a value the model's own code gives and nothing in the
+  document carries, so a second runtime cannot start a play. Not a word a
+  developer writes: the framework publishes it in the play's entry, red
+  first, and the corpus is regenerated; then task 2.3 here (`Play`) and
+  2.6 are built and `BoundedTrain` leaves the waiting list. One builder
+  does both sides.
+- **A rate's refusals cannot name the relation as written.** A commit
+  publishes `description` and `stated_by` so that a consumer's refusal
+  names what a reader finds in the model; a `rates` entry and its switches
+  publish neither, so the viewer names "the rate= relation moving
+  '<part>'" where Python names the relation and the switch as written.
+  The framework publishes them the same way, with the same builder.
+- **Controls of version 17 fail the placement check** that compared the
+  joint's operations with the coordinate's name: task 4.8's.
+
+For the next builder of the page: a version 17 machine with no `State` is
+now answered by `viewer.machine()`, the posed driver chrome is not built
+for it and `setDriver` writes a table nothing is posed from; versions 1 to
+17 all load, meeting in `assertRenderableScoped` (`src/viewer.ts`).

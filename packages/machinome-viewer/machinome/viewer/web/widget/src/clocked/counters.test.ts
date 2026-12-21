@@ -25,6 +25,7 @@ import { bindingTable } from '../bindings';
 import type { Manifest } from '../types';
 import { COUNTERS, counting } from './counters';
 import type { Counter, Counts } from './counters';
+import { evaluateExpression } from '../run/program';
 import { loadClocked } from './document';
 import { clockedMachine } from './machine';
 import type { ClockedMachine, SignalsAndRuns } from './machine';
@@ -353,5 +354,58 @@ describe('signals and runs cost what today\'s requests cost', () => {
       const nothing = Object.fromEntries(COUNTERS.map((key) => [key, 0]));
       expect(counts).toEqual({ ...nothing, requests: 1, poses: 1 });
     });
+  }
+});
+
+// ---------------------------------------------------------------------
+// A motor nothing reads costs a run nothing but its pose, however fast it
+// turns and however the time is cut, and its part stands exactly where
+// its rate has carried it (the framework's `test_machine_cost.MotorTest`).
+// `rate-fixtures.json`'s `unread` holds `motor_class(6)` and
+// `motor_class(6000)` as the framework publishes them, and where its
+// engine stands the shaft and the clock after each cut of the time.
+// ---------------------------------------------------------------------
+
+const unread = (JSON.parse(readFileSync(
+  new URL('./rate-fixtures.json', import.meta.url), 'utf8')) as {
+    unread: Record<string, {
+      document: Record<string, unknown>;
+      cuts: { runs: number; seconds: number; time: number; shaft: number }[];
+    }>;
+  }).unread;
+
+describe('a motor nothing reads costs a run nothing but its pose', () => {
+  for (const [rate, { document, cuts }] of Object.entries(unread)) {
+    for (const { runs, seconds, time, shaft } of cuts) {
+      it(`at ${rate} degrees a second, ${runs} run(s) of ${seconds} s`, () => {
+        const manifest = document as unknown as Manifest;
+        const url = `rate-fixtures.json#unread-${rate}`;
+        const loaded = loadClocked(
+          document as never, url, bindingTable(manifest, url));
+        let posed: Record<string, number> = {};
+        const machine = clockedMachine(loaded, {
+          pose: (bank) => { posed = bank; },
+        });
+        machine.signal('current', { to: 1, duration: 0 });
+        machine.run(0);
+        const before = machine.snapshot().bank;
+        const counts = counting(() => {
+          for (let at = 0; at < runs; at += 1) machine.run(seconds);
+        });
+        // The runs add to the clock and change nothing else the bank holds,
+        // the motor's memory included.
+        const { time: _then, ...rest } = before;
+        const { time: _now, ...after } = machine.snapshot().bank;
+        expect(after).toEqual(rest);
+        const nothing = Object.fromEntries(COUNTERS.map((key) => [key, 0]));
+        expect(counts).toEqual({ ...nothing, requests: runs, poses: runs });
+        // The part, by the placement the document publishes, over the bank
+        // the last run posed: bit for bit where the engine stands it.
+        const placement = (manifest.root.children ?? [])[0].operations[0];
+        expect(machine.state().time).toBe(time);
+        expect(evaluateExpression(loaded, placement[1] as string, posed))
+          .toBe(shaft);
+      });
+    }
   }
 });

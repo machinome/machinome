@@ -39,7 +39,7 @@ import { WidgetTree } from './tree';
 import { assertRenderable } from './viewer';
 import type { Manifest, ManifestNode } from './types';
 import posedFixture from '../../../../../tests/fixtures/state-color/posed/manifest.json';
-import clockedFixture from '../../../../../tests/fixtures/state-color/clocked/manifest.json';
+import clockedFixture from '../../../../../tests/fixtures/state-color/stated/manifest.json';
 import runningFixture from '../../../../../tests/fixtures/state-color/running/manifest.json';
 import runningCorpus from './running-corpus.json';
 import clockedCorpus from './clocked-corpus.json';
@@ -167,13 +167,22 @@ const mountable = (body: Record<string, unknown>, version: number): Manifest => 
   root: root([leaf([])]),
 } as unknown as Manifest);
 
+/** A document of the one form declared at an earlier `version`: its block
+ * under the name it had there, `clocked`, on a machine with a `State`, and
+ * no block on one without. */
+const dated = (raw: unknown, version: number): Record<string, unknown> => {
+  const { machine, ...rest } = structuredClone(raw) as Record<string, unknown>;
+  const stated = Object.keys((rest.states ?? {}) as object).length > 0;
+  return { ...rest, version, ...(stated ? { clocked: machine } : {}) };
+};
+
 describe('a version 15 document is executed by its payload', () => {
   it.each([
     ['posed', posedFixture, false, false],
     ['clocked', clockedFixture, true, false],
     ['running', runningFixture, false, true],
   ])('a standard-produced %s document, declared 15, runs as its own kind', (_name, raw, clocked, running) => {
-    const loaded = assertRenderable({ ...(raw as unknown as Manifest), version: 15 } as Manifest,
+    const loaded = assertRenderable(dated(raw, 15) as unknown as Manifest,
                                     '/fifteen.json');
     expect(loaded.machine !== null).toBe(clocked);
     expect(loaded.program !== null).toBe(running);
@@ -187,9 +196,10 @@ describe('a version 15 document is executed by its payload', () => {
       expect(loaded.program, name).not.toBeNull();
       expect(loaded.machine, name).toBeNull();
     }
+    // The framework now publishes its machine in the one form.
     const bench = corpusDocument(clockedCorpus, 'Bench');
-    expect(bench.version).toBe(15);
-    const loaded = assertRenderable(mountable(bench, 15), '/Bench.json');
+    expect(bench.version).toBe(17);
+    const loaded = assertRenderable(mountable(bench, 17), '/Bench.json');
     expect(loaded.machine).not.toBeNull();
     expect(loaded.program).toBeNull();
   });
@@ -206,7 +216,7 @@ describe('a version 15 document is executed by its payload', () => {
   });
 
   it('refuses both execution payloads together in version fifteen', () => {
-    const both = { ...clockedFixture, program: runningFixture.program, version: 15 };
+    const both = { ...dated(clockedFixture, 15), program: runningFixture.program };
     expect(() => assertRenderable(both as unknown as Manifest, '/both.json')).toThrow(/both/i);
   });
 });
@@ -249,7 +259,7 @@ describe('a conditional in a document declaring less than 15 is refused', () => 
       expect(() => assertRenderable(mountable(body, 14), `/${name}.json`), name)
         .toThrow(/version 14.*conditional/);
     }
-    const bench = corpusDocument(clockedCorpus, 'Bench');
+    const bench = dated(corpusDocument(clockedCorpus, 'Bench'), 14);
     expect(() => assertRenderable(mountable(bench, 14), '/Bench.json'))
       .toThrow(/version 14.*conditional/);
   });

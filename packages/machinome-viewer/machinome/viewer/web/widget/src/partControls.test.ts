@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   chooseMode, EDGE_ON, intersectPlane, MIN_RADIUS, readControls,
-  sweepAngle, TurnPlanner, visibleUpTo, worldLine,
+  sweepAngle, TurnPlanner, visibleUpTo, worldLine, controlCoordinates,
 } from './partControls';
 import type { Vec3 } from './partControls';
 import type { Manifest, ManifestNode, RawOperation } from './types';
@@ -834,5 +834,56 @@ describe('visibleUpTo filters the pick three.js will not (D5)', () => {
   it('stops at the scene, so a hidden scene root hides everything', () => {
     const { root, leaf } = chain([false, true, true, true]);
     expect(visibleUpTo(leaf, root)).toBe(false);
+  });
+});
+
+// A version 17 document publishes each control's coordinate with its
+// declared `unit` and `domain` (the framework's evidence, "What the
+// document says, decided in task 4.1"): the `program` that held them is
+// gone, and the table reads them off the controls themselves.
+describe('the one form: a control carries its coordinate\'s unit and domain',
+         () => {
+  const SELECTOR = {
+    'press selector': {
+      kind: 'button', part: ['selector', 'knob'], instruction: 'One detent',
+      joint: ['selector'], coordinate: 'selector.travel', unit: 'mm',
+      domain: 'translational', axis: [0.0, 1.0, 0.0], origin: [0.0, 0.0, 0.0],
+      operation_span: [0, 1],
+    },
+    'slide selector': {
+      kind: 'slide', part: ['selector', 'knob'], input: 'setting',
+      per_unit: 6.0, joint: ['selector'], coordinate: 'selector.travel',
+      unit: 'mm', domain: 'translational', axis: [0.0, 1.0, 0.0],
+      origin: [0.0, 0.0, 0.0], operation_span: [0, 1],
+    },
+  };
+  const published = (controls: unknown): Manifest => ({
+    format: 'machinome-export', version: 17, controls,
+  } as unknown as Manifest);
+
+  it('reads each coordinate\'s unit and domain off the controls', () => {
+    expect(controlCoordinates(published(SELECTOR), '/m.json')).toEqual({
+      coordinates: {
+        'selector.travel': { unit: 'mm', domain: 'translational' },
+      },
+    });
+    expect(controlCoordinates(published(undefined), '/m.json'))
+      .toEqual({ coordinates: {} });
+  });
+
+  it('refuses a domain or a unit it cannot read, by the control\'s name',
+     () => {
+    const sideways = structuredClone(SELECTOR);
+    (sideways['slide selector'] as Record<string, unknown>).domain = 'sideways';
+    expect(() => controlCoordinates(published(sideways), '/m.json'))
+      .toThrow(/"slide selector".*"domain".*"sideways"/);
+    const numbered = structuredClone(SELECTOR);
+    (numbered['press selector'] as Record<string, unknown>).unit = 3;
+    expect(() => controlCoordinates(published(numbered), '/m.json'))
+      .toThrow(/"press selector".*"unit".*3/);
+    const disagreeing = structuredClone(SELECTOR);
+    disagreeing['slide selector'].unit = 'deg';
+    expect(() => controlCoordinates(published(disagreeing), '/m.json'))
+      .toThrow(/selector\.travel.*"deg".*"mm"/);
   });
 });
