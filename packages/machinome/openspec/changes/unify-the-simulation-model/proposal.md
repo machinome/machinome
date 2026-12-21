@@ -415,11 +415,23 @@ given; `inventory.md` and `design.md` cite them as "ruling n".
     glides; a relation that reads it while the signal is on its way reads
     the fraction, and a model that must read a whole number at any instant
     rounds in its own law. The mechanistic engine stepped such an input
-    through whole values, and that promise is not carried. Whole-number
-    inputs counted in the catalogue's models that day: the pascaline demo
-    (ten), Poleni's `setting` (two copies), the Enigma's two switches,
-    which nothing's position reads and which change in zero time; the
-    Curta's setting inputs are plain numbers. "accept".
+    through whole values, and that promise is not carried. "accept".
+    The count given to the pilot that day was short (the pascaline demo's
+    ten, Poleni's `setting` in two copies, the Enigma's two switches, and
+    "the Curta's setting inputs are plain numbers", which is true of its
+    event-driven model only). Counted again on 21 December 2026 by syntax
+    tree over the main checkouts, studies and derived sources left out:
+    61 drivers declared `dtype=int` in the models, benches and tests of
+    11 machines: the Curta's posed model (`operand`, `initial_result`,
+    `initial_turns`, `subtract`) and its benches (19), the Enigma (18),
+    the pascaline demo (10), the OpenFlexure microscope (3), the pascaline
+    reconstruction (2), Poleni (one in each of two copies), the mechanical
+    multiplier (2), the split-flap (2), the marble machine, the demo
+    abacus and the Lumiere camera (one each). Task 3.12 met the
+    first whose law refuses a fraction: the mechanical multiplier's `pose`
+    raises on a station that is not whole, where the stepped ramp gave it
+    whole numbers. Each such model is read at its project's migration and
+    rounds in its own law where it needs a whole number.
 20. **A run is never refused for being long** (ruled on 21 December
     2026). The limit of a thousand events of one relation in one run was
     written for requests; with time running an engine idling for a minute

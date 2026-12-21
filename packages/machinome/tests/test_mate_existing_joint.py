@@ -68,10 +68,10 @@ class ExistingJointTest(BaseNodeTest):
             sim.run(1)
             self.assertEqual(sim.node.body.travel.value, 6)
             self.assertIs(sim.node.mount, sim.node.body.travel)
-            self.assertEqual({bound.coordinate for bound in sim._clocked.bounds},
+            self.assertEqual({bound.coordinate for bound in sim._machine.bounds},
                              {'body.travel'})
 
-    def test_clocked_state_drives_original_joint_through_handle(self):
+    def test_machine_state_drives_original_joint_through_handle(self):
         from machinome.simulation import State
         from machinome.math import floor
         class Register(AssemblyNode):
@@ -347,7 +347,7 @@ class ExistingJointTest(BaseNodeTest):
             controls = {'turn': Turn(body, request, coordinate=mount),
                         'press': Button(body, 'advance', coordinate=mount)}
         sim = Sim(Mounted())
-        self.assertEqual({bound.coordinate for bound in sim._clocked.bounds},
+        self.assertEqual({bound.coordinate for bound in sim._machine.bounds},
                          {'body.turn'})
         sim.signal('request', to=120)
         happened = sim.run(1)
@@ -355,7 +355,7 @@ class ExistingJointTest(BaseNodeTest):
                          ['blocked'])
         self.assertEqual(sim.node.body.turn.value, 90)
         self.assertTrue(all(control.coordinate == 'body.turn'
-                            for control in sim._clocked.controls))
+                            for control in sim._machine.controls))
         before = sim.snapshot()
         sim.signal('request', to=0)
         sim.run(1)

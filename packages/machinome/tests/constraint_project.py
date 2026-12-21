@@ -45,19 +45,19 @@ def nested_machine():
     return Nested
 
 
-def limited_machine(high=90, clocked=False):
+def limited_machine(high=90, retaining=False):
     from machinome.simulation import State
 
     class Limited(Machine):
         Machine.drive.disc.turn.constrain(range=(0, high))
-    if clocked:
-        class Clocked(Limited):
+    if retaining:
+        class Retaining(Limited):
             retained = State(default=0)
             Machine.crank.commits(
                 retained,
                 at=lambda source, target: lambda crank: crank >= 45,
                 law=lambda source, target: lambda crank: 1)
-        return Clocked
+        return Retaining
     return Limited
 
 

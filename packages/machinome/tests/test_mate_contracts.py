@@ -10,9 +10,8 @@ from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.node.frames import Frame
 from machinome.simulation import Button, Driver, Instruction, Sim, Slide, State, Turn
-from machinome.simulation.solving import UnsupportedLaw
+from machinome.simulation import MachineError
 from machinome.parameters import ParameterError
-from machinome.simulation.clocked import ClockedError
 from .base import BaseNodeTest
 from .test_mates import matrix_of
 
@@ -133,7 +132,7 @@ class MateContractTest(BaseNodeTest):
         move(sim, 'relief', to=20)
         move(sim, 'request', to=120)
         self.assertEqual(coordinate(sim, 'handle.travel'), 100)
-        controls = {control.name: control for control in sim._clocked.controls}
+        controls = {control.name: control for control in sim._machine.controls}
         self.assertEqual(controls['move'].coordinate, 'handle.travel')
         self.assertEqual(controls['press'].coordinate, 'handle.travel')
         self.assertEqual(controls['lift'].coordinate, 'handle.lift')
@@ -141,7 +140,7 @@ class MateContractTest(BaseNodeTest):
     def test_prismatic_mate_selects_slide(self):
         mount, _ = crank_mount(sliding=True, controls=True)
         sim = self.running(mount)
-        controls = {control.name: control for control in sim._clocked.controls}
+        controls = {control.name: control for control in sim._machine.controls}
         self.assertEqual(controls['move'].coordinate, 'handle.travel')
         self.assertEqual(move(sim, 'request', to=120).status, 'blocked')
         self.assertEqual(coordinate(sim, 'handle.travel'), 90)
@@ -195,21 +194,21 @@ class MateContractTest(BaseNodeTest):
                     unit.pawl.turn.constrain(range=(None, Bound(
                         lambda own, a, b: a + b, reads=reads)))
 
-    def test_untimed_bound_judges_at_enumeration_close(self):
+    def test_a_posed_bound_judges_at_enumeration_close(self):
         mount, _ = crank_mount(factory=True)
         node = mount()
         node.set_state(request=80, relief=0, lift_input=0)
         with self.assertRaises(JointRangeError):
             node.set_state(request=100, relief=0, lift_input=0)
 
-    def test_clocked_bound_and_constraint_use_existing_solver(self):
+    def test_machine_bound_and_constraint_use_existing_solver(self):
         mount, _ = crank_mount(factory=True, constrain=True)
-        class Clocked(mount):
+        class Retaining(mount):
             retained = State(default=0)
             mount.request.commits(retained,
                 at=lambda source, target: lambda value: value >= 40,
                 law=lambda source, target: lambda value: 1)
-        sim = Sim(Clocked())
+        sim = Sim(Retaining())
         moved(sim, 'request', to=120)
         self.assertEqual(sim.state['request'], 90)
 
@@ -242,9 +241,9 @@ class MateContractTest(BaseNodeTest):
         mated, ordinary = Sim(MatedRoot()), Sim(OrdinaryRoot())
         self.assertEqual(set(mated.state), set(ordinary.state))
         self.assertEqual(tuple((c.name, c.coordinate, c.joint, c.span)
-                               for c in mated._clocked.controls),
+                               for c in mated._machine.controls),
                          tuple((c.name, c.coordinate, c.joint, c.span)
-                               for c in ordinary._clocked.controls))
+                               for c in ordinary._machine.controls))
         for sim in (mated, ordinary):
             self.assertEqual(move(sim, 'unit.request', to=120).status, 'blocked')
             self.assertEqual(coordinate(sim, 'unit.handle.travel'), 90)
@@ -302,7 +301,7 @@ class MateContractTest(BaseNodeTest):
             lifting.drives(unit.mount.handle.lift)
             controls = {'slide': Slide(unit.mount.handle, entry, coordinate=unit.mount.travel)}
         sim = Sim(Machine())
-        control = sim._clocked.controls[0]
+        control = sim._machine.controls[0]
         self.assertEqual(control.coordinate, 'unit.mount.handle.travel')
         self.assertEqual(control.joint, ('unit', 'mount', 'handle'))
         self.assertIsNotNone(control.span)
@@ -361,12 +360,12 @@ class MateContractTest(BaseNodeTest):
                         pawl if sideways else handle, request, coordinate=travel)}
                 Sim(Bad())
 
-    def test_clocked_curved_bound_retains_existing_refusal(self):
+    def test_machine_curved_bound_retains_existing_refusal(self):
         held = {}
         def span(node):
             return (None, Bound(lambda own, read: 90 + read*read,
                                 reads=(held['pawl'].turn,)))
-        class Clocked(AssemblyNode):
+        class Retaining(AssemblyNode):
             request = Driver(default=0)
             relief = Driver(default=0)
             retained = State(default=0)
@@ -381,5 +380,5 @@ class MateContractTest(BaseNodeTest):
             request.commits(retained,
                 at=lambda source, target: lambda value: value >= 40,
                 law=lambda source, target: lambda value: 1)
-        with self.assertRaisesRegex(ClockedError, 'CURVES'):
-            Sim(Clocked())
+        with self.assertRaisesRegex(MachineError, 'CURVES'):
+            Sim(Retaining())

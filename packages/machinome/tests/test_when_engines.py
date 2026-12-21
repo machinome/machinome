@@ -16,7 +16,7 @@ from machinome.motion.joints import Bound, Prismatic
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Sim, State
 from machinome.simulation.enumeration import bind_declared_defaults
-from machinome.simulation.solving import UnsupportedLaw
+from machinome.simulation import MachineError
 from machinome.units.label import Label
 
 from .base import BaseNodeTest
@@ -138,20 +138,20 @@ def refused_bound(bound):
 class JumpInASideTest(BaseNodeTest):
     """A side of a conditional cannot itself jump in a planned law."""
 
-    def test_a_clocked_bound_with_a_jump_inside_a_side_is_refused(self):
+    def test_a_machine_bound_with_a_jump_inside_a_side_is_refused(self):
         bench = refused_bound(lambda x, h: m.when(h >= 1, m.floor(x), x))
-        with self.assertRaises(UnsupportedLaw) as caught:
+        with self.assertRaises(MachineError) as caught:
             Sim(bench())
         message = str(caught.exception)
         self.assertIn("seat.travel", message)
         self.assertIn('side of a conditional', message)
         self.assertIn('floor', message)
 
-    def test_a_clocked_event_level_holding_a_conditional_is_refused(self):
+    def test_a_machine_event_level_holding_a_conditional_is_refused(self):
         """An event level keeps its rule of exactly one jump node, which
         a conditional's condition beside the level's own comparison
         exceeds."""
-        from machinome.simulation.clocked import ClockedError
+        from machinome.simulation import MachineError
 
         class Chosen(AssemblyNode):
             lift = Driver(default=0.0, range=(0.0, 1.0))
@@ -162,7 +162,7 @@ class JumpInASideTest(BaseNodeTest):
                     count > 0, lift, 2 * lift) >= 1,
                 law=lambda sources, targets: lambda lift, count: count + 1)
 
-        with self.assertRaises(ClockedError) as caught:
+        with self.assertRaises(MachineError) as caught:
             Sim(Chosen())
         message = str(caught.exception)
         self.assertIn('its at= is not ONE jump node', message)

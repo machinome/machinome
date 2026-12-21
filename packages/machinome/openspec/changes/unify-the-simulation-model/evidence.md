@@ -2442,3 +2442,533 @@ By the session that ordered the work, before the commit.
   viewer's `stage.py` (a stub keeps `compiled_program` answering) and its
   committed fixtures; the movie's `evaluate.py` (`sim.move`, `sim.trigger`)
   and its seesaw fixture (`Time(loop=20)`, `self.time`).
+
+## Phase 3, closed (tasks 3.10 to 3.13)
+
+Bench at `c57e8b4d`, clean; the simulation suite (the command of the
+review above) at **948 passed, 1081 subtests** before anything was
+changed.
+
+## 3.10 The table of refusals, in one module
+
+New `machinome/simulation/refusals.py`: every removed word of design
+section 22 that the framework refuses in this phase, spelled there and
+nowhere else, with the function or class each place of refusal calls:
+a simulation's removed members (`simulation_member`, read by
+`Sim.__getattr__`; `instant_member`, read by `_At.__getattr__`, so
+`sim.py` defines no member named after a removed word), a step given to
+`Sim` or to a scenario, words on a named signal, `@testing_steps(n)`
+with no end, the three time declarations (`Time` in `motion/ports.py`
+raises what the table builds) and `self.time` (`read_time`), `Follow`,
+`ConvexProfile` and `profile_overlap`, the names
+`machinome.simulation` no longer exports (`REMOVED_EXPORTS`, read by
+the package's `__getattr__`), the module that is no longer there
+(`REMOVED_MODULES`, refused by an import hook the package installs at
+the end of `sys.meta_path`, asked only for a module no finder found),
+and the two models the engine cannot take. The module imports nothing
+when it is imported; the error class of a refused model is imported
+when a model is refused. Texts kept as they were where a refusal
+already stood; changed: the removed exports now name `MachineError`
+imported from `machinome.simulation` (they named `ClockedError` at its
+old path).
+
+- `MachineError` (was `ClockedError`) and `TooManyEvents` are defined
+  in `simulation/solving.py`, under the engine, so the locator raises
+  them itself: `UnsupportedLaw` and `TooManyCrossings` are gone, their
+  raises `MachineError` and `TooManyEvents` (whose inner message no
+  longer speaks of ticks; the executor restates it). `ClockedSnapshot`
+  is `MachineSnapshot`. Both public names are exported from
+  `machinome.simulation` (`_EXPORTS`), `ClockedError` and
+  `ClockedSnapshot` are refused there by name.
+- A position law reading the coordinate it drives and a dependency
+  cycle raise `MachineError` where the tree is first enumerated, which
+  `Sim(...)` does on construction (`motion/couplings.py`: `_refuse`,
+  and `_refuse_a_cycle` wherever a relation of the cycle is bound twice
+  or left waiting). A cycle is found among one assembly's relations of
+  several ends (the ones read forward only), a play excluded (the
+  engine refuses a cycle of plays by name, as before); it is looked for
+  only on a refusal's path, so an enumeration that succeeds pays
+  nothing. `MachineError` is a `CouplingError`, as `ClockedError` was,
+  so a plain build that met the self-read before still refuses with the
+  class it caught.
+- `simulation/follow.py` deleted (`Follow` is exported from the table);
+  `simulation/profile.py` is the import path of `ConvexProfile` and
+  `profile_overlap` (the Curta's tools import them from it) and only
+  re-exports them from the table.
+
+Red, new `tests/test_machine_refusals.py` (one test per row; the rows of
+a command, a page and the viewer are phase 4's and the companion's),
+run on the committed head (`git archive HEAD` into
+`.../scratchpad/p3c/head`, the test copied in):
+
+    pytest tests/test_machine_refusals.py -q          12 failed, 21 passed
+      E   ImportError: cannot import name 'MachineError' from 'machinome.simulation'
+      E   AssertionError: 'MachineError' not found in 'machinome.simulation.UnsupportedLaw is not a name of machinome: a model the simulation cannot take raises ClockedError, imported from machinome.simulation.clocked.'
+      E   AssertionError: 'MachineError' not found in '... TooManyCrossings ... raise ClockedError, imported from machinome.simulation.clocked.'
+      E   AssertionError: TypeError not raised                (import machinome.simulation.clocked, three ways)
+
+and what the two models raised there (`.../scratchpad/p3c/red310.txt`):
+
+    ReadsItself, CountingReadsItself    CouplingError -- (rack, wheel.turn) drives wheel.turn, stated by ...
+    Cycle, CountingCycle                UnreachedCoordinate -- (a, b.turn) drives c.turn: waiting for b.turn. ...
+    RestingCycle                        DoublyBound -- c.turn would be bound by the relation (a, b.turn) drives c.turn and by the author's simulate(). ...
+
+Green after the table: every row but the import of the old module (its
+three ways stay red until task 3.11 renames the engine's file).
+Tests moved to the renamed names, each still asserting what it
+asserted: every `ClockedError`, `ClockedSnapshot` and `UnsupportedLaw`
+of the framework's tests is `MachineError` or `MachineSnapshot`
+imported from `machinome.simulation`, and `TooManyEvents` is imported
+from `machinome.simulation.solving`;
+`test_clocked_time...test_no_tolerance_is_introduced_on_the_clock` pins
+the import line naming `TooManyEvents`; `test_lazy_test_framework`'s
+table of exports gains `MachineError` and `MachineSnapshot` and reads
+`Follow` from the table.
+
+The last row of the table, the import of the module that is no longer
+there (`import`, `from ... import` and `importlib.import_module`), went
+green with task 3.11, which renamed the engine's file: 37 passed, 50
+subtests (`tests/test_machine_refusals.py` with `tests/test_machine_names.py`).
+
+## 3.11 The names
+
+Red, new `tests/test_machine_names.py`, before any rename (with the
+table of 3.10 in place):
+
+    pytest tests/test_machine_names.py -q
+    E   AssertionError: Lists differ: ['machinome/core/builder.py:22: compiled_c[77855 chars]ine'] != []
+    E   First list contains 889 additional elements.
+    (889 lines in 114 files: `tests/test_clocked_document.py` 134,
+     `machinome/core/serializer.py` 62, the engine 56, the corpus generator 49, ...)
+
+What it reads: the text of every file of `machinome/`, `tests/` and
+`tools/` but a JSON document (a published document or the corpus, whose
+form is phase 4's), and the path of every Python module and directory,
+for the identifiers of design section 21; outside the table of refusals,
+its test and itself. Two spellings of the published document are left to
+phase 4 and not read: the quoted (or back-quoted) name of the document's
+block, `clocked`, and `CLOCKED_DOCUMENT_VERSION`. And, by file, names
+another package's committed files still hold (`PINNED`), each to go when
+the viewer's fixtures, page and capture stage and the manual are written
+for the one document: the classes `Clocked`, `InvalidClocked` and
+`ClockedStateColor` of `tests/color_project/model.py` (their names are in
+the identities of the viewer's committed `state-color` documents, which
+`tests/test_when.py` and `tests/test_material_document.py` compare byte
+for byte), the receipt's `clocked_identity` and the fixture folders
+`invalid-clocked`, `clocked-state` of those export scripts, the manual's
+page `09-clocked`, the viewer panel's class `clocked-controls`, and in
+the serializer the name `compiled_clocked` and the keyword `clocked=` of
+`document_body`, which the viewer package's capture stage
+(`machinome/viewer/web/stage.py`) imports and passes: kept as a
+three-line forward to `compiled_machine` and `machine=`, so a capture
+does not break before the viewer's companion is written. It also pins
+ruling 2 and ruling 16: `MachineError` and `MachineSnapshot` in
+`machinome.simulation.__all__` and in no other `__all__` of the
+framework, `Run`, `Commit`, `Stop` and `TooManyEvents` in none, and
+`TooManyEvents` a `MachineError`.
+
+Files renamed (old path to new), with `mv`:
+
+| Old | New |
+| --- | --- |
+| `machinome/simulation/clocked.py` | `machinome/simulation/executor.py` |
+| `machinome/simulation/follow.py` | deleted (`Follow` is the table's, exported from `machinome.simulation`) |
+| `tools/generate_clocked_corpus.py` | `tools/generate_machine_corpus.py` |
+| `tests/clocked-corpus.json` | `tests/machine-corpus.json` |
+| `tests/clocked_project/` | `tests/machine_project/` |
+| `tests/clocked_documents/` | `tests/machine_documents/` |
+| `tests/test_clocked_time.py` | `tests/test_machine_clock.py` (`test_machine_time.py` exists) |
+| `tests/test_clocked_refusals.py` | `tests/test_machine_state_refusals.py` (`test_machine_refusals.py` is 3.10's) |
+| `tests/test_clocked_{bounds,corpus,declaration,document,endpoint,identity,publication,register,sim,solver}.py` | `tests/test_machine_{...}.py` |
+
+Names renamed, design section 21 and the internal names that follow it:
+`ClockedError` -> `MachineError` and `TooManyEvents`, defined in
+`simulation/solving.py` (`TooManyEvents` a `MachineError`);
+`ClockedSnapshot` -> `MachineSnapshot` (the executor); both exported from
+`machinome.simulation` only. `Clocked` -> `Machine`, `clocked_of` ->
+`machine_of`, `compile_clocked` -> `compile_machine`, `Sim._clocked` ->
+`Sim._machine`, `motion.ports.clocked_marking`/`clocked_owned` ->
+`machine_marking`/`machine_owned`; in the serializer `compiled_clocked`
+-> `compiled_machine`, `clocked_block` -> `machine_block`,
+`ClockedDocumentError` -> `MachineDocumentError`, the parameter
+`clocked=` of `document_version`, `bind_document`, `document_body` and
+`compiled_controls` -> `machine=`. `UnsupportedLaw` -> `MachineError`,
+`TooManyCrossings` -> `TooManyEvents` (both classes gone).
+`Request` -> `Run`: the request path that survived as a private path of
+the executor (`Machine.move`, `Request`, `_clipped`, `_next_event`,
+`_input`, `Bounded.bound_at`/`value_at`) is deleted, and `Commit` keeps
+`relations`, `targets`, `time`, `signals` (no `fraction`, `value`),
+`Stop` keeps `coordinate`, `side`, `bound`, `value`, `time`, `signals`
+(no `input`, `fraction`; `value`, the coordinate where it stopped, is
+read by `test_machine_bounds`). `_RequestSteps` is not the request path:
+the run's own locator (`Committing.next_event`, called by `_locate`)
+uses it, so it stays under its name. Docstrings and comments that said
+"clocked", "CLOCKED", "untimed" or cited the archived change
+`publish-the-clocked-machine` by name now say what they meant (a machine,
+a root with a `State`, the simulation, the executor).
+
+Tests rewritten to the new rule, named: `test_machine_cost.TodayTest`
+(1 test) is deleted with the request path it drove; `TODAY` and
+`RECORDS` stay literals and stay asserted by signals and runs
+(`SignalledTest`: every record equal, the pinned counters, `requests`
+and `poses` equal to `TODAY`, `bound_clips` and `bound_evaluations` no
+more than `TODAY`'s, design section 23). Moved, each assertion kept:
+`test_time_base.DeclarationRefusedTest` (6) and
+`test_motion_package...test_the_moved_time_base_is_the_refusal_of_one`
+into `test_machine_refusals.DeclarationRefusedTest`;
+`test_clocked_sim...test_trigger_is_not_refused_as_a_cadence` into
+`test_machine_refusals.SimulationWordsTest`. Removed as a duplicate of
+`SimulationWordsTest.test_what_a_machine_was`: the loop over
+`sim.running`/`sim.clocked` in
+`test_machine_sim...test_a_machine_sim_takes_no_dt_and_holds_the_bank`.
+Test fixtures renamed: `materials_project.ClockedCabin` ->
+`CountingCabin`; test-local `Clocked` classes -> `Retaining`
+(`constraint_project.limited_machine(retaining=)`,
+`test_ancestor_constraints`, `test_mate_contracts`) and `Counting`
+(`unit_label_roots`); `self.untimed` -> `self.body`,
+`untimed_stdout` -> `stdout_without_times`, and the test methods whose
+names held a removed word.
+
+Committed fixtures regenerated, each diff shown to be the rename only:
+`tests/machine-corpus.json` (`tools/generate_machine_corpus.py`): 42
+identities (a fixture's identity reads its module, now
+`tests.machine_project.*`), two refusal kinds `ClockedError` ->
+`MachineError`, `generated_by` and `corpus`; the five
+`tests/machine_documents/*.json`: each its identity only. The digest
+`test_model_app.P4_SHA256` of the calculator's `viewer.json`: the same
+document built on the committed head and on the bench differs only in
+the fixtures' folder in its model paths and in the identity
+(`.../scratchpad/p3c/p4_head.json`, `p4_bench.json`); the literal is the
+bench's, `77c10100...`, its comment saying so.
+
+Found on the way and fixed (tooling): the corpus generator's
+`_degree_of` read a level with no binding as a constant (`as_node` of a
+parsed tree wraps it whole); it now rebuilds the parsed tree as the
+engine's graph, so `Bilinear` and `Cubic` count as degree two in the
+corpus's inventory (the guard already removes them with `Product` and
+`ReversibleEngine`).
+
+Other packages: the FreeCAD node type and the engine and node-type
+packages import none of the renamed names; nothing in them changed. The
+viewer's, the movie's and the studio's are listed in the phase's report
+for their companions.
+
+Green: `tests/test_machine_names.py` 5 passed; the simulation suite (its
+command now names `tests/test_machine_*.py`, the clocked files being
+renamed) **976 passed, 1125 subtests**; the other files the renames
+touched (26 files: `test_lazy_test_framework`, `test_ancestor_constraints`,
+`test_mate_contracts`, `test_when*`, `test_material_document`,
+`test_layers`, `test_unit_labels`, `test_manager_test`, `test_snapshot`,
+`test_web_viewer_capture`, `test_export*`, `test_model_app`, ...): 761
+passed, 32 skipped, the two reds of the missing viewer bundle, and
+`test_model_app.NoAppTest.test_p4_...` until its digest was taken again
+(above).
+
+## 3.12 Three projects posed today, stepped against the one engine
+
+Copies in `.../scratchpad/p312/{today,bench}/` (rsync of the project's
+`pyproject.toml` and the folders its model and tests read, no `_build`,
+no `.git`; read from `projects/` only), one copy run unchanged with the
+workspace's environment, which runs framework main (`2f426ae3`), the
+other rewritten and run with the bench's. Measured by
+`.../scratchpad/p312/measure.py <side> <project>`, run in the copy: the
+import, the node's construction, `Sim(...)`'s construction, the meshes,
+and the project's own scenario (its instructions at its instants and
+its runs, with a cadence where the test has one, a counter standing for
+the test's assertion), counting the poses (today: the stepped loop's
+`node.set_state` calls; the bench: the executor's `poses` counter).
+
+Chosen: the calculator `Calculators/calculators-reconstruction/abacus`
+(`c624c9f`; CadQuery; fourteen ranged drivers, two instructions, a
+scenario at `dt = 0.05`), the robot `Robotic-Arms/open_manipulator`
+(`33dc35f`; STL; four ranged revolute joints and a ranged gripper, five
+instructions, a scenario at `dt = 0.1`), and the motor of
+`Actuators/OpenTorque-Actuator` (`4a3446a`; CadQuery and STEP;
+`ActuatorPosePreview` turns the rotor `360 * self.time`, a scenario at
+`dt = 0.5`): the windmill's case, a part a formula of the time turns,
+which becomes a default-on motor.
+
+### The abacus
+
+Today, unchanged copy: `{"import_s": 1.619, "node_s": 0.141, "sim_s":
+0.806, "meshes_s": 0.038, "scenario_s": 0.09, "poses": 60,
+"cadence_calls": 6, "time": 3.0}`, every driver at 0 after `Clear`
+(meshes from the copy's warm build).
+
+Bench copy, rewritten: `dt = 0.05` dropped from `AbacusScenarioTest`,
+`sim.at(0.0).trigger(...)` and `sim.at(1.5).trigger(...)` written
+`.signal(...)`. **Finding: `Sim(Abacus())` is refused at construction**:
+
+    machinome.node.qualified.DriverIdError: cannot qualify driver 'travel' through node segment 'Column 7': a qualified driver id must be a legal identifier in the runtimes that evaluate it, and 'Column 7' is not (a list-held child is named <attribute>-<index>). Hold the node on its own attribute, or move the driver off it.
+      (executor.py `compile_bounds` -> solving.py `qualified_coordinates` -> qualified.py `driver_id`)
+
+The abacus names its list-held columns `name=f"Column {n}"`. A stepped
+`Sim` never compiled the ranges of a posed machine; the one engine
+compiles every ranged joint at construction (design section 17,
+"Construction", which counted two consequences, neither measured), and
+the chain of each is addressed by a qualified id, which a node name
+with a space cannot be part of. A third consequence, met here: a
+posed machine whose children carry names that are not identifiers, and
+whose descendants declare ranged joints, cannot be simulated until its
+names are. Not a missing word: the project names its columns as
+identifiers.
+
+With the columns named `column_{n}` on the copy, the next refusal is
+the framework's own naming:
+
+    machinome.node.qualified.DriverIdError: cannot qualify driver 'travel' through node segment 'earth_beads-0': ... (a list-held child is named <attribute>-<index>). Hold the node on its own attribute, or move the driver off it.
+
+`qualified_coordinates` (`simulation/solving.py`), which
+`compile_bounds` calls on every construction, qualifies EVERY joint
+coordinate of the tree, ranged or not, and a joint of a node held in a
+list -- named `<attribute>-<index>` by the framework -- has no
+qualified id. So a posed machine with a joint on a list-held child
+cannot be built into a simulation at all on the one engine, where its
+stepped `Sim` ran (and where, on framework main, a machine with a
+`State` or a running root would have been refused the same way). Making
+the abacus run would mean holding each of its 35 beads on an attribute
+of its own: not the smallest rewrite. **Finding, for the pilot; not
+fixed** (the qualification of every coordinate at construction is the
+engine's compile as the design states it; which coordinates it should
+qualify is a design decision). The abacus is left there and the
+calculator measured is the mechanical multiplier.
+
+### The mechanical multiplier, in the abacus's place
+
+`Calculators/mechanical-multiplier` (`d8223e4`; STL; two integer
+drivers `west_factor` and `east_factor`, `dtype=int`; two prismatic feet
+ranged by numbers and by a `Bound` reading the west factor; three
+instructions of one second; `MechanicalMultiplierScenario` at
+`dt = 0.1` with a cadence of 0.2 s). Copied: `pyproject.toml`,
+`simulation/`, `sources/`.
+
+Today, unchanged copy, twice (the second with the copy's meshes warm):
+
+    {"import_s": 0.901, "node_s": 0.091, "sim_s": 0.003, "meshes_s": 0.734, "scenario_s": 0.01, "poses": 30, "cadence_calls": 15, "time": 3.0, "state": {"east_factor": 12, "west_factor": 2}}
+    {"import_s": 0.879, "node_s": 0.087, "sim_s": 0.003, "meshes_s": 0.004, "scenario_s": 0.01, "poses": 30, "cadence_calls": 15, "time": 3.0, "state": {"east_factor": 12, "west_factor": 2}}
+
+Bench copy, rewritten: `dt = 0.1` dropped, the three
+`sim.at(t).trigger(...)` written `.signal(...)`. The simulation is
+built (node 0.087 s, `Sim` 0.004 s; the four ranges of the feet
+compiled as stops, none judged), and **the first run is refused**:
+
+    ValueError: select numbered stations 1–10 and west + 2 through 12
+      (the project's `simulation/kinematics.py:pose`, reached from the
+       pose the cadence makes at 0.1 s; the machine stays at 0 s)
+
+The model's law takes whole stations only, and the stepped loop's ramp
+of an integer driver held a whole number at every tick; a signal carries
+`east_factor` from 12 to 11 through 11.9 at 0.1 s. This is design "Open
+Questions", item 7 ("the whole intermediate values of a signal on an
+integer driver, which the mechanistic ramp guaranteed"), met by a
+project that depends on it. **Finding, for the pilot.** Running it on
+the bench needs the model's law to accept a fraction (or to be given a
+`floor`), which changes what the model says; not done.
+
+### The robot arm
+
+`Robotic-Arms/open_manipulator`, model `OpenManipulatorX` (`33dc35f`;
+STL; five ranged drivers, four ranged revolute joints and two ranged
+gripper slides; five instructions; `OpenManipulatorXScenarioTest` at
+`dt = 0.1`: each instruction at the instant the last ended, run for its
+duration, 7.5 s in all). Copied: `pyproject.toml`, `simulation/`, the
+`open_manipulator_x` meshes and URDF of `open_manipulator_description/`.
+
+Rewritten on the bench copy: `dt = 0.1` dropped and
+`sim.at(sim.time).trigger(instruction)` written `.signal(instruction)`;
+nothing else.
+
+    today  {"import_s": 0.874, "node_s": 0.126, "sim_s": 0.004, "meshes_s": 0.969, "scenario_s": 0.055, "poses": 75, "time": 7.5, "state": {"base_yaw": 35.0, "elbow": -35.0, "grip": 20.0, "shoulder": 15.0, "wrist": 20.0}}
+    today  {"import_s": 0.893, "node_s": 0.126, "sim_s": 0.004, "meshes_s": 0.019, "scenario_s": 0.054, "poses": 75, ...the same state}
+    bench  {"import_s": 0.658, "node_s": 0.116, "sim_s": 0.008, "meshes_s": 0.936, "scenario_s": 0.004, "poses": 5, ...the same state}
+    bench  {"import_s": 0.743, "node_s": 0.121, "sim_s": 0.009, "meshes_s": 0.019, "scenario_s": 0.004, "poses": 5, ...the same state}
+
+The bench compiles 12 stops on the six ranged coordinates (none judged)
+at construction, which a stepped `Sim` never did: construction 4 ms to
+8-9 ms. The scenario poses once a run (5) where the stepped loop posed
+once a tick (75), and takes 4 ms where it took 55 ms; it lands every
+instruction exactly, as the test asserts.
+
+The project's whole test module through `machinome test
+--no-verdict-store simulation/test_open_manipulator_x.py` (14 tests, the
+scenario among them), meshes warm: today `Ran 14 tests in 2.26 seconds:
+14 passed`, wall 3.35 s; bench `Ran 14 tests in 2.26 seconds: 14
+passed`, wall 3.16 s.
+
+### The motor: the actuator's rotor
+
+`Actuators/OpenTorque-Actuator` (`4a3446a`; CadQuery and STEP).
+`OpenTorqueActuator` is posed (one ranged driver, three instructions,
+`ActuatorInstructionScenarioTest` at `dt = 0.5` with a cadence of
+0.5 s over 17 s); `ActuatorPosePreview` turns the motor's rotor
+`self.input_angle + 360.0 * self.time`, the windmill's case, and its
+test keyframes `time=1.0` for one motor turn. Copied: `pyproject.toml`,
+`simulation/`, `STEP/`.
+
+Rewritten on the bench copy: `dt = 0.5` dropped and the three
+`sim.at(...).trigger(...)` written `.signal(...)` in `test_actuator.py`;
+the preview's formula of the time written as a motor on a driver that
+is on from the moment the machine is built, the base class's
+`simulate()` (which binds the rotor to the input) replaced by none:
+
+    def _turned(sources, target):
+        return lambda input_angle, on: input_angle
+
+    def _motor(sources, target):
+        return lambda input_angle, on: 360.0 * on
+
+    class ActuatorPosePreview(OpenTorqueActuator):
+        on = Driver(default=1, range=(0, 1))
+        (OpenTorqueActuator.input_angle & on).drives(
+            OpenTorqueActuator.motor_rotor.spin, law=_turned, rate=_motor)
+
+        def simulate(self):
+            pass
+
+(`simulation/reducer.py`'s `ReducerPosePreview` reads `self.time` the
+same way, for `test_reducer.py`, which was not measured.)
+
+The scenario (`measure.py`):
+
+    today  {"import_s": 1.63, "node_s": 0.106, "sim_s": 0.768, "meshes_s": 4.011, "scenario_s": 0.017, "poses": 34, "cadence_calls": 34, "time": 17.0, "state": {"input_angle": 0.0}}
+    today  {"import_s": 1.575, "node_s": 0.099, "sim_s": 0.784, "meshes_s": 0.014, "scenario_s": 0.016, "poses": 34, ...}
+    bench  {"import_s": 1.555, "node_s": 0.107, "sim_s": 0.599, "meshes_s": 3.701, "scenario_s": 0.014, "poses": 34, ...}
+    bench  {"import_s": 1.653, "node_s": 0.115, "sim_s": 0.61, "meshes_s": 0.014, "scenario_s": 0.015, "poses": 34, ...}
+
+34 poses on both sides: the stepped loop poses each of its 34 ticks, the
+one engine each of the 34 cadence instants (design section 17, "the same
+test with `every(dt)` poses the same `n` times"). Every instruction
+lands; the driver ends at 0.
+
+The motor (`.../scratchpad/p312/preview.py`: the preview built with its
+defaults bound, keyframed at 1, 0.25 and 8 s, then 37 keyframes from 0
+to 1 s, as a film of it would take them):
+
+    today  {"node_s": 0.917, "keyframe_1.0": {"s": 0.001, "sun": 360.0, "carrier": 45.0}, "keyframe_0.25": {"s": 0.0, "sun": 90.0, "carrier": 11.25}, "keyframe_8.0": {"s": 0.0, "sun": 2880.0, "carrier": 360.0}, "sweep_37_instants_0_to_1_s": 0.015, "sweep_last": 360.0}
+    bench  {"node_s": 0.666, "keyframe_1.0": {"s": 0.004, "poses": 1, "sun": 360.0, "carrier": 45.0}, "keyframe_0.25": {"s": 0.004, "poses": 1, "sun": 90.0, "carrier": 11.25}, "keyframe_8.0": {"s": 0.004, "poses": 1, "sun": 2880.0, "carrier": 360.0}, "sweep_37_instants_0_to_1_s": 0.102, "sweep_last": 360.0}
+
+The same positions at every instant. A keyframe is a run from rest on
+the bench (ruling 10): it builds the engine over the tree and runs to
+the instant, one pose, 4 ms where today's keyframe bound the time in
+under 1 ms; a sweep of 37 instants 102 ms where it took 15 ms.
+
+The project's test module through `machinome test --no-verdict-store
+simulation/test_actuator.py` (6 tests; the scenario checks the seat
+inventory, B-rep, at each of its 34 cadence instants), meshes warm:
+today `Ran 6 tests in 2094.89 seconds: 6 passed`, wall 2098.38 s.
+Bench, rewritten copy: `Ran 6 tests in 2121.66 seconds: 6 passed`, wall
+2125.14 s, the preview's keyframe test among them (one motor turn at
+1 s: sun 360, carrier 45). The 34 B-rep checks are the time on both
+sides; the engine's own work in it is the scenario's 15 ms.
+
+### 3.12 in a table
+
+| Project | What was rewritten | Poses of its scenario, today / one engine | `Sim(...)` built in, today / one engine | Its scenario, today / one engine | Its tests, today / one engine |
+| --- | --- | --- | --- | --- | --- |
+| The arm (`open_manipulator`, ranged joints) | `dt` dropped; `trigger` to `signal` | 75 / 5 | 4 ms / 8-9 ms (12 stops compiled) | 55 ms / 4 ms | 14 passed, 3.35 s / 14 passed, 3.16 s |
+| The actuator (`OpenTorque`, the rotor a motor) | `dt` dropped; `trigger` to `signal`; the rotor's formula of time a default-on driver and `rate=` | 34 / 34 | 0.78 s / 0.60 s | 16 ms / 15 ms | 6 passed, 2098 s / 6 passed, 2125 s |
+| ... its motor, keyframed | (the rewrite above) | - / 1 a keyframe | - | 37 keyframes from 0 to 1 s: 15 ms / 102 ms | (in the line above) |
+| The multiplier (a calculator) | `dt` dropped; `trigger` to `signal` | 30 / refused | 3 ms / 4 ms | 10 ms / refused at its first cadence | not run |
+| The abacus (a calculator) | as the multiplier, and its columns named as identifiers | 60 / not built | 0.81 s / refused | 90 ms / - | not run |
+
+Same positions and the same final states where both ran. Two findings,
+for the pilot, neither fixed: a posed machine whose joints sit on a
+list-held child cannot be built into a simulation (the abacus), and a
+model whose law takes only whole values of an integer driver is refused
+on a signal's way (the multiplier, design "Open Questions" item 7).
+
+## 3.13 Phase end
+
+The simulation suite, its files renamed:
+
+    env -C .../packages/machinome bash -c ".venv/bin/python -m pytest tests/test_machine_*.py tests/test_simulation_*.py tests/test_controls.py tests/test_couplings.py tests/test_state_*.py tests/test_mate_existing_joint.py tests/test_time_base.py tests/test_decorators.py tests/test_keyframe_reversal.py tests/test_core_names_no_split_words.py -q"
+    976 passed, 1125 subtests passed
+
+(948 / 1081 at the start of 3.10: +28 tests of `test_machine_refusals.py`
+and `test_machine_names.py`, the moved ones counted once, less
+`TodayTest`.) `tests/test_machine_cost.py`: 6 passed, 26 subtests;
+`RECORDS` equal by signals and runs, the counters `TODAY` pins equal,
+`bound_clips` and `bound_evaluations` within them, the motor's zeros as
+recorded.
+
+The whole framework suite, once, in the background (14 min;
+`.../scratchpad/p3c/whole.txt`): **4 failed, 5005 passed, 71 skipped,
+14066 subtests passed**, the four expected and no other: the two of a
+viewer bundle the bench has not got
+(`test_model_app.ExportTest.test_e2_...`,
+`test_snapshot.SnapshotIntegrationTest.test_load_and_prepare_for_the_web_viewer_writes_no_root_scad`)
+and the tutorial's two (`test_tutorial_counter...test_every_chapter_builds`,
+`...test_every_companion_test_passes`, red until task 6.1). The three
+`test_material_declaration.StepTest` tests passed.
+
+Left as found, for phase 4: `tests/expression_type_golden.py --check`
+(not collected by pytest) no longer runs at all: its fixture reads the
+driver `cycle` where it read the time since 3.7, and the flexible leaf
+it builds refuses the symbolic expression (`TypeError: coil cannot be
+evaluated: its port 'height' is bound to the expression ...`), so
+`tests/data/expression_type_golden.json` cannot be regenerated by it as
+it stands; the document it pins changes again with the one form.
+`Machine.published` still writes `'clock': None` (design section 19
+says `"time"`; the document's form is phase 4's).
+
+## Review of tasks 3.10 to 3.13 (21 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree
+(the index untouched this time, every change inside `packages/machinome/`).
+
+Run again: the simulation suite, by the command of 3.13, **976 passed,
+1125 subtests**; the whole framework suite, once, **4 failed, 5005 passed, 71 skipped, 14066 subtests passed**, the
+four the expected ones (the two of the viewer bundle the bench has not
+got, the tutorial's two).
+
+Read: `machinome/simulation/refusals.py` whole against the table of
+design section 22 (every row has its text; the import of the old module
+is refused by a finder appended to `sys.meta_path`, asked only for a
+name no other finder found, raising `TypeError` as the section says a
+removed word does); `tests/test_machine_names.py` against the list of
+design section 21 (the same identifiers, no more; the word "kind" where
+it names a formula's node, a control or a material is left, ruling 11).
+Accepted as the builder left them, each to go with the phase named: the
+exemptions of `PINNED` and the quoted block name (phase 4 and the
+viewer's fixtures; the manual's page with task 6.1), the three-line
+forward in the serializer (the viewer's capture stage, phase 4),
+`profile.py` as the import path of two refusals (the Curta's tools
+import from it, gone at its migration), `_RequestSteps` under its name.
+
+The two findings of 3.12, and what is done with each:
+
+- **The multiplier** is not a new question. Ruling 19, given on
+  21 December 2026 after this builder's brief was written, already says a
+  whole-number input glides through fractions and a model that needs a
+  whole number rounds in its own law; the multiplier is the first project
+  met whose law refuses a fraction, and its law is changed at its
+  migration. The count that ruling was given with was short, and is
+  corrected in `proposal.md` (61 drivers on 11 machines, counted by
+  syntax tree: `int_drivers.py`, kept with the measurement's scripts in
+  the workspace's
+  `workflow/ongoing/unified-simulation-model-probes/posed_projects_measured/`).
+  The pilot is told of the corrected count.
+- **The abacus** is a fault of the engine as built, not a question for
+  the pilot: a machine that is simulated today must be simulated on the
+  one engine, and holding 35 beads each on an attribute of its own is not
+  a migration. The abacus holds its columns in a list under names with a
+  space, and each column its beads by `.repeat()`, a relation fanned over
+  them: declarations the framework documents. Files of the catalogue's
+  main checkouts that write `.repeat(` (the word counted, not what each
+  repeats): the car 77, the Metamaquina 44, the calculators 12, and
+  some twenty-five other projects. The wart of the
+  same refusal under a running root (`workflow/warts.md`, "A `.repeat()`
+  child that owns a JOINT cannot run under a running root") was left open
+  when only two of the three engines met it; on one engine every machine
+  meets it. Task 3.14 closes it, red first, with nothing changed in what
+  a developer writes: a driver or a `State` on such a child stays refused
+  by name, as the baseline `kinematics` requirement has it.
+
+Added to `tasks.md` at this review: 3.14 (above), 3.15 (ruling 20: a run
+is never refused for being long) and 3.16 (the signals replaced on a
+machine whose time is not running are bounded), which waited for this
+builder to release the file. The head of `tasks.md` now names the
+simulation suite's files as they are.
+
+The measurement's scripts and outputs were in the scratchpad only; they
+are copied to the workspace folder named above.

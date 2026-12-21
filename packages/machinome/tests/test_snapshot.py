@@ -1232,7 +1232,7 @@ class SnapshotDriveTest(TestCase):
         self.assertEqual(node.crank, 30.0)
         self.assertEqual(node.lever, 100.0)
 
-    def test_a_running_root_is_posed_at_its_rest_pose(self):
+    def test_a_root_with_a_motor_is_posed_at_its_rest_pose(self):
         from machinome.motion.ports import get_coordinate
         from tests.running_project.machine import Train
 
@@ -1278,7 +1278,7 @@ class SnapshotDriveTest(TestCase):
         with self.assertRaises(SnapshotOptionError):
             self.prepared(TrainBody(), drives=['crank'])
 
-    def test_the_default_time_on_a_running_root_keyframes_zero(self):
+    def test_the_default_time_on_a_root_with_a_motor_keyframes_zero(self):
         from tests.running_project.machine import Train
 
         node = Train()
@@ -1312,13 +1312,13 @@ class SnapshotDriveTest(TestCase):
         self.assertIn('--drive', errors.getvalue())
 
 
-class ClockedSnapshotTest(TestCase):
-    """(7.4) `machinome snapshot --viewer openscad` on a CLOCKED model
+class MachineSnapshotTest(TestCase):
+    """(7.4) `machinome snapshot --viewer openscad` on a model with a `State`
     renders the INITIAL BANK -- every state at its declared default --
     and is otherwise untouched by the document cycle: it never reaches a
     document body at all.
 
-    OpenSpec change ``publish-the-clocked-machine``, design section 15.
+    OpenSpec change the machine's publication, design section 15.
     """
 
     def setUp(self):
@@ -1342,7 +1342,7 @@ class ClockedSnapshotTest(TestCase):
 
     def test_the_initial_bank_is_what_is_photographed(self):
         from machinome.simulation.enumeration import bind_declared_defaults
-        from tests.clocked_project.register import DIGIT, Register
+        from tests.machine_project.register import DIGIT, Register
 
         node = Register()
         # What the loader's own `assemble` does, which this test patches
@@ -1356,7 +1356,7 @@ class ClockedSnapshotTest(TestCase):
             self.assertEqual(wheel.face.turn.value, 0.0 * DIGIT)
 
     def test_a_declared_driver_is_posed_and_the_states_stand(self):
-        from tests.clocked_project.register import Register
+        from tests.machine_project.register import Register
 
         node = Register()
         self.prepared(node, drives=['ring=120'])
@@ -1365,7 +1365,7 @@ class ClockedSnapshotTest(TestCase):
 
     def test_a_state_named_there_is_refused_by_name(self):
         from machinome.manager.snapshot import SnapshotOptionError
-        from tests.clocked_project.register import Register
+        from tests.machine_project.register import Register
 
         node = Register()
         with self.assertRaises(SnapshotOptionError) as raised:

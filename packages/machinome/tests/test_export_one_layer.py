@@ -7,7 +7,7 @@ capability `export`, design Decision 12).
 
 The originating project is `projects/engines-reconstruction`: its car's
 braking layer is to be exported alone, as an exhibit. The fixture is
-`tests/layer_export_project/`, a small clocked car whose braking parts sit
+`tests/layer_export_project/`, a small car with a `State` whose braking parts sit
 at the bottom of chains of groups that each hold one group, and a small
 running rig whose controls the cut must carry.
 
@@ -680,7 +680,7 @@ def resolved_scope(manifest, assignment=None, states=None):
                   for key, value in (assignment or {}).items()})
     scope.update({key: float(value)
                   for key, value in (states or {}).items()})
-    # A clocked document's bounds read their own coordinate under the free
+    # A version 8 document's bounds read their own coordinate under the free
     # name it publishes as `own`. No operation reads it, but the bindings
     # shared with the bounds do, and they are resolved in order with the
     # rest: the name stands at zero in both documents.

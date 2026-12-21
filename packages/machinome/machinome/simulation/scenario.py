@@ -27,6 +27,7 @@ would only pay for STLs again.
 
 from machinome.test import TestCase
 
+from . import refusals
 from .sim import Sim
 
 
@@ -59,11 +60,7 @@ class ScenarioTest(TestCase):
         if dt is not None or declared is not None:
             given = (f'simulation(dt={dt!r})' if dt is not None
                      else f'dt = {declared!r}')
-            raise TypeError(
-                f'{type(self).__name__} gives a step ({given}), and a '
-                f'simulation takes none: positions are exact at any '
-                f'instant. Drop dt; let time pass with sim.run(seconds), '
-                f'and check along the way with sim.every(period, fn).')
+            raise refusals.scenario_step(type(self).__name__, given)
         return Sim(self.scenario_node(), meshes=self.meshes)
 
     def scenario_node(self):

@@ -7,7 +7,7 @@ from machinome.motion.joints import Bound, JointRangeError, Revolute
 from machinome.node.assembly import AssemblyNode
 from machinome.parameters import Angle
 from machinome.simulation import Driver, Sim, State
-from machinome.simulation.solving import UnsupportedLaw
+from machinome.simulation import MachineError
 from machinome.units.label import Label
 from .base import BaseNodeTest
 from .constraint_project import (Drive, Flat, Machine, NativeDrive, SeveralScopes,
@@ -78,7 +78,7 @@ class NestedStopTest(BaseNodeTest):
         self.assertEqual(coordinate(sim, 'drive.disc.turn'), 124)
         self.assertEqual(coordinate(sim, 'bank.ones.turn'), 4)
         self.assertEqual(set(sim.state), {'crank', 'phase', 'time'})
-        self.assertEqual({bound.coordinate for bound in sim._clocked.bounds},
+        self.assertEqual({bound.coordinate for bound in sim._machine.bounds},
                          {'drive.disc.turn'})
         self.assertIs(type(sim.node.drive), Machine.drive.node_class)
 
@@ -177,12 +177,12 @@ class NestedStopTest(BaseNodeTest):
 
 
 class PosingTest(BaseNodeTest):
-    def test_clocked_scoped_read_stops_its_own_request(self):
-        base = limited_machine(200, clocked=True)
-        class Clocked(base):
+    def test_machine_scoped_read_stops_its_own_request(self):
+        base = limited_machine(200, retaining=True)
+        class Retaining(base):
             Machine.drive.disc.turn.constrain(range=(None, Bound(
                 lambda own, phase: 120+phase, reads=(Machine.bank.ones.turn,))))
-        sim = Sim(Clocked())
+        sim = Sim(Retaining())
         self.assertEqual(moved(sim, 'crank', to=150)[1].admitted, 124)
         self.assertEqual(moved(sim, 'phase', to=-10)[1].admitted, 0)
         self.assertEqual(sim.state['phase'], 4)
@@ -190,14 +190,14 @@ class PosingTest(BaseNodeTest):
         self.assertEqual(moved(sim, 'crank', to=150)[1].admitted, 16)
         self.assertEqual(sim.state['crank'], 140)
 
-    def test_clocked_curved_level_remains_unsupported(self):
+    def test_machine_curved_level_remains_unsupported(self):
         from machinome.math import sin
-        from machinome.simulation.clocked import ClockedError
-        base = limited_machine(200, clocked=True)
+        from machinome.simulation import MachineError
+        base = limited_machine(200, retaining=True)
         class Curved(base):
             Machine.drive.disc.turn.constrain(range=(None, Bound(
                 lambda own, phase: 120+sin(phase), reads=(Machine.bank.ones.turn,))))
-        with self.assertRaisesRegex(ClockedError, 'CURVES'):
+        with self.assertRaisesRegex(MachineError, 'CURVES'):
             Sim(Curved())
 
     def test_a_bound_curving_in_its_read_is_refused_at_construction(self):
@@ -205,15 +205,15 @@ class PosingTest(BaseNodeTest):
         so a bound that curves in what it reads is refused by name before
         any run, where a searching engine refused the request that met
         it."""
-        from machinome.simulation.clocked import ClockedError
+        from machinome.simulation import MachineError
 
         class InvalidEndpoint(Machine):
             Machine.drive.disc.turn.constrain(range=(None, Bound(
                 lambda own, phase: 100+1/(phase-5), reads=(Machine.bank.ones.turn,))))
-        with self.assertRaisesRegex(ClockedError, 'CURVES'):
+        with self.assertRaisesRegex(MachineError, 'CURVES'):
             Sim(InvalidEndpoint(), record=4)
 
-    def test_added_numeric_limit_refuses_an_untimed_pose(self):
+    def test_added_numeric_limit_refuses_a_pose(self):
         node = limited_machine(90)()
         node.set_state(crank=90, phase=4)
         with self.assertRaisesRegex(JointRangeError, 'drive.disc.turn.*90'):
@@ -241,8 +241,8 @@ class PosingTest(BaseNodeTest):
         with self.assertRaisesRegex(JointRangeError, '90'):
             Unknown().set_state(crank=100)
 
-    def test_clocked_request_stops_and_restores(self):
-        sim = Sim(limited_machine(90, clocked=True)())
+    def test_machine_request_stops_and_restores(self):
+        sim = Sim(limited_machine(90, retaining=True)())
         saved = sim.snapshot()
         result, crank = moved(sim, 'crank', to=150)
         self.assertEqual(crank.admitted, 90)
@@ -327,7 +327,7 @@ class RefusalTest(BaseNodeTest):
             Machine.drive.disc.turn.constrain(range=(0, 10))
             Machine.drive.disc.turn.constrain(range=(None, Bound(
                 lambda own, phase: own+200, reads=(Machine.bank.ones.turn,))))
-        with self.assertRaisesRegex(UnsupportedLaw, 'never reads'):
+        with self.assertRaisesRegex(MachineError, 'never reads'):
             Sim(Bad())
 
     def test_numeric_intersection_cannot_be_empty(self):
@@ -351,7 +351,7 @@ class RefusalTest(BaseNodeTest):
             Machine.phase.drives(wheel.turn)
             Machine.drive.disc.turn.constrain(range=(None, Bound(
                 lambda own, phase: 120+phase, reads=(wheel.turn,))))
-        with self.assertRaisesRegex(UnsupportedLaw, 'does not bank'):
+        with self.assertRaisesRegex(MachineError, 'does not bank'):
             Sim(Bad())
 
 
@@ -364,7 +364,7 @@ class PublicationTest(BaseNodeTest):
         # identity is deliberately part of a machine's identity.
         Native.__module__ = added_class.__module__
         Native.__qualname__ = added_class.__qualname__
-        native = Sim(Native())._clocked
-        added = Sim(added_class())._clocked
+        native = Sim(Native())._machine
+        added = Sim(added_class())._machine
         self.assertEqual(native.described(), added.described())
         self.assertEqual(native.identity, added.identity)

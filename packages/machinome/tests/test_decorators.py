@@ -25,7 +25,7 @@ from machinome.simulation.enumeration import bind_declared_defaults
 from machinome.test import testing_steps as make_steps, testing_instant as make_instant
 
 from .base import BaseNodeTest
-from .clocked_project.parts import Dial
+from .machine_project.parts import Dial
 
 
 def whole_turns(sources, targets):

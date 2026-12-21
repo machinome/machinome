@@ -8,7 +8,7 @@
 The originating project is `projects/enigma-i`: its maker is to define the
 electrical path and the parts that move the rotors once each, declare them
 on whole subsystems, and have its page show one layer at a time. The
-fixture is `tests/layers_project/`, a small clocked machine.
+fixture is `tests/layers_project/`, a small machine with a `State`.
 
 F1-F3 the layer and the declaration; P1-P4 the published document; P5 an
 untagged model is byte-identical to the one published before layers
@@ -61,24 +61,24 @@ def document(node):
     """The document a producer publishes for `node`, as `test_state_color`
     builds it: `serialize_node`, then `document_body`."""
     from machinome.core.serializer import (
-        compiled_clocked, compiled_controls, compiled_program, document_body,
+        compiled_machine, compiled_controls, compiled_program, document_body,
         drivers_table, instructions_table, serialize_node, symbolic_document,
     )
 
     program, initial = compiled_program(node)
-    clocked, clocked_initial = compiled_clocked(node)
-    if clocked is not None:
-        initial = clocked_initial
+    machine, machine_initial = compiled_machine(node)
+    if machine is not None:
+        initial = machine_initial
     with symbolic_document(node) as (declarations, instructions):
         root = serialize_node(node, lambda leaf: leaf.local_stl,
                               graph_values=True)
         drivers = drivers_table(declarations)
         events = instructions_table(
             instructions,
-            version_five_or_above=program is not None or clocked is not None)
+            version_five_or_above=program is not None or machine is not None)
     result = document_body(node, root, drivers, events, program, initial,
                            controls=compiled_controls(program, initial),
-                           clocked=clocked)
+                           machine=machine)
     result['root'] = root
     return result
 

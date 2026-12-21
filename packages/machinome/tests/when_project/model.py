@@ -10,7 +10,7 @@ stated as `x + (-TRAVEL - x) * (h >= 1)` and `x + (TRAVEL - x) * (h >=
 their colour by state with `color_when` (`simulation/common/optics.py`,
 `simulation/interior/furnishings.py`).
 
-`Bench` is that seat written with `when`, under an event-driven root as
+`Bench` is that seat written with `when`, under a root with a `State` as
 the car's is; `IdiomBench` is the same seat written as the car writes it.
 `Lamp` is a posed root whose glass chooses the car's dome lamp colours
 with `when`, and whose marker turns by a conditional over animation time;

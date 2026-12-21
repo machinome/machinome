@@ -676,15 +676,15 @@ class RunningPublicationWarningTest(BaseNodeTest):
     def setUp(self):
         super().setUp()
         from machinome.simulation.enumeration import bind_declared_defaults
-        from tests.clocked_project.counter import Counter
+        from tests.machine_project.counter import Counter
         from tests.running_project.machine import TrainBody
 
         self.temporary = tempfile.TemporaryDirectory(prefix='machinome-machine-')
         self.addCleanup(self.temporary.cleanup)
         self.running = Counter()
         bind_declared_defaults(self.running)
-        self.untimed = TrainBody()
-        bind_declared_defaults(self.untimed)
+        self.body = TrainBody()
+        bind_declared_defaults(self.body)
 
     def export(self, node, message):
         from machinome.core import export as export_module

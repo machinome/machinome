@@ -214,7 +214,7 @@ class RunningSnapshotWarningTest(TestCase):
     def setUp(self):
         from tests.base import BUILD_DIR
         from machinome.simulation.enumeration import bind_declared_defaults
-        from tests.clocked_project.counter import Counter
+        from tests.machine_project.counter import Counter
 
         if os.path.exists(BUILD_DIR):
             shutil.rmtree(BUILD_DIR)

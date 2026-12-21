@@ -9,7 +9,7 @@ between them sits a document, and a viewer-only fixture would let the
 two drift without either repository noticing. So the documents the
 viewer's reader and pointer tests read are PRODUCED HERE, by the
 framework's own export, from the machines of
-`tests/clocked_project/controls.py`, which `tests/test_controls.py`
+`tests/machine_project/controls.py`, which `tests/test_controls.py`
 holds the producer to: each the machine of `tests/running_project/
 machine.py` of that name with a `State` put in, so its document carries
 its controls. Nothing in
@@ -77,7 +77,7 @@ def main(argv=None):
 
     from machinome.core.export import export_node
     from machinome.simulation.enumeration import bind_declared_defaults
-    from tests.clocked_project import controls as machine
+    from tests.machine_project import controls as machine
 
     os.makedirs(arguments.output, exist_ok=True)
     for name, class_name in FIXTURES:

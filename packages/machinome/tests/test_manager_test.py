@@ -1015,7 +1015,7 @@ class RestoreChildrenCheckpointsJointTest(TestCase):
     never twice its travel and never at rest while its coordinate reads
     otherwise."""
 
-    def test_a_running_roots_checkpoint_restore_does_not_double_the_slide(self):
+    def test_a_motors_checkpoint_restore_does_not_double_the_slide(self):
         # evidence.md §1: doubled, 12.0 and 0.0, for a coordinate
         # reading 0.0.
         root = built(Train)
@@ -1038,7 +1038,7 @@ class RestoreChildrenCheckpointsJointTest(TestCase):
             travel_of(root.slide),
             get_coordinate(root.slide, 'travel')._value)
 
-    def test_a_running_roots_geometry_is_not_lost_after_the_next_keyframe(self):
+    def test_a_motors_geometry_is_not_lost_after_the_next_keyframe(self):
         # evidence.md §7 (`BenchGeometry`): the checkpoint held the
         # build's TAGGED operation; `set_keyframe`'s sweep removes it,
         # and nothing re-places it because a running root's own
@@ -1106,7 +1106,7 @@ class RestoreChildrenCheckpointsControlTest(TestCase):
     doing exactly as it did (`evidence.md` §4 and the existing insertion
     coverage, extended to a child that also owns a joint)."""
 
-    def test_an_untimed_root_reports_the_same_placement_throughout(self):
+    def test_a_posed_root_reports_the_same_placement_throughout(self):
         # evidence.md §4: untouched under a keyframe-only test, because
         # every placement is TAGGED and a wholesale restore cannot
         # strand one the next render does not already drop.

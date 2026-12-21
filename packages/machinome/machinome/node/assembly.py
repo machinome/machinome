@@ -315,7 +315,7 @@ def _at_rest(assembly):
         if isinstance(record.law, MotorLaw):
             record.law.carried = 0.0
     if '_held_slots' in assembly.__dict__:
-        from machinome.simulation.clocked import release_followers
+        from machinome.simulation.executor import release_followers
 
         release_followers(assembly)
 
@@ -684,12 +684,9 @@ def read_time(node):
     signal and a `rate=`, `on = Driver(default=1)` and
     `on.drives(part, rate=...)`. A test reads the clock as `sim.time`.
     """
-    raise TypeError(
-        f'{type(node).__name__} reads self.time, and a model reads no '
-        f'time: a part that moves with time is moved by a signal and a '
-        f'rate=. Declare on = Driver(default=1) and state '
-        f'on.drives(<part>, rate=<units a second>); a test reads the '
-        f'clock as sim.time.')
+    from machinome.simulation.refusals import time_read
+
+    raise time_read(type(node).__name__)
 
 
 def top_of(node):

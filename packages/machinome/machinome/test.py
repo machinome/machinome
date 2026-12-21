@@ -2720,10 +2720,9 @@ def testing_steps(steps, start=0, end=None):
     gives a sweep its end.
     """
     if end is None:
-        raise TypeError(
-            f'@testing_steps({steps!r}) states no end: a machine\'s clock '
-            f'never loops, so nothing else gives a sweep its end. Write '
-            f'@testing_steps({steps!r}, end=seconds).')
+        from machinome.simulation.refusals import sweep_without_end
+
+        raise sweep_without_end(steps)
     if steps < 2:
         raise AssertionError("Expected at least 2 steps, "
                              "for single step use @testing_instant instead"

@@ -107,24 +107,21 @@ _WALK_STRIDES = 200
 _MAX_CROSSINGS = 1000
 
 
-class UnsupportedLaw(CouplingError):
-    """A relation cannot be compiled into the running program, or cannot
-    be integrated over a tick: its law is not an expression over its
-    sources, is sourced from a coordinate the run does not own and no
-    edge computes, can move its coordinate only by jumping, carries a
-    jump with nowhere to keep its history, or divides by zero somewhere
-    on the tick's own path.
+class MachineError(CouplingError):
+    """A model the simulation cannot take, or a signal or a run it
+    refuses: refused by name, with nothing changed.
 
-    A declared range's BOUND is compiled by exactly the same rule and
-    refused by the same kind: it is applied once to a symbolic token for
-    the joint's own coordinate, and what the expression cannot say is
-    refused here rather than evaluated wrongly every tick.
+    A relation's law that is not an expression over its sources, a
+    bound that reads what the bank does not hold or carries a jump in a
+    side, a level that divides by zero on the path: each is refused
+    here rather than evaluated wrongly at every instant.
     """
 
 
-class TooManyCrossings(CouplingError):
-    """One tick would cut a law's path more times than the run admits.
-    The tick committed nothing."""
+class TooManyEvents(MachineError):
+    """One run would locate more events of one relation, or cross more
+    surfaces of one level, than the simulation admits. The run committed
+    nothing."""
 
 
 class LandingInvariantError(RuntimeError):
@@ -1187,14 +1184,13 @@ def far_side_of(branch_at, near, own_star, direction, unlanded, scale=0.0):
     doublings of it reach about 1e-263, which is no distance at all on a
     segment a millimetre long. Scaling by the segment rather than by the
     landed value alone is what lets a bank standing at exactly zero
-    report its stop instead of raising a broken invariant (OpenSpec
-    change ``publish-the-clocked-machine``, closure 1). A caller that
+    report its stop instead of raising a broken invariant. A caller that
     passes no `scale` keeps the value's own ulp exactly as before, which
     is what `_Walk._far_side` does: no running landing moves.
 
-    Extracted from `_Walk._far_side`, which still calls it, so the
-    clocked event solver lands a request path by the SAME walk rather
-    than a second one (OpenSpec change ``declare-the-state``).
+    Extracted from `_Walk._far_side`, so the event solver lands a path
+    by the SAME walk rather than a second one (OpenSpec change
+    ``declare-the-state``).
     """
     step = math.ulp(max(abs(own_star), abs(scale)))
     if branch_at(own_star) != near:
@@ -1236,18 +1232,15 @@ def far_side_of(branch_at, near, own_star, direction, unlanded, scale=0.0):
 
 
 def _too_many(described, coordinate, jump, count):
-    failure = TooManyCrossings(
-        f'{described}: over one tick {coordinate} would cross {count} '
+    failure = TooManyEvents(
+        f'{described}: along one path {coordinate} would cross {count} '
         f"surfaces of {jump.primitive}, more than the {_MAX_CROSSINGS} a "
-        f'single law is admitted in one tick. A dt that coarse is not '
-        f'resolving the mechanism: the crossings between the frames are '
-        f'what a jump law is FOR. Step in smaller ticks. The tick '
-        f'committed nothing: the bank, the tick count and the tree stand '
-        f'as they were.')
+        f'single level is admitted. Nothing was committed: the bank and '
+        f'the tree stand as they were.')
     # The count travels on the error as well as in its message, so a
     # caller that states the same judgement in its OWN words -- the
-    # clocked solver's request refusal -- says the number this raise
-    # reached rather than guessing one.
+    # executor's refusal of a run -- says the number this raise reached
+    # rather than guessing one.
     failure.count = count
     return failure
 
@@ -1267,7 +1260,7 @@ def _unlanded(described, coordinate, jump):
 def _no_level(jump, described, coordinate, reason=None):
     what = reason or ('a divisor of zero' if jump.primitive == '%'
                       else 'a division by zero in its level quantity')
-    return UnsupportedLaw(
+    return MachineError(
         f"{described}: its {jump.primitive} meets {what} somewhere on this "
         f'tick\'s path, so there is no level quantity to locate a crossing '
         f'on -- fmod(a, 0) is nan and a / 0 is nothing at all. The tick '
@@ -1660,7 +1653,7 @@ def _declared_coordinates(coordinates):
 
 
 #: What a refusal from the bound compile calls the authority it speaks
-#: for. A clocked simulation banks no coordinate, so a refusal raised on
+#: for. The simulation banks no coordinate, so a refusal raised on
 #: its behalf must not say "the run"; the running messages are this
 #: default and are unchanged character for character (OpenSpec change
 #: ``a-bound-stops-the-request``, task 2.5).
@@ -1748,7 +1741,7 @@ def _contributed_span(root, bank, identifier, node, joint, original, installed,
                 has_reads = True
                 for read_id in qualified:
                     if read_id == identifier:
-                        raise UnsupportedLaw(f'{identifier}: constraint reads '
+                        raise MachineError(f'{identifier}: constraint reads '
                                              'its OWN coordinate')
                     if read_id not in read_ids:
                         read_ids.append(read_id)
@@ -1779,7 +1772,7 @@ def _qualified_reads(root, bank, bound, node, joint, side, identifier,
     recomputes from it.
     """
     def refuse(detail):
-        raise UnsupportedLaw(
+        raise MachineError(
             f"{type(node).__name__}.{joint.name}: its {side} bound -- "
             f"the range of the coordinate '{identifier}' -- {detail}")
 
@@ -1817,7 +1810,7 @@ def _compiled_bound(bound, identifier, node, joint, side, read_ids=None):
     from machinome.motion.joints import Bound
 
     def refuse(detail):
-        raise UnsupportedLaw(
+        raise MachineError(
             f"{type(node).__name__}.{joint.name}: its {side} bound -- "
             f"the range of the coordinate '{identifier}' -- {detail}")
 

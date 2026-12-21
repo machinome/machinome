@@ -38,6 +38,12 @@ before.
 from importlib import import_module
 from importlib.util import find_spec
 
+from . import refusals
+
+# A module the simulation no longer has is refused by name, saying what
+# to write, wherever its import is written.
+refusals.install()
+
 
 # Each deferred export and the submodule that defines it. This is the
 # whole public surface of the package; `__all__` is derived from it so
@@ -45,7 +51,8 @@ from importlib.util import find_spec
 _EXPORTS = {
     'Driver': 'driver',
     'Play': 'play',
-    'Follow': 'follow',
+    # Refused where it is written, with what to write instead.
+    'Follow': 'refusals',
     # A state is a driver the machine writes (OpenSpec change
     # ``declare-the-state``). Lazy like every export here: a project
     # that names no `State` imports neither the declaration nor the
@@ -66,31 +73,14 @@ _EXPORTS = {
     'Turn': 'control',
     'ScenarioTest': 'scenario',
     'Sim': 'sim',
+    # What a model the simulation cannot take raises, and the value a
+    # snapshot is: the two names of the engine a test writes, each at
+    # this one module.
+    'MachineError': 'solving',
+    'MachineSnapshot': 'executor',
 }
 
 __all__ = list(_EXPORTS)
-
-
-#: Each name this package no longer exports, and what to write instead:
-#: reading one raises `TypeError` saying so, never a bare
-#: `AttributeError`.
-_REMOVED = {
-    'RampProgram': 'an input is moved by a signal: declare an '
-                   'Instruction, or call sim.signal(input, to=..., '
-                   'duration=...)',
-    'RunConflict': 'a signal replaces the one on its way, and what each '
-                   'signal did is the status of its entry in the signals '
-                   'of what sim.run(seconds) returns',
-    'UnsupportedLaw': 'a model the simulation cannot take raises '
-                      'ClockedError, imported from '
-                      'machinome.simulation.clocked',
-    'TooManyCrossings': 'too many events in one run raise ClockedError, '
-                        'imported from machinome.simulation.clocked',
-    'Crossing': 'the events a run found are the commits of what '
-                'sim.run(seconds) returns',
-    'Stop': 'the stops a run met are the stops of what sim.run(seconds) '
-            'returns',
-}
 
 
 def _load(module_name, requested):
@@ -133,10 +123,9 @@ def _submodule(name):
 
 
 def __getattr__(name):
-    if name in _REMOVED:
-        raise TypeError(
-            f'{__name__}.{name} is not a name of machinome: '
-            f'{_REMOVED[name]}.')
+    refused = refusals.removed_export(__name__, name)
+    if refused is not None:
+        raise refused
     module_name = _EXPORTS.get(name)
     if module_name is None:
         # The eager re-exports used to bind every submodule as a side

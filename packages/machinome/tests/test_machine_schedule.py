@@ -10,11 +10,11 @@ Every expected value here is computed by hand.
 """
 
 from machinome.simulation import Sim
-from machinome.simulation.clocked import TooManyEvents
+from machinome.simulation.solving import TooManyEvents
 
 from .base import BaseNodeTest
-from .clocked_project.joint import Joint
-from .clocked_project.teeth import Teeth
+from .machine_project.joint import Joint
+from .machine_project.teeth import Teeth
 
 
 class EveryTest(BaseNodeTest):

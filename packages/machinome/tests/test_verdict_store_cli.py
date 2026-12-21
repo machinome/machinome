@@ -150,7 +150,7 @@ class ChildRun:
                     'failed' if 'FAIL!' in line else 'passed')
 
     @property
-    def untimed_stdout(self):
+    def stdout_without_times(self):
         return TIMING.sub(r'\1<time>\2', self.stdout)
 
     @property
@@ -225,7 +225,7 @@ class AcrossProcesses(TestCase):
         self.assertEqual(second.counts['computations'], 0,
                          'the second process recomputed a kept verdict')
         self.assertEqual(second.counts['store_hits'], computed)
-        self.assertEqual(second.untimed_stdout, first.untimed_stdout)
+        self.assertEqual(second.stdout_without_times, first.stdout_without_times)
         self.assertSameVerdicts(second, self.baseline)
         self.assertEqual(self.baseline.results[
             'test_the_plate_is_clear_of_the_block'], 'failed',

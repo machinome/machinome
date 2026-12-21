@@ -12,10 +12,10 @@ scheduled inside it.
 """
 
 from machinome.simulation import Sim
-from machinome.simulation.clocked import _counting
+from machinome.simulation.executor import _counting
 
 from .base import BaseNodeTest
-from .clocked_project.arm import Arm
+from .machine_project.arm import Arm
 
 
 class ConstructionTest(BaseNodeTest):
@@ -145,19 +145,19 @@ class RangeTest(BaseNodeTest):
         return str(caught.exception)
 
     def test_a_range_on_a_coordinate_the_model_positions_is_no_stop(self):
-        from .clocked_project.arm import HandArm
+        from .machine_project.arm import HandArm
 
         sim = Sim(HandArm())
-        self.assertEqual(sim._clocked.bounds, ())
+        self.assertEqual(sim._machine.bounds, ())
         self.assertEqual([coordinate for coordinate, _why
-                          in sim._clocked.judged], ['wrist.turn'])
+                          in sim._machine.judged], ['wrist.turn'])
         sim.signal('reach', to=40.0)
         happened = sim.run(1.0)
         self.assertEqual(happened.stops, ())
         self.assertEqual(sim.node.wrist.turn.value, 80.0)
 
     def test_a_run_leaving_it_beyond_its_range_is_refused(self):
-        from .clocked_project.arm import HandArm
+        from .machine_project.arm import HandArm
 
         sim = Sim(HandArm())
         sim.signal('reach', to=60.0)
@@ -173,20 +173,20 @@ class RangeTest(BaseNodeTest):
         self.assertEqual(sim.node.wrist.turn.value, 60.0)
 
     def test_a_range_through_a_curved_law_is_no_stop(self):
-        from .clocked_project.arm import CurvedArm
+        from .machine_project.arm import CurvedArm
 
         sim = Sim(CurvedArm())
         self.assertEqual([(bound.coordinate, bound.side)
-                          for bound in sim._clocked.bounds],
+                          for bound in sim._machine.bounds],
                          [('base.turn', 'low'), ('base.turn', 'high')])
         self.assertEqual([coordinate for coordinate, _why
-                          in sim._clocked.judged], ['elbow.turn'])
+                          in sim._machine.judged], ['elbow.turn'])
         sim.signal('reach', to=30.0)
         self.assertEqual(sim.run(1.0).stops, ())
         self.assertEqual(sim.node.elbow.turn.value, 60 * 0.49999999999999994)
 
     def test_a_run_ending_beyond_a_curved_range_is_refused(self):
-        from .clocked_project.arm import CurvedArm
+        from .machine_project.arm import CurvedArm
 
         sim = Sim(CurvedArm())
         sim.signal('reach', to=90.0)
@@ -196,7 +196,7 @@ class RangeTest(BaseNodeTest):
         self.assertIn('above its high bound', message)
 
     def test_it_is_judged_at_each_every_instant_and_nowhere_between(self):
-        from .clocked_project.arm import CurvedArm
+        from .machine_project.arm import CurvedArm
 
         # Out to 60 degrees at one second and back: between the run's
         # ends nothing judges it.
@@ -215,7 +215,7 @@ class RangeTest(BaseNodeTest):
         self.assertIn('60.0', message)
 
     def test_a_range_the_engine_follows_halts_the_signals_it_reads(self):
-        from .clocked_project.arm import CurvedArm
+        from .machine_project.arm import CurvedArm
 
         sim = Sim(CurvedArm())
         sim.signal('yaw', to=120.0)

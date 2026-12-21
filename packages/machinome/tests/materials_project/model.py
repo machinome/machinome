@@ -13,7 +13,7 @@ assembly painted over one undeclared part and one with its own glass, an
 undeclared part, a part with a legacy colour string, and a lamp whose lens
 is glass, see-through when off and lit when on.
 
-`Cabin` declares no state; `ClockedCabin` is its twin with one.
+`Cabin` declares no state; `CountingCabin` is its twin with one.
 """
 from solid2 import cube
 
@@ -170,8 +170,8 @@ class Cabin(AssemblyNode):
         self.lamp.translate([0, 0, 62])
 
 
-class ClockedCabin(Cabin):
-    """The same cabin, clocked: each switching on is counted."""
+class CountingCabin(Cabin):
+    """The same cabin, with a `State`: each switching on is counted."""
     count = State(default=0, dtype=int)
     (Cabin.switch & count).commits(
         count,

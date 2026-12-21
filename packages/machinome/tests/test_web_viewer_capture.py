@@ -360,7 +360,7 @@ class UnreadableDocumentRefusalTest(TestCase):
     def setUp(self):
         from tests.base import BUILD_DIR
         from machinome.simulation.enumeration import bind_declared_defaults
-        from tests.clocked_project.counter import Counter
+        from tests.machine_project.counter import Counter
         from tests.running_project.machine import TrainBody
 
         if os.path.exists(BUILD_DIR):
@@ -372,10 +372,10 @@ class UnreadableDocumentRefusalTest(TestCase):
         bind_declared_defaults(self.running)
         self.running.assemble()
         self.running.build_stls()
-        self.untimed = TrainBody()
-        bind_declared_defaults(self.untimed)
-        self.untimed.assemble()
-        self.untimed.build_stls()
+        self.body = TrainBody()
+        bind_declared_defaults(self.body)
+        self.body.assemble()
+        self.body.build_stls()
 
     def siblings(self):
         parent = os.path.dirname(self.build_dir)
@@ -441,10 +441,10 @@ class UnreadableDocumentRefusalTest(TestCase):
         self.assertLess(document['version'], 5)
         self.assertNotIn('program', document)
 
-    def test_an_untimed_model_is_unaffected(self):
+    def test_a_posed_model_is_unaffected(self):
         bundle, versions, identity = self.reading([1, 2, 3, 4])
         with bundle, versions, identity:
-            staging = stage_module.stage(self.untimed, self.build_dir)
+            staging = stage_module.stage(self.body, self.build_dir)
         self.addCleanup(web.withdraw, staging)
         with open(os.path.join(staging, 'viewer.json')) as handle:
             document = json.load(handle)

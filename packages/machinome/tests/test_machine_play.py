@@ -21,10 +21,11 @@ formula puts it, bit for bit.
 import random
 
 from machinome.simulation import Sim
-from machinome.simulation.clocked import Clocked, ClockedError
+from machinome.simulation import MachineError
+from machinome.simulation.executor import Machine
 
 from .base import BaseNodeTest
-from .clocked_project import plays
+from .machine_project import plays
 
 #: The vault's measured contacts: the three plays of its wheel pack.
 CONTACTS = ((-328.7788108, 3.2757369),
@@ -328,13 +329,13 @@ class StopTest(BaseNodeTest):
         def refused(*args, **kwargs):
             raise RuntimeError('refused after the path was solved')
 
-        judged = Clocked._judged
-        Clocked._judged = refused
+        judged = Machine._judged
+        Machine._judged = refused
         try:
             with self.assertRaisesRegex(RuntimeError, 'refused after'):
                 sim.run(1)
         finally:
-            Clocked._judged = judged
+            Machine._judged = judged
         self.assertEqual((sim.snapshot(), pack_values(sim), sim.commits,
                           sim.stops), before)
         run = sim.run(1)
@@ -347,31 +348,31 @@ class RefusalTest(BaseNodeTest):
 
     def test_a_source_neither_a_driver_nor_a_plays_output(self):
         with self.assertRaisesRegex(
-                ClockedError,
+                MachineError,
                 r"\(middle\.turn, last\.turn\) drives last\.turn.*"
                 r"'middle\.turn'.*neither a declared input nor"):
             Sim(plays.OrdinarySource())
 
     def test_one_source_two_plays(self):
         with self.assertRaisesRegex(
-                ClockedError, r"'x' is the source of two plays.*a\.turn"
+                MachineError, r"'x' is the source of two plays.*a\.turn"
                 r".*b\.turn"):
             Sim(plays.Branched())
 
     def test_two_plays_reading_each_other(self):
-        with self.assertRaisesRegex(ClockedError,
+        with self.assertRaisesRegex(MachineError,
                                     r"reaches '[ab]\.turn' from itself"):
             Sim(plays.Cycle())
 
     def test_a_follower_another_relation_drives(self):
         with self.assertRaisesRegex(
-                ClockedError, r"wheel\.turn.*other drives wheel\.turn"):
+                MachineError, r"wheel\.turn.*other drives wheel\.turn"):
             Sim(plays.Ambiguous())
 
     def test_a_follower_outside_its_interval_where_the_machine_starts(self):
         with self.assertRaisesRegex(
-                ClockedError, r"x.*100\.0.*wheel\.turn.*0\.0.*"
+                MachineError, r"x.*100\.0.*wheel\.turn.*0\.0.*"
                 r"\[90\.0, 110\.0\]"):
             Sim(plays.InvalidRest())
-        with self.assertRaisesRegex(ClockedError, r'\[90\.0, 110\.0\]'):
+        with self.assertRaisesRegex(MachineError, r'\[90\.0, 110\.0\]'):
             Sim(plays.PlayTrain(), state={'x': 100.0})

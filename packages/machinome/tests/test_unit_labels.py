@@ -647,11 +647,11 @@ def spelled(spell):
 class PublicationTest(BaseNodeTest):
 
     def test_a_label_publishes_its_text(self):
-        posed, _running, clocked = spelled(label)
+        posed, _running, counting = spelled(label)
         drivers = document(posed())['drivers']
         self.assertEqual(drivers['digit']['unit'], 'digit')
         self.assertIs(type(drivers['digit']['unit']), str)
-        published = document(clocked())
+        published = document(counting())
         self.assertEqual(published['states']['count']['unit'], 'cycle')
         bounds = published['clocked']['bounds']
         self.assertTrue(bounds)
@@ -676,7 +676,7 @@ class PublicationTest(BaseNodeTest):
     def stop_report(self, unit):
         from machinome.math import floor
 
-        from .clocked_project.parts import Slide
+        from .machine_project.parts import Slide
 
         with recorded():
             class Shut(AssemblyNode):
@@ -713,7 +713,7 @@ class PublicationTest(BaseNodeTest):
 
         identities = []
         for spell in (str, label):
-            _posed, running, _clocked = spelled(spell)
+            _posed, running, _machine = spelled(spell)
             identities.append(Sim(running()).identity)
         self.assertEqual(identities[0], identities[1])
 

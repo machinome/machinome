@@ -4,7 +4,7 @@
 
 """An export records the source revision it was made from.
 
-Born of filming the clocked Curta: the film is held to the model it filmed
+Born of filming the Curta: the film is held to the model it filmed
 by the revision of the project the export came from, and `machinome
 export` recorded none, so the film's export carried a
 `source-revision.txt` written by hand. The manifest now carries

@@ -3,11 +3,14 @@ How to read these tasks:
 - Every behaviour is proved failing before it is implemented: write the
   test, run it on the worktree's venv from `packages/machinome`, see it
   fail for the reason stated, then implement until it passes.
-- Run the tests a task names and the simulation suite (`tests/test_clocked_*.py`
-  until 3.10 renames them `tests/test_machine_*.py`, plus
-  `tests/test_simulation_*.py`, `tests/test_controls.py`,
-  `tests/test_couplings.py`, `tests/test_state_*.py`). The whole suite runs
-  once at the end of each phase. One heavy process at a time.
+- Run the tests a task names and the simulation suite
+  (`tests/test_machine_*.py`, `tests/test_simulation_*.py`,
+  `tests/test_controls.py`, `tests/test_couplings.py`,
+  `tests/test_state_*.py`, `tests/test_mate_existing_joint.py`,
+  `tests/test_time_base.py`, `tests/test_decorators.py`,
+  `tests/test_keyframe_reversal.py`,
+  `tests/test_core_names_no_split_words.py`). The whole suite runs once at
+  the end of each phase. One heavy process at a time.
 - **Phase end**: every phase ends with that suite green and the cost
   counters of `tests/test_machine_cost.py` equal to their recorded values.
 - Nothing merges to `main` before phase 6 is done and every project is
@@ -362,12 +365,12 @@ How to read these tasks:
   phase 3, step 5), and stop publishing `program` in
   `core/serializer.py`. In the phase's record, name each deleted test file
   with the requirement it proved and what replaces it (`inventory.md`).
-- [ ] 3.10 Red, new `tests/test_machine_refusals.py`: one test per row of
+- [x] 3.10 Red, new `tests/test_machine_refusals.py`: one test per row of
   design section 22's table, asserting the exception (`TypeError` for a
   removed word, `MachineError` for a model the engine cannot take,
   ruling 12) and that the message names what was written and what to
   write. Implement the table in one module.
-- [ ] 3.11 Rename (design section 21): the engine's file (an internal
+- [x] 3.11 Rename (design section 21): the engine's file (an internal
   name), the classes, the internal names, the test files and fixture
   folders, the tools; `MachineError` and `MachineSnapshot` exported from
   `machinome.simulation` and nowhere else as a public path (ruling 2); the
@@ -377,11 +380,41 @@ How to read these tasks:
   `tools/` for the identifiers of section 21 outside the refusal module and
   fails on every hit; it passes when the renames and the docstrings are
   done.
-- [ ] 3.12 Measure two or three projects posed today on scratch copies
+- [x] 3.12 Measure two or three projects posed today on scratch copies
   (a robot with ranged joints, a windmill whose sails become a default-on
   motor, a calculator), stepped against the one engine: poses,
   construction time, test time; record in `evidence.md`.
-- [ ] 3.13 Phase end, with the whole suite.
+- [x] 3.13 Phase end, with the whole suite.
+
+- [ ] 3.14 Found by 3.12 on the abacus: a joint on a repeated or list-held
+      child, or under a node whose name is not an identifier, refuses the
+      whole simulation at construction (`qualified_coordinates` qualifies
+      every joint coordinate through `driver_id`), where the stepped `Sim`
+      ran such a machine. Red first, a fixture shaped as the abacus is (a
+      list of children given names with a space, each holding `.repeat()`
+      children with a joint, a relation fanned over them from a port the
+      root feeds; one of those joints ranged and met as a stop): `Sim(...)`
+      is built, signals and runs give the positions the same tree gives
+      with every part held on an attribute of its own, the stop is met and
+      reported under the part's path of names. Nothing a developer writes
+      changes: a driver or a `State` on such a child stays refused by name
+      as today, and so does a law that reads such a child's coordinate.
+      Then the abacus's scratch copy, rewritten as 3.12 wrote it and with
+      its columns' names left as they are, against today's positions.
+- [ ] 3.15 Ruling 20, red first in `tests/test_machine_rate.py` and
+      `tests/test_machine_time.py`: a run is never refused for being long
+      (a motor turning sixty times a second with an event each turn, run
+      for a minute, commits its 3600 events), and a machine that never
+      settles is still refused by name with nothing committed: a relation
+      that fires again as soon as it has fired, and a motor against a stop
+      that retreats more slowly than it advances. How the engine tells the
+      two apart is the builder's to find and to show red first; where no
+      clean way exists the task stops and returns to the pilot. The
+      messages no longer say "Split it into shorter runs".
+- [ ] 3.16 Red: a machine whose time is not running, signalled a thousand
+      times on one input with no run between, keeps no more replaced
+      signals than it has inputs; what a run returns in `signals` is as
+      today. Then the simulation suite and the whole suite again.
 
 ## 4. The one document, with the viewer's companion
 

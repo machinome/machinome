@@ -29,7 +29,7 @@ class InheritedReplacedChildControlsTest(BaseNodeTest):
                                            coordinate=body.turn)}
 
         sim = Sim(SpecializedMachine())
-        controls = {entry.name: entry for entry in sim._clocked.controls}
+        controls = {entry.name: entry for entry in sim._machine.controls}
         self.assertEqual(set(controls), {'turn dial', 'turn again'})
         self.assertEqual(controls['turn dial'].part, ('body', 'dial'))
         self.assertEqual(controls['turn dial'].coordinate, 'body.turn')

@@ -119,7 +119,7 @@ def published_document(node):
     The sequence is `export_node`'s and the build's, called here
     directly so the document can be read without building an artifact.
     """
-    from machinome.core.serializer import (compiled_clocked,
+    from machinome.core.serializer import (compiled_machine,
                                             compiled_controls,
                                             document_body, drivers_table,
                                             instructions_table,
@@ -128,7 +128,7 @@ def published_document(node):
     from machinome.simulation.enumeration import bind_declared_defaults
 
     bind_declared_defaults(node)
-    machine, initial = compiled_clocked(node)
+    machine, initial = compiled_machine(node)
     with symbolic_document(node) as (declarations, instructions):
         root = serialize_node(node, lambda rigid: rigid.name,
                               graph_values=True)
@@ -137,6 +137,6 @@ def published_document(node):
             instructions, version_five_or_above=machine is not None)
     body = document_body(node, root, drivers, events, None, initial,
                          controls=compiled_controls(None, initial, machine),
-                         clocked=machine)
+                         machine=machine)
     body['root'] = root
     return body

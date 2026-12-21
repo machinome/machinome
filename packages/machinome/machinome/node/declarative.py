@@ -1103,7 +1103,7 @@ class NodeMeta(type):
 # one `at`, so a one-writer rule makes the originating Curta
 # inexpressible. Several relations MAY write one state; what is refused
 # is two of them writing it AT ONE LANDING, which is a judgement of the
-# REQUEST -- `machinome/simulation/clocked.py` -- because a class body
+# RUN -- `machinome/simulation/executor.py` -- because a class body
 # cannot see a landing. A target named twice among ONE relation's
 # targets is still refused, by the group's own duplicate check in
 # `motion/couplings.py`, which keys on the reference's PATH.

@@ -4,10 +4,10 @@
 
 """A project reached through a symbolic link builds in its own build root.
 
-OpenSpec change ``sim-through-a-symlink``. Videomaker filmed the clocked
-Curta by recording a take through the public `Sim`; in the workspace
+OpenSpec change ``sim-through-a-symlink``. Videomaker filmed the Curta by
+recording a take through the public `Sim`; in the workspace
 `projects/` is a symbolic link to `/mnt/data/machinome-projects`, and
-`Sim(ClockedCurta())` run from the symlinked path, with that path on
+a `Sim` over the Curta run from the symlinked path, with that path on
 `PYTHONPATH`, raised ``PermissionError: [Errno 13] Permission denied:
 '/mnt/home'``. The project root is discovered as a resolved path; the
 node's source file was the module's ``__file__`` as imported, through the

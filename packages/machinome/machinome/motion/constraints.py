@@ -4,9 +4,9 @@
 """Installed limits on existing descendant joints, without new coordinates.
 
 Declarations belong to an ancestor; resolved contributions belong to one
-instance. Neither changes the joint's declaration or placement. The running
-and clocked compilers intersect their bounds; untimed enumeration judges
-each available contribution after the ordinary relation fixpoint.
+instance. Neither changes the joint's declaration or placement. The
+simulation's compile intersects their bounds; the enumeration of a pose
+judges each available contribution after the ordinary relation fixpoint.
 """
 
 import math
@@ -71,8 +71,8 @@ class Constraint:
 class Contribution:
     """A resolved range and its scope, not a joint or binder.
 
-    Shares Joint's bound-reader protocol with the existing compiler and
-    untimed evaluator. Only the actual joint places or owns the coordinate.
+    Shares Joint's bound-reader protocol with the simulation's compile
+    and the evaluation of a pose. Only the actual joint places or owns the coordinate.
     """
 
     def __init__(self, declaration, owner):
@@ -111,13 +111,13 @@ class Contribution:
 
     def check(self):
         from .couplings import _bound_side
-        from .ports import clocked_owned, get_coordinate, held
+        from .ports import machine_owned, get_coordinate, held
         from machinome.node.qualified import instance_path
 
         # An omitted/detached target must not become an inert constraint.
         path = '.'.join((*instance_path(self.node, self.owner), self.name))
         slot = get_coordinate(self.node, self.name)
-        if held(slot) or clocked_owned(self.node, self.name):
+        if held(slot) or machine_owned(self.node, self.name):
             return
         value = slot._value
         if not _is_number(value):

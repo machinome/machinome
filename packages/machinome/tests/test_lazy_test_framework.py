@@ -53,12 +53,12 @@ BASEDIR = os.path.dirname(os.path.abspath(__file__))
 EXPECTED_EXPORTS = {
     'Driver': 'machinome.simulation.driver',
     'Play': 'machinome.simulation.play',
-    'Follow': 'machinome.simulation.follow',
+    'Follow': 'machinome.simulation.refusals',
     # The state declaration and its two enumeration faces, added with
-    # the clocked discipline (OpenSpec change ``declare-the-state``).
+    # the discipline of a `State` (OpenSpec change ``declare-the-state``).
     # Lazy like the rest, and for the reason that makes "a stateless
     # model pays nothing" structural: a project that names no `State`
-    # imports neither the declaration nor the clocked executor.
+    # imports neither the declaration nor the executor.
     'State': 'machinome.simulation.state',
     'declared_states': 'machinome.simulation.state',
     'qualified_states': 'machinome.simulation.enumeration',
@@ -75,6 +75,11 @@ EXPECTED_EXPORTS = {
     'Turn': 'machinome.simulation.control',
     'ScenarioTest': 'machinome.simulation.scenario',
     'Sim': 'machinome.simulation.sim',
+    # What a model the simulation cannot take raises, and the value a
+    # snapshot is, each at this one module (OpenSpec change
+    # ``unify-the-simulation-model``, ruling 2).
+    'MachineError': 'machinome.simulation.solving',
+    'MachineSnapshot': 'machinome.simulation.executor',
 }
 
 # Refuse `cadquery` the way an interpreter without the wheel does: a

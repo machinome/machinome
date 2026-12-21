@@ -270,7 +270,7 @@ class Stepped(AssemblyNode):
 
 
 class SteppedBody(AssemblyNode):
-    """The same machine with no time base: it poses untimed unchanged."""
+    """The same machine with no time base: it poses unchanged."""
 
     crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
@@ -391,7 +391,7 @@ class OpaqueBody(AssemblyNode):
 
 
 class RangedBody(AssemblyNode):
-    """The same machine untimed, where a range still REFUSES a binding
+    """The same machine posed, where a range still REFUSES a binding
     outside it: the control cycle 3 does not move."""
 
     crank = Driver(default=0.0, unit=Label('deg'))
@@ -536,13 +536,13 @@ class BackDriven(AssemblyNode):
 ##############################################
 # Cycle 2: the jump machines
 #
-# Each running root subclasses its own untimed `...Body`, so the one law
-# is read both ways: untimed it poses absolutely, as it always did, and
+# Each running root subclasses its own posed `...Body`, so the one law
+# is read both ways: posed it poses absolutely, as it always did, and
 # running it is integrated over the tick's segments.
 
 
 class WindowBody(AssemblyNode):
-    """The pilot's illustration, untimed: a crank and a pinion that
+    """The pilot's illustration, posed: a crank and a pinion that
     turns 72 degrees once per revolution."""
 
     crank = Driver(default=100.0, unit=Label('deg'))
@@ -870,8 +870,8 @@ class Smooth(SmoothBody):
 # Cycle 3: the stop machines
 #
 # A range is a physical stop located inside the tick. Each running root
-# subclasses its own untimed `...Body`, so the one declaration is read
-# both ways: untimed a range still REFUSES a binding outside it, and
+# subclasses its own posed `...Body`, so the one declaration is read
+# both ways: posed a range still REFUSES a binding outside it, and
 # running it stops the coordinate at its bound and blocks the inputs
 # that push it.
 
@@ -2156,7 +2156,7 @@ def cleared(value, window=0.05):
 
 class GateBody(AssemblyNode):
     """Two pins, a plug that may only turn while both are cleared, and
-    the key that lifts them. No time base of its own: the untimed
+    the key that lifts them. No time base of its own: the posed
     control, where the bound is judged when the enumeration closes.
 
     The children are declared in the order a `Bound` needs them: a body
@@ -2580,7 +2580,7 @@ class StatedPlug(AssemblyNode):
 
 class StatedBelowBody(AssemblyNode):
     """The root reading what the child stated, with no time base: the
-    untimed twin, which has always published."""
+    posed twin, which has always published."""
 
     push = Driver(default=0.0, unit=Label('mm'))
 

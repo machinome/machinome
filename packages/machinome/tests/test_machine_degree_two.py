@@ -12,10 +12,11 @@ Every expected value here is computed by hand.
 import math
 
 from machinome.simulation import Sim
-from machinome.simulation.clocked import ClockedError, _counting
+from machinome.simulation import MachineError
+from machinome.simulation.executor import _counting
 
 from .base import BaseNodeTest
-from .clocked_project.degree_two import (Bilinear, Cubic, Product,
+from .machine_project.degree_two import (Bilinear, Cubic, Product,
                                         SteppedProduct)
 
 
@@ -92,7 +93,7 @@ class DegreeThreeTest(BaseNodeTest):
         sim = Sim(Cubic())
         sim.signal('a', to=2, duration=2)
         before = sim.state
-        with self.assertRaises(ClockedError) as caught:
+        with self.assertRaises(MachineError) as caught:
             sim.signal('b', to=2, duration=2)
         message = str(caught.exception)
         for name in ('a', 'b', 'time'):
@@ -115,7 +116,7 @@ class BoundJumpTest(BaseNodeTest):
         sim = Sim(SteppedProduct())
         sim.signal('a', to=30, duration=1)
         before = sim.state
-        with self.assertRaises(ClockedError) as caught:
+        with self.assertRaises(MachineError) as caught:
             sim.signal('b', to=30, duration=1)
         message = str(caught.exception)
         self.assertIn("the high bound of 'slide.travel'", message)

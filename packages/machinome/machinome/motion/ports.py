@@ -277,38 +277,38 @@ def _holding(binder):
     return getattr(binder, 'holds', False)
 
 
-#: The coordinates a CLOCKED simulation compiled a constraint for, as
+#: The coordinates the simulation compiled a constraint for, as
 #: `(id(node), joint name)` identities, held for the duration of ONE
 #: request's pose and empty everywhere else.
 #:
-#: A MARK rather than a binder: a clocked simulation binds no joint
+#: A MARK rather than a binder: the simulation binds no joint
 #: coordinate at all -- the relations bind them, and the double-binding
 #: rule rests on that identity -- so taking the binder over would change
 #: what the enumeration refuses. Empty by default, which is why the two
 #: judgement sites take exactly the branch they take outside a run
 #: (OpenSpec change ``a-bound-stops-the-request``, design section 10).
-_clocked_marked = frozenset()
+_machine_marked = frozenset()
 
 
-def clocked_owned(node, name):
-    """Whether a CLOCKED simulation is, right now, the sole authority
+def machine_owned(node, name):
+    """Whether the simulation is, right now, the sole authority
     for the range of joint `name` on `node`."""
-    if not _clocked_marked:
+    if not _machine_marked:
         return False
-    return (id(node), name) in _clocked_marked
+    return (id(node), name) in _machine_marked
 
 
 @contextmanager
-def clocked_marking(marks):
-    """Inside this, the clocked simulation judges the constraints it
+def machine_marking(marks):
+    """Inside this, the simulation judges the constraints it
     compiled and the enumeration does not."""
-    global _clocked_marked
-    previous = _clocked_marked
-    _clocked_marked = frozenset(marks)
+    global _machine_marked
+    previous = _machine_marked
+    _machine_marked = frozenset(marks)
     try:
         yield
     finally:
-        _clocked_marked = previous
+        _machine_marked = previous
 
 
 @contextmanager
@@ -564,30 +564,19 @@ class Time:
     """
 
     def __init__(self, loop=None, **words):
-        stated = ', '.join(([f'loop={loop!r}'] if loop is not None else [])
-                           + [f'{word}={value!r}'
-                              for word, value in words.items()])
-        raise TypeError(
-            f'time = Time({stated}) is not a word of machinome: a machine '
-            f'does not loop, and a model reads no time. A part that moved '
-            f'with time is a motor, on = Driver(default=1) and '
-            f'on.drives(<part>, rate=...); what repeats is a law of the '
-            f'part the motor turns; a sequence with an end is an '
-            f'Instruction.')
+        from machinome.simulation.refusals import time_declared
+
+        raise time_declared(loop, **words)
 
     @classmethod
     def running(cls):
-        raise TypeError(
-            'time = Time.running() is not a word of machinome: delete it. '
-            'Every machine is simulated the same way: a part that goes at a '
-            'rate is a motor, on.drives(<part>, rate=...), and a law that '
-            'remembers is a State written by commits.')
+        from machinome.simulation.refusals import time_running
+
+        raise time_running()
 
     @classmethod
     def elapsed(cls):
-        raise TypeError(
-            'time = Time.elapsed() is not a word of machinome: delete it. '
-            'Every machine has the clock, and a model reads no time: a part '
-            'that moves with time is moved by a signal and a rate=, '
-            'on = Driver(default=1) and on.drives(<part>, rate=...).')
+        from machinome.simulation.refusals import time_elapsed
+
+        raise time_elapsed()
 

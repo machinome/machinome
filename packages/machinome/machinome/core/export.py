@@ -28,7 +28,7 @@ from machinome._artifact import ArtifactChanged
 from machinome.manifest import project_root
 from . import one_layer
 from .serializer import (
-    DOCUMENT_FORMAT, DOCUMENT_VERSION, compiled_clocked, compiled_controls,
+    DOCUMENT_FORMAT, DOCUMENT_VERSION, compiled_machine, compiled_controls,
     document_body, layer_table,
     drivers_table, instructions_table, serialize_node, symbolic_document,
 )
@@ -185,8 +185,8 @@ def export_node(node, output_dir, fps=30, frames=360, widget=True,
 
     `layer`, the key of a layer the model declares, exports the parts on
     that layer only: the tree is cut on the serialized whole tree (see
-    `one_layer`), every driver, state, instruction, program and clocked
-    object of the whole model is kept, the controls follow the cut tree, the
+    `one_layer`), every driver, state, instruction, program and machine
+    block of the whole model is kept, the controls follow the cut tree, the
     models and pieces of the parts dropped are never registered, pinned or
     copied, and the document carries a top-level `layer`. A key the model
     does not declare, a model that declares no layer and a layer holding no
@@ -256,10 +256,8 @@ def _write_export(node, output_dir, fps, frames, viewer, source, app,
                 # Compiled BEFORE the symbolic walk, off the NUMERIC rest
                 # render: the machine of a tree that declares a `State`,
                 # and `(None, None)` for any other -- so a model that
-                # declares no `State` loads none of the engine (OpenSpec
-                # change ``publish-the-clocked-machine``, design
-                # section 15).
-                clocked, bank = compiled_clocked(node)
+                # declares no `State` loads none of the engine.
+                machine, bank = compiled_machine(node)
                 with symbolic_document(node) as (declarations, instructions):
                     root = serialize_node(
                         node,
@@ -278,16 +276,16 @@ def _write_export(node, output_dir, fps, frames, viewer, source, app,
                     drivers = drivers_table(declarations)
                     events = instructions_table(
                         instructions,
-                        version_five_or_above=clocked is not None)
+                        version_five_or_above=machine is not None)
 
-                controls = compiled_controls(None, bank, clocked)
+                controls = compiled_controls(None, bank, machine)
                 if layer is not None:
                     root, controls = _cut_one_layer(
                         node, root, controls, layer, inventory, models,
                         markings)
                 manifest = document_body(
                     node, root, drivers, events, None, bank, fps, frames,
-                    controls=controls, clocked=clocked, app=app)
+                    controls=controls, machine=machine, app=app)
                 if layer is not None:
                     # Producer-owned, as `source` is: `document_body` does
                     # not write it, so `viewer.json` never carries it.

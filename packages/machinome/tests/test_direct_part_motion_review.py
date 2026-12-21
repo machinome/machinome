@@ -98,7 +98,7 @@ class FreeReplacement(AssemblyNode):
 
 def controls_of(node):
     """The `controls` table the one engine compiles for `node`."""
-    return Sim(node)._clocked.published_controls()
+    return Sim(node)._machine.published_controls()
 
 
 class EffectiveSelectionTest(BaseNodeTest):
@@ -113,7 +113,7 @@ class EffectiveSelectionTest(BaseNodeTest):
 
     def test_an_inherited_own_selection_uses_the_site_override(self):
         sim = Sim(SiteSlide())
-        entry = sim._clocked.published_controls()['body.slide']
+        entry = sim._machine.published_controls()['body.slide']
         self.assertEqual(entry['axis'], [0.0, 0.0, 1.0])
         self.assertEqual(entry['coordinate'], 'body.travel')
         sim.signal('body.hand', by=3, duration=0.2)
@@ -170,7 +170,7 @@ class CompleteSelectedPlacementTest(BaseNodeTest):
     def span(self, sim):
         return _published_span(sim.node.crank, type(sim.node.crank).turn,
                                'rotate crank', Crank.controls['rotate crank'],
-                               sim._clocked._reached, 'crank.turn')
+                               sim._machine._reached, 'crank.turn')
 
     def test_each_truncated_pivot_is_refused_even_if_contiguous(self):
         for missing in range(3):

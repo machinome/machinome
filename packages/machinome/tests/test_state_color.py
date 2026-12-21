@@ -8,7 +8,7 @@ from unittest import TestCase
 from machinome.color import color_when
 from machinome.expression_graph import GraphValue, symbol
 from machinome.core.serializer import (
-    compiled_clocked, compiled_controls, document_body,
+    compiled_machine, compiled_controls, document_body,
     drivers_table, instructions_table, serialize_node, symbolic_document,
 )
 from machinome.simulation import Sim
@@ -18,14 +18,14 @@ from .color_project.model import Clocked, Posed, FailingPublication, OFF, ON
 
 
 def document(node):
-    clocked, initial = compiled_clocked(node)
+    machine, initial = compiled_machine(node)
     with symbolic_document(node) as (declarations, instructions):
         root = serialize_node(node, lambda leaf: leaf.local_stl, graph_values=True)
         drivers = drivers_table(declarations)
-        events = instructions_table(instructions, version_five_or_above=clocked is not None)
+        events = instructions_table(instructions, version_five_or_above=machine is not None)
     result = document_body(node, root, drivers, events, None, initial,
-                           controls=compiled_controls(None, initial, clocked),
-                           clocked=clocked)
+                           controls=compiled_controls(None, initial, machine),
+                           machine=machine)
     result['root'] = root
     return result
 
@@ -191,7 +191,7 @@ class ArtifactIdentityTest(TestCase):
                 self.assertEqual(exported['root']['children'][0]['piece'], identity[2])
 
 class NativeAppearanceAdmissionTest(TestCase):
-    def test_invalid_later_color_preserves_clocked_bank_events_and_earlier_glass(self):
+    def test_invalid_later_color_preserves_machine_bank_events_and_earlier_glass(self):
         from .color_project.model import InvalidClocked
         node = InvalidClocked(); sim = Sim(node, record=20)
         before = dict(sim.state)
@@ -214,7 +214,7 @@ class NativeAppearanceAdmissionTest(TestCase):
         self.assertEqual(node.glass.color, ON)
 
 class PublicationIdentityTest(TestCase):
-    def test_two_presentations_share_one_clocked_identity(self):
+    def test_two_presentations_share_one_machine_identity(self):
         from .color_project.model import PublicationChoice
         documents = []
         for unsafe in (False, True):

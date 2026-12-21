@@ -8,8 +8,8 @@ and `declare-an-app-object`).
 The originating project is `projects/enigma-i`, whose root class `Enigma`
 is to declare `app = App('app/index.tsx')` and have the viewer show that React
 application in place of the panel it builds from the declarations. Nothing
-here is the Enigma: the model is the suite's clocked
-`tests/clocked_project/calculator.py:Calculator`, reused as it is, and the
+here is the Enigma: the model is the suite's
+`tests/machine_project/calculator.py:Calculator`, reused as it is, and the
 app is two instruction buttons and the four window digits.
 
 - `calculator_app.py`: `CalculatorApp`, the calculator declaring its app.

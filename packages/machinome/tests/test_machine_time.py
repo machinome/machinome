@@ -14,7 +14,7 @@ bank. Only a run moves it.
 from machinome.simulation import Sim
 
 from .base import BaseNodeTest
-from .clocked_project.counter import Counter
+from .machine_project.counter import Counter
 
 
 class ClockTest(BaseNodeTest):
@@ -49,5 +49,5 @@ class ClockTest(BaseNodeTest):
         """The clock is in every bank, and what a machine publishes is
         left as it is until the document says otherwise."""
         sim = Sim(Counter())
-        self.assertNotIn('\nclock ', sim._clocked.described())
-        self.assertIsNone(sim._clocked.published()['clock'])
+        self.assertNotIn('\nclock ', sim._machine.described())
+        self.assertIsNone(sim._machine.published()['clock'])

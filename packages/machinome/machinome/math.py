@@ -626,8 +626,8 @@ def when(condition, something, otherwise, /):
     Published, the choice is the language's own conditional, ``(C ? A :
     B)``, with ``C`` always a comparison (``(c != 0)`` for a condition that
     is not one), in a document of format 15. Wherever a symbolic value is
-    evaluated -- by the framework, by the running and clocked engines,
-    by the browser viewer and by the language's native evaluators -- only
+    evaluated -- by the framework, by its simulation, by the browser
+    viewer and by the language's native evaluators -- only
     the chosen side counts: a side not chosen that divides by zero or takes
     the root of a negative raises nothing and puts no NaN in the result.
     Called with plain numbers, Python computes both arguments before
@@ -639,11 +639,9 @@ def when(condition, something, otherwise, /):
     is built.
 
     It chooses between values. It does not choose which parts exist or
-    what shape they have. In a running law, a ``Follow`` envelope or a
-    clocked bound, a side that itself jumps (a comparison, ``floor``,
-    ``ceil``, ``sign``, ``%`` or another ``when``) is refused when the
-    machine is built; a running machine's declared range bound admits one,
-    as it admits any jump.
+    what shape they have. In a bound the simulation follows, a side that
+    itself jumps (a comparison, ``floor``, ``ceil``, ``sign``, ``%`` or
+    another ``when``) is refused when the machine is built.
     """
     choose = _chooser(something, otherwise)
     decided = _decided(condition)

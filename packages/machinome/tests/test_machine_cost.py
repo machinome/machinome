@@ -12,19 +12,20 @@ solves, poses -- so the cost of the engine is pinned by numbers a test
 can state exactly, where milliseconds could only be recorded.
 
 `TODAY` is what a fixed script of requests on the fixtures of
-`tests/clocked_project/` cost the executor when this file was written,
-taken from the executor before signals and runs existed. Every later
-change to the engine is held to those numbers.
+`tests/machine_project/` cost the executor when this file was written,
+taken from the executor before signals and runs existed, and `RECORDS`
+what the script did. Every later change to the engine is held to those
+numbers by the same script sent as signals and runs.
 """
 
 from machinome.simulation import Sim
-from machinome.simulation.clocked import _counting
+from machinome.simulation.executor import _counting
 
 from .base import BaseNodeTest
-from .clocked_project.clearing import Clearer
-from .clocked_project.counter import Counter, KinkedCounter
-from .clocked_project.pawl import Pawl, Stroke
-from .clocked_project.register import Register
+from .machine_project.clearing import Clearer
+from .machine_project.counter import Counter, KinkedCounter
+from .machine_project.pawl import Pawl, Stroke
+from .machine_project.register import Register
 
 
 #: The counters the executor keeps, every one present from the moment a
@@ -260,21 +261,6 @@ RECORDS = {'counter': [(((360.0, {'tens': 0, 'units': 1}),),
                       ((), (), {'crank': 360.0, 'lift': 4.0, 'tens': 0, 'units': 1})]}
 
 
-def requested(sim, steps):
-    """Today's requests of one script, each through the engine's own
-    request path (`sim.move` before it was refused on these machines),
-    as the records `RECORDS` holds."""
-    found = []
-    for name, how, value in steps:
-        request = sim._clocked.move(name, **{how: value})
-        found.append((
-            tuple((commit.value, dict(sorted(commit.targets.items())))
-                  for commit in request.commits),
-            tuple((stop.coordinate, stop.side) for stop in request.stops),
-            inputs_and_states(sim)))
-    return found
-
-
 def signalled(sim, steps):
     """The same script as signals of the same travel, each followed by a
     run of its duration, as the records `RECORDS` holds: an event's
@@ -322,19 +308,6 @@ class CountingTest(BaseNodeTest):
         sim.signal('crank', by=540.0)
         sim.run(1)
         self.assertEqual(set(counts.values()), {0})
-
-
-class TodayTest(BaseNodeTest):
-    """The script, as today's requests, costs what it cost."""
-
-    def test_the_script_costs_what_it_cost(self):
-        for fixture, (model, state, steps) in SCRIPT.items():
-            with self.subTest(fixture=fixture):
-                sim = Sim(model(), state=state)
-                with _counting() as counts:
-                    found = requested(sim, steps)
-                self.assertEqual(counts, TODAY[fixture])
-                self.assertEqual(found, RECORDS[fixture])
 
 
 #: The counters a run with one signal on its way pins to today's: the
@@ -394,7 +367,7 @@ class MotorTest(BaseNodeTest):
     def test_a_motor_nothing_reads_costs_nothing(self):
         from fractions import Fraction
 
-        from .clocked_project.motors import motor_class
+        from .machine_project.motors import motor_class
 
         for rate in (6.0, 6000.0):
             model = motor_class(rate)

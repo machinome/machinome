@@ -5,95 +5,26 @@
 """A model declares no time base and reads no time.
 
 Every machine has one clock, in elapsed seconds from rest, which a test
-reads as `sim.time` and nothing in a model reads. The three spellings of
-a declared time base -- `Time(loop=...)`, `Time.running()` and
-`Time.elapsed()` -- are refused where the class is created, and
-`self.time` read anywhere in a model, under a simulation or in a build,
-is refused where it is read; each refusal is a `TypeError` saying what to
-write instead: a part that moves as time passes is a motor,
-`on = Driver(default=1)` and `on.drives(part, rate=...)`.
+reads as `sim.time` and nothing in a model reads. `self.time` read
+anywhere in a model, under a simulation or in a build, is refused where
+it is read, with a `TypeError` saying what to write instead: a part that
+moves as time passes is a motor, `on = Driver(default=1)` and
+`on.drives(part, rate=...)`. The declarations of a time base are refused
+where the class is created (`tests/test_machine_refusals.py`).
 """
 
 import warnings
-from unittest import TestCase
 
 from solid2 import cube
 
-from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.node.fusion import FusionNode
 from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver, Sim, State
 
 from .base import BaseNodeTest
-from .clocked_project.parts import Dial
+from .machine_project.parts import Dial
 from .meta_project.parts import Cube
-
-
-def refusal(test, declare):
-    """The `TypeError` a class body raises, and that no class was
-    defined."""
-    with test.assertRaises(TypeError) as caught:
-        declare()
-    return str(caught.exception)
-
-
-class DeclarationRefusedTest(TestCase):
-    """Each spelling of a time base is refused where the class is
-    created, naming what was written and what to write."""
-
-    def test_a_looping_base_is_refused(self):
-        def declare():
-            class Clock(AssemblyNode):
-                time = Time(loop=60)
-
-        message = refusal(self, declare)
-        self.assertIn('Time(loop=60)', message)
-        self.assertIn('on = Driver(default=1)', message)
-        self.assertIn('rate=', message)
-        self.assertIn('a law of the part the motor turns', message)
-        self.assertIn('Instruction', message)
-
-    def test_the_running_base_is_refused(self):
-        def declare():
-            class Machine(AssemblyNode):
-                time = Time.running()
-
-        message = refusal(self, declare)
-        self.assertIn('Time.running()', message)
-        self.assertIn('delete it', message)
-        self.assertIn('rate=', message)
-        self.assertIn('State written by commits', message)
-
-    def test_the_elapsed_base_is_refused(self):
-        def declare():
-            class Machine(AssemblyNode):
-                time = Time.elapsed()
-
-        message = refusal(self, declare)
-        self.assertIn('Time.elapsed()', message)
-        self.assertIn('delete it', message)
-        self.assertIn('every machine has the clock', message.lower())
-        self.assertIn('rate=', message)
-
-    def test_a_time_with_no_base_is_refused_too(self):
-        message = refusal(self, Time)
-        self.assertIn('Time()', message)
-        self.assertIn('rate=', message)
-
-    def test_every_word_given_is_named(self):
-        message = refusal(self, lambda: Time(loop=60, phase=0.5))
-        self.assertIn('loop=60', message)
-        self.assertIn('phase=0.5', message)
-
-    def test_time_is_read_off_the_motion_package_not_the_node_one(self):
-        from machinome.motion import ports
-
-        self.assertIs(ports.Time, Time)
-        moved_name = 'Time'
-        with self.assertRaises(ImportError) as raised:
-            exec(f'from machinome.node import {moved_name}\n', {})
-        self.assertIn('machinome.motion.ports', str(raised.exception))
 
 
 ##############################################

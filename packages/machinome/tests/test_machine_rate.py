@@ -25,11 +25,13 @@ from fractions import Fraction as F
 from machinome.motion.couplings import declared_relations
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Sim, State
-from machinome.simulation.clocked import ClockedError, TooManyEvents, _counting
+from machinome.simulation import MachineError
+from machinome.simulation.executor import _counting
+from machinome.simulation.solving import TooManyEvents
 
 from .base import BaseNodeTest
-from .clocked_project import motors
-from .clocked_project.parts import Dial
+from .machine_project import motors
+from .machine_project.parts import Dial
 
 
 ##############################################
@@ -622,7 +624,7 @@ class RefusalTest(BaseNodeTest):
         self.assertEqual(part(), part.stood)
 
     def test_a_rate_curved_in_a_source_an_event_reads_the_part_of(self):
-        with self.assertRaises(ClockedError) as caught:
+        with self.assertRaises(MachineError) as caught:
             Sim(motors.SineRate())
         message = str(caught.exception)
         self.assertIn('throttle drives crankshaft.turn', message)
@@ -637,7 +639,7 @@ class RefusalTest(BaseNodeTest):
             sim.signal(name, **words)
         state = sim.state
         name, words = signals[-1]
-        with self.assertRaises(ClockedError) as caught:
+        with self.assertRaises(MachineError) as caught:
             sim.signal(name, **words)
         self.assertEqual(sim.state, state)
         ran = sim.run(0)
@@ -732,9 +734,9 @@ class RangeAfterAMotorTest(BaseNodeTest):
 
     def test_a_range_on_a_motors_part_is_judged(self):
         sim = Sim(motors.RangedMotor(), record=10)
-        self.assertEqual(sim._clocked.bounds, ())
+        self.assertEqual(sim._machine.bounds, ())
         self.assertEqual([coordinate for coordinate, _why
-                          in sim._clocked.judged], ['slide.travel'])
+                          in sim._machine.judged], ['slide.travel'])
         switched(sim, 'on', 1)
         happened = sim.run(4)
         self.assertEqual(happened.stops, ())
@@ -750,9 +752,9 @@ class RangeAfterAMotorTest(BaseNodeTest):
 
     def test_a_shaft_and_the_gear_after_it_are_judged(self):
         sim = Sim(motors.RangedShaft())
-        self.assertEqual(sim._clocked.bounds, ())
+        self.assertEqual(sim._machine.bounds, ())
         self.assertEqual(sorted(coordinate for coordinate, _why
-                                in sim._clocked.judged),
+                                in sim._machine.judged),
                          ['gear.turn', 'shaft.turn'])
         # The scenario of the requirement: two seconds at thirty a
         # second stand, two more are refused.
@@ -803,7 +805,7 @@ class RangeAfterAMotorTest(BaseNodeTest):
     def test_a_stop_stated_in_the_rate_law_never_meets_the_refusal(self):
         sim = Sim(motors.StoppedShaft())
         self.assertEqual([coordinate for coordinate, _why
-                          in sim._clocked.judged], ['shaft.turn'])
+                          in sim._machine.judged], ['shaft.turn'])
         switched(sim, 'on', 1)
         sim.every(1.0, lambda: None)
         happened = sim.run(10)

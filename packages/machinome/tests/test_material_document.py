@@ -371,7 +371,7 @@ class VersionTest(TestCase):
 
     def test_a_machine_with_and_without_a_state(self):
         for cls, payload in ((cabin.Cabin, None),
-                             (cabin.ClockedCabin, 'clocked')):
+                             (cabin.CountingCabin, 'clocked')):
             with self.subTest(root=cls.__name__):
                 published = self.published(cls)
                 self.assertEqual(published['version'], 16)

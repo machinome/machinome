@@ -2,7 +2,7 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""`Layered`: a clocked machine whose parts declare layers.
+"""`Layered`: a machine with a `State` whose parts declare layers.
 
 `case` is on no layer; `circuit` is on `ELECTRICAL` and holds `wire`
 (declaring nothing) and `lamp` (adding `MECHANICAL`); `lever` is on

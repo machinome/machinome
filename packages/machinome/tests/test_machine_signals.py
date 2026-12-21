@@ -18,13 +18,13 @@ import math
 from machinome.simulation import Sim
 
 from .base import BaseNodeTest
-from .clocked_project.calculator import Calculator
-from .clocked_project.counter import Counter
-from .clocked_project.joint import Joint
-from .clocked_project.motors import Engine, MarbleCrank, SwitchMotor
-from .clocked_project.pawl import ScaledStroke, Stroke
-from .clocked_project.register import Adding, Register
-from .clocked_project.teeth import Teeth
+from .machine_project.calculator import Calculator
+from .machine_project.counter import Counter
+from .machine_project.joint import Joint
+from .machine_project.motors import Engine, MarbleCrank, SwitchMotor
+from .machine_project.pawl import ScaledStroke, Stroke
+from .machine_project.register import Adding, Register
+from .machine_project.teeth import Teeth
 
 
 def entry(run, input_id):
@@ -388,7 +388,7 @@ class SeveralDriversTest(BaseNodeTest):
     together, over its duration (design section 14)."""
 
     def test_two_drivers_are_two_signals_sent_together(self):
-        from .clocked_project.unsupported import TwoInputs
+        from .machine_project.unsupported import TwoInputs
 
         sim = Sim(TwoInputs())
         sim.signal('Sweep')
@@ -407,7 +407,7 @@ class SeveralDriversTest(BaseNodeTest):
         self.assertEqual(sim.state['value'], 1)
 
     def test_they_are_the_two_signals_it_names(self):
-        from .clocked_project.unsupported import TwoInputs
+        from .machine_project.unsupported import TwoInputs
 
         named = Sim(TwoInputs())
         named.signal('Sweep')
@@ -425,7 +425,7 @@ class SeveralDriversTest(BaseNodeTest):
         from machinome.node.assembly import AssemblyNode
         from machinome.simulation import Instruction
 
-        from .clocked_project.arm import Arm
+        from .machine_project.arm import Arm
 
         class Homing(Arm):
             instructions = {
@@ -443,11 +443,11 @@ class SeveralDriversTest(BaseNodeTest):
                           sim.node.shoulder.turn.value), (0.0, 0.0))
 
     def test_a_state_target_is_still_refused(self):
-        from machinome.simulation.clocked import ClockedError
+        from machinome.simulation import MachineError
 
-        from .clocked_project.unsupported import Instructed
+        from .machine_project.unsupported import Instructed
 
-        with self.assertRaises(ClockedError) as caught:
+        with self.assertRaises(MachineError) as caught:
             Sim(Instructed())
         self.assertIn('which is a State', str(caught.exception))
 

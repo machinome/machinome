@@ -53,7 +53,7 @@ from dataclasses import dataclass
 from machinome.motion.ports import (BoundPort, Port,
                                      RotationalPort, SignalPort,
                                      TranslationalPort, bind, binding_as,
-                                     clocked_owned, declared_ports, held,
+                                     machine_owned, declared_ports, held,
                                      set_coordinate, wiring_binding)
 from machinome.node.phase import current as _current_phase
 from machinome.node.phase import current_enumeration as _current_enumeration
@@ -1932,7 +1932,7 @@ class CommitmentRecord:
     node that DECLARES the value and the local name it declares it
     under -- because a commit reads and writes BANKED values and touches
     no coordinate at all. The qualified id each one is addressed by is
-    computed by the clocked simulation, against the root it is
+    computed by the simulation, against the root it is
     constructed over, which is the only place that root is known.
     """
 
@@ -2820,7 +2820,11 @@ def solve_relations(assembly, enumeration):
     while changed:
         changed = False
         for record in records:
-            changed = _step_relation(record, claimed, bound) or changed
+            try:
+                changed = _step_relation(record, claimed, bound) or changed
+            except DoublyBound:
+                _refuse_a_cycle(assembly, records)
+                raise
         for formula in derived:
             changed = _step_derived(assembly, formula, claimed,
                                     bound) or changed
@@ -2859,8 +2863,12 @@ def run_deferred(enumeration):
         changed = False
         for unit in enumeration.deferred:
             for record in unit.records:
-                changed = _step_relation(record, unit.claimed,
-                                         unit.bound) or changed
+                try:
+                    changed = _step_relation(record, unit.claimed,
+                                             unit.bound) or changed
+                except DoublyBound:
+                    _refuse_a_cycle(unit.assembly, unit.records)
+                    raise
             for formula in unit.derived:
                 changed = _step_derived(unit.assembly, formula,
                                         unit.claimed, unit.bound) or changed
@@ -2905,8 +2913,8 @@ def refuse_bounds(enumeration):
     not judged -- the rule a symbolic binding already has, on the same
     ground: its value is not known here. A coordinate the simulation
     holds is not judged either: one authority judges one binding. A
-    coordinate a CLOCKED simulation compiled a constraint for
-    is not judged at the pose a REQUEST makes, for exactly that reason.
+    coordinate the simulation compiled a constraint for is not judged
+    at the pose a RUN makes, for exactly that reason.
     """
     from machinome.motion.joints import (Bound, JointRangeError,
                                          _binding_site, _where)
@@ -2915,9 +2923,9 @@ def refuse_bounds(enumeration):
         slot = joint.coordinate.__get__(node)
         if held(slot):
             continue
-        if clocked_owned(node, joint.name):
-            # And the same statement for a CLOCKED request's pose: the
-            # clocked simulation compiled a constraint for this
+        if machine_owned(node, joint.name):
+            # And the same statement for a run's pose: the
+            # simulation compiled a constraint for this
             # coordinate, clipped the request to it and judged the final
             # bank through the same chain. One authority judges one
             # binding (OpenSpec change ``a-bound-stops-the-request``,
@@ -3020,6 +3028,59 @@ def _refuse_double(target, binder, coordinate):
         f'one binder in one enumeration of the tree, and the framework does '
         f'not compare two values to decide whether two statements agree: '
         f'they are ordinarily symbolic expressions. Drop one of them.')
+
+
+def _cycle_of(records):
+    """The relations of `records` whose dependencies form a cycle, in the
+    order each reads what the one before it drives, or None.
+
+    Only a relation naming several ends is read forward alone, so only
+    those are followed: one whose driven end another reads depends on
+    nothing that other drives, or the two are a cycle. A play reads its
+    own follower and is posed by the engine, so it is not among them.
+    """
+    forward = [record for record in records
+               if (len(record.driver_ends) > 1 or len(record.driven_ends) > 1)
+               and record.relation.self_read is None]
+    reads = {id(record): {id(end.slot) for end in record.driver_ends
+                          if end.slot is not None}
+             for record in forward}
+    after = {id(record): [other for other in forward
+                          if any(id(end.slot) in reads[id(other)]
+                                 for end in record.driven_ends
+                                 if end.slot is not None)]
+             for record in forward}
+    for first in forward:
+        path = [first]
+        seen = {id(first)}
+        stack = [iter(after[id(first)])]
+        while stack:
+            following = next(stack[-1], None)
+            if following is None:
+                stack.pop()
+                seen.discard(id(path.pop()))
+                continue
+            if following is first:
+                return path
+            if id(following) in seen:
+                continue
+            path.append(following)
+            seen.add(id(following))
+            stack.append(iter(after[id(following)]))
+    return None
+
+
+def _refuse_a_cycle(assembly, records):
+    """Refuse, naming them, relations of one assembly whose dependencies
+    form a cycle: a relation waiting on a coordinate another of them
+    drives, or bound twice where a rest default of the model's own code
+    stood in for one of them, is that cycle."""
+    found = _cycle_of(records)
+    if found is not None:
+        from machinome.simulation.refusals import cycle
+
+        raise cycle([record.described() for record in found],
+                    assembly.__class__.__name__)
 
 
 def _claim(end, binder, claimed):
@@ -3252,14 +3313,12 @@ def _refuse(assembly, records, derived, wirings):
         driver_ends = record.driver_ends
         driven_ends = record.driven_ends
         if record.relation.self_read is not None:
-            raise CouplingError(
-                f'{record.described()}, stated by {assembly.__class__.__name__}'
-                f': it reads {driven_ends[0].described()}, the coordinate it '
-                f'drives, and a position law is evaluated where the machine '
-                f'stands, never integrated: a law that reads its own driven '
-                f'end has nothing to read. State what the machine remembers '
-                f'as a State written by commits, and drive '
-                f'{driven_ends[0].described()} from it.')
+            from machinome.simulation.refusals import reading_itself
+
+            raise reading_itself(record.described(),
+                                 assembly.__class__.__name__,
+                                 driven_ends[0].described())
+        _refuse_a_cycle(assembly, records)
         if len(driver_ends) > 1 or len(driven_ends) > 1:
             unbound_sources = [end for end in driver_ends if not end.bound()]
             bound_driven = [end for end in driven_ends if end.bound()]

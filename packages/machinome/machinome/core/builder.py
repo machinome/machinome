@@ -19,7 +19,7 @@ from watchdog.events import FileSystemEventHandler
 from .loader import (ProjectManifestError, load_node,
                      project_root, project_source_generation, read_project)
 from .serializer import (
-    compiled_clocked, compiled_controls, document_body,
+    compiled_machine, compiled_controls, document_body,
     DOCUMENT_FORMAT, drivers_table, instructions_table,
     serialize_node, symbolic_document,
 )
@@ -789,9 +789,8 @@ class Builder(FileSystemEventHandler):
         os.makedirs(self.build_dir, exist_ok=True)
         # Compiled off the NUMERIC rest render, before the symbolic walk:
         # the machine of a tree that declares a `State`, and `(None,
-        # None)` for any other (OpenSpec change
-        # ``publish-the-clocked-machine``, design section 15).
-        clocked, bank = compiled_clocked(self.node)
+        # None)` for any other.
+        machine, bank = compiled_machine(self.node)
         with symbolic_document(self.node) as (declarations, instructions):
             root = serialize_node(
                 self.node,
@@ -805,7 +804,7 @@ class Builder(FileSystemEventHandler):
             drivers = drivers_table(declarations)
             events = instructions_table(
                 instructions,
-                version_five_or_above=clocked is not None)
+                version_five_or_above=machine is not None)
         # The version its content needs; `bindings` beside `drivers` and
         # `instructions`, ahead of `root`, and deterministically ordered
         # (design.md D5) -- which is what keeps the byte comparison below
@@ -814,8 +813,8 @@ class Builder(FileSystemEventHandler):
         snapshot = document_body(self.node, root, drivers, events,
                                  None, bank,
                                  controls=compiled_controls(None, bank,
-                                                            clocked),
-                                 clocked=clocked, app=app)
+                                                            machine),
+                                 machine=machine, app=app)
         snapshot['root'] = root
         snapshot['pieces'] = inventory.pieces()
         _warn_unreadable(snapshot['version'], getattr(self, 'viewer', None),

@@ -54,8 +54,8 @@ def qualified_states(root):
     """Every state declared in `root`'s tree, by qualified id.
 
     `qualified_drivers`'s twin, by the same rule and from the same walk
-    machinery: the id in the clocked bank, the id a refusal names and
-    the id a request is addressed by are the same string because they
+    machinery: the id in the bank, the id a refusal names and the id a
+    signal is addressed by are the same string because they
     come from one function (OpenSpec change ``declare-the-state``).
 
     A tree that declares no state is walked exactly as `qualified_drivers`
@@ -90,8 +90,8 @@ def qualified_declarations(root):
 
     The STATE table is `{qualified_id: declaration}`, the shape
     `qualified_drivers` returns, and it comes from the SAME pass rather
-    than an additional one -- which is what makes a clocked discipline
-    cost a stateless model nothing (OpenSpec change
+    than an additional one -- which is what makes a `State` cost a
+    stateless model nothing (OpenSpec change
     ``declare-the-state``, design section 16).
     """
     instructions = {}
@@ -153,16 +153,10 @@ def bind_declared_defaults(root):
 def tree_declares_states(node, seen=None):
     """Whether anything in `node`'s constructed tree declares a `State`.
 
-    `tree_declares_drivers`'s twin, structural and never rendering, and
-    asked for one reason: a clocked simulation takes NO `dt`, and every
-    other one must still be refused for omitting one, so the question
-    has to be answered before anything is bound.
-
-    A tree that declares no state is walked and nothing else happens:
-    the clocked module is not imported, no clocked code path is entered,
-    and the simulation constructed over it is the one that was
-    constructed before this existed (OpenSpec change
-    ``declare-the-state``).
+    `tree_declares_drivers`'s twin, structural and never rendering: a
+    document producer asks it before compiling a machine, so a tree
+    that declares no state is walked and nothing else happens -- the
+    machine's compile is not imported and none of it is entered.
     """
     if seen is None:
         seen = set()

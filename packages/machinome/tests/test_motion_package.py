@@ -55,16 +55,6 @@ class MotionPortsExportsTest(BaseNodeTest):
         shaft.angle.value = 30
         self.assertEqual(shaft.angle.value, 30)
 
-    def test_the_moved_time_base_is_the_refusal_of_one(self):
-        from machinome.motion.ports import Time
-        from machinome.node.assembly import AssemblyNode
-
-        with self.assertRaises(TypeError) as caught:
-            class Root(AssemblyNode):
-                time = Time(loop=60)
-
-        self.assertIn('Time(loop=60)', str(caught.exception))
-
 
 class MotionSubmodulesTest(TestCase):
     """`joints` and `couplings` exist and are documented. Both are
@@ -234,7 +224,7 @@ class EngineImportCostTest(TestCase):
             'sim.run(1.0)\n'
             "print('DONE')\n").check()
         self.assertEqual(result.stdout.strip(), 'DONE', result.stderr)
-        self.assertTrue(result.imported('machinome.simulation.clocked'))
+        self.assertTrue(result.imported('machinome.simulation.executor'))
         self.assertFalse(result.imported('cadquery'))
         self.assertFalse(result.imported('OCP'))
 

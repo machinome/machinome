@@ -1,0 +1,125 @@
+{
+  "animation": {
+    "fps": 30,
+    "frames": 360
+  },
+  "clocked": {
+    "bounds": [],
+    "clock": null,
+    "commits": [
+      {
+        "at": {
+          "level": "(((_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * gravity))) / 2.0)) + 0.5) / 1.0)",
+          "primitive": "floor"
+        },
+        "description": "(wheel.turn, engaged, count) commits count",
+        "law": [
+          "(count + engaged)"
+        ],
+        "shapes": {
+          "gravity": "affine",
+          "time": "affine"
+        },
+        "sources": [
+          "wheel.turn",
+          "engaged",
+          "count"
+        ],
+        "stated_by": "Regulator",
+        "targets": [
+          "count"
+        ]
+      }
+    ],
+    "identity": "1c2673556f404f30e084a69b449f5a558e56fcb4eb87a836565700c5ae96092c",
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "own": "_own"
+  },
+  "drivers": {
+    "engaged": {
+      "default": 1,
+      "dtype": "int",
+      "range": null,
+      "scale": null,
+      "unit": null
+    },
+    "gravity": {
+      "default": 1.0,
+      "dtype": null,
+      "range": [
+        0,
+        1
+      ],
+      "scale": null,
+      "unit": null
+    }
+  },
+  "format": "machinome-export",
+  "instructions": {},
+  "root": {
+    "children": [
+      {
+        "color": null,
+        "model": "wheel",
+        "mtime": null,
+        "name": "wheel",
+        "operations": [
+          [
+            "r",
+            "0.0",
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          [
+            "t",
+            [
+              "0.0",
+              "0.0",
+              "30.0"
+            ]
+          ]
+        ],
+        "type": "LeafNode"
+      },
+      {
+        "color": null,
+        "model": "bob",
+        "mtime": null,
+        "name": "bob",
+        "operations": [
+          [
+            "r",
+            "0.0",
+            [
+              0,
+              0,
+              1
+            ]
+          ]
+        ],
+        "type": "LeafNode"
+      }
+    ],
+    "color": null,
+    "mtime": null,
+    "name": "Regulator",
+    "operations": [],
+    "type": "AssemblyNode"
+  },
+  "states": {
+    "count": {
+      "default": 0,
+      "dtype": "int",
+      "range": null,
+      "scale": null,
+      "unit": null
+    }
+  },
+  "version": 8
+}
