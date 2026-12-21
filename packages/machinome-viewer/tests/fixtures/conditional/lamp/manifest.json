@@ -1,11 +1,17 @@
 {
   "format": "machinome-export",
-  "version": 15,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
+    "phase": {
+      "default": 0.0,
+      "range": [
+        0.0,
+        1.0
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    },
     "switch": {
       "default": 0.0,
       "range": [
@@ -17,12 +23,26 @@
       "scale": null
     }
   },
+  "states": {},
   "instructions": {},
+  "machine": {
+    "identity": "2172febeeacf1e1c223524a4153700092515c627df7d52f6d7f7161bca2f09a6",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
+  },
   "root": {
     "name": "Lamp",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1797770599.9843373,
+    "mtime": 1797850135.7419462,
     "operations": [],
     "children": [
       {
@@ -33,7 +53,7 @@
           "on": "#ffe684",
           "off": "#b4b1a4"
         },
-        "mtime": 1797770599.9843373,
+        "mtime": 1797850135.7419462,
         "operations": [],
         "model": "models/when_project/model-Glass-82c268188cd6.stl",
         "piece": "64d3c619575c"
@@ -42,11 +62,11 @@
         "name": "marker",
         "type": "LeafNode",
         "color": null,
-        "mtime": 1797770599.9843373,
+        "mtime": 1797850135.7419462,
         "operations": [
           [
             "r",
-            "(($t < 0.5) ? (90 * $t) : 45)",
+            "((phase < 0.5) ? (90 * phase) : 45)",
             [
               0,
               0,
@@ -106,7 +126,7 @@
     }
   ],
   "source": {
-    "revision": "62ed21dc949b92992b864f0ed02466682492b62d",
+    "revision": "02cc0644095b0fc3229d52c3fb002803a9d4c320",
     "dirty": true
   }
 }

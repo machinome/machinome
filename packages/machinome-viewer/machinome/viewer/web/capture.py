@@ -15,18 +15,20 @@ the background left transparent.
 
 Everything about the node lives in the staged document. The options that
 come in from the command line describe the photograph only: its size, the
-animation instant, and the camera.
+instant, and the camera.
 
-A document carrying a mechanical program is photographed at its REST
-STATE: the run is created and never started, so no step of it is taken
-and the program's clock name resolves to zero, which is the instant the
-rest state is defined at. An animation instant means nothing to such a
-document -- it publishes no animation cycle -- so a non-zero ``--time``
-on one is refused by name before any browser starts. A still of a state
-the machine reached is a different picture and is not offered here.
+The instant is elapsed seconds: the machine is loaded at rest, every input
+and state at its default and its clock at zero, and run from rest to that
+instant with the signals that are on by default and nothing sent, every
+event on the way committed, before the picture is taken. Every still is
+drawn on demand: the machine stands stopped from its load, the page lets
+the instant pass with ``machine().run(seconds)``, and no frame loop runs.
+A negative or non-finite instant, and a document of a version this viewer
+does not read, are refused by name before any browser starts.
 """
 
 import json
+import math
 import os
 import shutil
 import threading
@@ -35,7 +37,8 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from machinome.viewer.web.bundle import (
-    BUNDLE_NAME, BundleStale, bundle_path, has_bundle, missing_bundle_remedy,
+    BUNDLE_NAME, BundleStale, bundle_path, document_versions, has_bundle,
+    missing_bundle_remedy,
 )
 from machinome.viewer.web.currency import ensure_current
 
@@ -58,90 +61,25 @@ class _QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
-def carries_clocked(document):
-    """Whether a staged document carries a compiled CLOCKED machine.
-
-    Version 8 is the version a root that declares a ``State`` publishes
-    (machinome ADR-128), and it is a property of the ROOT'S
-    DECLARATION: a clocked document is a clocked document whatever else
-    it holds, and it carries a ``clocked`` object where a running one
-    carries a ``program``.
-
-    Version 14 adds color choices to every execution kind, so from it
-    on the existing payload, rather than the version number, selects the
-    kind; version 15 adds the conditional to every kind as well.
-    """
-    if not isinstance(document, dict):
-        return False
-    version = document.get("version")
-    if isinstance(version, int) and version >= 14:
-        return document.get("clocked") is not None
-    return (document.get("clocked") is not None
-            or (isinstance(version, int) and version >= 8))
-
-
-def carries_program(document):
-    """Whether a staged document carries a compiled mechanical program.
-
-    Version 5 is version 4 plus ``program``; a document declaring a
-    RUNNING VERSION must carry one, whether or not the key is there,
-    which is the first thing the widget's loader refuses. Version 6 --
-    a program one of whose laws reads the coordinate it drives -- is
-    such a version, and so is any the framework publishes after it: the
-    test is the FLOOR, not the one number.
-
-    A CLOCKED document is the one exception, and it is not a special
-    case of the floor but the other side of an either/or: a root
-    publishes a ``program`` or a ``clocked`` machine and never both
-    (OpenSpec ``execute-the-commit``, design section 10).
-
-    From version 14 on a version is shared by posed, clocked and running
-    documents; only the existing ``program`` payload identifies a run.
-    """
-    if not isinstance(document, dict):
-        return False
-    if carries_clocked(document):
-        return False
-    version = document.get("version")
-    if isinstance(version, int) and version >= 14:
-        return document.get("program") is not None
-    return (document.get("program") is not None
-            or (isinstance(version, int) and version >= 5))
-
-
-def animates_time(document):
-    """Whether ``$t`` sweeps over this document.
-
-    The question ``carries_program`` used to be asked in place of, and
-    the reason this cycle splits the two. A RUNNING root publishes no
-    animation cycle -- its geometry follows the bank a tick commits --
-    so an instant means nothing to it. EVERY other document publishes
-    one, a clocked document included: ADR-128 section 10 gives a version
-    8 document the ordinary ``animation`` object, so a geometry that is
-    a formula of ``$t`` animates while the bank STANDS at its initial
-    instant.
-    """
-    return not carries_program(document)
-
-
-def mount_options(time=0.0, view=None, up=None, fov=None):
+def mount_options(view=None, up=None, fov=None):
     """The options the mount page hands to the viewer.
 
     ``view`` is ``(eye, target)``, each a three-tuple; ``up`` a three-tuple;
     ``fov`` degrees. Absent camera options leave the viewer to frame the
     whole model itself.
 
-    The on-screen chrome is suppressed, for a posed document and a
-    running one alike: a photograph is of the model, and a control panel
-    drawn over the canvas would be in the picture -- opaque pixels where
-    the transparent background promises there are none.
+    Every still is mounted on demand: no frame loop runs, and the machine
+    stands stopped from its load until the page runs it to the instant.
+    The on-screen chrome is suppressed: a photograph is of the model, and a
+    control panel drawn over the canvas would be in the picture -- opaque
+    pixels where the transparent background promises there are none.
 
     The PART affordance is suppressed with it: a still photograph is the
     last place a hover cursor or a highlight should be able to appear.
     This capture publishes no ``controls`` table at all (machinome
     ADR-112 §6), so it can never matter -- belt and braces.
     """
-    options = {"animation": "external", "time": time,
+    options = {"renderMode": "on-demand",
                "driverControls": "none", "partControls": "none"}
     if view is not None:
         eye, target = view
@@ -159,27 +97,23 @@ class Capture:
     def __init__(self, staging):
         self.staging = staging
 
-    def render(self, output, imgsize, options):
-        """Photograph the staged document into ``output``.
+    def render(self, output, imgsize, options, time=0.0):
+        """Photograph the staged document into ``output`` at ``time``
+        elapsed seconds from rest.
 
         ``imgsize`` is ``(width, height)`` in pixels; ``options`` come from
         :func:`mount_options`.
         """
         self.assert_not_root()
         document = self.staged_document()
-        self.assert_instant(document, options)
-        # A still uses the existing API 29 admission, without changing
-        # the caller's options or repairing a malformed document. Keep a
-        # program on its continuous path even in a later document version.
+        self.assert_instant(time)
+        self.assert_readable(document)
+        # Every still is drawn on demand, without changing the caller's
+        # options or repairing a malformed document.
         selected = dict(options)
-        if (isinstance(document, dict) and 'program' not in document
-                and not carries_program(document)
-                and (carries_clocked(document)
-                     or not document.get('instructions'))):
-            selected.update(renderMode='on-demand', autoplay=False,
-                            animation='external', driverControls='none',
-                            partControls='none')
-        self.add_viewer(selected)
+        selected.update(renderMode='on-demand', driverControls='none',
+                        partControls='none')
+        self.add_viewer(selected, time=time)
         self.capture(output, imgsize)
 
     def staged_document(self):
@@ -196,28 +130,33 @@ class Capture:
                 f"Staged document is not readable JSON: {path}: {error}"
             ) from error
 
-    def assert_instant(self, document, options):
-        """Refuse an animation instant a running document cannot have.
-
-        Before any browser starts, which is the posture this capability
-        already takes toward everything it cannot do. A CLOCKED document
-        is photographed at its INITIAL BANK and its ``$t`` instant is
-        honoured, because it publishes an animation cycle like any
-        document that is not running (design section 10).
-        """
-        time = options.get("time", 0.0)
-        if not time or animates_time(document):
+    def assert_instant(self, time):
+        """Refuse an instant that is not elapsed seconds from rest, before
+        any browser starts."""
+        if isinstance(time, (int, float)) and math.isfinite(time) and time >= 0:
             return
         raise CaptureError(
-            f"--time {time} means nothing to a staged document carrying a "
-            "mechanical program: a running document publishes no animation "
-            "cycle, so honouring an instant would photograph the rest state "
-            "while claiming another. Photograph the rest state with "
-            "--time 0, which is the default. A still of a state the machine "
-            "reached is a different picture and is not offered here."
-        )
+            f"--time is elapsed seconds from rest, a finite number not "
+            f"below 0, got {time}; no browser was started and no image was "
+            f"written.")
 
-    def add_viewer(self, options):
+    def assert_readable(self, document):
+        """Refuse a staged document of a version this viewer does not
+        read, naming it, before any browser starts. A document that is not
+        an object, or declares no version, is the loader's to refuse."""
+        if not isinstance(document, dict):
+            return
+        version = document.get("version")
+        versions = document_versions()
+        if not isinstance(version, int) or version in versions:
+            return
+        read = ', '.join(str(one) for one in versions)
+        raise CaptureError(
+            f"the staged document declares version {version}, and this "
+            f"viewer reads version {read} alone: export the model again. "
+            f"No browser was started and no image was written.")
+
+    def add_viewer(self, options, time=0.0):
         """Put the bundle and a mount page beside the staged document.
 
         The bundle is made current first (ADR-059). A capture photographs
@@ -233,12 +172,13 @@ class Capture:
         except BundleStale as error:
             raise CaptureError(str(error)) from error
         shutil.copy2(bundle_path(), os.path.join(self.staging, BUNDLE_NAME))
-        self.write_mount_page(options)
+        self.write_mount_page(options, time)
 
-    def write_mount_page(self, options):
+    def write_mount_page(self, options, time=0.0):
         payload = json.dumps(options)
-        redraw = ("viewer.setView(viewer.view());"
-                  if options.get('renderMode') == 'on-demand' else '')
+        # The stopped machine run from rest to the instant, as one run,
+        # sending no signal; at rest no time passes.
+        reach = f"viewer.machine().run({json.dumps(time)});" if time else ''
         page = f"""<!doctype html>
 <html><head><meta charset="utf-8"><style>
 html,body,#host{{margin:0;width:100%;height:100%;overflow:hidden;
@@ -248,19 +188,13 @@ canvas{{background:transparent}}
 </style></head><body><div id="host"></div>
 <script src="{BUNDLE_NAME}"></script><script>
 MachinomeViewer.mount('#host', '{DOCUMENT}', {payload}).then((viewer) => {{
+  {reach}
   requestAnimationFrame(() => requestAnimationFrame(() => {{
     // Layout can resize the canvas after mount. Draw its final public
-    // view without changing the camera, animation instant or machine bank.
-    {redraw}
-    var run = viewer.run();
-    if (run) {{
-      // The instant this picture was taken at. A run is created paused
-      // and nothing here starts it, so a document carrying a program is
-      // photographed at its rest state.
-      document.body.dataset.tick = String(run.tick());
-      document.body.dataset.clock = String(run.elapsed());
-      document.body.dataset.state = JSON.stringify(run.state());
-    }}
+    // view without changing the camera, the instant or the machine's bank.
+    viewer.setView(viewer.view());
+    // The bank this picture was taken at.
+    document.body.dataset.state = JSON.stringify(viewer.machine().state());
     document.body.dataset.ready = '1';
   }}));
 }}).catch((error) => {{ document.body.dataset.error = String(error); }});

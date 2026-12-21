@@ -143,9 +143,9 @@ class LookTableTest(TestCase):
         self.assertEqual(lens['off'], look('#eef3f2', 0.0, 0.5, 1.0))
 
     def test_the_document_is_version_16_and_posed(self):
-        self.assertEqual(self.document['version'], 16)
+        self.assertEqual(self.document['version'], 17)
         self.assertNotIn('program', self.document)
-        self.assertNotIn('clocked', self.document)
+        self.assertIn('machine', self.document)
         json.dumps(self.document)
 
 
@@ -369,25 +369,23 @@ class VersionTest(TestCase):
         bind_declared_defaults(node)
         return document(node)
 
-    def test_each_execution_kind(self):
-        for cls, payload in ((cabin.Cabin, None),
-                             (cabin.RunningCabin, 'program'),
-                             (cabin.ClockedCabin, 'clocked')):
+    def test_a_machine_with_and_without_a_state(self):
+        for cls in (cabin.Cabin, cabin.CountingCabin):
             with self.subTest(root=cls.__name__):
                 published = self.published(cls)
-                self.assertEqual(published['version'], 16)
-                self.assertEqual('program' in published, payload == 'program')
-                self.assertEqual('clocked' in published, payload == 'clocked')
+                self.assertEqual(published['version'], 17)
+                self.assertNotIn('program', published)
+                self.assertIn('machine', published)
 
     def test_a_look_beside_a_conditional(self):
-        self.assertEqual(self.published(SlidingTwoColours)['version'], 15)
-        self.assertEqual(self.published(SlidingCabin)['version'], 16)
+        self.assertEqual(self.published(SlidingTwoColours)['version'], 17)
+        self.assertEqual(self.published(SlidingCabin)['version'], 17)
 
     def test_two_colours_alone_are_version_14_with_color_whens_bytes(self):
         written = self.published(TwoColours)
         deprecated = self.published(TwoStrings)
-        self.assertEqual(written['version'], 14)
-        self.assertEqual(deprecated['version'], 14)
+        self.assertEqual(written['version'], 17)
+        self.assertEqual(deprecated['version'], 17)
         for key in ('root', 'bindings', 'drivers'):
             with self.subTest(key=key):
                 if key == 'root':
@@ -403,20 +401,20 @@ class VersionTest(TestCase):
         published = self.published(ClearLens)
         glass = published['root']['children'][0]['color']
         self.assertEqual(glass['off'], look('#ffffff', 0.0, 0.5, 1.0))
-        self.assertEqual(published['version'], 16)
+        self.assertEqual(published['version'], 17)
 
     def test_a_choice_whose_first_side_alone_is_a_look_is_16(self):
         published = self.published(LitLens)
         glass = published['root']['children'][0]['color']
         self.assertEqual(glass['on'], look('#ffffff', 0.0, 0.5, 1.0))
         self.assertEqual(glass['off'], '#b4b1a4')
-        self.assertEqual(published['version'], 16)
+        self.assertEqual(published['version'], 17)
 
     def test_one_look_chosen_by_nothing_is_16(self):
         published = self.published(OnePane)
         self.assertEqual(published['root']['children'][0]['color'],
                          GLASS_LOOK)
-        self.assertEqual(published['version'], 16)
+        self.assertEqual(published['version'], 17)
 
     def test_a_colours_condition_shares_the_documents_bindings(self):
         # The condition is published through the binding table the
@@ -441,7 +439,7 @@ class VersionTest(TestCase):
         self.assertEqual(seen, [GLASS_LOOK, '#ffe684', GLASS_LOOK])
 
     def test_the_bindings_pass_reads_a_look_object_as_no_expression(self):
-        from machinome.core.serializer import _collect_slots, _tree_expressions
+        from machinome.core.serializer import _collect_slots
         root = {'name': 'r', 'color': GLASS_LOOK, 'operations': [],
                 'children': [{'name': 'c', 'operations': [],
                               'color': {'when': 'x', 'on': '#ffffff',
@@ -449,9 +447,6 @@ class VersionTest(TestCase):
         slots = []
         _collect_slots(root, slots)
         self.assertEqual([slot.get() for slot in slots], ['x'])
-        found = []
-        _tree_expressions(root, found)
-        self.assertEqual(found, ['x'])
 
 
 #: The SHA-256 of each producer fixture's manifest, `mtime` and `source`
@@ -543,16 +538,19 @@ class FixtureIdentityTest(TestCase):
 
     def test_the_colour_fixtures(self):
         from .color_project.model import (
-            ClockedStateColor, Clocked, InvalidClocked, Posed, Powered,
-            PropertyPosed, PublicationChoice, Running)
+            StatedColor, Stated, InvalidStated, Posed, Powered,
+            PropertyPosed, PublicationChoice)
         self.check('state-color', dict(zip(COLOR_NAMES, (
-            Posed, Powered, Clocked, Running, InvalidClocked, PropertyPosed,
-            ClockedStateColor, lambda: PublicationChoice(unsafe=False),
-            lambda: PublicationChoice(unsafe=True)))), 14)
+            Posed, Powered, Stated, InvalidStated, PropertyPosed,
+            StatedColor, lambda: PublicationChoice(unsafe=False),
+            lambda: PublicationChoice(unsafe=True)))), 17)
 
     def test_the_conditional_fixtures(self):
-        from .when_project.model import Bench, Lamp
-        self.check('conditional', {'bench': Bench, 'lamp': Lamp}, 15)
+        # The lamp's marker read the animation time, which no model reads
+        # now: its document changed with it, and the viewer's committed
+        # copy is regenerated with the viewer's one form.
+        from .when_project.model import Bench
+        self.check('conditional', {'bench': Bench}, 17)
 
     def test_the_materials_fixtures(self):
         self.check('materials', {'posed': cabin.Cabin,

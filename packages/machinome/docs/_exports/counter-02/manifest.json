@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 2,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "crank": {
       "default": 0.0,
@@ -17,28 +13,42 @@
       "scale": null
     }
   },
+  "states": {},
   "instructions": {},
+  "machine": {
+    "identity": "3e4bbac3a86704e4c0cb424fbdee79e93346a851ce0ae3ad011548d9a9956b55",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
+  },
   "root": {
     "name": "Counter",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1789911231.1803854,
+    "mtime": 1797810520.7009926,
     "operations": [],
     "children": [
       {
         "name": "base",
         "type": "LeafNode",
         "color": "#5b6770",
-        "mtime": 1789911231.1783853,
+        "mtime": 1797810520.6999924,
         "operations": [],
         "model": "models/counter/c01_part-Base-7b47361aad19.stl",
-        "piece": "de92ce1ca97d"
+        "piece": "d1cc134a4a7c"
       },
       {
         "name": "handle",
         "type": "LeafNode",
         "color": "#c8553d",
-        "mtime": 1789911231.1803854,
+        "mtime": 1797810520.7009926,
         "operations": [
           [
             "r",
@@ -51,13 +61,13 @@
           ]
         ],
         "model": "models/counter/c02_input-Crank-6290fd22055b.stl",
-        "piece": "7932507c1aa0"
+        "piece": "66b68bc3c978"
       }
     ]
   },
   "pieces": [
     {
-      "id": "de92ce1ca97d",
+      "id": "d1cc134a4a7c",
       "name": "Base",
       "sources": [
         "counter/c01_part.py"
@@ -75,7 +85,7 @@
       "watertight": true
     },
     {
-      "id": "7932507c1aa0",
+      "id": "66b68bc3c978",
       "name": "Crank",
       "sources": [
         "counter/c02_input.py"

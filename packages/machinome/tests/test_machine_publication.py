@@ -1,0 +1,274 @@
+# Machinome - A framework for mechanical CAD projects
+# Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
+# SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
+
+"""A model with a `State` PUBLISHES -- through every producer -- and a stateless
+one is unchanged in every byte and every code path.
+
+This file was the refusal's own test. `declare-the-state` stated an owned
+GAP: the document version that carries declared states did not exist, so
+every producer refused a model with a `State` by name rather than publish one a
+consumer would animate wrongly. the machine's publication defines
+that version, so each refusal below is INVERTED into the publication it
+stood in for (design section 2, task 4.7).
+
+What survives of the old requirement survives here: the structural check
+stays in the one function every producer passes through -- now refusing a
+tree with a `State` published WITHOUT its compiled machine, which is a PRODUCER
+error -- a model with a `State` is still never published at a lower version with
+its states rendered as their initial values, and everything that writes
+no document is still untouched.
+"""
+
+import json
+import logging
+import os
+import shutil
+from unittest.mock import patch
+
+from machinome.core.export import export_node
+from machinome.core.serializer import (MachineDocumentError, document_body,
+                                        symbolic_document)
+from machinome.simulation import Sim
+from machinome.simulation import executor as executor_module
+from machinome.viewer import ViewerError, viewer
+from machinome.viewer.web import stage as stage_module
+
+from .base import BaseNodeTest
+from .machine_project.counter import Counter, Stateless
+
+web = viewer('web')
+
+
+def built(node):
+    """`node` with its declared defaults bound and its artifacts on
+    disk: what a producer is handed, and what the loader does for it."""
+    from machinome.node.base import StlRenderStart
+    from machinome.simulation.enumeration import bind_declared_defaults
+
+    bind_declared_defaults(node)
+    node.assemble()
+    for _attempt in range(5):
+        try:
+            node.build_stls()
+            break
+        except StlRenderStart:
+            continue
+    return node
+
+
+def unreadable():
+    """An installation whose viewer renders versions 1 to 4: what every
+    installation is until the viewer's own cycle learns version 8."""
+    return patch.object(web, 'document_versions', return_value=[1, 2, 3, 4])
+
+
+def identified():
+    """The installed web viewer's identity, as a release would state it."""
+    return patch.object(web, 'identity',
+                        return_value=('machinome-viewer', '0.1.0'))
+
+
+class ProducerPublicationTest(BaseNodeTest):
+    """(7.1, 7.2) Every producer that WRITES a document writes version 8
+    and warns that the installed viewer cannot read it."""
+
+    def test_export_writes_the_document_with_the_warning(self):
+        node = built(Counter())
+        out_dir = os.path.join(self.build_dir, 'machine_export')
+        with unreadable(), identified(), \
+                self.assertLogs('core.export', level=logging.WARNING) as logs:
+            export_node(node, out_dir, widget=False)
+        with open(os.path.join(out_dir, 'manifest.json')) as handle:
+            manifest = json.load(handle)
+        self.assertEqual(manifest['version'], 17)
+        self.assertIn('machine', manifest)
+        self.assertIn('states', manifest)
+        self.assertEqual(len([one for one in logs.output
+                              if 'document version 17' in one]), 1)
+
+    def test_a_build_publication_writes_the_document_with_the_warning(self):
+        """`machinome build` and `machinome develop` both publish through the
+        builder, so one assertion covers them."""
+        from machinome.core.builder import Builder
+        from machinome.core.pieces import PieceInventory
+
+        node = built(Counter())
+        builder = Builder.__new__(Builder)
+        builder.node = node
+        builder.build_dir = os.path.join(self.build_dir, 'machine_build')
+        os.makedirs(builder.build_dir, exist_ok=True)
+        with unreadable(), identified(), \
+                self.assertLogs('core.builder',
+                                level=logging.WARNING) as logs:
+            with PieceInventory() as inventory:
+                builder._write_viewer_snapshot_with_inventory(inventory)
+        with open(os.path.join(builder.build_dir, 'viewer.json')) as handle:
+            snapshot = json.load(handle)
+        self.assertEqual(snapshot['version'], 17)
+        self.assertIn('machine', snapshot)
+        self.assertEqual(len([one for one in logs.output
+                              if 'document version 17' in one]), 1)
+
+
+class BrowserRefusalTest(BaseNodeTest):
+    """(7.3) The row that decided where the gate goes: a web snapshot
+    stages a baked document from `document_body` WITHOUT entering
+    `symbolic_document` at all -- and a version the installed viewer
+    cannot read is refused BEFORE the browser starts."""
+
+    def test_the_web_viewer_refuses_naming_version_seventeen(self):
+        node = built(Counter())
+        beside = os.path.dirname(self.build_dir)
+        before = set(os.listdir(beside))
+        with patch('machinome.viewer.web.bundle.has_bundle',
+                   return_value=True), \
+                patch.object(web, 'document_versions',
+                             return_value=[1, 2, 3, 4, 5]), \
+                identified(), \
+                patch('machinome.viewer.web.capture.Capture') as started:
+            with self.assertRaises(ViewerError) as caught:
+                stage_module._stage(node, self.build_dir)
+        message = str(caught.exception)
+        self.assertIn('17', message)
+        self.assertIn('1, 2, 3, 4, 5', message)
+        self.assertIn('0.1.0', message)
+        started.assert_not_called()
+        # `_stage` makes its staging directory AFTER the version
+        # comparison, so a refused capture leaves nothing behind.
+        self.assertEqual(set(os.listdir(beside)) - before, set())
+
+    def test_a_viewer_reporting_seventeen_photographs_it(self):
+        node = built(Counter())
+        with patch('machinome.viewer.web.bundle.has_bundle',
+                   return_value=True), \
+                patch.object(web, 'document_versions',
+                             return_value=[1, 2, 3, 4, 5, 17]):
+            staging = stage_module._stage(node, self.build_dir)
+        self.addCleanup(shutil.rmtree, staging, ignore_errors=True)
+        with open(os.path.join(staging, 'viewer.json')) as handle:
+            document = json.load(handle)
+        self.assertEqual(document['version'], 17)
+        self.assertIn('machine', document)
+        self.assertEqual(sorted(document['states']), ['tens', 'units'])
+        self.assertEqual(sorted(document['drivers']), ['crank'])
+
+
+class ReaimedGateTest(BaseNodeTest):
+    """(7.6) Each of the FOUR producers reaches the re-aimed gate: a
+    tree with a `State` published without its compiled machine is refused, so a
+    fifth producer added later cannot reach a lower-version document by
+    a route nobody re-checked."""
+
+    def refused(self, call):
+        with self.assertRaises(MachineDocumentError) as caught:
+            call()
+        message = str(caught.exception)
+        self.assertIn('Counter', message)
+        self.assertIn('without its compiled machine', message)
+        return message
+
+    def test_the_document_body_refuses_naming_the_root(self):
+        node = built(Counter())
+        self.refused(lambda: document_body(node, {}, {}, {}))
+
+    def test_each_producer_reaches_it(self):
+        """Every producer compiles the machine before it publishes, so
+        the refusal is reached by BLINDING each one's compile -- which is
+        exactly the mistake the gate is there to catch."""
+        from machinome.core import builder as builder_module
+        from machinome.core import export as export_module
+        from machinome.core.builder import Builder
+        from machinome.core.pieces import PieceInventory
+
+        blind = (None, None)
+        node = built(Counter())
+
+        out_dir = os.path.join(self.build_dir, 'blind_export')
+        with patch.object(export_module, 'compiled_machine',
+                          return_value=blind):
+            self.refused(lambda: export_node(node, out_dir, widget=False))
+        self.assertFalse(os.path.exists(os.path.join(out_dir,
+                                                     'manifest.json')))
+
+        builder = Builder.__new__(Builder)
+        builder.node = node
+        builder.build_dir = os.path.join(self.build_dir, 'blind_build')
+        os.makedirs(builder.build_dir, exist_ok=True)
+        with patch.object(builder_module, 'compiled_machine',
+                          return_value=blind):
+            with PieceInventory() as inventory:
+                self.refused(
+                    lambda: builder._write_viewer_snapshot_with_inventory(
+                        inventory))
+        self.assertFalse(os.path.exists(os.path.join(builder.build_dir,
+                                                     'viewer.json')))
+
+        with patch('machinome.core.serializer.compiled_machine',
+                   return_value=blind), \
+                patch('machinome.viewer.web.bundle.has_bundle',
+                      return_value=True):
+            self.refused(lambda: stage_module._stage(node, self.build_dir))
+
+        from tools import generate_machine_corpus
+
+        with patch.object(generate_machine_corpus, 'compiled_machine',
+                          return_value=blind):
+            self.refused(lambda: generate_machine_corpus.document_of(
+                'Counter'))
+
+
+class UntouchedTest(BaseNodeTest):
+    """Everything that writes no document is untouched, exactly as
+    `declare-the-state` left it."""
+
+    def test_render_assemble_and_stls_all_succeed(self):
+        node = Counter()
+        Sim(node)
+        self.assertIsNotNone(node.render())
+        node.assemble()
+        node.build_stls()
+
+    def test_the_openscad_snapshot_builds_no_document(self):
+        """`manager/snapshot.py` renders the POSED node through the
+        OpenSCAD renderer, so it never reaches a document body and a
+        model with a `State` can still be photographed."""
+        import inspect
+
+        from machinome.manager import snapshot as snapshot_module
+
+        source = inspect.getsource(snapshot_module)
+        self.assertNotIn('document_body', source)
+        self.assertNotIn('symbolic_document', source)
+
+
+class ZeroBehaviourChangeTest(BaseNodeTest):
+    """Every tree publishes through its compiled machine."""
+
+    def test_a_stateless_tree_publishes_through_its_machine(self):
+        """Its simulation is the one engine's, as every machine's
+        (design section 17 of ``unify-the-simulation-model``), and its
+        document carries the `machine` block with no commit."""
+        before = executor_module.entered()
+        node = Stateless()
+        node.set_state(crank=0.0, time=0.0)
+        node.render()
+        from machinome.core.serializer import (compiled_machine,
+                                                drivers_table, serialize_node)
+
+        machine, bank = compiled_machine(node)
+        self.assertEqual(bank, {'crank': 0.0, 'time': 0.0})
+        with symbolic_document(node, machine) as (declarations,
+                                                  instructions):
+            root = serialize_node(node, lambda rigid: 'parts/dial.stl')
+            drivers = drivers_table(declarations)
+        body = document_body(node, root, drivers, {}, machine=machine,
+                             initial=bank)
+        self.assertEqual(body['machine']['commits'], [])
+        self.assertGreater(executor_module.entered(), before)
+
+    def test_a_machine_tree_does_enter_one(self):
+        before = executor_module.entered()
+        Sim(Counter())
+        self.assertGreater(executor_module.entered(), before)
+

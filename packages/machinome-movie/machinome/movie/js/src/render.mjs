@@ -122,8 +122,8 @@ export function stageConfig(film){
     media:{stills:Object.fromEntries(Object.entries(film.pictureMedia?.stills??{}).map(([n,m])=>[n,size(m)])),
       clips:Object.fromEntries(Object.entries(film.pictureMedia?.clips??{}).map(([n,m])=>[n,size(m)]))},
     viewer:{required,refusal:viewerApiRefusal(required,'{declared}',filmSubject(film))},
-    // A view on a clocked take restores its bank with the take's identity (ADR-012).
-    ...(film.model?.timeMode==='take'?{take:{identity:film.take.identity}}:{})};
+    // A view restores its bank with the take's identity (ADR-012).
+    take:{identity:film.take.identity}};
 }
 
 // The first id (sorted) at which two banks differ, or null.
@@ -395,9 +395,9 @@ export async function browserSession(film,viewer,width,captions,action,{browser:
     // checks, and is not counted as one.
     const firstView=filmShots(film).find(({chapter,shot})=>Object.values(shot.places).some(k=>chapter.elements[k].kind==='view'));
     await pose(firstView?firstView.shot.start:0);frames=0;
-    // A film of a clocked take holds the viewer to the record before its
-    // first frame, on the instance that probe mounted (ADR-012).
-    const takeReplay=film.model.timeMode==='take'&&firstView?await replayTakeOnViewer(page,film,
+    // A film holds the viewer to its take's record before its first frame,
+    // on the instance that probe mounted (ADR-012).
+    const takeReplay=firstView?await replayTakeOnViewer(page,film,
       `${firstView.chapter.id}.${Object.values(firstView.shot.places).find(k=>firstView.chapter.elements[k].kind==='view')}`):null;
     const info={width,height,browser:browser.version(),viewerApi,hashes,requiredViewerApi:film.viewerApi,
       ...(takeReplay?{takeReplay}:{}),

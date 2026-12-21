@@ -344,14 +344,15 @@ describe('the stylesheet', () => {
   it('suppresses chrome controls the inspector navigator and host API make redundant', async () => {
     await mount();
     const stylesheet = document.getElementById('machinome-inspector-style')!;
-
-    expect(stylesheet.textContent).toContain(
-      '.driver-descend, .run-descend, .clocked-descend');
-    expect(stylesheet.textContent).toContain(
-      '.driver-descend-separator, .run-descend-separator');
-    expect(stylesheet.textContent).toContain(
-      '.machinome-inspector .clocked-reset');
-    expect(stylesheet.textContent).toContain('display: none');
+    const text = stylesheet.textContent!;
+    // The panel of one machine, on every machine: its descent buttons,
+    // their separators and its Reset; the handle keeps `reset()`.
+    expect(text).toContain(
+      '.machinome-inspector :is(.panel-descend, .panel-descend-separator)');
+    expect(text).toContain('.machinome-inspector .panel-reset');
+    expect(text).toContain('display: none');
+    // No rule names a panel that no machine has any more.
+    expect(text).not.toMatch(/\.(driver|run)-descend/);
   });
 });
 

@@ -37,7 +37,7 @@ class MotionPortsExportsTest(BaseNodeTest):
 
         for name in ('Port', 'BoundPort', 'RotationalPort',
                      'TranslationalPort', 'SignalPort', 'bind',
-                     'declared_ports', 'Time', 'declared_time'):
+                     'declared_ports', 'Time'):
             with self.subTest(name=name):
                 self.assertTrue(hasattr(ports, name), name)
 
@@ -54,22 +54,6 @@ class MotionPortsExportsTest(BaseNodeTest):
         shaft = Shaft()
         shaft.angle.value = 30
         self.assertEqual(shaft.angle.value, 30)
-
-    def test_a_root_declares_and_reads_the_moved_time_base(self):
-        from machinome.motion.ports import Time
-        from machinome.node.assembly import AssemblyNode
-
-        class Root(AssemblyNode):
-            time = Time(loop=60)
-
-            def render(self):
-                return []
-
-        self.assertEqual(Root.time.loop, 60.0)
-        root = Root()
-        root.assemble()
-        self.assertIn('$t', str(root.time))
-        self.assertIn('60', str(root.time))
 
 
 class MotionSubmodulesTest(TestCase):
@@ -227,29 +211,22 @@ class MotionImportCostTest(TestCase):
                          'boundary-representation kernel')
 
 
-class RunningEngineImportCostTest(TestCase):
-    """The running engine costs nothing to a model that declares no
-    running time (OpenSpec change ``run-owns-the-coordinates``).
+class EngineImportCostTest(TestCase):
+    """The one engine is imported when a simulation is constructed, and
+    nothing else changes the import cost: the motion package imports
+    nothing of the simulation layer."""
 
-    The compile step and the engine live under `machinome.simulation`
-    and are imported by `Sim.__init__` only when the root declares
-    `Time.running()`; the running time base and the run-binder marker
-    live in `machinome.motion.ports`, which imports nothing new for
-    them.
-    """
-
-    def test_a_looping_roots_simulation_imports_no_running_engine(self):
+    def test_a_simulation_imports_the_engine_and_no_cad_kernel(self):
         result = probe(
-            'from tests.running_project.machine import LoopingTrain\n'
+            'from tests.running_project.machine import TrainBody\n'
             'from machinome.simulation import Sim\n'
-            'sim = Sim(LoopingTrain(), 0.1)\n'
+            'sim = Sim(TrainBody())\n'
             'sim.run(1.0)\n'
             "print('DONE')\n").check()
         self.assertEqual(result.stdout.strip(), 'DONE', result.stderr)
-        self.assertFalse(result.imported('machinome.simulation.run'),
-                         'a looping simulation imported the running engine')
-        self.assertFalse(result.imported('machinome.simulation.program'),
-                         'a looping simulation imported the compile step')
+        self.assertTrue(result.imported('machinome.simulation.executor'))
+        self.assertFalse(result.imported('cadquery'))
+        self.assertFalse(result.imported('OCP'))
 
     def test_ports_and_couplings_import_nothing_from_the_simulation_layer(self):
         for module in ('machinome.motion.ports', 'machinome.motion.couplings'):
@@ -257,15 +234,3 @@ class RunningEngineImportCostTest(TestCase):
                 result = probe(f'import {module}\n' + "print('DONE')\n").check()
                 self.assertFalse(result.imported('machinome.simulation'),
                                  f'{module} imported the simulation layer')
-
-    def test_a_running_roots_simulation_imports_the_engine(self):
-        result = probe(
-            'from tests.running_project.machine import Train\n'
-            'from machinome.simulation import Sim\n'
-            'sim = Sim(Train(), 0.1)\n'
-            "print('DONE')\n").check()
-        self.assertEqual(result.stdout.strip(), 'DONE', result.stderr)
-        self.assertTrue(result.imported('machinome.simulation.run'))
-        self.assertTrue(result.imported('machinome.simulation.program'))
-        self.assertFalse(result.imported('cadquery'))
-        self.assertFalse(result.imported('OCP'))

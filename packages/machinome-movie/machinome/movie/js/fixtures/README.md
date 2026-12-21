@@ -18,8 +18,8 @@ side's suite.
   project's own sets (`playbill`, `playbill-split`, drawn by
   `videos/tour/stage.tsx`) and element (`tally`), the shipped `frame` and
   `split`, and every shipped element and action the validation film uses;
-  `count` films the clocked counter's take `Turns` (`model.timeMode`
-  `take`, the `take` block of the framework's recorded requests and banks)
+  `count` films the counter's take `Turns` (the `take` block of what the
+  framework's run of each step did, and the banks, the clock among them)
   in three shots on `frame` and `split`, with a typed source panel, an
   emphasis and a highlight; both runtimes check its take against the export
   and replay its steps to its recorded banks, and the Node suite poses it
@@ -71,10 +71,16 @@ side's suite.
   model time; and, read through the document's `root`, the parts it names
   checked against its export, the tokens it emphasises checked against its
   excerpts, and a take's identity, inputs and initial bank (every driver
-  and state of the machine, nothing else) checked against its export and
-  its banks against the replay of its steps. Each is one mutation of an
+  and state of the machine, its clock and what it keeps, nothing else)
+  checked against its export's `machine` block and its banks, the clock
+  included, against the replay of its steps; and a document that writes
+  `model.timeMode`, refused before its schema. Each is one mutation of an
   evaluated fixture document, rooted at the fixture project's movie from
-  this directory.
+  this directory, or a document as written before the time mode went
+  (`time-mode-*`). Two read an export manifest of their own under
+  `exports/`, written for them: `before-the-one-form/`, the counter's
+  manifest as the framework wrote it at version 8, and `with-a-program/`,
+  the counter's version 17 manifest with an empty `program`.
 - `scripts/pin-resolved.mjs NAME...` writes `resolved/<name>.json` from the
   document and its takes, for a person to review before committing; never
   regenerate a pin to make a failing test pass.
@@ -85,16 +91,19 @@ so a new fixture is registered once and missed by neither side.
 ## The fixture project
 
 The package's `tests/fixtures/project/` is a tiny machinome project: a seesaw model
-(`models/seesaw.py`, a declared 20 s loop through which the beam tips), its
-posed export (`export/seesaw/`, which the framework's command writes,
-`machinome export seesaw --fps 30 --frames 600 --no-widget`, and which the
-viewer layer poses), a clocked
+(`models/seesaw.py`, whose driver `rock` tips the beam as it goes from 0 to
+20), its export (`export/seesaw/`, which the framework's command writes,
+`machinome export seesaw --no-widget`, and which the viewer layer poses), a
 counter (`models/counter.py` and `models/digits.svg`, copied from the
 framework tutorial's chapter 9 with the pieces it imports,
-GPL-2.0-or-later OR CERN-OHL-S-2.0-or-later as the project's `NOTICE` says) and its clocked export (`export/counter/`,
-`machinome export counter --no-widget`), a still
-(`media/plate.png`), the takes the fixture movies film (`videos/takes.py`:
-the seesaw's loop `Playground` and the counter's take `Turns`) and the
+GPL-2.0-or-later OR CERN-OHL-S-2.0-or-later as the project's `NOTICE` says) and its export (`export/counter/`,
+`machinome export counter --no-widget`), the counter with a second crank
+(`models/two_cranks.py`, whose instruction `Turn both` moves two inputs)
+and its export (`export/two_cranks/`), a still
+(`media/plate.png`), the takes the fixture movies film (`videos/takes.py`,
+the seesaw's take `Playground`, which rocks it from 0 to 20 in four steps of
+5 s with the marks `rise`, `top` and `fall` between them, and
+`videos/turns.py`, the counter's take `Turns`) and the
 movies, with the tour's template (`videos/tour/stage.tsx` and
 `stage.css`). The still is drawn by `scripts/draw-fixture-still.mjs`, 864 by
 576 pixels of flat shapes with no text, the size at which the tour's plate,
@@ -113,7 +122,7 @@ checked:
    both dated `2026-09-30T00:00:00+00:00`, and no global or system Git
    configuration.
 
-Each export (`export/seesaw/`, `export/counter/`) is made by the framework's
+Each export (`export/seesaw/`, `export/counter/`, `export/two_cranks/`) is made by the framework's
 command run in that commit, so its `manifest.json` records it as the
 framework records any export's origin: `source`, with the recipe commit as
 `revision` and `dirty` false (the copy ignores its `_build/` in its own
@@ -163,10 +172,11 @@ formatting. Both runtimes name:
   `outside the excerpt`, `word for word`, `outside the take`, `no view
   element in both` (a reframe whose two shots share no view), and the kinds
   `string`, `number`, `boolean`, `list`, `object`;
-- for a take document, its fields by their path: `model.timeMode`,
+- for a take document, its fields by their path: `model.timeMode` (a
+  document that writes one), `take.initial` and `time`,
   `take.steps[0]` with the step's id (`step-1`) and its field (`input`),
   `take.banks.<mark>` with the mark and the first id that differs from the
-  replay, `take.identity` beside the export's `clocked.identity`, and
+  replay, `take.identity` beside the export's `machine.identity`, and
   `marks.<mark>` with `end of a step` for a mark that is not exactly 0 or
   a step's end (a take's sums are exact, so a mark summed in floats is one);
 - for a schema refusal, the field's name (an unknown `narration` on a shot is

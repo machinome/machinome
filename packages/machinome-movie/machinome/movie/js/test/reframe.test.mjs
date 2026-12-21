@@ -21,10 +21,13 @@ const FROM=[0,0,1,1],TO=[.5,.1,.4,.8];
 // One chapter at 10 fps: `whole` [0, 2) draws the view in the frame's
 // `stage` and a title; `halves` [2, 5) comes in by a one-second reframe and
 // places the view in `right`, the source in `left` and the card in `aside`,
-// its view moving to camera b from 0 to 2 s and its source typing.
+// its view moving to camera b from 0 to 2 s and its source typing. Its take
+// is one step of 20 s.
 function film({reframes=true,join={kind:'reframe',duration:1},layout=null}={}){
   const doc={format:'machinome-movie/0.2',resolved:true,id:'inline',title:'Inline',output:{width:320,height:180,fps:10},
     model:{expectedDurationSeconds:20},style:{},cameras:structuredClone(CAMERAS),layers:{},
+    take:{identity:'machine',initial:{crank:0,time:0},banks:{},
+      steps:[{id:'step-1',at:0,duration:20,input:'crank',to:20,origin:0,end:20,admitted:20,commits:[],stops:[]}]},
     sourceCode:{drive:{file:'m.py',lines:[10,11]}},stills:{},clips:{},stage:{modules:[],elements:{},sets:{}},
     chapters:[{id:'drive',narration:'x',speechOffset:.2,elements:{
       view:{kind:'view',camera:'a'},code:{kind:'source',source:'drive'},

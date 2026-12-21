@@ -4,41 +4,44 @@ import { readFileSync } from 'node:fs';
 import * as controls from './partControls';
 import type { Manifest, RawOperation } from './types';
 
+// The joints of a document of the one form (version 17) are posed by the
+// INPUTS their controls name, through the published ratio: a coordinate
+// is named by its part's path, and no expression reads that name.
 const rotation: RawOperation[] = [
-  ['t', ['0', '-2', '-3']], ['r', 'body.turn', [1, 0, 0]],
+  ['t', ['0', '-2', '-3']], ['r', '(360 * rotation)', [1, 0, 0]],
   ['t', ['0', '2', '3']],
 ];
-const translation: RawOperation = ['t', ['0', '0', 'body.lift']];
-const program = { coordinates: {
-  'body.turn': { domain: 'rotational' },
-  'body.lift': { domain: 'translational' },
-} };
+const translation: RawOperation = ['t', ['0', '0', 'lift']];
 const turn = {
   kind: 'turn', part: ['body', 'knob'], joint: ['body'],
   coordinate: 'body.turn', input: 'rotation', per_unit: 360,
+  unit: 'deg', domain: 'rotational',
   axis: [1, 0, 0], origin: [0, 2, 3], operation_span: [0, 3],
 };
 const slide = {
   ...turn, kind: 'slide', coordinate: 'body.lift', input: 'lift',
-  per_unit: 1, axis: [0, 0, 1], origin: [0, 0, 0], operation_span: [3, 4],
+  per_unit: 1, unit: 'mm', domain: 'translational',
+  axis: [0, 0, 1], origin: [0, 0, 0], operation_span: [3, 4],
 };
 function document(table: object = { turn, slide },
                   operations: RawOperation[] = [...rotation, translation]): Manifest {
   return {
-    version: 5, controls: table, drivers: { rotation: {}, lift: {} },
-    instructions: { crank: {} },
+    version: 17, controls: table, drivers: { rotation: {}, lift: {} },
+    instructions: { crank: { by: { rotation: 1 }, duration: 1 } },
     root: { name: 'root', operations: [], children: [{
       name: 'body', operations, children: [{ name: 'knob', operations: [] }],
     }] },
   } as unknown as Manifest;
 }
-const read = (doc = document()) => controls.readControls(doc, '/composed.json', program);
+const read = (doc = document()) => controls.readControls(
+  doc, '/composed.json', controls.controlCoordinates(doc, '/composed.json'));
 
 describe('the reviewed producer exports, without rewriting their documents', () => {
   it.each(['columns', 'selector', 'crank', 'tilted', 'register'])('reads %s', fixture => {
     const path = new URL(`../../../../../tests/fixtures/direct-motion/${fixture}/manifest.json`, import.meta.url);
     const doc = JSON.parse(readFileSync(path, 'utf8'));
-    const entries = controls.readControls(doc, path.href, doc.program);
+    const entries = controls.readControls(
+      doc, path.href, controls.controlCoordinates(doc, path.href));
     expect(entries.map(one => one.name)).toEqual(Object.keys(doc.controls));
   });
 });
@@ -70,21 +73,21 @@ describe('selected joint placements', () => {
       .toThrow(/slide.*span/);
   });
   it('checks all displacement components, not just dependence on the coordinate', () => {
-    const bad: RawOperation = ['t', ['0', '0', '(2 * body.lift)']];
+    const bad: RawOperation = ['t', ['0', '0', '(2 * lift)']];
     expect(() => read(document({ slide }, [...rotation, bad]))).toThrow(/slide.*placement/);
   });
   it('refuses a nonlinear expression that matches at a few sample positions', () => {
     const bad: RawOperation = ['t', ['0', '0',
-      'body.lift + body.lift * (body.lift - 1) * (body.lift - 2)']];
+      'lift + lift * (lift - 1) * (lift - 2)']];
     expect(() => read(document({ slide }, [...rotation, bad]))).toThrow(/slide.*placement/);
   });
   it('resolves shared bindings when validating a placement', () => {
     const doc = document({ slide }, [...rotation, ['t', ['0', '0', '_lift']]]);
-    doc.bindings = [{ name: '_lift', expression: 'body.lift' }];
+    doc.bindings = [{ name: '_lift', expression: 'lift' }];
     expect(read(doc)).toHaveLength(1);
   });
-  it('refuses a span naming another coordinate even with the right domain', () => {
-    const doc = document({ slide }, [...rotation, ['t', ['0', '0', 'body.turn']]]);
+  it('refuses a span posed by another input even with the right domain', () => {
+    const doc = document({ slide }, [...rotation, ['t', ['0', '0', 'rotation']]]);
     expect(() => read(doc)).toThrow(/slide.*placement/);
   });
 });

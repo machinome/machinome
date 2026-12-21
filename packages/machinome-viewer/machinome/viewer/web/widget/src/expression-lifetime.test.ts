@@ -11,17 +11,14 @@ import {
   EXPRESSION_LIMITS, expressionGeneration, expressionMetrics, prepare,
   releaseExpressions, retainExpressions, valueOf, withDocumentLoad, withExpressions,
 } from './expressions';
-import { evaluateExpression, kinkLevel, loadProgram } from './run/program';
+import { evaluateExpression } from './runtime/primitives';
 import { evalExpr } from './evaluator';
-import { poseScope } from './run/pose';
-import { LevelPaths } from './run/jumps';
-import type { ProgramJump, ProgramPlan } from './run/program';
-import type { RunDocument } from './run/program';
+import { bankScope } from './runtime/pose';
 import type { Manifest } from './types';
-import { Run } from './run/run';
-import { loadClocked } from './clocked/document';
-import { clockedMachine } from './clocked/machine';
-import type { ClockedSnapshot } from './clocked/machine';
+import { readMachine } from './runtime/document';
+import type { MachineDocument } from './runtime/document';
+import { runtimeOf } from './runtime/machine';
+import type { MachineSnapshot, SignalWords } from './runtime/machine';
 import { WidgetTree } from './tree';
 
 const limit = EXPRESSION_LIMITS.nodes;
@@ -40,30 +37,28 @@ function pressure(threshold: number): void {
   EXPRESSION_LIMITS.everyOperation = true;
 }
 
-function document(): RunDocument {
+/** A machine of the one form over `crank`, its bindings table a kinked
+ * `_b1` and twelve entries of padding. */
+function document(): Manifest {
   return {
-    format: 'machinome-export', version: 5,
+    format: 'machinome-export', version: 17,
     drivers: { crank: { default: 0, range: null, unit: 'deg', dtype: null, scale: null } },
+    states: {}, instructions: {},
     bindings: [
       { name: '_b0', expression: 'crank - 3' },
       { name: '_b1', expression: 'max(0, _b0)' },
       ...Array.from({ length: 12 }, (_, i) => ({ name: `_pad${i}`, expression: `${i + 10} + crank` })),
     ],
-    program: {
-      identity: 'lifetime-fixture', clock: 'time',
-      coordinates: {
-        crank: { kind: 'input', initial: 0, domain: null },
-        wheel: { kind: 'coordinate', initial: 0, unit: 'deg', domain: 'rotational' },
-      },
-      intermediates: [],
-      edges: [{ kind: 'law', needs: ['crank'], gives: ['wheel'],
-        description: 'crank drives wheel', stated_by: 'CacheBench',
-        expressions: ['_b1'], affine: [false], plans: [null] }],
-      spans: {}, sources: { crank: ['crank'], wheel: ['crank'] },
-      limits: { crossing_tolerance: 1e-12, subdivisions: 64,
-        bisection_rounds: 64, max_crossings: 1000, agreement: 1e-9 },
+    machine: {
+      identity: 'lifetime-fixture', clock: 'time', own: '_own', commits: [], bounds: [],
+      limits: { crossing_tolerance: 1e-12, max_crossings: 1000 }, rates: [], plays: [],
     },
-  } as RunDocument;
+    root: { name: 'root', type: 'assembly', color: null, operations: [] },
+  } as unknown as Manifest;
+}
+
+function loadMachine(manifest: Manifest, url: string) {
+  return readMachine(manifest as unknown as MachineDocument, url, bindingTable(manifest, url));
 }
 
 describe('expression lifetime under cache pressure', () => {
@@ -99,7 +94,7 @@ describe('expression lifetime under cache pressure', () => {
     const tableA = bindingTable(a, '/a.json'), tableB = bindingTable(b, '/b.json');
     const tree = new WidgetTree(root, '/', null, tableA);
     await tree.loaded;
-    tree.update(poseScope({ crank: 7 }, 'time', 0, tableA));
+    tree.update(bankScope({ crank: 7 }, 0, tableA));
     expect(tree.group.matrix.elements[12]).toBe(4);
     await tree.reconcile(root, '/', null, tableB);
     tree.update({ time: 5, get bindings() { return tableB.roots(); } },
@@ -165,18 +160,18 @@ describe('expression lifetime under cache pressure', () => {
   it('keeps live documents separate and bounds successful/failed replacement history', () => {
     pressure(5);
     const generation = expressionGeneration();
-    const a = loadProgram(document(), '/a.json');
+    const a = loadMachine(document(), '/a.json');
     const other = document();
     other.bindings![0].expression = 'crank - 2';
-    const b = loadProgram(other, '/b.json');
+    const b = loadMachine(other, '/b.json');
     let high = 0;
     for (let version = 0; version < 60; version += 1) {
       const next = document();
       next.bindings![0].expression = `crank - ${version + 100}`;
-      loadProgram(next, '/replacement.json');
+      loadMachine(next, '/replacement.json');
       const bad = document();
       bad.bindings!.push({ name: '_bad', expression: '_bad + 1' });
-      expect(() => loadProgram(bad, '/bad.json')).toThrow(/names itself/);
+      expect(() => loadMachine(bad, '/bad.json')).toThrow(/names itself/);
       expect(evaluateExpression(a, '_b1', { crank: 7 })).toBe(4);
       expect(evaluateExpression(b, '_b1', { crank: 7 })).toBe(5);
       high = Math.max(high, expressionMetrics().nodes);
@@ -188,52 +183,30 @@ describe('expression lifetime under cache pressure', () => {
     expect(expressionMetrics().nodes).toBe(0);
   });
 
-  it('keeps a running bank stable while traversing a kink across generations', () => {
-    const execute = (threshold: number, forced: boolean) => {
-      EXPRESSION_LIMITS.nodes = threshold;
-      EXPRESSION_LIMITS.everyOperation = forced;
-      const generation = expressionGeneration();
-      const run = new Run(loadProgram(document(), '/running.json'), 0.1);
-      run.move('crank', { to: 8, duration: 1 });
-      for (let tick = 0; tick < 12; tick += 1) {
-        prepare(`${tick + 1000} + unrelated`);
-        run.advance();
-      }
-      expect(run.state()).toEqual({ crank: 8, wheel: 5 });
-      return { snapshot: run.snapshot(), generations: expressionGeneration() - generation };
-    };
-    const pressured = execute(5, true);
-    const standing = execute(limit, false);
-    expect(pressured.generations).toBeGreaterThan(0);
-    expect(standing.generations).toBe(0);
-    expect(pressured.snapshot).toEqual(standing.snapshot);
-  });
-
-  it('replays all clocked corpus operations unchanged under pressure', () => {
-    const corpus = JSON.parse(readFileSync(new URL('./clocked-corpus.json', import.meta.url), 'utf8'));
+  it('replays all corpus operations unchanged under pressure', () => {
+    const corpus = JSON.parse(readFileSync(new URL('./machine-corpus.json', import.meta.url), 'utf8'));
     const execute = (entry: typeof corpus.machines[number], threshold: number) => {
       EXPRESSION_LIMITS.nodes = threshold;
       EXPRESSION_LIMITS.everyOperation = threshold !== limit;
-      const doc = entry.document as Manifest;
-      const machine = clockedMachine(loadClocked(doc, entry.name, bindingTable(doc, entry.name)));
-      const saved = new Map<string, ClockedSnapshot>();
-      return entry.script.map((step: { move?: { input: string; by?: number; to?: number };
-        trigger?: string; snapshot?: string; restore?: string; reset?: boolean }) => {
+      const machine = runtimeOf(loadMachine(entry.document as Manifest, entry.name));
+      const saved = new Map<string, MachineSnapshot>();
+      return entry.script.map((step: { signal?: { name: string } & SignalWords; run?: number;
+        snapshot?: string; restore?: string; reset?: boolean }) => {
         prepare('98765 + unrelated');
         let outcome: unknown;
         try {
-          if (step.move) {
-            const { input, ...request } = step.move;
-            outcome = machine.move(input, request);
+          if (step.signal) {
+            const { name, ...words } = step.signal;
+            machine.signal(name, words);
           }
-          if (step.trigger) outcome = machine.trigger(step.trigger);
+          if (step.run !== undefined) outcome = machine.run(step.run);
           if (step.snapshot) saved.set(step.snapshot, machine.snapshot());
           if (step.restore) machine.restore(saved.get(step.restore)!);
           if (step.reset) machine.reset();
         } catch (error) {
           outcome = { message: (error as Error).message, kind: (error as { kind?: string }).kind };
         }
-        return { outcome, bank: machine.state() };
+        return { outcome, bank: machine.snapshot() };
       });
     };
     for (const entry of corpus.machines) {
@@ -246,27 +219,12 @@ describe('expression lifetime under cache pressure', () => {
 
   it('reconstructs a pose scope acquired before reclamation', () => {
     const table = bindingTable(document() as Manifest, '/pose.json');
-    const scope = poseScope({ crank: 7 }, 'time', 0, table);
+    const scope = bankScope({ crank: 7 }, 0, table);
     pressure(1);
     const generation = expressionGeneration();
     prepare('400 + 500');
     expect(expressionGeneration()).toBeGreaterThan(generation);
     expect(evalExpr('_b1', scope)).toBe(4);
-  });
-
-  it('reconstructs a held path with its original standing values', () => {
-    const program = loadProgram(document(), '/path.json');
-    const jump: ProgramJump = { name: 'j0', primitive: 'floor',
-      level: '_b0 + fixed', affine: true, shape: 'affine', kinks: null };
-    const plan: ProgramPlan = { skeleton: 'j0', jumps: [jump], shape: 'constant', kinks: null };
-    const paths = new LevelPaths(program, new Set(['crank']));
-    const piece = paths.newPiece();
-    expect(paths.value(plan, jump, piece, { crank: 1, fixed: 20 }, 'path', 'wheel')).toBe(18);
-    pressure(1);
-    const generation = expressionGeneration();
-    prepare('[100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]');
-    expect(expressionGeneration()).toBeGreaterThan(generation);
-    expect(paths.value(plan, jump, piece, { crank: 7, fixed: 999 }, 'path', 'wheel')).toBe(24);
   });
 
   it('prepares a multi-entry binding map larger than the threshold coherently', () => {
@@ -280,31 +238,5 @@ describe('expression lifetime under cache pressure', () => {
     expect(valueOf(roots.get('_pad11')!, scope)).toBe(22);
     expect(valueOf(roots.get('_b1')!, scope)).toBe(0);
     expect(expressionMetrics().nodes).toBeGreaterThan(EXPRESSION_LIMITS.nodes);
-  });
-
-  it('classifies root plus bindings above the threshold, cold or warm', () => {
-    pressure(5);
-    const generation = expressionGeneration();
-    for (let warm = 0; warm < 3; warm += 1) {
-      prepare(`${900 + warm} + unrelated`);
-      const program = loadProgram(document(), '/pressure.json');
-      expect(program.edges[0].shapes).toEqual(['kinked']);
-      expect(evaluateExpression(program, '_b1', { crank: 7 })).toBe(4);
-    }
-    expect(expressionGeneration()).toBeGreaterThan(generation);
-  });
-
-  it('reconstructs retained kink operands when old IDs name DIFFERENT nodes', () => {
-    const program = loadProgram(document(), '/pressure.json');
-    const kink = program.edges[0].kinks[0]![0];
-    expect(kinkLevel(program, kink, { crank: 1 })).toBe(2);
-    const old = kink.a;
-    const generation = expressionGeneration();
-    pressure(1);
-    prepare('[100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]');
-    expect(expressionGeneration()).toBeGreaterThan(generation);
-    expect(valueOf(old, { time: 0 })).not.toBe(0);
-    expect(kinkLevel(program, kink, { crank: 1 })).toBe(2);
-    expect(evaluateExpression(program, '_b1', { crank: 7 })).toBe(4);
   });
 });

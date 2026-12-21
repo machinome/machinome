@@ -647,22 +647,13 @@ def spelled(spell):
 class PublicationTest(BaseNodeTest):
 
     def test_a_label_publishes_its_text(self):
-        posed, running, clocked = spelled(label)
+        posed, _running, counting = spelled(label)
         drivers = document(posed())['drivers']
         self.assertEqual(drivers['digit']['unit'], 'digit')
         self.assertIs(type(drivers['digit']['unit']), str)
-        published = document(running())
-        coordinates = published['program']['coordinates']
-        self.assertEqual(coordinates['arbor.turn']['unit'], 'deg')
-        self.assertEqual(coordinates['carriage.travel']['unit'], 'mm')
-        self.assertEqual(coordinates['eccentric.swing']['unit'], 'deg')
-        self.assertEqual(coordinates['pin.swing']['unit'], 'deg')
-        self.assertEqual(coordinates['floater.pose.z']['unit'], 'mm')
-        for entry in coordinates.values():
-            self.assertIn(type(entry.get('unit')), (str, type(None)))
-        published = document(clocked())
+        published = document(counting())
         self.assertEqual(published['states']['count']['unit'], 'cycle')
-        bounds = published['clocked']['bounds']
+        bounds = published['machine']['bounds']
         self.assertTrue(bounds)
         for entry in bounds:
             self.assertEqual(entry['unit'], 'mm')
@@ -685,7 +676,7 @@ class PublicationTest(BaseNodeTest):
     def stop_report(self, unit):
         from machinome.math import floor
 
-        from .clocked_project.parts import Slide
+        from .machine_project.parts import Slide
 
         with recorded():
             class Shut(AssemblyNode):
@@ -707,8 +698,9 @@ class PublicationTest(BaseNodeTest):
                              law=lambda driver, driven:
                                  lambda crank: crank / 100.0)
         sim = Sim(Shut(), record=8)
+        sim.signal('crank', by=400.0)
         with self.assertRaises(JointRangeError) as refused:
-            sim.move('crank', by=400.0)
+            sim.run(1)
         return str(refused.exception)
 
     def test_a_stop_report_prints_the_label(self):
@@ -716,14 +708,13 @@ class PublicationTest(BaseNodeTest):
         self.assertIn('high bound of 0.0 quanta', expected)
         self.assertEqual(self.stop_report(label('quanta')), expected)
 
-    def test_a_running_programs_identity_is_the_same(self):
-        from machinome.core.serializer import compiled_program
+    def test_a_machines_identity_is_the_same(self):
+        from machinome.simulation import Sim
 
         identities = []
         for spell in (str, label):
-            _posed, running, _clocked = spelled(spell)
-            program, _initial = compiled_program(running())
-            identities.append(program.identity)
+            _posed, running, _machine = spelled(spell)
+            identities.append(Sim(running()).identity)
         self.assertEqual(identities[0], identities[1])
 
 

@@ -40,8 +40,7 @@
     "expectedDurationSeconds": 8,
     "manifest": "../../export/counter/manifest.json",
     "readiness": "Exported by machinome export; the drums count the crank's turns and carry.",
-    "sourceRevision": "55ad41bf95652c3491ba14501372f2f3a5a08365",
-    "timeMode": "take"
+    "sourceRevision": "7baddaed7fa7759c9f08bb684c4b919c938acc40"
   },
   "root": "../../../../../tests/fixtures/project/videos/count",
   "sourceCode": {
@@ -77,26 +76,29 @@
       "nine": {
         "crank": 3240,
         "tens": 0,
+        "time": 6,
         "units": 9
       },
       "one": {
         "crank": 360,
         "tens": 0,
+        "time": 2,
         "units": 1
       },
       "ten": {
         "crank": 3600,
         "tens": 1,
+        "time": 8,
         "units": 0
       }
     },
-    "identity": "d46d4f1ee76199bce9aa9924e34a97020fd28bd3073939a2a85ec0eceb1111d6",
+    "identity": "20e4eb1370ba07c53773d5d233176fc903f86e464bf9b58f1d2d1b3f8ab02abf",
     "initial": {
       "crank": 0,
       "tens": 0,
+      "time": 0,
       "units": 0
     },
-    "kind": "clocked",
     "steps": [
       {
         "admitted": 360,

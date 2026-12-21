@@ -87,7 +87,7 @@ def withdraw(staging):
 
 def capture(staging, request, output):
     """Photograph `staging` into the PNG `output` in a headless browser, in
-    this process, at the request's image size and animation time, framed by
+    this process, at the request's image size and instant, framed by
     its camera notation as the core resolves it (`machinome.core.camera`),
     or by its camera's parts as given, a part the request leaves out being
     this viewer's own default: the whole model framed, Z up, 50 degrees."""
@@ -107,9 +107,10 @@ def capture(staging, request, output):
     view = (tuple(eye), tuple(target)) if eye is not None else None
     up = tuple(up) if up is not None else None
     width, height = (int(value) for value in request.imgsize.lower().split('x'))
-    options = mount_options(time=request.time, view=view, up=up, fov=fov)
+    options = mount_options(view=view, up=up, fov=fov)
     try:
-        Capture(staging).render(output, (width, height), options)
+        Capture(staging).render(output, (width, height), options,
+                                time=request.time)
     except CaptureError as error:
         raise ViewerError(str(error)) from error
 

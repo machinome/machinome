@@ -47,15 +47,14 @@ needs it, exactly as `Joint` reaches the operations. Importing this
 module pulls no CAD backend and no B-rep stack.
 """
 
+import math
 from dataclasses import dataclass
 
-from machinome.motion.ports import (CLOCK_NAME, BoundPort, Port,
-                                     RotationalPort, RunBinder, SignalPort,
-                                     Time, TranslationalPort, bind,
-                                     binding_as, clocked_owned,
-                                     declared_ports, declared_time,
-                                     run_owned, set_coordinate,
-                                     wiring_binding)
+from machinome.motion.ports import (BoundPort, Port,
+                                     RotationalPort, SignalPort,
+                                     TranslationalPort, bind, binding_as,
+                                     machine_owned, declared_ports, held,
+                                     set_coordinate, wiring_binding)
 from machinome.node.phase import current as _current_phase
 from machinome.node.phase import current_enumeration as _current_enumeration
 
@@ -267,8 +266,8 @@ class CoordinateRef:
     ##############################################
     # The verb
 
-    def drives(self, other, ratio=None, offset=None, law=None):
-        return relate(self, other, ratio, offset, law)
+    def drives(self, other, ratio=None, offset=None, law=None, rate=None):
+        return relate(self, other, ratio, offset, law, rate=rate)
 
     def constrain(self, *, range):
         """Add an installed limit without redeclaring a descendant joint."""
@@ -502,64 +501,6 @@ class StateRef(DriverRef):
 
     def __repr__(self):
         return f'<state {self.described()}>'
-
-
-class ClockRef(CoordinateRef):
-    """The root's read-only clock: a running drives source or an elapsed
-    committing source. Neither kind is a writable relation target.
-
-    The bare name `time` is reserved. The elapsed executor banks it;
-    the running executor derives it from the tick and gives each driving
-    relation a private admission identity, never a mechanical bank entry.
-    """
-
-    def __init__(self, declared):
-        self.declared = declared
-
-    def key(self):
-        return ('clock', id(self.declared))
-
-    def declaration(self):
-        return self.declared
-
-    def coordinate(self):
-        return None
-
-    def described(self):
-        return CLOCK_NAME
-
-    def check(self, role):
-        if role == 'driver' and self.declared.mode == 'running':
-            return
-        raise TypeError(
-            f"the clock '{self.described()}' cannot be the {role} end of "
-            f"a relation under Time.{self.declared.mode}: no relation "
-            f"writes a clock. Only Time.running() is a drives source. "
-            f"An elapsed clock is moved by a REQUEST -- "
-            f"sim.move('time', by=<seconds>) -- and written by nothing. "
-            f"Name the clock among the SOURCES of a committing relation, "
-            f"(time & ...).commits(<state>, at=..., law=...), or pose "
-            f"the part from self.time in simulate().")
-
-    def check_declared_on(self, owner, relation):
-        if declared_time(owner) is self.declared:
-            return
-        raise TypeError(
-            f"{owner.__name__}: the clock named by {relation.described()} "
-            f"is not {owner.__name__}'s own time base. A machine's clock "
-            f"is the ROOT's own declaration: Time.running() for drives "
-            f"or Time.elapsed() for commits; name that declaration.")
-
-    def resolve(self, instance):
-        if declared_time(type(instance)) is not self.declared:
-            raise TypeError(
-                f"{type(instance).__name__}: the inherited clock relation "
-                f"does not name this machine's own time base. Redeclare "
-                f"the relation using its replacement time declaration.")
-        return ResolvedEnd(instance, self.declared, self)
-
-    def __repr__(self):
-        return f'<clock {self.described()}>'
 
 
 class PathRef(CoordinateRef):
@@ -891,8 +832,8 @@ class Coordinates:
     def __rand__(self, other):
         return refuse_left_operand(self, other)
 
-    def drives(self, other, ratio=None, offset=None, law=None):
-        return relate(self, other, ratio, offset, law)
+    def drives(self, other, ratio=None, offset=None, law=None, rate=None):
+        return relate(self, other, ratio, offset, law, rate=rate)
 
     def commits(self, targets, at=None, law=None, **rejected):
         return commit(self, targets, at=at, law=law, **rejected)
@@ -922,11 +863,7 @@ def _is_group_member(value):
     from machinome.node.qualified import DriverDeclaration
 
     if isinstance(value, (CoordinateRef, Coordinates, ChildDeclaration,
-                         RepeatDeclaration, DriverDeclaration, Time)):
-        # A `Time` declaration is the root's own clock, and it joins a
-        # group exactly as a driver does: which BASE it declares is
-        # judged where the relation exists, by `_check_commitment_ends`
-        # (OpenSpec change ``time-without-running``).
+                         RepeatDeclaration, DriverDeclaration)):
         return True
     return _coordinate_of(value) is not None or _coordinates_of(value) is not None
 
@@ -966,8 +903,7 @@ def refuse_left_operand(right, left):
     print its operand-type line, and NO admitted group changes.
 
     Where the left operand is a MODULE the message adds the clock
-    sentence: a class body does not see `AssemblyNode.time`, so a body
-    that declares no time base and writes `time & ...` in a file that
+    sentence: a class body that writes `time & ...` in a file that
     imported the stdlib `time` is naming that MODULE, and the framework
     can say so where Python could not.
     """
@@ -975,10 +911,10 @@ def refuse_left_operand(right, left):
 
     clock = ''
     if isinstance(left, ModuleType):
-        clock = (f" '{left.__name__}' is a MODULE: a machine's clock is "
-                 f"named only through the root's own "
-                 f"time = Time.elapsed() declaration, and a class body "
-                 f"that declares no time base has no clock to name.")
+        clock = (f" '{left.__name__}' is a MODULE: a model names no "
+                 f"clock and reads no time. A part that moves with time "
+                 f"is moved by a signal and a rate=, "
+                 f"on.drives(<part>, rate=...).")
     raise TypeError(
         f'{left!r} is not a coordinate, so it cannot join a group with &: '
         f'a group is a group of coordinates.{clock}')
@@ -1250,25 +1186,14 @@ def _refuse_one_source_driving_itself(driver_ref, driven_ref):
         f"computes the driven value from the source's, and here there is "
         f"no other value to compute it from: bound at either end it is "
         f"the same coordinate bound twice, and bound at neither nothing "
-        f"reaches it. Drive {end} from another coordinate; a law that "
-        f"reads the coordinate it drives names another source beside it, "
-        f"(source & {end}).drives({end}, law=...), under a root declaring "
-        f"time = Time.running().")
+        f"reaches it. Drive {end} from another coordinate.")
 
 
-def _under_running_root(record):
-    """Whether the tree this record hangs in is posed by a run.
-
-    A relation that reads its own driven end states INCREMENTS, and only
-    a running root integrates those, so the rest rule and the refusal
-    both turn on the root's declared time base rather than on what owns
-    a slot: at the REST render nothing is run-bound yet.
-    """
-    from machinome.motion.ports import declared_time
-    from machinome.node.assembly import top_of
-
-    base = declared_time(type(top_of(record.driven_ends[0].node)))
-    return base is not None and base.mode == 'running'
+def _play(record):
+    """Whether `record` is a `Play`, whose follower the engine poses
+    itself, from the play's source and the value it held where that
+    source last changed course."""
+    return getattr(record.law, '_machinome_play', False)
 
 
 def _the_one_joint(declaration, written):
@@ -1422,8 +1347,8 @@ def _named_in_body(value):
     namespace = executing_body()
     if namespace is None:
         return None
-    for key, held in namespace.items():
-        if held is value:
+    for key, found in namespace.items():
+        if found is value:
             return key
     return None
 
@@ -1691,6 +1616,16 @@ class Relation:
     #: end -- the READ of that end -- or None for every other relation.
     #: Set by `relate`, where the shape is recognized.
     self_read = None
+    #: The `rate=` a motor's relation was given -- a number or a law
+    #: factory -- and None for every other relation. Set by `relate`.
+    rate = None
+    #: Which member of a motor's source group names its own driven part,
+    #: which only the rate reads, or None.
+    rate_read = None
+    #: Whether a motor's relation also states where its part stands
+    #: (`law=`, `ratio=` or `offset=`), what the rate carries being
+    #: added to that position.
+    positioned = False
 
     def __init__(self, driver, driven, ratio, offset, law):
         self.driver = driver
@@ -1751,18 +1686,15 @@ class Relation:
         (design.md sections 3 and 5)."""
         from machinome.parameters import evaluate
 
-        if (getattr(self.callable_law, '_machinome_follow', False)
-                and _is_broadcast(self.driven)):
-            raise ValueError(
-                f'{self.described()}: Follow requires exactly one scalar '
-                f'retained coordinate, not a broadcast or group.')
+        if self.rate is not None:
+            return [_motor_record(self, instance)]
         if (getattr(self.callable_law, '_machinome_play', False)
                 and _is_broadcast(self.driven)):
             raise ValueError(
                 f'{self.described()}: Play requires exactly one scalar '
                 f'retained coordinate; a broadcast or group is not the '
                 f'(source & retained).drives(retained, law=Play(...)) '
-                f'running shape.')
+                f'shape.')
 
         if _is_broadcast(self.driven) and self.self_read is not None:
             # The source group's repeated member IS the broadcast this
@@ -1809,29 +1741,7 @@ class Relation:
             return records
         driven_ends = _resolve_ends(self.driven, instance)
         if self.callable_law is not None:
-            if getattr(self.callable_law, '_machinome_follow', False):
-                def same_end(left, right):
-                    if left.is_driver or right.is_driver:
-                        return (left.is_driver and right.is_driver
-                                and left.node is right.node
-                                and left.declared is right.declared)
-                    return left.slot is right.slot
-
-                valid = (len(driver_ends) == 3
-                         and len(driven_ends) == 1
-                         and same_end(driver_ends[2], driven_ends[0])
-                         and not same_end(driver_ends[0], driver_ends[1])
-                         and all(not same_end(end, driven_ends[0])
-                                 for end in driver_ends[:2]))
-                if not valid:
-                    raise ValueError(
-                        f'{self.described()}: Follow requires exactly '
-                        f'(lower_source & upper_source & retained).'
-                        f'drives(retained, law=Follow(...)), with two '
-                        f'distinct scalar sources followed by the same '
-                        f'retained scalar coordinate.')
-                law = self.callable_law
-            elif getattr(self.callable_law, '_machinome_play', False):
+            if getattr(self.callable_law, '_machinome_play', False):
                 valid = (len(driver_ends) == 2
                          and len(driven_ends) == 1
                          and driver_ends[1].slot is driven_ends[0].slot
@@ -1876,11 +1786,6 @@ class RelationRecord:
         self.law = law
         self.direction = None
         self.copy = copy
-        # Whether this record is a member of a BLOCK -- a dependency
-        # cycle every selection breaks (OpenSpec change
-        # ``select-the-source``). Decided at `Sim` construction, before
-        # the rest render, and cleared with the run's claim on the tree.
-        self.block_member = False
 
     @property
     def name(self):
@@ -2027,7 +1932,7 @@ class CommitmentRecord:
     node that DECLARES the value and the local name it declares it
     under -- because a commit reads and writes BANKED values and touches
     no coordinate at all. The qualified id each one is addressed by is
-    computed by the clocked simulation, against the root it is
+    computed by the simulation, against the root it is
     constructed over, which is the only place that root is known.
     """
 
@@ -2154,13 +2059,6 @@ def _check_commitment_ends(commitment):
                 f"be addressed apart. State one relation per copy, or "
                 f"state the relation inside "
                 f"{ref.repeat.node_class.__name__}.")
-        if isinstance(ref, ClockRef):
-            raise TypeError(
-                f"{commitment.described()}: the target "
-                f"'{ref.described()}' is the machine's CLOCK. A clock is "
-                f"moved by a request -- sim.move('time', by=<seconds>) -- "
-                f"and written by nothing: a committing relation writes "
-                f"STATES, so name the state this event writes.")
         if _state_named(ref) is None:
             raise TypeError(
                 f"{commitment.described()}: the target "
@@ -2177,27 +2075,12 @@ def _check_commitment_ends(commitment):
                 f"{ref.repeat.node_class.__name__}, so it cannot be a "
                 f"source of a committing relation: a source is one banked "
                 f"value, and the copies hold one each.")
-        if isinstance(ref, ClockRef):
-            # The clock is a source exactly as a driver is, and only
-            # under the ELAPSED base: an event is located on a clock
-            # that never wraps, and this is the body that declared
-            # which base it is (OpenSpec change
-            # ``time-without-running``, design section 5).
-            base = ref.declaration()
-            if base.mode == 'elapsed':
-                continue
-            spelling = ('Time(loop=...)' if base.mode == 'loop'
-                        else 'Time.running()')
-            raise TypeError(
-                f"{commitment.described()}: the source "
-                f"'{ref.described()}' is the root's time base, and this "
-                f"root declares time = {spelling}. An event is located "
-                f"on a clock that NEVER WRAPS and never reverses: a "
-                f"looping base replays the timeline from zero and would "
-                f"replay every commit, and the running base integrates "
-                f"its own laws at a cadence. Declare "
-                f"time = Time.elapsed() to state an event on the clock.")
         if _state_named(ref) is not None or isinstance(ref, DriverRef):
+            continue
+        if _moved_by_a_motor(ref):
+            # A part a `rate=` relation of this body moves: where it
+            # stands is a closed form over the bank and the clock, which
+            # an event is located on as on any input.
             continue
         raise TypeError(
             f"{commitment.described()}: the source '{ref.described()}' is "
@@ -2295,11 +2178,11 @@ class ResolvedEnd:
             return True
         if self.slot._value is None:
             return False
-        if run_owned(self.slot):
-            # A running simulation bound it, outside every enumeration,
-            # and rebinds it on every tick: it is this pass's answer
-            # whatever `_enum_marker` says, and the question of freshness
-            # below is not asked of it at all.
+        if held(self.slot):
+            # The simulation holds it, bound outside every enumeration
+            # at every pose: it is this pass's answer whatever
+            # `_enum_marker` says, and the question of freshness below is
+            # not asked of it at all.
             return True
         if self.slot._enum_marker is _current_enumeration():
             # Bound during THIS pass -- by whichever assembly, including
@@ -2392,9 +2275,16 @@ def where(node):
 ##############################################
 # Stating a relation
 
-def relate(driver, driven, ratio=None, offset=None, law=None):
+def relate(driver, driven, ratio=None, offset=None, law=None, rate=None):
     """`driver.drives(driven, ...)`: the one verb, recorded on the class
-    body that is executing."""
+    body that is executing.
+
+    `rate=` makes the relation a MOTOR: its driven part goes at a rate
+    while its sources say so -- a number of the part's units a second
+    for each unit of its one source, or a law factory over several --
+    and stands at the position `law=` or `ratio=` gives, if either is
+    stated, plus what the rate has carried.
+    """
     from machinome.node.declarative import record_relation
 
     if law is not None and (ratio is not None or offset is not None):
@@ -2405,6 +2295,9 @@ def relate(driver, driven, ratio=None, offset=None, law=None):
             'the law, or drop law=.')
     driver_ref = coordinate_ref(driver, 'driver')
     driven_ref = coordinate_ref(driven, 'driven')
+    if rate is not None:
+        return _relate_motor(driver_ref, driven_ref, ratio, offset, law,
+                             rate, record_relation)
     several = len(_end_refs(driver_ref)) > 1 or len(_end_refs(driven_ref)) > 1
     read = _self_read_index(driver_ref, driven_ref) if several else None
     for index, member in enumerate(_end_refs(driver_ref)):
@@ -2437,6 +2330,160 @@ def relate(driver, driven, ratio=None, offset=None, law=None):
     return relation
 
 
+##############################################
+# A motor: a relation with `rate=`
+
+def _relate_motor(driver_ref, driven_ref, ratio, offset, law, rate,
+                  record_relation):
+    """`drives(..., rate=...)`, with every refusal the class body alone
+    can state made at the line that wrote it."""
+    sources = _end_refs(driver_ref)
+    given = (getattr(rate, '__name__', None) or repr(rate)
+             if callable(rate) else repr(rate))
+    written = f'{driver_ref.described()}.drives({driven_ref.described()}, ' \
+        f'rate={given})'
+    if not callable(rate) and (isinstance(rate, bool)
+                               or not isinstance(rate, (int, float))
+                               or not math.isfinite(rate)):
+        raise TypeError(
+            f'{written}: rate={rate!r} is neither a number nor a law '
+            f'factory. A rate is a finite number of the part\'s units a '
+            f'second for each unit of its one source, or, with several '
+            f'sources, a law factory rate(sources, target) returning a '
+            f'callable over the sources\' values.')
+    driven_refs = _end_refs(driven_ref)
+    if len(driven_refs) != 1 or _is_broadcast(driven_ref):
+        raise TypeError(
+            f'{written}: a rate moves ONE part, and '
+            f'{driven_ref.described()} names '
+            f'{"a repeated child" if _is_broadcast(driven_ref) else "several coordinates"}. '
+            f'State one motor per part, or drive the others from the '
+            f"motor's part with ratio= or law=.")
+    if not callable(rate) and len(sources) != 1:
+        raise TypeError(
+            f'{written}: a number given as rate= reads ONE source, '
+            f'the part going that many of its units a second for each '
+            f'unit of it, and {driver_ref.described()} names '
+            f'{len(sources)}. With several sources the rate is a law '
+            f'factory, rate=speed with speed(sources, target) returning '
+            f'a callable over their values, as law= takes one.')
+    several = len(sources) > 1
+    read = _self_read_index(driver_ref, driven_ref) if several else None
+    positioned = law is not None or ratio is not None or offset is not None
+    if read is not None and positioned:
+        raise TypeError(
+            f'{written}: its sources name its own part, '
+            f'{driven_ref.described()}, and it states a position with '
+            f'{"law=" if law is not None else "ratio= or offset="}. Only its '
+            f'rate may read the part it moves: a position law reading '
+            f'the coordinate it drives is a history, which a machine '
+            f'states with a State and commits. Drop the position, or '
+            f'state it on a relation of its own sources.')
+    if several and positioned and law is None:
+        raise TypeError(
+            f'{written}: a position stated beside a rate of several '
+            f'sources is a law=, an affine ratio= and offset= relating '
+            f'one value to one value.')
+    for index, member in enumerate(sources):
+        if index == read:
+            continue
+        member.check('driver')
+    driven_ref.check('driven')
+    if not several and _names_one_coordinate(driver_ref, driven_ref):
+        raise _refuse_one_source_driving_itself(driver_ref, driven_ref)
+    relation = Relation(driver_ref, driven_ref, ratio, offset, law)
+    relation.rate = rate
+    relation.rate_read = read
+    relation.positioned = positioned
+    record_relation(relation)
+    return relation
+
+
+class MotorLaw:
+    """The law a motor's part is posed by: the position its relation
+    states, if any, plus what the rate has carried.
+
+    What the rate has carried is not a law of the sources: it is what
+    the simulation keeps, set here before every pose, so the part stands
+    where the run has carried it. Outside a simulation nothing has been
+    carried and the part stands at its position.
+    """
+
+    invertible = False
+
+    def __init__(self, position):
+        self.position = position
+        self.carried = 0.0
+
+    def forward(self, *values):
+        if self.position is None:
+            return self.carried
+        value = self.position.forward(*values)
+        return value if _is_zero(self.carried) else value + self.carried
+
+    def __repr__(self):
+        return f'<motor law, position {self.position!r}>'
+
+
+def _motor_record(relation, instance):
+    """One instance's record of a motor: posed from every source but
+    the part itself, which only the rate reads, by a `MotorLaw`; the rate
+    law, called once here with the realized owners as a law factory is,
+    and every source it reads kept beside it."""
+    from machinome.parameters import evaluate
+
+    driver_ends = _resolve_ends(relation.driver, instance)
+    driven_ends = _resolve_ends(relation.driven, instance)
+    pose_ends = tuple(end for index, end in enumerate(driver_ends)
+                      if index != relation.rate_read)
+    position = None
+    if relation.callable_law is not None:
+        position = as_law(relation.callable_law(
+            _law_argument(pose_ends), _law_argument(driven_ends)),
+            relation.described())
+    elif relation.positioned:
+        values = instance.__dict__.get('_parameters', {})
+        position = Affine(
+            1 if relation.ratio is None
+            else evaluate(relation.ratio, values),
+            0 if relation.offset is None
+            else evaluate(relation.offset, values))
+    if callable(relation.rate):
+        function = relation.rate(_law_argument(driver_ends),
+                                 _law_argument(driven_ends))
+        if not callable(function):
+            raise CouplingError(
+                f'{relation.described()}: the rate= factory '
+                f'{relation.rate!r} returned {function!r}, which is not '
+                f'callable. A rate law factory is called ONCE, at '
+                f'realization, with the realized owners, and returns a '
+                f"callable over the sources' values giving the part's "
+                f'rate in its units a second.')
+    else:
+        factor = relation.rate
+
+        def function(value, factor=factor):
+            return factor * value
+    record = RelationRecord(relation, pose_ends, driven_ends,
+                            MotorLaw(position))
+    record.rate_ends = driver_ends
+    record.rate_law = function
+    return record
+
+
+def _moved_by_a_motor(ref):
+    """Whether a `rate=` relation of the executing class body moves the
+    coordinate `ref` names."""
+    from machinome.node.declarative import _RELATIONS_KEY, executing_body
+
+    namespace = executing_body()
+    if namespace is None or not isinstance(ref, (PathRef, OwnRef)):
+        return False
+    return any(getattr(relation, 'rate', None) is not None
+               and relation.driven == ref
+               for relation in namespace.get(_RELATIONS_KEY, ()))
+
+
 def coordinate_ref(value, role='end'):
     """`value` as a coordinate reference, whatever kind of declaration
     the class body wrote."""
@@ -2467,10 +2514,6 @@ def coordinate_ref(value, role='end'):
         written = getattr(value, 'written', None) or getattr(
             value, 'name', None) or repr(value)
         raise TypeError(_not_a_coordinate(written))
-    if isinstance(value, Time):
-        # The root's own clock, named in the body that declares it: the
-        # base it declares is judged where the relation exists.
-        return ClockRef(value)
     if isinstance(value, (Coordinates, tuple)):
         return _end_group(value, role)
     if _coordinate_of(value) is not None:
@@ -2686,7 +2729,7 @@ def clear_solved(assembly):
     `slot.name` are enough to find the joint that owns this coordinate,
     so nothing new has to be recorded to reach it, and the clear sits
     INSIDE both exemptions above: neither a slot this pass already
-    re-bound nor a coordinate a running simulation owns ever reaches it.
+    re-bound nor a coordinate the simulation holds ever reaches it.
     """
     from machinome.motion.joints import declared_joints
 
@@ -2694,11 +2737,9 @@ def clear_solved(assembly):
     for slot in assembly.__dict__.pop('_solver_bound', ()):
         if slot._enum_marker is current_enumeration:
             continue
-        if run_owned(slot):
-            # A RUNNING SIMULATION bound it outside any phase, owns its
-            # history and rebinds it on every tick. Clearing it here
-            # would sweep the bank on the first tick -- the measured
-            # fact this exemption exists for (evidence.md, task 0.3).
+        if held(slot):
+            # The SIMULATION holds it, bound outside any phase at every
+            # pose. Clearing it here would sweep what it posed.
             continue
         slot._value = None
         slot.binder = None
@@ -2779,7 +2820,11 @@ def solve_relations(assembly, enumeration):
     while changed:
         changed = False
         for record in records:
-            changed = _step_relation(record, claimed, bound) or changed
+            try:
+                changed = _step_relation(record, claimed, bound) or changed
+            except DoublyBound:
+                _refuse_a_cycle(assembly, records)
+                raise
         for formula in derived:
             changed = _step_derived(assembly, formula, claimed,
                                     bound) or changed
@@ -2818,8 +2863,12 @@ def run_deferred(enumeration):
         changed = False
         for unit in enumeration.deferred:
             for record in unit.records:
-                changed = _step_relation(record, unit.claimed,
-                                         unit.bound) or changed
+                try:
+                    changed = _step_relation(record, unit.claimed,
+                                             unit.bound) or changed
+                except DoublyBound:
+                    _refuse_a_cycle(unit.assembly, unit.records)
+                    raise
             for formula in unit.derived:
                 changed = _step_derived(unit.assembly, formula,
                                         unit.claimed, unit.bound) or changed
@@ -2862,22 +2911,21 @@ def refuse_bounds(enumeration):
 
     A read that holds no value, or one that is not a plain number, is
     not judged -- the rule a symbolic binding already has, on the same
-    ground: its value is not known here. A coordinate a RUNNING
-    simulation owns is not judged either: the run located its stop,
-    committed inside it and asserted it, and one authority judges one
-    binding. A coordinate a CLOCKED simulation compiled a constraint for
-    is not judged at the pose a REQUEST makes, for exactly that reason.
+    ground: its value is not known here. A coordinate the simulation
+    holds is not judged either: one authority judges one binding. A
+    coordinate the simulation compiled a constraint for is not judged
+    at the pose a RUN makes, for exactly that reason.
     """
     from machinome.motion.joints import (Bound, JointRangeError,
                                          _binding_site, _where)
 
     for node, joint, value in enumeration.bounds:
         slot = joint.coordinate.__get__(node)
-        if run_owned(slot):
+        if held(slot):
             continue
-        if clocked_owned(node, joint.name):
-            # And the same statement for a CLOCKED request's pose: the
-            # clocked simulation compiled a constraint for this
+        if machine_owned(node, joint.name):
+            # And the same statement for a run's pose: the
+            # simulation compiled a constraint for this
             # coordinate, clipped the request to it and judged the final
             # bank through the same chain. One authority judges one
             # binding (OpenSpec change ``a-bound-stops-the-request``,
@@ -2901,14 +2949,16 @@ def refuse_bounds(enumeration):
         if (low is None or low <= value) and (high is None or value <= high):
             continue
         site, coordinate = _binding_site(node, joint)
+        side = 'below its low' if low is not None and value < low \
+            else 'above its high'
         raise JointRangeError(
             f"{_where(site)}: {coordinate} -- the coordinate "
             f"{_where(site)}.{joint.name} -- declares the range "
             f"{'unbounded' if low is None else low} to "
             f"{'unbounded' if high is None else high} "
-            f"{joint.unit or 'units'}, and {value!r} is outside it. The "
-            f"bound reads other coordinates and is judged when the "
-            f"enumeration closes, over the values they hold there: "
+            f"{joint.unit or 'units'}, and {value!r} is outside it, "
+            f"{side} bound. The bound reads other coordinates and is "
+            f"judged when the enumeration closes, over the values they hold there: "
             f"{named or 'no read held a value'}. A range refuses the "
             f"binding rather than clamping it, because a pose outside "
             f"the joint's travel is a mistake in what drives it.")
@@ -2960,7 +3010,7 @@ def _binder_of(slot):
 def _describe_binder(binder):
     if binder is None:
         return "the author's simulate()"
-    if isinstance(binder, RunBinder):
+    if getattr(binder, 'holds', False):
         return binder.described()
     if isinstance(binder, RelationRecord):
         return f'the relation {binder.described()}'
@@ -2980,6 +3030,59 @@ def _refuse_double(target, binder, coordinate):
         f'they are ordinarily symbolic expressions. Drop one of them.')
 
 
+def _cycle_of(records):
+    """The relations of `records` whose dependencies form a cycle, in the
+    order each reads what the one before it drives, or None.
+
+    Only a relation naming several ends is read forward alone, so only
+    those are followed: one whose driven end another reads depends on
+    nothing that other drives, or the two are a cycle. A play reads its
+    own follower and is posed by the engine, so it is not among them.
+    """
+    forward = [record for record in records
+               if (len(record.driver_ends) > 1 or len(record.driven_ends) > 1)
+               and record.relation.self_read is None]
+    reads = {id(record): {id(end.slot) for end in record.driver_ends
+                          if end.slot is not None}
+             for record in forward}
+    after = {id(record): [other for other in forward
+                          if any(id(end.slot) in reads[id(other)]
+                                 for end in record.driven_ends
+                                 if end.slot is not None)]
+             for record in forward}
+    for first in forward:
+        path = [first]
+        seen = {id(first)}
+        stack = [iter(after[id(first)])]
+        while stack:
+            following = next(stack[-1], None)
+            if following is None:
+                stack.pop()
+                seen.discard(id(path.pop()))
+                continue
+            if following is first:
+                return path
+            if id(following) in seen:
+                continue
+            path.append(following)
+            seen.add(id(following))
+            stack.append(iter(after[id(following)]))
+    return None
+
+
+def _refuse_a_cycle(assembly, records):
+    """Refuse, naming them, relations of one assembly whose dependencies
+    form a cycle: a relation waiting on a coordinate another of them
+    drives, or bound twice where a rest default of the model's own code
+    stood in for one of them, is that cycle."""
+    found = _cycle_of(records)
+    if found is not None:
+        from machinome.simulation.refusals import cycle
+
+        raise cycle([record.described() for record in found],
+                    assembly.__class__.__name__)
+
+
 def _claim(end, binder, claimed):
     """Refuse before binding when something else already owns the
     target: a wiring that declared it, or a binder that reached it."""
@@ -2995,8 +3098,8 @@ def _claim(end, binder, claimed):
         _refuse_double(end.slot, binder, end.described())
 
 
-def _run_bound_end(end):
-    return end.slot is not None and run_owned(end.slot)
+def _held_end(end):
+    return end.slot is not None and held(end.slot)
 
 
 def _step_relation(record, claimed, bound):
@@ -3004,39 +3107,25 @@ def _step_relation(record, claimed, bound):
     driven_ends = record.driven_ends
     several = len(driver_ends) > 1 or len(driven_ends) > 1
 
-    if all(_run_bound_end(end) for end in driven_ends):
-        # A RUNNING SIMULATION owns every driven end: it integrated this
-        # relation over the tick and bound the result, so the relation is
-        # solved -- in neither direction -- whatever its sources hold.
-        # Applying it again would bind a coordinate the run owns.
-        record.direction = 'run'
+    if all(_held_end(end) for end in driven_ends):
+        # The SIMULATION holds every driven end: it posed the result
+        # itself, so the relation is solved -- in neither direction --
+        # whatever its sources hold. Applying it again would bind a
+        # coordinate the simulation holds.
+        record.direction = 'held'
         return False
-
-    if record.block_member and _under_running_root(record):
-        # A relation on a dependency cycle every selection breaks binds
-        # NOTHING at rest either, and for the same reason: a BLOCK is
-        # ordered once per PIECE of a tick, so the rest pose is the
-        # author's own rest-default guard and the run refuses by name
-        # when there is none (simulation spec, "A selection decides which
-        # sources a law reads"). Recorded solved FORWARD -- the one
-        # direction a relation of several ends has -- so the enumeration
-        # leaves it alone. Under any other time base nothing is marked
-        # and the relation is solved, deferred and refused exactly as it
-        # is without this rule.
-        if record.direction is not None:
-            return False
-        record.direction = 'forward'
-        return True
 
     if record.relation.self_read is not None:
         # A relation that READS its own driven end binds NOTHING at
-        # rest: it states increments, and the rest pose is the author's
-        # own rest-default guard (simulation spec, "A law may read the
-        # coordinate it drives"). Recorded solved FORWARD -- the one
-        # direction a relation of several ends has -- so the enumeration
-        # leaves it alone. Under any other time base it is left unsolved
-        # and `_refuse` names it at the close of the enumeration.
-        if record.direction is not None or not _under_running_root(record):
+        # rest. A PLAY's follower is posed by the engine from the source
+        # and the memory it keeps, and binds nothing at rest: recorded
+        # solved FORWARD -- the one direction a relation of several ends
+        # has -- so the enumeration leaves it alone. Any other is left
+        # unsolved, and `_refuse` names it at the close of the
+        # enumeration.
+        if record.direction is not None:
+            return False
+        if not _play(record):
             return False
         record.direction = 'forward'
         return True
@@ -3051,10 +3140,10 @@ def _step_relation(record, claimed, bound):
         if driver_bound and driven_bound:
             if record.direction is not None:
                 return False
-            if _run_bound_end(driver_end):
+            if _held_end(driver_end):
                 # The driven end is bound by something else, so the
                 # relation would have to be read BACKWARDS into a
-                # coordinate the run owns.
+                # coordinate the simulation holds.
                 raise DoublyBound(
                     f'{record.described()}: {driven_end.described()} is '
                     f'bound by '
@@ -3193,10 +3282,9 @@ def _restated(binder, wiring):
 def _step_wiring(wiring, bound):
     if wiring.applied:
         return False
-    if run_owned(wiring.target):
-        # The RUN holds parent and child consistent -- the wiring is an
-        # identity edge of the compiled program -- so it is recorded as
-        # applied rather than binding a coordinate the run owns.
+    if held(wiring.target):
+        # The SIMULATION holds the target, so the wiring is recorded as
+        # applied rather than binding a coordinate it holds.
         wiring.applied = True
         return False
     if wiring.slot._value is None:
@@ -3225,15 +3313,12 @@ def _refuse(assembly, records, derived, wirings):
         driver_ends = record.driver_ends
         driven_ends = record.driven_ends
         if record.relation.self_read is not None:
-            raise CouplingError(
-                f'{record.described()}, stated by {assembly.__class__.__name__}'
-                f': it reads {driven_ends[0].described()}, the coordinate it '
-                f'drives, and a relation that reads its own driven end states '
-                f'INCREMENTS -- how far the coordinate moves for its sources\' '
-                f'movement -- which only a run integrates. Declare '
-                f'time = Time.running() on the root, or state the law over '
-                f'other sources. It is refused rather than left standing '
-                f'inert over a coordinate nothing moves.')
+            from machinome.simulation.refusals import reading_itself
+
+            raise reading_itself(record.described(),
+                                 assembly.__class__.__name__,
+                                 driven_ends[0].described())
+        _refuse_a_cycle(assembly, records)
         if len(driver_ends) > 1 or len(driven_ends) > 1:
             unbound_sources = [end for end in driver_ends if not end.bound()]
             bound_driven = [end for end in driven_ends if end.bound()]

@@ -3,10 +3,9 @@
   "source": "packages/machinome/tests/materials_project/model.py",
   "documents": {
     "posed": {
-      "version": 16,
-      "program": false,
-      "clocked": false,
-      "sha256": "663eff7fc7c53288a31a85f1e54885b7bb9ad0bb5149e29eacd8f38fcfc47705",
+      "version": 17,
+      "machine": true,
+      "sha256": "673c5e4a7466bf62d560e057d91bda4d7041426845018283b354d4c28d3981fe",
       "models": {
         "models/materials_project/model-Bare-60dc370026bc.stl": "d14f29909a50adbe393ffd61d7c1c271fd95870c82441f9465a15fcb88470755",
         "models/materials_project/model-FilmPane-cdde74c01594.stl": "9669b7b07289a0482f0ac8624717a9bcd23efd1e8341c28e06a56dbef1361204",
@@ -85,11 +84,10 @@
         }
       }
     },
-    "running": {
-      "version": 16,
-      "program": true,
-      "clocked": false,
-      "sha256": "d85ff4852d3caaa8fe8e1bffb951de35ed142887f3c9f70b400ec374166cb1d0",
+    "counting": {
+      "version": 17,
+      "machine": true,
+      "sha256": "fc57962837abed097966649e4d8744041e7e8160800df8bc4dba1d5735cf807c",
       "models": {
         "models/materials_project/model-Bare-60dc370026bc.stl": "d14f29909a50adbe393ffd61d7c1c271fd95870c82441f9465a15fcb88470755",
         "models/materials_project/model-FilmPane-cdde74c01594.stl": "9669b7b07289a0482f0ac8624717a9bcd23efd1e8341c28e06a56dbef1361204",
@@ -103,61 +101,60 @@
         "models/materials_project/model-TrimPanel-3401556b7e8f.stl": "45b8f9c2a63a4fcdcefbb13dce344596cb5b534c52e0783be087027b47b24ee9"
       },
       "looks": {
-        "RunningCabin": null,
-        "RunningCabin/floor": {
+        "CountingCabin": null,
+        "CountingCabin/floor": {
           "base_color": "#5288a4",
           "metallic": 0.0,
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "RunningCabin/seat": {
+        "CountingCabin/seat": {
           "base_color": "#5288a4",
           "metallic": 0.0,
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "RunningCabin/knob": null,
-        "RunningCabin/knob/cap": {
+        "CountingCabin/knob": {
           "base_color": "#e1e5de",
           "metallic": 1.0,
           "roughness": 0.05,
           "transmission_weight": 0.0
         },
-        "RunningCabin/front": {
+        "CountingCabin/front": {
           "base_color": "#eef3f2",
           "metallic": 0.0,
           "roughness": 0.5,
           "transmission_weight": 1.0
         },
-        "RunningCabin/rear": {
+        "CountingCabin/rear": {
           "base_color": "#eef3f2",
           "metallic": 0.0,
           "roughness": 0.5,
           "transmission_weight": 1.0
         },
-        "RunningCabin/filmed": {
+        "CountingCabin/filmed": {
           "base_color": "#20242a",
           "metallic": 0.0,
           "roughness": 0.5,
           "transmission_weight": 0.3
         },
-        "RunningCabin/trim": {
+        "CountingCabin/trim": {
           "base_color": "#5288a4",
           "metallic": 0.0,
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "RunningCabin/trim/panel": null,
-        "RunningCabin/trim/glass": {
+        "CountingCabin/trim/panel": null,
+        "CountingCabin/trim/glass": {
           "base_color": "#eef3f2",
           "metallic": 0.0,
           "roughness": 0.5,
           "transmission_weight": 1.0
         },
-        "RunningCabin/bare": null,
-        "RunningCabin/legacy": "#5b6770",
-        "RunningCabin/lamp": null,
-        "RunningCabin/lamp/lens": {
+        "CountingCabin/bare": null,
+        "CountingCabin/legacy": "#5b6770",
+        "CountingCabin/lamp": null,
+        "CountingCabin/lamp/lens": {
           "when": "(switch > 0.5)",
           "on": "#ffe684",
           "off": {
@@ -169,11 +166,10 @@
         }
       }
     },
-    "clocked": {
-      "version": 16,
-      "program": false,
-      "clocked": true,
-      "sha256": "c89aa59faa87e292d6aa82f315b963cef4f40767732d0852889694d00066cc02",
+    "pressing": {
+      "version": 17,
+      "machine": true,
+      "sha256": "2f0371dc97bbd4259c02a5e4b401c4a84b805a71467d42cdb675a1f60fd0926a",
       "models": {
         "models/materials_project/model-Bare-60dc370026bc.stl": "d14f29909a50adbe393ffd61d7c1c271fd95870c82441f9465a15fcb88470755",
         "models/materials_project/model-FilmPane-cdde74c01594.stl": "9669b7b07289a0482f0ac8624717a9bcd23efd1e8341c28e06a56dbef1361204",
@@ -187,60 +183,61 @@
         "models/materials_project/model-TrimPanel-3401556b7e8f.stl": "45b8f9c2a63a4fcdcefbb13dce344596cb5b534c52e0783be087027b47b24ee9"
       },
       "looks": {
-        "ClockedCabin": null,
-        "ClockedCabin/floor": {
+        "PressingCabin": null,
+        "PressingCabin/floor": {
           "base_color": "#5288a4",
           "metallic": 0.0,
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "ClockedCabin/seat": {
+        "PressingCabin/seat": {
           "base_color": "#5288a4",
           "metallic": 0.0,
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "ClockedCabin/knob": {
+        "PressingCabin/knob": null,
+        "PressingCabin/knob/cap": {
           "base_color": "#e1e5de",
           "metallic": 1.0,
           "roughness": 0.05,
           "transmission_weight": 0.0
         },
-        "ClockedCabin/front": {
+        "PressingCabin/front": {
           "base_color": "#eef3f2",
           "metallic": 0.0,
           "roughness": 0.5,
           "transmission_weight": 1.0
         },
-        "ClockedCabin/rear": {
+        "PressingCabin/rear": {
           "base_color": "#eef3f2",
           "metallic": 0.0,
           "roughness": 0.5,
           "transmission_weight": 1.0
         },
-        "ClockedCabin/filmed": {
+        "PressingCabin/filmed": {
           "base_color": "#20242a",
           "metallic": 0.0,
           "roughness": 0.5,
           "transmission_weight": 0.3
         },
-        "ClockedCabin/trim": {
+        "PressingCabin/trim": {
           "base_color": "#5288a4",
           "metallic": 0.0,
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "ClockedCabin/trim/panel": null,
-        "ClockedCabin/trim/glass": {
+        "PressingCabin/trim/panel": null,
+        "PressingCabin/trim/glass": {
           "base_color": "#eef3f2",
           "metallic": 0.0,
           "roughness": 0.5,
           "transmission_weight": 1.0
         },
-        "ClockedCabin/bare": null,
-        "ClockedCabin/legacy": "#5b6770",
-        "ClockedCabin/lamp": null,
-        "ClockedCabin/lamp/lens": {
+        "PressingCabin/bare": null,
+        "PressingCabin/legacy": "#5b6770",
+        "PressingCabin/lamp": null,
+        "PressingCabin/lamp/lens": {
           "when": "(switch > 0.5)",
           "on": "#ffe684",
           "off": {
@@ -281,15 +278,15 @@
     "opacity": "alpha = 1 - 0.9 * transmission_weight"
   },
   "sources": {
-    "packages/machinome/tests/materials_project/model.py": "1d34b3afcc11134993bbee6e3cb96dd95ff2b0be6c085ecd97095718d66156d0",
-    "packages/machinome/tests/materials_project/export_fixtures.py": "2b86fd2c5de3ac158374b16fe81b62c6a86a7526e4841bb47c69fcc96dc5fb16",
-    "packages/machinome/machinome/material.py": "0bb963a58212df3b5064d903a960d747f9fefd90863d3c4bf79b65106a44e77b",
-    "packages/machinome/machinome/core/serializer.py": "879679c472be37e78707da1219915a3a559b096ded357abeb663dbbec9e72bf8",
+    "packages/machinome/tests/materials_project/model.py": "8718b49018172e9a9f9155a3c4306088af8a30e1ce051ecd8574aec5f271d021",
+    "packages/machinome/tests/materials_project/export_fixtures.py": "289dbe7f94260f3bdae2188130aecfdd857b656ab2a27ee7aaf120835c3ca1ed",
+    "packages/machinome/machinome/material.py": "d71a973d4a4d6cd62527a4ca1f2e798407a64d7013272ad03c41b72e1b868c81",
+    "packages/machinome/machinome/core/serializer.py": "21eb361e0b9051a3446c1b1eb52ef1f452ee3237d53540928f5ac499b882bf34",
     "uv.lock": "d6a2a6220f1e44333e77fb77100cb1abf8034985b8bdc7a7d6f31ff33e21481c"
   },
   "runtime": {
     "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
-    "executable": "/home/asa/devel/machinome/machinome/WTs/materials/.venv/bin/python",
+    "executable": "/home/asa/devel/machinome/machinome/WTs/unified-model/.venv/bin/python",
     "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39"
   }
 }

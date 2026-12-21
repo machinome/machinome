@@ -64,9 +64,12 @@ def document():
                 'piece': name}
 
     return {
-        'format': 'machinome-export', 'version': 2,
-        'animation': {'fps': 30, 'frames': 30},
-        'drivers': {}, 'instructions': {},
+        'format': 'machinome-export', 'version': 17,
+        'drivers': {}, 'states': {}, 'instructions': {},
+        'machine': {'identity': 'load-order', 'clock': 'time', 'own': '_own',
+                    'commits': [], 'bounds': [],
+                    'limits': {'crossing_tolerance': 1e-12, 'max_crossings': 1000},
+                    'rates': [], 'plays': []},
         'root': {'name': 'Load order plates', 'type': 'AssemblyNode',
                  'color': None, 'mtime': 0, 'operations': [],
                  'children': [part('red', '#ff0000'), part('blue', '#0000ff')]},
@@ -164,8 +167,8 @@ class AssetLoadOrderTest(unittest.TestCase):
                           }).catch(error=>{fetchFailures.push(String(error));throw error});
                         }''')
                         result = page.evaluate('''async () => {
-                          const options={renderMode:'on-demand',animation:'external',
-                            autoplay:false,driverControls:'none',partControls:'none',
+                          const options={renderMode:'on-demand',
+                            driverControls:'none',partControls:'none',
                             view:{camera:[0,0,5],target:[0,0,0]}};
                           phases.push({phase:'mount start',at:Date.now()/1000});
                           [window.first,window.second]=await Promise.all([
@@ -280,15 +283,14 @@ class AssetLoadOrderTest(unittest.TestCase):
                                     throw Error('Expected Viewer API 36');
                                   window.viewer = await MachinomeViewer.mount(
                                     '#host', '/manifest.json', {
-                                      renderMode: 'on-demand', animation: 'external',
-                                      autoplay: false, driverControls: 'none',
-                                      partControls: 'none', time: 0.25,
+                                      renderMode: 'on-demand', driverControls: 'none',
+                                      partControls: 'none',
                                       up: [0, 1, 0], fov: 50,
                                       view: {camera: [0, 0, 5], target: [0, 0, 0]}
                                     });
                                   window.viewer.setView({camera: [0, 0, 5],
                                     target: [0, 0, 0]});
-                                  window.viewer.setTime(0.25);
+                                  window.viewer.setView(window.viewer.view());
                                   return window.viewer.apiVersion;
                                 }''')
                                 self.assertEqual(mounted, 36)
@@ -300,7 +302,7 @@ class AssetLoadOrderTest(unittest.TestCase):
                                 orders.append(order)
                                 captures = []
                                 for _ in range(5):
-                                    page.evaluate('window.viewer.setTime(0.25)')
+                                    page.evaluate('window.viewer.setView(window.viewer.view())')
                                     captures.append(page.screenshot())
                                 self.assertTrue(all(frame == captures[0] for frame in captures),
                                                 'repeated poses within one mount changed pixels')
@@ -385,15 +387,14 @@ class AssetLoadOrderTest(unittest.TestCase):
                                 page.evaluate('''async () => {
                                   window.viewer = await MachinomeViewer.mount(
                                     '#host', '/manifest.json', {
-                                      renderMode: 'on-demand', animation: 'external',
-                                      autoplay: false, driverControls: 'none',
-                                      partControls: 'none', time: 0.25,
+                                      renderMode: 'on-demand', driverControls: 'none',
+                                      partControls: 'none',
                                       up: [0, 1, 0], fov: 50,
                                       view: {camera: [0, 0, 5], target: [0, 0, 0]}
                                     });
                                   window.viewer.setView({camera: [0, 0, 5],
                                     target: [0, 0, 0]});
-                                  window.viewer.setTime(0.25);
+                                  window.viewer.setView(window.viewer.view());
                                 }''')
                                 with lock:
                                     order = tuple(completions)
@@ -430,7 +431,6 @@ class AssetLoadOrderTest(unittest.TestCase):
             shutil.copy2(bundle_path(), stage / 'viewer.js')
             manifest = document()
             plate = manifest['root']['children'][0]
-            manifest['version'] = 14
             manifest['drivers'] = {'powered': {
                 'default': 0.0, 'range': [0.0, 1.0], 'unit': None,
                 'dtype': None, 'scale': None}}
@@ -473,19 +473,18 @@ class AssetLoadOrderTest(unittest.TestCase):
                             page.evaluate('''async () => {
                               window.viewer = await MachinomeViewer.mount(
                                 '#host', '/manifest.json', {
-                                  renderMode: 'on-demand', animation: 'external',
-                                  autoplay: false, driverControls: 'none',
-                                  partControls: 'none', time: 0.25,
+                                  renderMode: 'on-demand', driverControls: 'none',
+                                  partControls: 'none',
                                   up: [0, 1, 0], fov: 50,
                                   view: {camera: [0, 0, 5], target: [0, 0, 0]}
                                 });
                               window.viewer.setView({camera: [0, 0, 5],
                                 target: [0, 0, 0]});
-                              window.viewer.setTime(0.25);
+                              window.viewer.setView(window.viewer.view());
                             }''')
 
                             def frame():
-                                page.evaluate('window.viewer.setTime(0.25)')
+                                page.evaluate('window.viewer.setView(window.viewer.view())')
                                 shot = page.screenshot()
                                 centre = Image.open(io.BytesIO(shot)).convert('RGB').getpixel((320, 240))
                                 return shot, centre
@@ -499,11 +498,11 @@ class AssetLoadOrderTest(unittest.TestCase):
                             page.evaluate('window.clear()')
                             shot, seen = frame()
                             self.assertEqual(shot, loaded, f'the put-back changed the picture: {seen}')
-                            page.evaluate("viewer.setDriver('powered', 1)")
+                            page.evaluate("viewer.machine().signal('powered', {to: 1}); viewer.machine().run(1)")
                             self.assertEqual(page.evaluate('viewer.assembly().children[0].color'), '#00ff00')
                             shot, seen = frame()
                             self.assertEqual(shot, loaded, f'the chosen colour moved the first plate: {seen}')
-                            page.evaluate("viewer.setDriver('powered', 0)")
+                            page.evaluate("viewer.machine().signal('powered', {to: 0}); viewer.machine().run(1)")
                             self.assertEqual(page.evaluate('viewer.assembly().children[0].color'), '#ff0000')
                             shot, seen = frame()
                             self.assertEqual(shot, loaded, f'the colour chosen back changed the picture: {seen}')

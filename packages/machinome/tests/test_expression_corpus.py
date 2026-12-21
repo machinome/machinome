@@ -78,7 +78,7 @@ class CorpusCoverageTest(TestCase):
         number and puts no name on the wire at all."""
         self.assertIn('drive', self.declarations)
         rendered = str((self.document, self.bindings))
-        self.assertIn('$t', rendered)
+        self.assertIn('phase', rendered)
         self.assertIn('drive', rendered)
 
     def test_a_name_inside_a_binding_is_covered(self):

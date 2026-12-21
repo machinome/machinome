@@ -2,10 +2,10 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""The clocked calculator, declaring its own app beside this file."""
+"""The calculator with a `State`, declaring its own app beside this file."""
 
 from machinome.app import App
-from tests.clocked_project.calculator import Calculator
+from tests.machine_project.calculator import Calculator
 
 
 class CalculatorApp(Calculator):

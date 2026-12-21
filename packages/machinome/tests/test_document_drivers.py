@@ -35,7 +35,7 @@ from machinome.simulation.enumeration import bind_declared_defaults
 from .base import BaseNodeTest
 from .meta_project.axis import Axis as RootAxis
 from .meta_project.machine import Machine
-from .meta_project.nested import Nested
+from .test_simulation_enumeration import Driverless as Nested
 from tests.base import scad_code
 
 
@@ -78,7 +78,7 @@ class SymbolicSerializationTest(BaseNodeTest):
         self.assertEqual(sorted(declarations),
                          ['x_axis.motor', 'y_axis.motor'])
 
-    def test_animation_time_stays_symbolic_beside_a_driver(self):
+    def test_a_curved_term_stays_symbolic_beside_a_linear_one(self):
         machine = Machine()
         bind_declared_defaults(machine)
 
@@ -86,7 +86,7 @@ class SymbolicSerializationTest(BaseNodeTest):
 
         self.assertEqual(
             operations_of(root, 'x_axis', 'cover'),
-            [['t', ['((5.0 * cos((360.0 * $t))) + '
+            [['t', ['((5.0 * cos((x_axis.motor * 0.1125))) + '
                     '((x_axis.motor * 0.0125) * 0.1))', '0', '0']]])
 
     def test_the_prior_binding_is_restored_afterwards(self):
@@ -237,7 +237,7 @@ class InstructionTableTest(BaseNodeTest):
 
         manifest = export_node(Nested(), out_dir, widget=False)
 
-        self.assertEqual(manifest['version'], 2)
+        self.assertEqual(manifest['version'], 17)
         self.assertEqual(manifest['drivers'], {})
         self.assertEqual(manifest['instructions'], {})
 
@@ -259,26 +259,28 @@ class InstructionTableTest(BaseNodeTest):
 
 class DocumentVersionTest(BaseNodeTest):
 
-    def test_the_shared_schema_version_is_two(self):
-        self.assertEqual(DOCUMENT_VERSION, 2)
+    def test_the_shared_schema_version_is_seventeen(self):
+        self.assertEqual(DOCUMENT_VERSION, 17)
 
     def test_a_driver_declaring_export_publishes_the_table(self):
         """This tree's `position.value` is genuinely reused across the
         carriage and cover of each axis (ADR-080), so it now declares 4,
         not 2; the pulley's own operation is untouched either way, since
-        `usteps * DEG_PER_USTEP` occurs nowhere else in the document."""
+        `usteps * DEG_PER_USTEP` is reused by the cover's curved term,
+        so the pulley's operation names its binding."""
         machine = Machine()
         bind_declared_defaults(machine)
         out_dir = os.path.join(self.build_dir, 'export_out')
 
         manifest = export_node(machine, out_dir, widget=False)
 
-        self.assertEqual(manifest['version'], 4)
+        self.assertEqual(manifest['version'], 17)
         self.assertEqual(sorted(manifest['drivers']),
                          ['x_axis.motor', 'y_axis.motor'])
-        self.assertEqual(
-            operations_of(manifest['root'], 'x_axis', 'pulley'),
-            [['r', '(x_axis.motor * 0.1125)', [0, 0, 1]]])
+        (pulley,) = operations_of(manifest['root'], 'x_axis', 'pulley')
+        bindings = {entry['name']: entry['expression']
+                    for entry in manifest['bindings']}
+        self.assertEqual(bindings[pulley[1]], '(x_axis.motor * 0.1125)')
 
     def test_every_referenced_id_appears_in_the_table(self):
         machine = Machine()
@@ -301,13 +303,17 @@ class DocumentVersionTest(BaseNodeTest):
                 walk(child)
 
         walk(manifest['root'])
+        for entry in manifest.get('bindings', ()):
+            for identifier in manifest['drivers']:
+                if identifier in entry['expression']:
+                    referenced.add(identifier)
         self.assertEqual(referenced, set(manifest['drivers']))
 
 
 class ScadSubstitutionTest(BaseNodeTest):
     """Spike verdict 4 as a regression test: the OpenSCAD path is
     untouched by schema v2 -- driver terms collapse to numerals because
-    Python evaluates them eagerly, and `$t` stays live."""
+    Python evaluates them eagerly."""
 
     def scad(self, snapshot):
         machine = Machine()
@@ -315,11 +321,10 @@ class ScadSubstitutionTest(BaseNodeTest):
         machine.assemble()
         return scad_code(machine)
 
-    def test_bound_drivers_substitute_numerically_and_time_stays_live(self):
+    def test_bound_drivers_substitute_numerically(self):
         code = self.scad({'x_axis.motor': 8000, 'y_axis.motor': 2000})
 
         self.assertNotIn('motor', code)
-        self.assertIn('$t', code)
         self.assertIn('100.0', code)
         self.assertIn('25.0', code)
 
@@ -328,4 +333,3 @@ class ScadSubstitutionTest(BaseNodeTest):
         second = self.scad({'x_axis.motor': 1600, 'y_axis.motor': 6400})
 
         self.assertNotEqual(first, second)
-        self.assertIn('$t', second)

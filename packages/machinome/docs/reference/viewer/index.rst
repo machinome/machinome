@@ -29,7 +29,7 @@ Method names are grouped by interface so they are searchable in the
    viewer-handle
    layouts
    running
-   clocked
+   machine
    app
    cli
    compatibility

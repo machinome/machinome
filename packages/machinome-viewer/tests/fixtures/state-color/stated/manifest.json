@@ -1,0 +1,126 @@
+{
+  "format": "machinome-export",
+  "version": 17,
+  "drivers": {
+    "independent": {
+      "default": 0.0,
+      "range": [
+        0.0,
+        5.0
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    },
+    "powered": {
+      "default": 0.0,
+      "range": [
+        0.0,
+        1.0
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    }
+  },
+  "states": {
+    "count": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+    }
+  },
+  "instructions": {},
+  "machine": {
+    "identity": "95cbcac34d749623859b15d6d866db96c2236cb16d82cfc6cc40ffcf76ef4d5a",
+    "clock": "time",
+    "own": "_own",
+    "commits": [
+      {
+        "sources": [
+          "powered",
+          "count"
+        ],
+        "targets": [
+          "count"
+        ],
+        "at": {
+          "primitive": ">",
+          "level": "(powered - 0.5)"
+        },
+        "law": [
+          "(count + 1)"
+        ],
+        "shapes": {
+          "powered": "affine"
+        },
+        "description": "(powered, count) commits count",
+        "stated_by": "Stated"
+      }
+    ],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
+  },
+  "root": {
+    "name": "Stated",
+    "type": "AssemblyNode",
+    "color": null,
+    "mtime": 1797866043.921257,
+    "operations": [],
+    "children": [
+      {
+        "name": "glass",
+        "type": "LeafNode",
+        "color": {
+          "when": "(powered > 0.5)",
+          "on": "#ffd978",
+          "off": "#e5dfce"
+        },
+        "mtime": 1797866043.921257,
+        "operations": [
+          [
+            "t",
+            [
+              "independent",
+              "0",
+              "0"
+            ]
+          ]
+        ],
+        "model": "models/color_project/model-Glass-82c268188cd6.stl",
+        "piece": "64d3c619575c"
+      }
+    ]
+  },
+  "pieces": [
+    {
+      "id": "64d3c619575c",
+      "name": "Glass",
+      "sources": [
+        "color_project/model.py"
+      ],
+      "models": [
+        "models/color_project/model-Glass-82c268188cd6.stl"
+      ],
+      "count": 1,
+      "size": [
+        12.0,
+        12.0,
+        6.0
+      ],
+      "volume": 864.0,
+      "watertight": true
+    }
+  ],
+  "source": {
+    "revision": "02cc0644095b0fc3229d52c3fb002803a9d4c320",
+    "dirty": true
+  }
+}

@@ -10,6 +10,6 @@ from .assembly_integrity_animated import AssemblyIntegrityAnimated
 class AssemblyIntegrityAnimatedTest(TestCase):
     node = AssemblyIntegrityAnimated
 
-    @testing_steps(3)
+    @testing_steps(3, end=1)
     def test_assembly_integrity(self):
         self.assertNoSolidInterference(self.node)

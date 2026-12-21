@@ -170,19 +170,28 @@ class SnapshotTimeValidationTest(TestCase):
             self.snapshot.handle(args)
         self.assertEqual(cm.exception.code, 1)
 
-    def test_time_invalid_above_one(self):
-        """Time value > 1.0 should cause exit"""
-        args = self._make_args(1.5)
-        with self.assertRaises(SystemExit) as cm:
-            self.snapshot.handle(args)
-        self.assertEqual(cm.exception.code, 1)
+    def test_time_is_elapsed_seconds_beyond_one(self):
+        """Ruling 10: `--time` is elapsed seconds, the machine run from
+        rest to that instant; 1.5 and 3600 seconds are instants."""
+        for seconds in (1.5, 3600.0):
+            with self.subTest(seconds=seconds):
+                args = self._make_args(seconds)
+                mock_node = Mock()
+                mock_node.basepath = '/tmp/test'
+                mock_node.kept_artifacts.return_value = ()
+                with patch.object(self.snapshot, '_load_and_prepare_node',
+                                  side_effect=presenting(self.snapshot,
+                                                         mock_node)):
+                    with patch('machinome.viewer.openscad.run'):
+                        self.snapshot.handle(args)
+                self.assertEqual(self.snapshot.time, seconds)
 
-    def test_time_invalid_two(self):
-        """Time value 2.0 should cause exit"""
-        args = self._make_args(2.0)
-        with self.assertRaises(SystemExit) as cm:
-            self.snapshot.handle(args)
-        self.assertEqual(cm.exception.code, 1)
+    def test_a_time_that_is_not_finite_is_refused(self):
+        for seconds in (float('inf'), float('nan')):
+            with self.subTest(seconds=seconds):
+                with self.assertRaises(SystemExit) as cm:
+                    self.snapshot.handle(self._make_args(seconds))
+                self.assertEqual(cm.exception.code, 1)
 
 
 class SnapshotViewValidationTest(TestCase):
@@ -906,6 +915,27 @@ class SnapshotIntegrationTest(TestCase):
         self.assertTrue(hasattr(node, 'scad_file'))
         self.assertTrue(os.path.exists(node.scad_file))
 
+    def test_the_openscad_text_is_the_machine_at_its_instant(self):
+        """The SCAD text is static: the machine run from rest to the
+        instant `--time` states and posed before the text is written. A
+        motor at six degrees a second, on from the start, stands at 12
+        degrees two seconds in, and the text names no animation time."""
+        node_path = os.path.join(BASEDIR, 'flat_project',
+                                 'turning.py') + ':Turning'
+        texts = {}
+        for seconds in (0.0, 2.0):
+            self.snapshot = Snapshot()
+            self.snapshot.path = node_path
+            self.snapshot.time = seconds
+            self.snapshot.presenter = viewer('openscad')
+            node = self.snapshot._load_and_prepare_node()
+            self.assertEqual(node.arm.turn.value, 6.0 * seconds)
+            with open(scad_file(node)) as handle:
+                texts[seconds] = handle.read()
+        self.assertNotIn('$t', texts[0.0] + texts[2.0])
+        self.assertIn('12', texts[2.0])
+        self.assertNotEqual(texts[0.0], texts[2.0])
+
     def test_load_and_prepare_assembly_node(self):
         """Test loading a real AssemblyNode (TwoCylinders)"""
         node_path = os.path.join(
@@ -950,11 +980,8 @@ class SnapshotIntegrationTest(TestCase):
 
         node = self.snapshot._load_and_prepare_node()
 
-        # The assembly should report the keyframed time. Asserted
-        # through the public `time` property rather than the storage
-        # behind it: time is one entry of the driver-state snapshot now,
-        # not a private attribute of its own.
-        self.assertEqual(node.time, 0.5)
+        # The instant is one entry of the snapshot; no model reads it.
+        self.assertEqual(node._states['time'], 0.5)
 
     def test_command_building_with_real_node(self):
         """Test command building with a real node"""
@@ -1235,7 +1262,7 @@ class SnapshotDriveTest(TestCase):
         self.assertEqual(node.crank, 30.0)
         self.assertEqual(node.lever, 100.0)
 
-    def test_a_running_root_is_posed_at_its_rest_pose(self):
+    def test_a_root_with_a_motor_is_posed_at_its_rest_pose(self):
         from machinome.motion.ports import get_coordinate
         from tests.running_project.machine import Train
 
@@ -1265,7 +1292,6 @@ class SnapshotDriveTest(TestCase):
             self.prepared(node, drives=['first.turn=99'])
         message = str(raised.exception)
         self.assertIn('first.turn', message)
-        self.assertIn('run', message)
         self.assertIn('crank', message)
 
     def test_a_non_numeric_value_is_refused(self):
@@ -1282,17 +1308,7 @@ class SnapshotDriveTest(TestCase):
         with self.assertRaises(SnapshotOptionError):
             self.prepared(TrainBody(), drives=['crank'])
 
-    def test_a_non_zero_time_on_a_running_root_is_refused(self):
-        from machinome.manager.snapshot import SnapshotOptionError
-        from tests.running_project.machine import Train
-
-        with self.assertRaises(SnapshotOptionError) as raised:
-            self.prepared(Train(), time=0.5)
-        message = str(raised.exception)
-        self.assertIn('--drive', message)
-        self.assertIn('timeline', message)
-
-    def test_the_default_time_on_a_running_root_keyframes_zero(self):
+    def test_the_default_time_on_a_root_with_a_motor_keyframes_zero(self):
         from tests.running_project.machine import Train
 
         node = Train()
@@ -1306,10 +1322,10 @@ class SnapshotDriveTest(TestCase):
         node = Train()
         errors = io.StringIO()
         args = argparse.Namespace(
-            path='model.py', output='shot.png', time=0.5, camera=None,
+            path='model.py', output='shot.png', time=0.0, camera=None,
             autocenter=False, viewall=False, imgsize='100x100',
             projection=None, colorscheme=None, render=False, preview=False,
-            view=None, viewer='openscad', drive=None, set=None)
+            view=None, viewer='openscad', drive=['crnak=3'], set=None)
         snapshot = Snapshot()
         with patch('machinome.manager.snapshot.select_model') as selected, \
              patch('machinome.manager.snapshot.load_node',
@@ -1326,13 +1342,13 @@ class SnapshotDriveTest(TestCase):
         self.assertIn('--drive', errors.getvalue())
 
 
-class ClockedSnapshotTest(TestCase):
-    """(7.4) `machinome snapshot --viewer openscad` on a CLOCKED model
+class MachineSnapshotTest(TestCase):
+    """(7.4) `machinome snapshot --viewer openscad` on a model with a `State`
     renders the INITIAL BANK -- every state at its declared default --
     and is otherwise untouched by the document cycle: it never reaches a
     document body at all.
 
-    OpenSpec change ``publish-the-clocked-machine``, design section 15.
+    OpenSpec change the machine's publication, design section 15.
     """
 
     def setUp(self):
@@ -1356,7 +1372,7 @@ class ClockedSnapshotTest(TestCase):
 
     def test_the_initial_bank_is_what_is_photographed(self):
         from machinome.simulation.enumeration import bind_declared_defaults
-        from tests.clocked_project.register import DIGIT, Register
+        from tests.machine_project.register import DIGIT, Register
 
         node = Register()
         # What the loader's own `assemble` does, which this test patches
@@ -1370,7 +1386,7 @@ class ClockedSnapshotTest(TestCase):
             self.assertEqual(wheel.face.turn.value, 0.0 * DIGIT)
 
     def test_a_declared_driver_is_posed_and_the_states_stand(self):
-        from tests.clocked_project.register import Register
+        from tests.machine_project.register import Register
 
         node = Register()
         self.prepared(node, drives=['ring=120'])
@@ -1379,7 +1395,7 @@ class ClockedSnapshotTest(TestCase):
 
     def test_a_state_named_there_is_refused_by_name(self):
         from machinome.manager.snapshot import SnapshotOptionError
-        from tests.clocked_project.register import Register
+        from tests.machine_project.register import Register
 
         node = Register()
         with self.assertRaises(SnapshotOptionError) as raised:

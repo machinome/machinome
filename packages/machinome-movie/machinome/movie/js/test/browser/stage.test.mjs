@@ -10,7 +10,7 @@ import {rm,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {browserSession,preview} from '../support/stage.mjs';
 import {bootStage} from '../support/stage-page.mjs';
-import {fixtureMovie} from '../support/fixture-movie.mjs';
+import {fixtureMovie,takeMachine} from '../support/fixture-movie.mjs';
 import {loadEpisode} from '../../src/episode.mjs';
 import {frameAt,filmShots,shotActions} from '../../src/timeline.mjs';
 import {decodePng,hexColor} from '../../src/pixels.mjs';
@@ -26,8 +26,11 @@ async function theTour(){
     const movie=await fixtureMovie({onTestFinished(){}},'tour');
     if(!process.env.KEEP_VIDEOMAKER_TEST)cleanup.push(movie.dir);
     const film=await loadEpisode(movie.file);
+    // The tour films the seesaw's take: a double draws it with the API a
+    // take requires and a machine answering the take's own requests.
     const double=async(name,options)=>{const file=join(movie.dir,name);
-      await writeFile(file,`// machinome-viewer double, viewer API ${options?.api??28}\n${viewerDouble({parts:'*',tintHighlight:true,...options})}`);return file;};
+      const o={parts:'*',tintHighlight:true,api:29,...takeMachine(movie.document.take),...options};
+      await writeFile(file,`// machinome-viewer double, viewer API ${o.api}\n${viewerDouble(o)}`);return file;};
     return {...movie,film,double};
   })();
 }
@@ -130,7 +133,7 @@ test('a pose waits for what can change the picture: nothing when only a view cha
     return {result:{first,again,later,A,B,A2}};
   });
   const {first,again,later,A,B,A2}=seen.result;
-  assert.notDeepEqual([later.view.time,later.view.view],[first.view.time,first.view.view],'the view moved between the two instants of holds');
+  assert.notDeepEqual([later.view.bank,later.view.view],[first.view.bank,first.view.view],'the view moved between the two instants of holds');
   assert.equal(again.frames,0,'the same frame posed again requests no animation frame');
   assert.ok(again.png.equals(first.png),'and gives the same pixels');
   assert.equal(later.frames,0,'a frame of the view alone at another instant requests no animation frame');
@@ -226,9 +229,13 @@ test('a frame with a fading picture keeps the chrome above the blend',async()=>{
 
 test('two views in one shot are two viewer instances, each posed as its own state asks',async()=>{
   const {film,viewer}=await theTour();
-  // A frame built by hand on the shipped split: the tip chapter's two views side by side.
+  // A frame built by hand on the shipped split: the tip chapter's two views
+  // side by side, at an instant of rise. It is named after invitation, the
+  // shot tip.wide is taken from: the stage's check of a view on the take
+  // reads the take time of the frame's shot, so the name is a shot of the
+  // film, and not rise, whose elements the frame would then take as well.
   const t=middle(film,'rise'),rise=frameAt(film,t),wide=frameAt(film,middle(film,'invitation')).elements['tip.wide'];
-  const request={shotId:'two-views',chapterId:'tip',set:'split',slots:{left:'tip.close',right:'tip.wide'},
+  const request={shotId:'invitation',chapterId:'tip',set:'split',slots:{left:'tip.close',right:'tip.wide'},
     elements:{'tip.close':rise.elements['tip.close'],'tip.wide':wide},transition:null};
   const seen=await browserSession(film,viewer,WIDTH,[],async({page,pose})=>{
     // Only this frame's calls: the probe's instance is leased on to a view of it.
@@ -298,7 +305,9 @@ test('a view that leaves frees its instance, and the next view is drawn on it as
       const f=await pose(t,{transition:null});
       return {report:f.observed.elements[key],png:await page.screenshot(),
         ...await page.evaluate(from=>({views:window.film.views(),mounts:window.viewerInstances.length,visibility:[...window.visibility],
-          calls:window.viewerInstances.map((i,n)=>i.calls.slice(from[n]??0).filter(c=>c[0]!=='setView'))}),from)};
+          // The camera's setView and the machine's restore of the frame's bank (a
+          // pose on the take) are every pose's; the rest is the lease's.
+          calls:window.viewerInstances.map((i,n)=>i.calls.slice(from[n]??0).filter(c=>c[0]!=='setView'&&!(c[0]==='restore'&&c.length>1)))}),from)};
     };
     return {result:[await posed(a,'balance.mill'),await posed(b,'opening.wide'),await posed(a,'balance.mill')]};
   });
@@ -339,7 +348,8 @@ test('no order of frames mounts more viewer instances than one frame places view
   assert.ok(wide.highlight&&!frameAt(film,tA).elements['tip.close'].highlight,'B carries a highlight and A none');
   const frames={
     A:[tA,{transition:null}],B:[tB,{transition:null}],
-    AB:[tA,{shotId:'two-views',chapterId:'tip',set:'split',slots:{left:'tip.close',right:'tip.wide'},
+    // Built by hand at an instant of rise and named after invitation, as above.
+    AB:[tA,{shotId:'invitation',chapterId:'tip',set:'split',slots:{left:'tip.close',right:'tip.wide'},
       elements:{'tip.close':frameAt(film,tA).elements['tip.close'],'tip.wide':wide},transition:null}],
   };
   const orders=[['A','B','AB'],['A','AB','B'],['B','A','AB'],['B','AB','A'],['AB','A','B'],['AB','B','A']];
@@ -402,7 +412,7 @@ test('the stage refuses at mount, by name, a set kind, slots, an element kind or
     /Element kind gauge is not registered by the stage modules/);
   // A viewer below the movie's API is refused when its first view mounts.
   await assert.rejects(browserSession(film,await double('api27.js',{api:27}),WIDTH,[],async()=>({})),
-    /Viewer API 28 for highlight \(shot source\).*declares API 27/);
+    /Viewer API 29 for clocked take, highlight \(shot source\).*declares API 27/);
 });
 
 test('the tour previews: every proof holds and the report lists each kind of check',async()=>{

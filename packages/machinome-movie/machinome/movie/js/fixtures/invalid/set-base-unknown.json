@@ -179,8 +179,8 @@
                   "spoken": "tip it"
                 },
                 "until": {
-                  "plus": 0.8,
-                  "spokenEnd": "it"
+                  "narrationEnd": true,
+                  "plus": 0.8
                 }
               },
               {
@@ -200,7 +200,7 @@
                 ],
                 "at": 0,
                 "until": {
-                  "spokenEnd": "it"
+                  "narrationEnd": true
                 }
               }
             ],
@@ -210,14 +210,18 @@
               "to": 8
             },
             "places": {
-              "aside": "card",
               "headline": "title",
-              "stage": "wide"
+              "left": "card",
+              "right": "wide"
             },
-            "set": "playbill",
+            "set": "playbill-split",
+            "transition": {
+              "duration": 0.8,
+              "kind": "reframe"
+            },
             "until": {
-              "plus": 0.8,
-              "spokenEnd": "it"
+              "narrationEnd": true,
+              "plus": 0.8
             }
           }
         ]
@@ -358,11 +362,30 @@
                     "ease": "smooth",
                     "element": "mill",
                     "until": {
-                      "spokenEnd": "down"
+                      "narrationEnd": true
                     }
                   }
                 ],
                 "at": 0
+              },
+              {
+                "actions": [
+                  {
+                    "action": "emphasize",
+                    "element": "code",
+                    "hold": 0.4,
+                    "line": 22,
+                    "words": [
+                      {
+                        "spoken": "one end",
+                        "token": "Block"
+                      }
+                    ]
+                  }
+                ],
+                "at": {
+                  "spoken": "pushes one end down"
+                }
               },
               {
                 "actions": [
@@ -392,8 +415,8 @@
                   "spoken": "The weight"
                 },
                 "until": {
-                  "plus": 0.6,
-                  "spokenEnd": "down"
+                  "narrationEnd": true,
+                  "plus": 0.6
                 }
               }
             ],
@@ -413,8 +436,8 @@
               "kind": "wipe"
             },
             "until": {
-              "plus": 0.6,
-              "spokenEnd": "down"
+              "narrationEnd": true,
+              "plus": 0.6
             }
           }
         ]
@@ -744,8 +767,8 @@
                 ],
                 "at": 0,
                 "until": {
-                  "plus": 1.2,
-                  "spokenEnd": "model"
+                  "narrationEnd": true,
+                  "plus": 1.2
                 }
               }
             ],
@@ -766,8 +789,8 @@
               "kind": "dissolve"
             },
             "until": {
-              "plus": 1.2,
-              "spokenEnd": "model"
+              "narrationEnd": true,
+              "plus": 1.2
             }
           }
         ]
@@ -812,9 +835,8 @@
     "model": {
       "expectedDurationSeconds": 20,
       "manifest": "../../export/seesaw/manifest.json",
-      "readiness": "Fixture export written by hand; nothing is simulated.",
-      "sourceRevision": "99219d36cd87e0ada0244a6c2e0eb532659cdda5",
-      "timeMode": "normalized-loop"
+      "readiness": "Exported by machinome export; the beam tips on its pivot as the seesaw rocks.",
+      "sourceRevision": "7baddaed7fa7759c9f08bb684c4b919c938acc40"
     },
     "output": {
       "fps": 30,
@@ -875,7 +897,9 @@
         "playbill-split": {
           "base": "playbil",
           "module": "stage.tsx",
-          "props": {},
+          "props": {
+            "series": "VIDEOMAKER · FIXTURES"
+          },
           "slots": [
             "left",
             "right",
@@ -905,6 +929,77 @@
       "fontFamily": "DejaVu Sans, sans-serif",
       "foreground": "#222222",
       "safeInsetFraction": 0.08
+    },
+    "take": {
+      "banks": {
+        "fall": {
+          "rock": 15,
+          "time": 15
+        },
+        "rise": {
+          "rock": 5,
+          "time": 5
+        },
+        "top": {
+          "rock": 10,
+          "time": 10
+        }
+      },
+      "identity": "5bbcc5c2519bbe2d4d2644f250f5b8fe2f29cffb837a50e3987f13a706ca95f1",
+      "initial": {
+        "rock": 0,
+        "time": 0
+      },
+      "steps": [
+        {
+          "admitted": 5,
+          "at": 0,
+          "commits": [],
+          "duration": 5,
+          "end": 5,
+          "id": "step-1",
+          "input": "rock",
+          "origin": 0,
+          "stops": [],
+          "to": 5
+        },
+        {
+          "admitted": 5,
+          "at": 5,
+          "commits": [],
+          "duration": 5,
+          "end": 10,
+          "id": "step-2",
+          "input": "rock",
+          "origin": 5,
+          "stops": [],
+          "to": 10
+        },
+        {
+          "admitted": 5,
+          "at": 10,
+          "commits": [],
+          "duration": 5,
+          "end": 15,
+          "id": "step-3",
+          "input": "rock",
+          "origin": 10,
+          "stops": [],
+          "to": 15
+        },
+        {
+          "admitted": 5,
+          "at": 15,
+          "commits": [],
+          "duration": 5,
+          "end": 20,
+          "id": "step-4",
+          "input": "rock",
+          "origin": 15,
+          "stops": [],
+          "to": 20
+        }
+      ]
     },
     "title": "Tour"
   },

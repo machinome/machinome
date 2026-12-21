@@ -178,7 +178,7 @@ class ExportPathContainmentTest(TestCase):
         selection = SimpleNamespace(reference='design.part:Part')
         selection.anchor = lambda: None
         args = SimpleNamespace(
-            path=None, set=[], output='export', fps=30, frames=360,
+            path=None, set=[], output='export', fps=None, frames=None,
             widget=False,
         )
         error = ExportModelPathError('/outside/part.stl', '/project/_build')
@@ -328,7 +328,7 @@ class ExportBuildSnapshotParityTest(TestCase):
         self.assertEqual(export['format'], 'machinome-export')
         self.assertEqual(build['format'], 'machinome-export')
         self.assertEqual(export['version'], build['version'])
-        self.assertEqual(export['animation'], build['animation'])
+        self.assertEqual(export['machine'], build['machine'])
         # The driver and instruction tables are part of the shared
         # schema, so the two producers publish the same ones for the
         # same tree.
@@ -438,22 +438,22 @@ class ExportRigidLeafTest(ExportBaseTest):
         self.assertNotIn('children', root)
         self.assertModelExported(root)
 
-    def test_manifest_has_format_and_animation_defaults(self):
+    def test_manifest_is_the_one_form_with_no_animation(self):
         manifest = self.export(flat_project.SimpleCylinder())
 
         self.assertEqual(manifest['format'], 'machinome-export')
-        # Schema v2 (instance-qualified drivers): a tree declaring no
-        # driver publishes an empty table, which every existing consumer
-        # renders exactly as it rendered version 1.
-        self.assertEqual(manifest['version'], 2)
+        # Every document is of the one form: a tree declaring no driver
+        # publishes empty tables and its machine.
+        self.assertEqual(manifest['version'], 17)
         self.assertEqual(manifest['drivers'], {})
-        self.assertEqual(manifest['animation'], {'fps': 30, 'frames': 360})
+        self.assertNotIn('animation', manifest)
+        self.assertEqual(manifest['machine']['clock'], 'time')
 
-    def test_animation_parameters_are_configurable(self):
-        manifest = self.export(flat_project.SimpleCylinder(),
-                               fps=12, frames=60)
-
-        self.assertEqual(manifest['animation'], {'fps': 12, 'frames': 60})
+    def test_the_export_takes_no_animation_parameters(self):
+        """Ruling 10: the viewer runs the machine, so nothing paces a
+        timeline."""
+        with self.assertRaises(TypeError):
+            self.export(flat_project.SimpleCylinder(), fps=12, frames=60)
 
 
 class ExportAssemblyTest(ExportBaseTest):
@@ -515,62 +515,6 @@ class ExportAssemblyTest(ExportBaseTest):
         # The second instance was rotated by the assembly
         self.assertEqual(root['children'][1]['operations'],
                          [['r', '180', [0, 1, 0]]])
-
-
-class Spinner(AssemblyNode):
-    """An animated assembly: the pipe angle is a $t expression that
-    must reach the manifest unevaluated, for the widget to animate."""
-
-    def render(self):
-        return [
-            flat_project.SimplePipe().rotate(self.time * 360, [0, 0, 1]),
-        ]
-
-
-class ExportAnimationTest(ExportBaseTest):
-
-    def test_time_expression_is_exported_raw(self):
-        manifest = self.export(Spinner())
-        child = manifest['root']['children'][0]
-
-        (op,) = child['operations']
-        self.assertEqual(op[0], 'r')
-        self.assertIn('$t', op[1])
-        self.assertEqual(op[2], [0, 0, 1])
-        self.assertModelExported(child)
-
-    def test_time_expression_is_exported_raw_after_keyframe(self):
-        """Preserving $t is the export producer's guarantee, not the
-        caller's obligation. A host that keyframes the node -- to read a
-        mesh, run a test, or render one instant -- and then publishes
-        from that same node used to get a schema-valid, completely
-        static document carrying '90.0' instead of '($t * 360)', with
-        nothing reporting a problem."""
-        node = Spinner()
-        node.set_keyframe(0.25)
-
-        manifest = self.export(node)
-        child = manifest['root']['children'][0]
-
-        (op,) = child['operations']
-        self.assertEqual(op[0], 'r')
-        self.assertIn('$t', op[1])
-        self.assertEqual(op[2], [0, 0, 1])
-
-    def test_export_leaves_the_node_in_symbolic_time(self):
-        """Export does not restore the caller's keyframe: it leaves the
-        node the way a freshly loaded one looks, and a caller wanting a
-        numeric pose back applies set_keyframe itself."""
-        node = Spinner()
-        node.set_keyframe(0.25)
-
-        self.export(node)
-
-        self.assertNotIsInstance(node.time, float)
-        self.assertEqual(str(node.time), '$t')
-
-        node.set_keyframe(0.25)
-        self.assertEqual(node.time, 0.25)
 
 
 class ExportWidgetTest(ExportBaseTest):
@@ -680,10 +624,28 @@ class ExportCliTest(TestCase):
         args = handle.call_args[0][0]
         self.assertEqual(args.path, 'somefile.py')
         self.assertEqual(args.output, 'export')
-        self.assertEqual(args.fps, 30)
-        self.assertEqual(args.frames, 360)
+        self.assertIsNone(args.fps)
+        self.assertIsNone(args.frames)
         self.assertTrue(args.widget)
         self.assertIsNone(args.viewer)
+
+    def test_fps_and_frames_are_refused_naming_what_to_write(self):
+        """Ruling 10: `--fps` and `--frames` paced a timeline, and the
+        viewer runs the machine from the moment it is loaded."""
+        for words in (['--fps', '12'], ['--frames', '60']):
+            with self.subTest(words=words[0]):
+                argv = ['machinome', 'export', 'somefile.py'] + words
+                with patch.object(sys, 'argv', argv), \
+                        patch('sys.stderr', new_callable=io.StringIO) as err, \
+                        patch('machinome.manager.export.load_node') as load:
+                    with self.assertRaises(SystemExit) as raised:
+                        manage()
+                self.assertEqual(raised.exception.code, 1)
+                message = err.getvalue()
+                self.assertIn(words[0], message)
+                self.assertIn('runs the machine', message)
+                self.assertIn('snapshot --time', message)
+                self.assertFalse(load.called)
 
     def test_the_viewer_flag(self):
         with patch.object(sys, 'argv', ['machinome', 'export', 'somefile.py',
@@ -699,7 +661,7 @@ class ExportCliTest(TestCase):
         args = argparse.Namespace(
             path=os.path.join(os.path.dirname(__file__), 'flat_project',
                               'simple_cylinder.py'),
-            output=output, fps=30, frames=360, widget=True,
+            output=output, fps=None, frames=None, widget=True,
             viewer='openscad', set=None)
         with patch('sys.stderr', new_callable=io.StringIO) as stderr, \
              patch('machinome.manager.export.load_node') as loaded:
@@ -732,14 +694,15 @@ class RunningPublicationWarningTest(BaseNodeTest):
     def setUp(self):
         super().setUp()
         from machinome.simulation.enumeration import bind_declared_defaults
-        from tests.running_project.machine import Train, TrainBody
+        from tests.machine_project.counter import Counter
+        from tests.running_project.machine import TrainBody
 
-        self.temporary = tempfile.TemporaryDirectory(prefix='machinome-running-')
+        self.temporary = tempfile.TemporaryDirectory(prefix='machinome-machine-')
         self.addCleanup(self.temporary.cleanup)
-        self.running = Train()
+        self.running = Counter()
         bind_declared_defaults(self.running)
-        self.untimed = TrainBody()
-        bind_declared_defaults(self.untimed)
+        self.body = TrainBody()
+        bind_declared_defaults(self.body)
 
     def export(self, node, message):
         from machinome.core import export as export_module
@@ -754,17 +717,17 @@ class RunningPublicationWarningTest(BaseNodeTest):
                 manifest = export_node(node, output, widget=False)
         return manifest, logged.output, asked
 
-    def test_a_source_timed_export_warns_once_and_is_written_anyway(self):
+    def test_an_unreadable_export_warns_once_and_is_written_anyway(self):
         manifest, records, asked = self.export(
             self.running,
-            'document version 11; the installed viewer renders 1, 2, 3, 4 '
+            'document version 17; the installed viewer renders 1, 2, 3, 4 '
             '(machinome-viewer 0.1.0)')
-        warnings = [line for line in records if 'document version 11' in line]
+        warnings = [line for line in records if 'document version 17' in line]
         self.assertEqual(len(warnings), 1, records)
         self.assertIn('1, 2, 3, 4', warnings[0])
         self.assertIn('0.1.0', warnings[0])
-        self.assertEqual(manifest['version'], 11)
-        asked.assert_called_once_with(11, 'web')
+        self.assertEqual(manifest['version'], 17)
+        asked.assert_called_once_with(17, 'web')
 
     def test_a_viewer_that_can_read_it_is_not_warned_about(self):
         from machinome.core import export as export_module
@@ -773,4 +736,4 @@ class RunningPublicationWarningTest(BaseNodeTest):
         with patch.object(export_module.viewers, 'unreadable',
                           return_value=None):
             manifest = export_node(self.running, output, widget=False)
-        self.assertEqual(manifest['version'], 11)
+        self.assertEqual(manifest['version'], 17)

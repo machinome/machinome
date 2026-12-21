@@ -115,7 +115,7 @@ Always inspect the loaded model before choosing its operating API:
 
 Use the exact qualified IDs returned by the declarations; do not guess an
 input's name from a part label. :doc:`/reference/viewer/running` and
-:doc:`/reference/viewer/clocked` include scripted examples and explain when requests
+:doc:`/reference/viewer/machine` include scripted examples and explain when requests
 complete. :js:meth:`ViewerHandle.setDriver` writes native values in the posed
 driver table; it is not a command to a retained running or clocked bank.
 

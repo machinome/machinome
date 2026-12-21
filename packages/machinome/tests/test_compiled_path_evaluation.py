@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from machinome.expression_graph import ExpressionNode
 from machinome.expression_graph import GraphValue
-from machinome.simulation.program import _PathValue
+from machinome.simulation.solving import _PathValue
 
 
 def name(text):

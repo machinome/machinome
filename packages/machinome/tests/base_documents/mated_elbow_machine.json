@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 2,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "angle": {
       "default": 0.0,
@@ -14,7 +10,56 @@
       "scale": null
     }
   },
+  "states": {},
   "instructions": {},
+  "machine": {
+    "identity": "4857b0d3d8374cae78c3fe3820d0a496eefcb96e200def401451769603f5453a",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [
+      {
+        "coordinate": "arm.forearm.elbow",
+        "side": "low",
+        "unit": "deg",
+        "value": "angle",
+        "bound": -135.0,
+        "plan": null,
+        "shapes": {
+          "angle": {
+            "level": "affine",
+            "jumps": []
+          }
+        },
+        "node": "MatedForearm",
+        "joint": "elbow",
+        "description": "the low bound of 'arm.forearm.elbow'"
+      },
+      {
+        "coordinate": "arm.forearm.elbow",
+        "side": "high",
+        "unit": "deg",
+        "value": "angle",
+        "bound": 135.0,
+        "plan": null,
+        "shapes": {
+          "angle": {
+            "level": "affine",
+            "jumps": []
+          }
+        },
+        "node": "MatedForearm",
+        "joint": "elbow",
+        "description": "the high bound of 'arm.forearm.elbow'"
+      }
+    ],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
+  },
   "root": {
     "name": "MatedElbowMachine",
     "type": "AssemblyNode",

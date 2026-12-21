@@ -208,20 +208,20 @@ class RenderVisibilityTest(TestCase):
 
 
 class RunningSnapshotWarningTest(TestCase):
-    """(7.4) The build publishes a version 11 document and warns once
-    when the installed viewer does not list it."""
+    """(7.4) The build publishes a document and warns once when the
+    installed viewer does not list its version."""
 
     def setUp(self):
         from tests.base import BUILD_DIR
         from machinome.simulation.enumeration import bind_declared_defaults
-        from tests.running_project.machine import Train
+        from tests.machine_project.counter import Counter
 
         if os.path.exists(BUILD_DIR):
             shutil.rmtree(BUILD_DIR)
         os.makedirs(BUILD_DIR)
         self.addCleanup(shutil.rmtree, BUILD_DIR, ignore_errors=True)
         self.build_dir = BUILD_DIR
-        self.node = Train()
+        self.node = Counter()
         bind_declared_defaults(self.node)
         self.node.assemble()
         self.node.build_stls()
@@ -248,16 +248,16 @@ class RunningSnapshotWarningTest(TestCase):
 
     def test_the_document_is_published_and_the_warning_is_one(self):
         document, records = self.published(
-            'document version 11; the installed viewer renders 1, 2, 3, 4 '
+            'document version 17; the installed viewer renders 1, 2, 3, 4 '
             '(machinome-viewer 0.1.0)')
-        self.assertEqual(document['version'], 11)
-        self.assertIn('program', document)
-        warnings = [line for line in records if 'document version 11' in line]
+        self.assertEqual(document['version'], 17)
+        self.assertIn('machine', document)
+        warnings = [line for line in records if 'document version 17' in line]
         self.assertEqual(len(warnings), 1, records)
 
     def test_a_viewer_that_can_read_it_is_not_warned_about(self):
         document, records = self.published(None)
-        self.assertEqual(document['version'], 11)
+        self.assertEqual(document['version'], 17)
 
 
 class SweepByDeclarationTest(TestCase):
@@ -277,8 +277,10 @@ class SweepByDeclarationTest(TestCase):
         self.addCleanup(environment.stop)
 
     def built(self):
+        from machinome.simulation.enumeration import bind_declared_defaults
         from tests.scad_where_read_project.machine import Machine
         node = Machine()
+        bind_declared_defaults(node)
         node.build_stls()
         fine = next(child for child in node.children
                     if type(child).__name__ == 'FineCylinder')
@@ -358,8 +360,10 @@ class SweepByDeclarationTest(TestCase):
         from machinome.viewer import viewer
         from tests.scad_where_read_project.machine import (FineCylinder,
                                                            Machine)
+        from machinome.simulation.enumeration import bind_declared_defaults
         openscad = viewer('openscad')
         root = Machine()
+        bind_declared_defaults(root)
         openscad.present(root, self.build_dir)
         self.assertTrue(os.path.exists(scad_file(root)))
         self.assertIs(currency.recorded_transient(scad_file(root)), True)

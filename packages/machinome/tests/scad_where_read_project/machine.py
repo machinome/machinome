@@ -7,16 +7,19 @@ Decision 3): an assembly placing a sub-assembly of an exact part, a faceted
 fusion of two imported STLs, a numerically bound flexible part and one
 `Solid2Node`, the only part whose SCAD a build writes. The `Solid2Node` is
 the presentation golden's `FineCylinder`, declared the same, so its `.scad`
-is that golden's bytes; it turns with time, so two snapshot poses differ."""
+is that golden's bytes; a motor on from the moment the machine is built
+turns it, so two snapshot instants differ."""
 
 from molejo import Circle, Helix, P, Shape
 from solid2 import cylinder
 
+from machinome.motion.joints import Revolute
 from machinome.motion.ports import TranslationalPort
 from machinome.node.assembly import AssemblyNode
 from machinome.node.fusion import FusionNode
 from machinome.node.molejo import MolejoNode
 from machinome.node.solid2 import Solid2Node
+from machinome.simulation import Driver
 from machinome.units.label import Label
 
 from .native import Block, Bracket, Plinth, Tab
@@ -24,6 +27,8 @@ from .native import Block, Bracket, Plinth, Tab
 
 class FineCylinder(Solid2Node):
     fn = 24
+
+    turn = Revolute(axis=(0, 0, 1))
 
     def render(self):
         return cylinder(r=3, h=8)
@@ -52,15 +57,19 @@ class Group(AssemblyNode):
 
 
 class Machine(AssemblyNode):
+    on = Driver(default=1.0, range=(0, 1))
+
+    group = Group()
+    fused = Fused()
+    spring = Spring()
+    fine = FineCylinder()
+
+    on.drives(fine.turn, rate=360)
+
     def render(self):
-        spring = Spring()
-        spring.height = 12.0
-        return [
-            Group(),
-            Fused().translate([-40, 0, 0]),
-            spring.translate([0, -15, 0]),
-            FineCylinder().rotate(self.time * 360, [0, 0, 1]),
-        ]
+        self.spring.height = 12.0
+        self.fused.translate([-40, 0, 0])
+        self.spring.translate([0, -15, 0])
 
 
 class Mixed(AssemblyNode):

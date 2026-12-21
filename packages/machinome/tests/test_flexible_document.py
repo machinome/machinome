@@ -29,8 +29,7 @@ from unittest.mock import patch
 from machinome.core.builder import Builder, project_build_lock
 from machinome.core.export import export_node
 from machinome.core.serializer import (
-    BINDINGS_DOCUMENT_VERSION, DOCUMENT_VERSION, FLEXIBLE_DOCUMENT_VERSION,
-    document_version, serialize_node, symbolic_document,
+    DOCUMENT_VERSION, serialize_node, symbolic_document,
 )
 from machinome.simulation.enumeration import bind_declared_defaults
 
@@ -186,26 +185,23 @@ class FlexibleParamsExpressionTest(BaseNodeTest):
 
 
 class DocumentVersionRuleTest(BaseNodeTest):
-    """The lowest version the content needs."""
+    """Every document is of the one form: a flexible leaf moves no
+    version."""
 
-    def test_the_flexible_schema_version_is_three(self):
-        self.assertEqual(DOCUMENT_VERSION, 2)
-        self.assertEqual(FLEXIBLE_DOCUMENT_VERSION, 3)
+    def test_the_one_version_is_seventeen(self):
+        self.assertEqual(DOCUMENT_VERSION, 17)
 
-    def test_a_tree_holding_a_flexible_leaf_declares_three(self):
-        engine = bound_engine()
-        with symbolic_document(engine) as (_, _instructions):
-            root = serialize_node(engine, lambda rigid: rigid.name)
+    def test_a_tree_holding_a_flexible_leaf_declares_the_one_version(self):
+        from .base import published_document
 
-        self.assertEqual(document_version(root), FLEXIBLE_DOCUMENT_VERSION)
+        self.assertEqual(published_document(bound_engine())['version'],
+                         DOCUMENT_VERSION)
 
-    def test_a_flexible_free_tree_declares_two(self):
-        machine = Machine()
-        bind_declared_defaults(machine)
-        with symbolic_document(machine) as (_, _instructions):
-            root = serialize_node(machine, lambda rigid: rigid.name)
+    def test_a_flexible_free_tree_declares_the_one_version(self):
+        from .base import published_document
 
-        self.assertEqual(document_version(root), DOCUMENT_VERSION)
+        self.assertEqual(published_document(Machine())['version'],
+                         DOCUMENT_VERSION)
 
 
 class FlexiblePublishedBuildTest(BaseNodeTest):
@@ -228,7 +224,7 @@ class FlexiblePublishedBuildTest(BaseNodeTest):
 
         document = self.publish(engine)
 
-        self.assertEqual(document['version'], BINDINGS_DOCUMENT_VERSION)
+        self.assertEqual(document['version'], DOCUMENT_VERSION)
         self.assertEqual(find(document['root'], 'spring')['flexible']['tech'],
                          'molejo')
 
@@ -256,7 +252,7 @@ class FlexiblePublishedBuildTest(BaseNodeTest):
 
         document = self.publish(machine)
 
-        self.assertEqual(document['version'], BINDINGS_DOCUMENT_VERSION)
+        self.assertEqual(document['version'], DOCUMENT_VERSION)
         self.assertNotIn('flexible', json.dumps(document))
 
         def keys(node):
@@ -290,7 +286,7 @@ class FlexibleExportTest(BaseNodeTest):
         manifest, _ = self.export(bound_engine())
 
         spring = find(manifest['root'], 'spring')
-        self.assertEqual(manifest['version'], BINDINGS_DOCUMENT_VERSION)
+        self.assertEqual(manifest['version'], DOCUMENT_VERSION)
         self.assertEqual(spring['flexible']['tech'], 'molejo')
         self.assertEqual(spring['flexible']['spec'],
                          fixture.Spring().render().to_dict())
@@ -329,5 +325,5 @@ class FlexibleExportTest(BaseNodeTest):
 
         manifest, _ = self.export(machine)
 
-        self.assertEqual(manifest['version'], BINDINGS_DOCUMENT_VERSION)
+        self.assertEqual(manifest['version'], DOCUMENT_VERSION)
         self.assertNotIn('flexible', json.dumps(manifest))

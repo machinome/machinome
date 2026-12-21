@@ -7,7 +7,7 @@
 An assembly's render() reads no driver, no time and no port: it declares
 structure, omits, and places what does not move, and the framework runs
 it once per instance. simulate() runs after it on every enumeration,
-under the current binding -- symbolic $t when nothing is bound, plain
+under the current binding -- symbolic drivers in the document's walk, plain
 numbers under set_state and set_keyframe -- and every operation it
 applies composes INNERMOST, before the rest placement, tagged and swept
 so poses are absolute.
@@ -22,6 +22,7 @@ import warnings
 import numpy as np
 from solid2 import cube
 
+from machinome.core.serializer import symbolic_drivers
 from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.motion.ports import RotationalPort
@@ -78,12 +79,14 @@ class Arm(AssemblyNode):
 
 
 class Spinner(AssemblyNode):
-    """Motion over the timeline: symbolic until a keyframe binds it."""
+    """Motion over a driver: symbolic until a binding makes it a
+    number."""
 
+    phase = Driver(default=0.0)
     box = Box()
 
     def simulate(self):
-        self.box.rotate(360 * self.time, [0, 0, 1])
+        self.box.rotate(360 * self.phase, [0, 0, 1])
 
 
 class Seated(Arm):
@@ -112,11 +115,13 @@ class Spin(AssemblyNode):
         self.wheel = wheel
         super().__init__()
 
+    phase = Driver(default=0.0)
+
     def render(self):
         return [self.wheel]
 
     def simulate(self):
-        self.wheel.rotate(360 * self.time, [0, 1, 0])
+        self.wheel.rotate(360 * self.phase, [0, 1, 0])
 
 
 class Steer(AssemblyNode):
@@ -125,16 +130,19 @@ class Steer(AssemblyNode):
         self.wheel = wheel
         super().__init__()
 
+    phase = Driver(default=0.0)
+
     def render(self):
         return [self.wheel]
 
     def simulate(self):
-        self.wheel.rotate(30 * self.time, [0, 0, 1])
+        self.wheel.rotate(30 * self.phase, [0, 0, 1])
 
 
 class Gated(AssemblyNode):
 
     guard = Flag(True)
+    phase = Driver(default=0.0)
 
     a = Box()
     b = Box()
@@ -144,7 +152,7 @@ class Gated(AssemblyNode):
             self.b.omit()
 
     def simulate(self):
-        self.a.rotate(360 * self.time, [0, 0, 1])
+        self.a.rotate(360 * self.phase, [0, 0, 1])
 
 
 class Omitter(AssemblyNode):
@@ -154,17 +162,6 @@ class Omitter(AssemblyNode):
 
     def simulate(self):
         self.b.omit()
-
-
-class LegacyTime(AssemblyNode):
-
-    def __init__(self):
-        self.box = Box()
-        super().__init__()
-
-    def render(self):
-        self.box.translate([10 * self.time, 0, 0])
-        return [self.box]
 
 
 class LegacyDriver(AssemblyNode):
@@ -239,31 +236,32 @@ class SimulateCompositionTest(BaseNodeTest):
 
     def test_simulate_is_symbolic_until_bound_and_reversible(self):
         spinner = Spinner()
-        spinner.render()
-        self.assertIn('$t', serialized(spinner.box)[0][1])
+        with symbolic_drivers(spinner):
+            self.assertIn('phase', serialized(spinner.box)[0][1])
 
-        spinner.set_keyframe(0.25)
+        spinner.set_state(phase=0.25)
         self.assertEqual(serialized(spinner.box)[0][1], '90.0')
 
-        spinner.clear_keyframe()
-        self.assertEqual(len(spinner.box.operations), 1)
-        self.assertIn('$t', serialized(spinner.box)[0][1])
+        with symbolic_drivers(spinner):
+            self.assertEqual(len(spinner.box.operations), 1)
+            self.assertIn('phase', serialized(spinner.box)[0][1])
 
     def test_assemble_runs_simulate(self):
         spinner = Spinner()
+        spinner.set_state(phase=0.25)
         spinner.assemble()
 
         self.assertEqual(kinds(spinner.box), ['r'])
-        self.assertIn('$t', serialized(spinner.box)[0][1])
+        self.assertEqual(serialized(spinner.box)[0][1], '90.0')
 
     def test_two_simulators_of_one_node_keep_apart(self):
         wheel = Box()
         spin = Spin(wheel)
         steer = Steer(wheel)
-        spin.render()
-        steer.render()
+        spin.set_state(phase=0.25)
+        steer.set_state(phase=0.5)
         steering = wheel.operations[-1]
-        spin.render()
+        spin.set_state(phase=0.75)
 
         self.assertEqual(len(wheel.operations), 2)
         self.assertIn(steering, wheel.operations)
@@ -309,29 +307,14 @@ class SimulateStructureTest(BaseNodeTest):
     def test_omission_at_rest_holds_across_bindings(self):
         gated = Gated(guard=False)
         names = []
-        for time in (0.0, 0.5, 1.0):
-            gated.set_keyframe(time)
+        for phase in (0.0, 0.5, 1.0):
+            gated.set_state(phase=phase)
             names.append([c.name for c in gated.render()])
 
         self.assertEqual(names, [['a'], ['a'], ['a']])
 
 
 class LegacyRenderTest(BaseNodeTest):
-
-    def test_a_render_reading_time_keeps_animating_and_warns_once(self):
-        node = LegacyTime()
-        seen = caught(lambda: (node.set_keyframe(0.5),
-                               node.set_keyframe(1.0)))
-
-        self.assertEqual(serialized(node.box), [['t', ['10.0', '0', '0']]])
-        self.assertEqual(len(seen), 1)
-        message = str(seen[0].message)
-        self.assertIn('LegacyTime', message)
-        self.assertIn('time', message)
-        self.assertIn('simulate()', message)
-
-        again = caught(lambda: LegacyTime().set_keyframe(0.25))
-        self.assertEqual(again, [])
 
     def test_a_render_reading_a_driver_warns(self):
         node = LegacyDriver()

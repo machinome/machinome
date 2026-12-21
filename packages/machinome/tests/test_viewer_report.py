@@ -131,13 +131,13 @@ class DocumentVersionsTest(TestCase):
             self.assertIsNone(viewers.unreadable(4, 'web'))
 
 
-class ClockedDocumentVersionTest(TestCase):
+class MachineDocumentVersionTest(TestCase):
     """(7.5) The framework needs NO new way to detect that the installed
-    viewer cannot read a clocked document: the versions it reads already
+    viewer cannot read a version 8 document: the versions it reads already
     carry the fact, and version 8 is simply not in the list until the
     viewer's own cycle adds it."""
 
-    def test_a_viewer_reporting_eight_reads_a_clocked_document(self):
+    def test_a_viewer_reporting_eight_reads_a_machine_document(self):
         versions, identity = reading([1, 2, 3, 4, 5, 8])
         with versions, identity:
             self.assertIsNone(viewers.unreadable(8, 'web'))
@@ -151,9 +151,9 @@ class ClockedDocumentVersionTest(TestCase):
         self.assertIn('1, 2, 3, 4, 5', message)
         self.assertIn('0.1.0', message)
 
-    def test_the_seam_names_no_clocked_thing(self):
-        """The version comparison is the ONE thing consulted: no clocked
-        name appears in the seam at all."""
+    def test_the_seam_names_no_machine_thing(self):
+        """The version comparison is the ONE thing consulted: no name of
+        the machine's block appears in the seam at all."""
         source = SEAM.read_text()
-        for named in ('clocked', 'State', 'states'):
+        for named in ("'machine'", '"machine"', 'State', 'states'):
             self.assertNotIn(named, source)

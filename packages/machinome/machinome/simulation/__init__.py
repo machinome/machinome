@@ -2,7 +2,7 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""Stepped simulation: drivers, instructions, and the fixed-dt loop.
+"""Simulation: drivers, states, instructions, signals and runs.
 
 A machine that is not periodic -- a printer executing instructions, a
 car with independent steering and throttle -- cannot be written as a
@@ -38,6 +38,12 @@ before.
 from importlib import import_module
 from importlib.util import find_spec
 
+from . import refusals
+
+# A module the simulation no longer has is refused by name, saying what
+# to write, wherever its import is written.
+refusals.install()
+
 
 # Each deferred export and the submodule that defines it. This is the
 # whole public surface of the package; `__all__` is derived from it so
@@ -45,16 +51,15 @@ from importlib.util import find_spec
 _EXPORTS = {
     'Driver': 'driver',
     'Play': 'play',
-    'Follow': 'follow',
+    # Refused where it is written, with what to write instead.
+    'Follow': 'refusals',
     # A state is a driver the machine writes (OpenSpec change
-    # ``declare-the-state``). Lazy like every export here, and for the
-    # reason the running kinds below are: a project that names no
-    # `State` imports neither the declaration nor the clocked executor,
-    # which is what makes "a stateless model pays nothing" structural.
+    # ``declare-the-state``). Lazy like every export here: a project
+    # that names no `State` imports neither the declaration nor the
+    # engine.
     'State': 'state',
     'declared_states': 'state',
     'qualified_states': 'enumeration',
-    'RampProgram': 'driver',
     'qualified_drivers': 'enumeration',
     'qualified_instructions': 'enumeration',
     'Instruction': 'instruction',
@@ -68,15 +73,11 @@ _EXPORTS = {
     'Turn': 'control',
     'ScenarioTest': 'scenario',
     'Sim': 'sim',
-    # The running mode's error kinds, and the entries its crossing and
-    # stop records are made of. Lazy like every export here, and for one
-    # more reason: naming any of them imports the running engine, which a
-    # model declaring no running time never pays for.
-    'RunConflict': 'run',
-    'UnsupportedLaw': 'program',
-    'TooManyCrossings': 'program',
-    'Crossing': 'program',
-    'Stop': 'program',
+    # What a model the simulation cannot take raises, and the value a
+    # snapshot is: the two names of the engine a test writes, each at
+    # this one module.
+    'MachineError': 'solving',
+    'MachineSnapshot': 'executor',
 }
 
 __all__ = list(_EXPORTS)
@@ -122,6 +123,9 @@ def _submodule(name):
 
 
 def __getattr__(name):
+    refused = refusals.removed_export(__name__, name)
+    if refused is not None:
+        raise refused
     module_name = _EXPORTS.get(name)
     if module_name is None:
         # The eager re-exports used to bind every submodule as a side

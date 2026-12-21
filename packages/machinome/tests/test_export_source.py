@@ -4,7 +4,7 @@
 
 """An export records the source revision it was made from.
 
-Born of filming the clocked Curta: the film is held to the model it filmed
+Born of filming the Curta: the film is held to the model it filmed
 by the revision of the project the export came from, and `machinome
 export` recorded none, so the film's export carried a
 `source-revision.txt` written by hand. The manifest now carries
@@ -51,6 +51,14 @@ PROJECT = {
         '        return cube(1)\n'
     ),
 }
+
+
+def unrelated_warnings(stderr):
+    """The warnings `stderr` carries but the one a document version the
+    installed viewer cannot read draws, which says nothing of the source
+    record and stands until the installed viewer reads the version."""
+    return [line for line in stderr.splitlines() if 'WARNING' in line
+            and 'this model needs document version' not in line]
 
 
 class ExportSourceRecordTest(TestCase):
@@ -130,7 +138,7 @@ class ExportSourceRecordTest(TestCase):
                          {'revision': head, 'dirty': False})
         # Additive: the version is the one the content needs, and the
         # record is the last key, so every earlier byte is where it was.
-        self.assertEqual(manifest['version'], 2)
+        self.assertEqual(manifest['version'], 17)
         self.assertEqual(list(manifest)[-1], 'source')
 
     def test_a_modified_tracked_file_marks_the_record_dirty(self):
@@ -160,7 +168,7 @@ class ExportSourceRecordTest(TestCase):
 
         self.assertNotIn('source', json.loads(written))
         self.assertEqual(written, PINNED.read_bytes())
-        self.assertNotIn('WARNING', stderr)
+        self.assertEqual(unrelated_warnings(stderr), [])
         self.assertNotIn('git', stderr.lower())
 
     def test_a_repository_with_no_commit_is_unchanged_in_every_byte(self):
@@ -170,7 +178,7 @@ class ExportSourceRecordTest(TestCase):
 
         self.assertNotIn('source', json.loads(written))
         self.assertEqual(written, PINNED.read_bytes())
-        self.assertNotIn('WARNING', stderr)
+        self.assertEqual(unrelated_warnings(stderr), [])
 
     def test_no_git_records_nothing_and_says_nothing(self):
         from machinome.core.export import _source_record

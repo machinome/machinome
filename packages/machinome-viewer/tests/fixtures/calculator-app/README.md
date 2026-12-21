@@ -8,16 +8,16 @@
 
 The sources of a model's own app (OpenSpec `show-a-models-own-app`), and
 nothing else. The model is `tests/fixtures/calculator/`, the framework's
-clocked `Calculator` published as a version 8 build, reused verbatim: a
+`Calculator` published as a version 17 build, reused verbatim: a
 test copies that build to a temporary directory, bundles `app/index.tsx`
 into the copy with the web viewer's `bundle_app`, and writes the record it
 returns into the copy's `viewer.json` as `app`.
 
 - `app/index.tsx`: the app. A default-exported component placing the
   picture with `<Viewport/>` above a bar holding two buttons, which play
-  the declared instructions `Set four` and `Stroke` through `usePlay` and
-  are both disabled while `useMachine().drawing` is true, and the four
-  window digits `w3.digit` to `w0.digit` from `useMachine().bank`.
+  the declared instructions `Set four` and `Stroke` through `usePlayer()`
+  and are both disabled while one plays, and the four window digits
+  `w3.digit` to `w0.digit` from `useMachine().bank`.
 - `app/Readout.tsx`: one window, its label (`Window`) and its digit; the
   development page's test edits the label.
 - `app/app.css`: the app's stylesheet, every selector under

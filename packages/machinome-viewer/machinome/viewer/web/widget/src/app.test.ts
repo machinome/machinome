@@ -230,16 +230,16 @@ const assembly = (name: string, children: unknown[]) => ({
   name, type: 'AssemblyNode', color: null, mtime: 1, operations: [], children,
 });
 
-/** A clocked machine one of whose parts also turns with `$t`, so that
- * without an app it gets BOTH the clocked panel and the animation bar. */
-const CLOCKED = {
-  format: 'machinome-export', version: 8, animation: { fps: 30, frames: 360 },
+/** A machine of the one form (version 17), which without an app gets the
+ * panel of one machine. */
+const MACHINE = {
+  format: 'machinome-export', version: 17,
   drivers: { press: FLOAT([0, 2], 'mm'), wheel: INT([0, 9]) },
   states: { count: INT() },
   instructions: { Push: { by: { press: 0.5 }, duration: 0.5 } },
   bindings: [],
-  clocked: {
-    identity: 'model-app', clock: null, own: '_own',
+  machine: {
+    identity: 'model-app', clock: 'time', own: '_own',
     commits: [{
       sources: ['press', 'count'], targets: ['count'],
       at: { primitive: 'floor', level: 'press' }, law: ['(count + 1)'],
@@ -248,18 +248,20 @@ const CLOCKED = {
     }],
     bounds: [],
     limits: { crossing_tolerance: 1e-12, max_crossings: 1000 },
+    rates: [],
+    plays: [],
   },
   root: assembly('root', [
     leaf('block', [['t', ['press', '0', '0']]]),
     leaf('dial', [['t', ['wheel', 'count', '0']]]),
-    leaf('fan', [['r', '($t * 360)', [0, 0, 1]]]),
+    leaf('fan', [['r', '(36 * wheel)', [0, 0, 1]]]),
   ]),
 };
 
-const withApp = (app: unknown) => ({ ...CLOCKED, app });
+const withApp = (app: unknown) => ({ ...MACHINE, app });
 
 const DOCUMENTS: Record<string, unknown> = {
-  'plain.json': CLOCKED,
+  'plain.json': MACHINE,
   'app.json': withApp({ script: 'app.js', stylesheet: 'app.css' }),
   'refusal.json': withApp({ refusal: 'Enigma.app names app/index.tsx, which does not exist' }),
   'sheet-fails.json': withApp({ script: 'app.js', stylesheet: 'missing.css' }),
@@ -301,7 +303,7 @@ function publish(name: string, document: unknown): void {
   bench.documents.set(name, JSON.stringify(document));
 }
 
-const panel = (): Element | null => container.querySelector('.clocked-controls');
+const panel = (): Element | null => container.querySelector('.panel-controls');
 const bar = (): Element | null => container.querySelector('.animation-controls');
 const canvas = (): HTMLCanvasElement => container.querySelector('canvas')!;
 const viewport = (): HTMLElement | null => container.querySelector('.machinome-viewport');
@@ -367,7 +369,7 @@ afterEach(() => {
 // A1 to A9.
 
 describe('A1: a document with an app shows the app in place of the panel', () => {
-  it('A1: no clocked panel and no animation bar are built, and the app fills the container', async () => {
+  it('A1: no panel is built, and the app fills the container', async () => {
     const viewer = await open('app.json');
     expect(bench.started.map((one) => one.name)).toEqual(['app']);
     expect(panel()).toBeNull();
@@ -389,7 +391,7 @@ describe('A1: a document with an app shows the app in place of the panel', () =>
     expect(sheets().map((link) => link.getAttribute('href'))).toEqual(['./app.css']);
     // The script element is gone once the app started.
     expect(document.head.querySelector('script')).toBeNull();
-    // The animation still plays with no bar: `$t` advances.
+    // The machine stands with no panel.
     expect(viewer.machine()).not.toBeNull();
   });
 });
@@ -542,12 +544,12 @@ describe('A7: a republish keeps or replaces the app in place', () => {
     expect(canvas().parentElement).toBe(viewport());
     expect(panel()).toBeNull();
 
-    publish('live.json', CLOCKED);
+    publish('live.json', MACHINE);
     await viewer.manifestChanged();
     expect(bench.disposals.map((one) => one.name)).toEqual(['app', 'other']);
     expect(appElement()).toBeNull();
     expect(panel(), 'the panel is built as for a document that never had an app').not.toBeNull();
-    expect(bar()).not.toBeNull();
+    expect(bar()).toBeNull();
     expect(canvas()).toBe(shown);
 
     publish('live.json', withApp({ script: 'third.js' }));
@@ -597,25 +599,25 @@ describe('A8: disposing the viewer disposes its app first', () => {
 });
 
 describe('A9: a document without an app is mounted as before', () => {
-  it('A9: the canvas is the container\'s child, no viewport, the observer watches the container, the panel and bar are built', async () => {
+  it('A9: the canvas is the container\'s child, no viewport, the observer watches the container, the panel is built', async () => {
     await open('plain.json');
     expect(canvas().parentElement).toBe(container);
     expect(viewport()).toBeNull();
     expect(appElement()).toBeNull();
     expect(observed().has(container)).toBe(true);
     expect(panel()).not.toBeNull();
-    expect(bar()).not.toBeNull();
+    expect(bar()).toBeNull();
     expect(bench.attached).toEqual([]);
   });
 });
 
 // OpenSpec `export-one-layer` (viewer), design Decision 5, V18: the
-// CLOCKED panel's call site. A clocked one-layer document whose input is
+// panel's call site. A one-layer document whose input is
 // qualified under a node (`chassis`) its tree does not hold.
-describe('V18: the clocked panel of a one-layer document offers no path the tree lacks', () => {
+describe('V18: the panel of a one-layer document offers no path the tree lacks', () => {
   const oneLayer = () => ({
-    ...CLOCKED,
-    drivers: { ...CLOCKED.drivers, 'chassis.feed': FLOAT([0, 2], 'mm') },
+    ...MACHINE,
+    drivers: { ...MACHINE.drivers, 'chassis.feed': FLOAT([0, 2], 'mm') },
     layers: [{ key: 'brakes', label: 'Braking' }],
     layer: 'brakes',
   });
@@ -623,22 +625,22 @@ describe('V18: the clocked panel of a one-layer document offers no path the tree
   it('lists every input by its whole id and offers no descent', async () => {
     publish('one.json', oneLayer());
     await open('one.json');
-    expect(panel(), 'a clocked model with no app shows the clocked panel').not.toBeNull();
-    expect(panel()!.querySelectorAll('.clocked-descend')).toHaveLength(0);
-    const rows = [...panel()!.querySelectorAll('.clocked-input')];
+    expect(panel(), 'a model with no app shows the panel').not.toBeNull();
+    expect(panel()!.querySelectorAll('.panel-descend')).toHaveLength(0);
+    const rows = [...panel()!.querySelectorAll('.panel-input')];
     expect(rows.map((row) => (row as HTMLElement).dataset.input))
       .toContain('chassis.feed');
     const feed = rows.find((row) => (row as HTMLElement).dataset.input === 'chassis.feed')!;
     expect(feed.querySelector('span')!.textContent).toBe('chassis.feed');
   });
 
-  it('keeps the scoped panel of a whole clocked document', async () => {
+  it('keeps the scoped panel of a whole document', async () => {
     const whole: Record<string, unknown> = oneLayer();
     delete whole.layer;
     publish('whole.json', whole);
     await open('whole.json');
-    expect([...panel()!.querySelectorAll('.clocked-descend')]
+    expect([...panel()!.querySelectorAll('.panel-descend')]
       .map((button) => button.textContent)).toEqual(['chassis ▸']);
-    expect(panel()!.querySelector('.clocked-input[data-input="chassis.feed"]')).toBeNull();
+    expect(panel()!.querySelector('.panel-input[data-input="chassis.feed"]')).toBeNull();
   });
 });

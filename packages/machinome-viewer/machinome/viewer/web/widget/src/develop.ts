@@ -26,6 +26,15 @@ export interface DevelopmentHandle {
 const DEFAULT_SOURCE_URL = '/build/viewer.json';
 const STYLE_ID = 'machinome-develop-style';
 const ERROR_CLASS = 'machinome-inspector-error';
+const NOTICE_CLASS = 'machinome-develop-notice';
+
+/** What the page says of the machine after a republish: a machine of the
+ * same identity is kept where it stood, another is loaded at rest. */
+const KEPT = 'the same machine was republished: it stands where it was, '
+  + 'its signals still on their way.';
+const RESET = 'the rebuild published a different mechanism: the machine was '
+  + 'reset to its rest state rather than carrying coordinates across two '
+  + 'different mechanisms.';
 
 // design D11: the build error is a pane OVER a viewer that stays
 // mounted, not a replacement for it -- `position: fixed` covers the
@@ -43,6 +52,20 @@ const DEVELOP_STYLESHEET = `
   color: #fff;
   font: 13px ui-monospace, SFMono-Regular, Menlo, monospace;
   z-index: 10000;
+}
+.${NOTICE_CLASS} {
+  position: fixed;
+  left: 0.5rem;
+  bottom: 0.5rem;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  max-width: 40rem;
+  background: rgba(20, 20, 20, 0.8);
+  color: #fff;
+  font: 12px system-ui, sans-serif;
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 9999;
 }
 `;
 
@@ -76,7 +99,7 @@ export async function mountDevelopmentWith(
   const url = sourceUrl ?? DEFAULT_SOURCE_URL;
 
   const inspector = await mountInspectorFn(target, url, {
-    animation: 'inline', autoplay: true, sidebar: 'open', ...inspectorOptions,
+    sidebar: 'open', ...inspectorOptions,
   });
 
   const doc = typeof target === 'string' ? document : target.ownerDocument;
@@ -109,11 +132,30 @@ export async function mountDevelopmentWith(
     // Title is cosmetic; leave whatever the page already had.
   }
 
+  let notice: HTMLElement | null = null;
+  function showNotice(message: string): void {
+    if (!notice) {
+      notice = doc.createElement('p');
+      notice.className = NOTICE_CLASS;
+      notice.setAttribute('role', 'status');
+      doc.body.append(notice);
+    }
+    notice.textContent = message;
+  }
+
   // The partial update, unchanged (design D12): every reload ends in
   // the handle's own `manifestChanged()`, never a page load and never
-  // `inspector.viewer.reload()` (which would refetch every artifact).
+  // `inspector.viewer.reload()` (which would refetch every artifact). The
+  // viewer keeps the machine when the republished one has its identity
+  // and loads the new one at rest otherwise; the page says which.
   const reloader = new Reloader(showError, () => {
-    inspector.viewer.manifestChanged().catch((error) => showError(String(error)));
+    const before = inspector.viewer.machine?.()?.identity() ?? null;
+    inspector.viewer.manifestChanged().then(() => {
+      const after = inspector.viewer.machine?.()?.identity() ?? null;
+      if (before !== null && after !== null) {
+        showNotice(before === after ? KEPT : RESET);
+      }
+    }).catch((error) => showError(String(error)));
   });
 
   let disposed = false;
@@ -129,6 +171,8 @@ export async function mountDevelopmentWith(
         errorPane.remove();
         errorPane = null;
       }
+      notice?.remove();
+      notice = null;
       reloader.reloadTrigger?.close();
       inspector.dispose();
     },

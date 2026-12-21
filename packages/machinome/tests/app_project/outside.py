@@ -9,7 +9,7 @@ project lies; the test that builds it creates that file in a temporary
 copy of the project, never beside the committed one."""
 
 from machinome.app import App
-from tests.clocked_project.calculator import Calculator
+from tests.machine_project.calculator import Calculator
 
 
 class Outside(Calculator):

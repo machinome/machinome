@@ -40,10 +40,10 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from machinome.viewer.web.bundle import bundle_path
-from machinome.viewer.web.capture import carries_clocked, carries_program, mount_options
+from machinome.viewer.web.capture import mount_options
 from tests.support import (
-    CALCULATOR, CARRIAGE, CLEARING, FIXTURES, LOCK, MARKED, PASCALINE, QuietHandler,
-    REGULATOR, TOUCHED, needs_bundle, needs_pil, needs_playwright, strip_markings,
+    CALCULATOR, MARKED, QuietHandler, REGULATOR, SPINNER, needs_bundle, needs_pil,
+    needs_playwright, strip_markings,
 )
 from tests.test_rigid_part_normals import (
     CUBE_VIEW, FAR_FACES, HEIGHT, NEAR_FACES, OPTIONS, WIDTH, binary, cube, document,
@@ -398,13 +398,10 @@ class OneLightingTest(unittest.TestCase):
 BUILDS = [Path(entry) for entry in os.environ.get('MACHINOME_LIGHTING_BUILDS', '').split(os.pathsep)
           if entry]
 
-#: The committed fixtures: coloured parts, colourless controls whose
-#: pictures must not change, and the marked bench (colourless parts,
-#: coloured markings).
+#: The committed fixtures: coloured parts, and the marked bench
+#: (colourless parts, coloured markings).
 P_FIXTURES = {
-    'pascaline': PASCALINE, 'lock': LOCK, 'touched': TOUCHED,
-    'astrarium': FIXTURES / 'astrarium', 'calculator': CALCULATOR, 'carriage': CARRIAGE,
-    'clearing': CLEARING, 'regulator': REGULATOR, 'marked': MARKED,
+    'spinner': SPINNER, 'calculator': CALCULATOR, 'regulator': REGULATOR, 'marked': MARKED,
 }
 
 P_WIDTH, P_HEIGHT = 960, 540
@@ -449,15 +446,9 @@ def document_name(directory):
 
 
 def capture_options(document):
-    """The options `Capture.render` selects for ``document`` over
-    `mount_options()` (`capture.py` 173-180)."""
-    selected = dict(mount_options())
-    if (isinstance(document, dict) and 'program' not in document
-            and not carries_program(document)
-            and (carries_clocked(document) or not document.get('instructions'))):
-        selected.update(renderMode='on-demand', autoplay=False, animation='external',
-                        driverControls='none', partControls='none')
-    return selected
+    """The options `Capture.render` mounts ``document`` with: every still
+    on demand (`capture.mount_options`)."""
+    return dict(mount_options())
 
 
 def mirrored(view):

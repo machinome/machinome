@@ -1,4 +1,4 @@
-"""A clocked take on screen: the counter turns once, eight more times to
+"""A take on screen: the counter turns once, eight more times to
 nine, and carries, on the shipped Frame and Split, with its relations typed
 beside it."""
 
@@ -6,7 +6,7 @@ from machinome.movie import (Chapter, Cue, Dissolve, Format, Frame, Movie, Narra
                              Shot, Source, Split, View)
 
 from models.counter import Counter
-from videos.takes import Turns
+from videos.turns import Turns
 
 
 class Counting(Chapter):

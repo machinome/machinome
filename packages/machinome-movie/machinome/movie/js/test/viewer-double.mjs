@@ -45,15 +45,18 @@ export function viewerDouble(options={}){
     // machine: {identity, initial, requests, follows}: a clocked machine
     // whose move() answers from the requests (a take's steps, or a table a
     // test forges), found by the input, the to or by, and the origin the bank
-    // holds. Its bank is drawn as an inset outline of the canvas, a colour of
-    // the whole bank, so a pose change reaches the pixels and a highlight's
-    // tint stays; follows: {input, range: [low, high]} places the part rects
-    // at that input's fraction of its range where a loop's time places them
-    // without a machine, so a mark follows its part from bank to bank.
+    // holds. Its bank is drawn in the canvas's own pixels, a band along its
+    // bottom edge in a colour of the whole bank, so a pose change reaches the
+    // pixels, a highlight's tint stays, and the page's content (its elements
+    // and attributes) does not change with the bank, as with a real viewer;
+    // follows: {input, range: [low, high]} places the part rects at that
+    // input's fraction of its range where a loop's time places them without a
+    // machine, so a mark follows its part from bank to bank.
     const m=o.machine;
     let bank=m?{...m.initial}:null;
     const paint=()=>{let h=7;for(const c of JSON.stringify(bank))h=(h*31+c.charCodeAt(0))%16777213;
-      canvas.style.outline='12px solid rgb('+(h>>16&255)+','+(h>>8&255)+','+(h&255)+')';canvas.style.outlineOffset='-12px';};
+      const g=canvas.getContext('2d');g.clearRect(0,0,canvas.width,canvas.height);
+      g.fillStyle='rgb('+(h>>16&255)+','+(h>>8&255)+','+(h&255)+')';g.fillRect(0,canvas.height*.9,canvas.width,canvas.height*.1);};
     if(m)paint();
     const machine=!m?null:{
       identity:()=>m.identity,order:()=>Object.keys(m.initial),state:()=>({...bank}),

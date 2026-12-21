@@ -3,38 +3,29 @@
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
 from machinome.node.assembly import AssemblyNode
+from machinome.simulation import Driver
+
 from .parts import Cube
+from .steered_wheel import Axle
 
 
 class SteeringCollision(AssemblyNode):
-    """Red fixture for multi-driver kinematics: same topology as
-    Steering/Axle (steered_wheel.py), plus a static obstacle sitting
-    exactly where the wheel genuinely arrives at t=1.0: (5, 0, 3). The
-    no-intersection test must FAIL.
+    """Red fixture for kinematics moved from two assemblies: same
+    topology as Steering/Axle (steered_wheel.py), plus a static obstacle
+    sitting exactly where the wheel genuinely arrives at t=1.0:
+    (5, 0, 3). The no-intersection test must FAIL.
 
-    This is the dangerous direction: with a snapshot-baseline restore,
-    Axle is the second assembly to ever touch the wheel and freezes
-    Steering's X contribution at whatever it was the first time Axle
-    rendered — well short of 5 — so the broken framework reports this
-    genuinely colliding mechanism as collision-free."""
+    This is the dangerous direction: were either contribution frozen
+    short of its value at the instant, the wheel would stand well short
+    of the obstacle and a genuinely colliding mechanism would be
+    reported collision-free."""
 
-    def __init__(self):
-        self.axle = Axle()
-        self.obstacle = Cube()
-        super().__init__()
+    on = Driver(default=1.0, range=(0, 1))
+
+    axle = Axle()
+    obstacle = Cube()
+
+    on.drives(axle.travel, rate=5)
+
+    def render(self):
         self.obstacle.translate([5, 0, 3])
-
-    def render(self):
-        self.axle.wheel.translate([5 * self.time, 0, 0])
-        return [self.axle, self.obstacle]
-
-
-class Axle(AssemblyNode):
-
-    def __init__(self):
-        self.wheel = Cube()
-        super().__init__()
-
-    def render(self):
-        self.wheel.translate([0, 0, 3 * self.time])
-        return [self.wheel]

@@ -7,7 +7,7 @@
 
 The originating project is `projects/engines-reconstruction`: its car's
 braking layer is to be exported alone, as an exhibit. Nothing here is the
-car. `car.py:Car` is a small clocked machine whose braking parts sit at the
+car. `car.py:Car` is a small machine with a `State` whose braking parts sit at the
 bottom of chains of groups that each hold one group, so that every rule of
 the cut has a case; `AppCar` is the same machine declaring an app;
 `running.py:Rig` is a running machine with controls, for the controls a

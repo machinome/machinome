@@ -6,7 +6,6 @@ import cadquery
 from molejo import Circle, Helix, Line, P, Shape
 from solid2 import cube
 
-from machinome.math import cos
 from machinome.node.assembly import AssemblyNode
 from machinome.node.cadquery import CadQueryNode
 from machinome.node.molejo import MolejoNode
@@ -114,38 +113,6 @@ class Engine(AssemblyNode):
 
     def __init__(self):
         self.valvetrain = Valvetrain()
-        super().__init__()
-
-    def render(self):
-        return [self.valvetrain]
-
-
-class TimedValvetrain(AssemblyNode):
-    """The wiring a running engine actually has: valve lift follows the
-    crank, so the spring's port carries an expression over animation
-    time rather than over a driver. Nothing binds `$t` on the build
-    path, so this is the tree with no instant to photograph."""
-
-    def __init__(self):
-        self.retainer = Retainer()
-        self.spring = Spring()
-        super().__init__()
-
-    def _lift(self):
-        return MAX_LIFT * (1 - cos(720.0 * self.time)) / 2
-
-    def render(self):
-        lift = self._lift()
-        self.connect(FREE_HEIGHT - lift, self.spring.height)
-        self.retainer.translate([0, 0, FREE_HEIGHT - lift])
-        return [self.retainer, self.spring]
-
-
-class TimedEngine(AssemblyNode):
-    """A root above the time-fed valvetrain."""
-
-    def __init__(self):
-        self.valvetrain = TimedValvetrain()
         super().__init__()
 
     def render(self):

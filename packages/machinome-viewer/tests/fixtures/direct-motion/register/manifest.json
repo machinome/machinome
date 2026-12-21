@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 5,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "shift": {
       "default": 0.0,
@@ -18,6 +14,15 @@
       "range": null,
       "unit": "deg",
       "dtype": null,
+      "scale": null
+    }
+  },
+  "states": {
+    "shifts": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
       "scale": null
     }
   },
@@ -43,6 +48,8 @@
         "register"
       ],
       "coordinate": "register.travel",
+      "unit": "mm",
+      "domain": "translational",
       "axis": [
         1.0,
         0.0,
@@ -72,6 +79,8 @@
         "marker"
       ],
       "coordinate": "register.marker.turn",
+      "unit": "deg",
+      "domain": "rotational",
       "axis": [
         0.0,
         0.0,
@@ -88,116 +97,58 @@
       ]
     }
   },
-  "program": {
-    "identity": "de18bb9ca28cdcfd803e7ca3e3ca7c9008f9dc7bceb09bd480236aa3af767af9",
+  "machine": {
+    "identity": "c0e1645a1d4c9cc06e2404c3810a31af7f25c13a6ca5f0d792d9ce249aaebf6e",
     "clock": "time",
-    "coordinates": {
-      "shift": {
-        "kind": "input",
-        "initial": 0.0,
-        "domain": null
-      },
-      "spin": {
-        "kind": "input",
-        "initial": 0.0,
-        "domain": null
-      },
-      "register.marker.turn": {
-        "kind": "coordinate",
-        "initial": 0.0,
-        "unit": "deg",
-        "domain": "rotational"
-      },
-      "register.travel": {
-        "kind": "coordinate",
-        "initial": 0.0,
-        "unit": "mm",
-        "domain": "translational"
-      }
-    },
-    "intermediates": [],
-    "edges": [
+    "own": "_own",
+    "commits": [
       {
-        "kind": "law",
-        "needs": [
-          "shift"
+        "sources": [
+          "shift",
+          "shifts"
         ],
-        "gives": [
-          "register.travel"
+        "targets": [
+          "shifts"
         ],
-        "description": "shift drives register.travel",
-        "stated_by": "Register",
-        "expressions": [
-          "shift"
+        "at": {
+          "primitive": "floor",
+          "level": "shift"
+        },
+        "law": [
+          "(shifts + 1)"
         ],
-        "affine": [
-          true
-        ],
-        "plans": [
-          null
-        ]
-      },
-      {
-        "kind": "law",
-        "needs": [
-          "spin"
-        ],
-        "gives": [
-          "register.marker.turn"
-        ],
-        "description": "spin drives register.marker.turn",
-        "stated_by": "Register",
-        "expressions": [
-          "spin"
-        ],
-        "affine": [
-          true
-        ],
-        "plans": [
-          null
-        ]
+        "shapes": {
+          "shift": "affine"
+        },
+        "description": "(shift, shifts) commits shifts",
+        "stated_by": "Register"
       }
     ],
-    "spans": {},
-    "sources": {
-      "register.marker.turn": [
-        "spin"
-      ],
-      "register.travel": [
-        "shift"
-      ],
-      "shift": [
-        "shift"
-      ],
-      "spin": [
-        "spin"
-      ]
-    },
+    "bounds": [],
     "limits": {
       "crossing_tolerance": 1e-12,
-      "subdivisions": 64,
-      "bisection_rounds": 64,
-      "max_crossings": 1000,
-      "agreement": 1e-09
-    }
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
   },
   "root": {
     "name": "Register",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1789467080.9858892,
+    "mtime": 1797850132.4298415,
     "operations": [],
     "children": [
       {
         "name": "register",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1789467080.9858892,
+        "mtime": 1797850132.4298415,
         "operations": [
           [
             "t",
             [
-              "register.travel",
+              "shift",
               "0",
               "0"
             ]
@@ -216,11 +167,11 @@
             "name": "marker",
             "type": "AssemblyNode",
             "color": null,
-            "mtime": 1789467080.9858892,
+            "mtime": 1797850132.4298415,
             "operations": [
               [
                 "r",
-                "register.marker.turn",
+                "spin",
                 [
                   0,
                   0,
@@ -233,10 +184,10 @@
                 "name": "knob",
                 "type": "LeafNode",
                 "color": null,
-                "mtime": 1789467080.9858892,
+                "mtime": 1797797141.9324133,
                 "operations": [],
                 "model": "models/running_project/parts-Dial-9f2c3557d753.stl",
-                "piece": "bea480af5d27"
+                "piece": "09bf024e82f3"
               }
             ]
           }
@@ -246,7 +197,7 @@
   },
   "pieces": [
     {
-      "id": "bea480af5d27",
+      "id": "09bf024e82f3",
       "name": "Dial",
       "sources": [
         "running_project/parts.py"
@@ -263,5 +214,9 @@
       "volume": 5389.0709211860885,
       "watertight": true
     }
-  ]
+  ],
+  "source": {
+    "revision": "e081ba1329f999865401f6b2f953c438a0f1a8fe",
+    "dirty": false
+  }
 }

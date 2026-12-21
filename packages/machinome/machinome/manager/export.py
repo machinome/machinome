@@ -2,6 +2,7 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
+import argparse
 import sys
 import logging
 from machinome import viewer as viewers
@@ -30,19 +31,10 @@ class Export:
             default='export',
             help='Output directory (default: export)',
         )
-        parser.add_argument(
-            '--fps',
-            type=int,
-            default=30,
-            help='Animation frames per second (default: 30)',
-        )
-        parser.add_argument(
-            '--frames',
-            type=int,
-            default=360,
-            help='Number of frames in one animation cycle, '
-                 'the resolution of $t (default: 360)',
-        )
+        # Removed options, kept only to be refused naming what to write.
+        parser.add_argument('--fps', default=None, help=argparse.SUPPRESS)
+        parser.add_argument('--frames', default=None,
+                            help=argparse.SUPPRESS)
         parser.add_argument(
             '--viewer',
             metavar='NAME',
@@ -67,6 +59,12 @@ class Export:
         )
 
     def handle(self, args):
+        for option in ('fps', 'frames'):
+            if getattr(args, option, None) is not None:
+                from machinome.simulation.refusals import export_pacing
+
+                sys.stderr.write(f'Error: {export_pacing("--" + option)}\n')
+                sys.exit(1)
         # The viewer whose files the export embeds, chosen and asked before
         # anything is loaded or written; `--no-widget` asks none.
         viewer = None
@@ -103,7 +101,6 @@ class Export:
 
         try:
             export_node(node, args.output,
-                        fps=args.fps, frames=args.frames,
                         widget=args.widget, viewer=viewer,
                         layer=getattr(args, 'layer', None))
         except (ExportAppRefused, ExportLayerRefused, ExportModelPathError,

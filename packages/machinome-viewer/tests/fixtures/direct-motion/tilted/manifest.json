@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 5,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "angle": {
       "default": 0.0,
@@ -18,6 +14,15 @@
       "range": null,
       "unit": "mm",
       "dtype": null,
+      "scale": null
+    }
+  },
+  "states": {
+    "swings": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
       "scale": null
     }
   },
@@ -42,6 +47,8 @@
         "stack"
       ],
       "coordinate": "stack.shift",
+      "unit": "mm",
+      "domain": "translational",
       "axis": [
         0.0,
         1.0,
@@ -69,6 +76,8 @@
         "stack"
       ],
       "coordinate": "stack.swing",
+      "unit": "deg",
+      "domain": "rotational",
       "axis": [
         1.0,
         0.0,
@@ -85,115 +94,57 @@
       ]
     }
   },
-  "program": {
-    "identity": "a6347311675e95149a991d203f2b06cae5d1401d7b60d47b015b6ab6e4a8707e",
+  "machine": {
+    "identity": "f6079817082fcf06e12b9e47930e8222e8d4074be563e523a85df241fb13c07e",
     "clock": "time",
-    "coordinates": {
-      "angle": {
-        "kind": "input",
-        "initial": 0.0,
-        "domain": null
-      },
-      "reach": {
-        "kind": "input",
-        "initial": 0.0,
-        "domain": null
-      },
-      "stack.shift": {
-        "kind": "coordinate",
-        "initial": -0.0,
-        "unit": "mm",
-        "domain": "translational"
-      },
-      "stack.swing": {
-        "kind": "coordinate",
-        "initial": 0.0,
-        "unit": "deg",
-        "domain": "rotational"
-      }
-    },
-    "intermediates": [],
-    "edges": [
+    "own": "_own",
+    "commits": [
       {
-        "kind": "law",
-        "needs": [
-          "angle"
+        "sources": [
+          "angle",
+          "swings"
         ],
-        "gives": [
-          "stack.swing"
+        "targets": [
+          "swings"
         ],
-        "description": "angle drives stack.swing",
-        "stated_by": "Tilted",
-        "expressions": [
-          "angle"
+        "at": {
+          "primitive": "floor",
+          "level": "angle"
+        },
+        "law": [
+          "(swings + 1)"
         ],
-        "affine": [
-          true
-        ],
-        "plans": [
-          null
-        ]
-      },
-      {
-        "kind": "law",
-        "needs": [
-          "reach"
-        ],
-        "gives": [
-          "stack.shift"
-        ],
-        "description": "reach drives stack.shift",
-        "stated_by": "Tilted",
-        "expressions": [
-          "(-2.5 * reach)"
-        ],
-        "affine": [
-          true
-        ],
-        "plans": [
-          null
-        ]
+        "shapes": {
+          "angle": "affine"
+        },
+        "description": "(angle, swings) commits swings",
+        "stated_by": "Tilted"
       }
     ],
-    "spans": {},
-    "sources": {
-      "angle": [
-        "angle"
-      ],
-      "reach": [
-        "reach"
-      ],
-      "stack.shift": [
-        "reach"
-      ],
-      "stack.swing": [
-        "angle"
-      ]
-    },
+    "bounds": [],
     "limits": {
       "crossing_tolerance": 1e-12,
-      "subdivisions": 64,
-      "bisection_rounds": 64,
-      "max_crossings": 1000,
-      "agreement": 1e-09
-    }
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
   },
   "root": {
     "name": "Tilted",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1789467080.9858892,
+    "mtime": 1797850132.4298415,
     "operations": [],
     "children": [
       {
         "name": "stack",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1789467080.9858892,
+        "mtime": 1797850132.4298415,
         "operations": [
           [
             "r",
-            "stack.swing",
+            "angle",
             [
               1,
               0,
@@ -204,7 +155,7 @@
             "t",
             [
               "0",
-              "stack.shift",
+              "(-2.5 * reach)",
               "0"
             ]
           ],
@@ -222,10 +173,10 @@
             "name": "plate",
             "type": "LeafNode",
             "color": null,
-            "mtime": 1789467080.9858892,
+            "mtime": 1797797141.9324133,
             "operations": [],
             "model": "models/running_project/parts-Dial-9f2c3557d753.stl",
-            "piece": "bea480af5d27"
+            "piece": "09bf024e82f3"
           }
         ]
       }
@@ -233,7 +184,7 @@
   },
   "pieces": [
     {
-      "id": "bea480af5d27",
+      "id": "09bf024e82f3",
       "name": "Dial",
       "sources": [
         "running_project/parts.py"
@@ -250,5 +201,9 @@
       "volume": 5389.0709211860885,
       "watertight": true
     }
-  ]
+  ],
+  "source": {
+    "revision": "e081ba1329f999865401f6b2f953c438a0f1a8fe",
+    "dirty": false
+  }
 }

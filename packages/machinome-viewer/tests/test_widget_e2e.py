@@ -4,7 +4,8 @@
 
 """End-to-end tests for the export widget: serve the fixture export over
 HTTP, render it in headless chromium and assert on the pixels -- models
-load with their colours, and the ?t= URL parameter poses the $t animation.
+load with their colours, and the ?t= URL parameter shows the machine at an
+instant, run from rest to it.
 
 The mount-interface tests drive a real page with playwright instead,
 because a screenshot cannot click a control or read an attribute.
@@ -18,16 +19,14 @@ import shutil
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
-from subprocess import run
 from unittest import TestCase
 
 from machinome.viewer.web.bundle import api_version, bundle_path
 
 from .support import (
-    CALCULATOR, CHROME, HAS_PIL, HAS_PLAYWRIGHT, PASCALINE, REGULATOR,
-    export_calculator, export_marked,
-    export_touched, export_with_widget, needs_bundle, needs_chrome, needs_pil,
-    needs_playwright, serve_directory, strip_markings,
+    CALCULATOR, FIXTURES, HAS_PIL, HAS_PLAYWRIGHT, REGULATOR,
+    export_calculator, export_marked, export_with_widget, needs_bundle,
+    needs_pil, needs_playwright, serve_directory, strip_markings,
 )
 
 if HAS_PIL:
@@ -38,9 +37,14 @@ if HAS_PLAYWRIGHT:
 
 
 @needs_bundle
-@needs_chrome
+@needs_playwright
 @needs_pil
 class WidgetE2ETest(TestCase):
+    """The export page's first picture. The spinner's motor turns its
+    blades a turn a second from rest; the page's clock is held by the
+    browser's fake timers, so the one animation frame let through is the
+    first, which draws the machine at the instant `?t=` states (elapsed
+    seconds, the machine run from rest to it before that picture)."""
 
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
@@ -52,28 +56,34 @@ class WidgetE2ETest(TestCase):
         self.base_url = f'{base}/index.html'
 
     def screenshot(self, query):
-        path = os.path.join(self.tempdir.name, 'shot.png')
-        result = run(
-            [
-                CHROME, '--headless', '--no-sandbox', '--disable-gpu',
-                '--use-angle=swiftshader', '--window-size=800,600',
-                '--virtual-time-budget=4000', f'--screenshot={path}',
-                f'{self.base_url}?{query}',
-            ],
-            capture_output=True, timeout=120,
-        )
-        self.assertEqual(result.returncode, 0,
-                         f'chromium failed: {result.stderr.decode()[-500:]}')
-        image = Image.open(path).convert('RGB')
-        os.remove(path)
-        # Crop off the control bar: pixel assertions are about the model.
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(args=[
+                '--no-sandbox', '--disable-gpu', '--use-angle=swiftshader'])
+            try:
+                page = browser.new_page(viewport={'width': 800, 'height': 600})
+                errors = []
+                page.on('pageerror', lambda error: errors.append(str(error)))
+                page.clock.install(time=0)
+                page.clock.pause_at(1000)
+                page.goto(f'{self.base_url}?{query}')
+                page.wait_for_load_state('networkidle')
+                page.wait_for_function("document.querySelector('canvas') !== null")
+                page.wait_for_timeout(500)
+                # One animation frame: the first, at the instant.
+                page.clock.run_for(16)
+                png = page.screenshot()
+                self.assertEqual(errors, [], f'uncaught page errors: {errors}')
+            finally:
+                browser.close()
+        image = Image.open(io.BytesIO(png)).convert('RGB')
+        # Crop off the bottom band: pixel assertions are about the model.
         return image.crop((0, 0, image.width, image.height - 40))
 
     def count_pixels(self, image, predicate):
         return sum(1 for pixel in image.getdata() if predicate(*pixel))
 
     def test_models_render_with_their_colors(self):
-        image = self.screenshot('t=0&autoplay=0')
+        image = self.screenshot('t=0')
         red = self.count_pixels(
             image, lambda r, g, b: r > 100 and r > 1.4 * g and r > 1.4 * b)
         blue = self.count_pixels(
@@ -81,16 +91,16 @@ class WidgetE2ETest(TestCase):
         self.assertGreater(red, 500, 'red hub not visible')
         self.assertGreater(blue, 2000, 'blue blades not visible')
 
-    def test_time_parameter_poses_the_animation(self):
-        at_zero = self.screenshot('t=0&autoplay=0')
-        at_eighth = self.screenshot('t=0.125&autoplay=0')
+    def test_time_parameter_poses_the_machine_at_the_instant(self):
+        at_zero = self.screenshot('t=0')
+        at_eighth = self.screenshot('t=0.125')
         difference = ImageChops.difference(at_zero, at_eighth)
         changed = self.count_pixels(difference, lambda r, g, b: r + g + b > 30)
         self.assertGreater(changed, 2000, 'pose did not change with ?t=')
 
-    def test_full_cycle_returns_to_start(self):
-        at_zero = self.screenshot('t=0&autoplay=0')
-        at_one = self.screenshot('t=1&autoplay=0')
+    def test_a_whole_turn_returns_to_start(self):
+        at_zero = self.screenshot('t=0')
+        at_one = self.screenshot('t=1')
         difference = ImageChops.difference(at_zero, at_one)
         changed = self.count_pixels(difference, lambda r, g, b: r + g + b > 30)
         self.assertLess(changed, 500, 't=0 and t=1 should render the same pose')
@@ -133,7 +143,7 @@ HARNESS_PAGE = """<!doctype html>
 
 # How a film host mounts (OpenSpec `track-a-part-on-screen`): on demand,
 # posed from outside, with no chrome of the viewer's own.
-FILM_MOUNT = ("{ renderMode: 'on-demand', animation: 'external', autoplay: false, "
+FILM_MOUNT = ("{ renderMode: 'on-demand', "
               "driverControls: 'none', partControls: 'none' }")
 # A view of the spinner from above and to the side: the hub's top face
 # and all three blades in frame.
@@ -151,6 +161,7 @@ class ViewerMountApiTest(TestCase):
         self.out_dir = export_with_widget(Path(self.tempdir.name) / 'export')
         manifest = json.loads((self.out_dir / 'manifest.json').read_text())
         manifest['drivers'] = {
+            **manifest['drivers'],
             'turns': {
                 'default': 0.0, 'range': [-55.0, 306.0], 'unit': 'turn',
                 'dtype': None, 'scale': None,
@@ -162,12 +173,13 @@ class ViewerMountApiTest(TestCase):
         # navigableChildren (controls.ts:131-146) only offers a
         # breadcrumb descend button for an id of at least
         # focus.length + 2 segments, so a root-focused single-segment
-        # driver id has nothing to descend into. 'Hub.turns' does --
-        # 'Hub' is a real child of the Spinner fixture's root -- which
+        # driver id has nothing to descend into. 'hub.turns' does --
+        # 'hub' is a real child of the Spinner fixture's root -- which
         # is what the breadcrumb notification test needs to click.
         nested = json.loads((self.out_dir / 'manifest.json').read_text())
         nested['drivers'] = {
-            'Hub.turns': {
+            **nested['drivers'],
+            'hub.turns': {
                 'default': 0.0, 'range': [-55.0, 306.0], 'unit': 'turn',
                 'dtype': None, 'scale': None,
             },
@@ -212,49 +224,14 @@ class ViewerMountApiTest(TestCase):
           const host = document.getElementById('host');
           const viewer = await MachinomeViewer.mount(host, 'manifest.json', {});
           return { bundle: MachinomeViewer.apiVersion, handle: viewer.apiVersion,
-                   run: viewer.run(), machine: viewer.machine() };
+                   machine: viewer.machine() !== null };
         }""")
         self.assertEqual(result['bundle'], api_version())
         self.assertEqual(result['bundle'], result['handle'])
-        # OpenSpec `draw-what-a-part-carries`: drawing the markings a
-        # document's parts carry is a capability a host may require, so
-        # the declared version moves to 14. 13 is skipped deliberately
-        # (design D9), the in-flight `slide-and-turn-parts` cycle
-        # claiming it. OpenSpec `execute-the-self-read`: executing a
-        # version 6 document -- a law that reads the coordinate it
-        # drives -- is the next such capability, and unlike `controls`
-        # and `markings` it is not additive, so this moves to 15 and the
-        # document list moves with it. OpenSpec `execute-the-selection`:
-        # executing a version 7 document -- a compiled program some of
-        # whose law edges form a BLOCK, ordered per PIECE of a tick from
-        # the published edges rather than run in the published listing --
-        # is the one after that, and it is not additive either, so this
-        # moves to 16 and the document list moves with it again. OpenSpec
-        # `execute-the-commit`: executing a version 8 document -- a root
-        # that declares a `State`, whose document carries a compiled
-        # CLOCKED machine instead of a program -- is the one after that,
-        # and it is not additive either, so this moves to 17 and the
-        # document list moves with it again. OpenSpec `run-the-clock`:
-        # ADVANCING a clocked machine's clock -- the elapsed seconds a
-        # build at 17 banks, poses from and refuses every request on --
-        # is the one after that, and this moves to 18; the document list
-        # does NOT move with it, because no new document shape is read.
-        # OpenSpec `play-the-instruction`: PLAYING a clocked machine's
-        # declared instruction -- one request solved before the first
-        # frame and its transition drawn over the declared duration,
-        # where a build at 18 lists the same button and refuses it -- is
-        # the one after that, and this moves to 19; the document list
-        # does NOT move with it either. OpenSpec `track-a-part-on-screen`
-        # declares 28 once for three film-annotation capabilities -- part
-        # and point tracking, highlighting, and a per-view up and field of
-        # view -- with the document list unchanged. OpenSpec
-        # `on-demand-clocked` declares 29: an on-demand mount of a clocked
-        # machine, with the document list unchanged again.
-        self.assertEqual(result['bundle'], 31)
-        # And a document carrying no program has no run and no machine,
-        # which is what a host asking one question is answered with.
-        self.assertIsNone(result['run'])
-        self.assertIsNone(result['machine'])
+        # API 36 is the one machine (OpenSpec `unify-the-simulation-model`).
+        self.assertEqual(result['bundle'], 36)
+        # And every document has its machine.
+        self.assertTrue(result['machine'])
 
     def test_the_mount_handle_exposes_and_controls_the_assembly(self):
         result = self.in_page("""async () => {
@@ -321,7 +298,7 @@ class ViewerMountApiTest(TestCase):
             afterUnsubscribe,
           };
         }""")
-        self.assertEqual(result['initial'], {'root': None, 'hidden': []})
+        self.assertEqual(result['initial'], {'root': None, 'hidden': [], 'layer': None})
         self.assertTrue(result['consistent'],
                         'a listener read a snapshot unequal to a fresh read')
         target = result['targetPath']
@@ -403,7 +380,7 @@ class ViewerMountApiTest(TestCase):
                          'the cancel function was not safe to call after dispose()')
 
     def test_each_explicitly_hidden_path_is_tracked_independently(self):
-        # The Spinner fixture is flat (Hub, b0, b1, b2 are siblings under
+        # The Spinner fixture is flat (hub, b0, b1, b2 are siblings under
         # the root), so this proves the WIRING through the handle: each
         # path hidden explicitly stays listed until it is itself shown
         # again, regardless of another path's visibility. The stronger
@@ -438,20 +415,20 @@ class ViewerMountApiTest(TestCase):
         result = self.in_page("""async () => {
           const host = document.getElementById('host');
           const viewer = await MachinomeViewer.mount(
-            host, 'nested-driven.json', { autoplay: false });
+            host, 'nested-driven.json', {});
           const events = [];
           viewer.onAssemblyChange((change) => { events.push(change.navigation.root); });
 
-          const descend = host.querySelector('.driver-descend');
+          const descend = host.querySelector('.panel-descend');
           const label = descend ? descend.getAttribute('aria-label') : null;
           descend?.click();
 
           return { label, events, navigation: viewer.navigation() };
         }""")
-        self.assertEqual(result['label'], 'Focus Hub')
-        self.assertEqual(result['events'], [['Hub']],
+        self.assertEqual(result['label'], 'Focus hub')
+        self.assertEqual(result['events'], [['hub']],
                          'the breadcrumb descend did not notify a subscribed host')
-        self.assertEqual(result['navigation']['root'], ['Hub'])
+        self.assertEqual(result['navigation']['root'], ['hub'])
 
     def test_a_targeted_update_notifies_once_with_reconciled_state(self):
         # Playwright directly, not in_page (which runs one script): a
@@ -506,7 +483,7 @@ class ViewerMountApiTest(TestCase):
         self.assertEqual(errors, [], f'uncaught page errors: {errors}')
         self.assertEqual(result['count'], 1,
                          'a targeted update that discards state did not notify exactly once')
-        self.assertEqual(result['navigation'], {'root': None, 'hidden': []})
+        self.assertEqual(result['navigation'], {'root': None, 'hidden': [], 'layer': None})
 
     def test_the_bundle_mounts_a_navigator_from_a_handle(self):
         result = self.in_page("""async () => {
@@ -637,20 +614,20 @@ class ViewerMountApiTest(TestCase):
 
     def test_the_breadcrumb_moves_the_navigators_root(self):
         # nested-driven.json (design D9/D4's own fixture, `:134-141`):
-        # 'Hub' is a real child of the Spinner root, so the driver
+        # 'hub' is a real child of the Spinner root, so the driver
         # chrome's breadcrumb offers a descend button for it.
         result = self.in_page("""async () => {
           const host = document.getElementById('host');
           const navHost = document.getElementById('navHost');
           const viewer = await MachinomeViewer.mount(
-            host, 'nested-driven.json', { autoplay: false });
+            host, 'nested-driven.json', {});
           const nav = MachinomeViewer.mountNavigator(navHost, viewer);
 
-          const descend = host.querySelector('.driver-descend');
+          const descend = host.querySelector('.panel-descend');
           descend?.click();
 
           const hubRow = [...navHost.querySelectorAll('.machinome-nav-row')]
-            .find((row) => row.querySelector('.machinome-nav-name')?.textContent === 'Hub');
+            .find((row) => row.querySelector('.machinome-nav-name')?.textContent === 'hub');
           const outcome = {
             found: hubRow !== undefined,
             selected: hubRow?.getAttribute('aria-selected'),
@@ -659,17 +636,17 @@ class ViewerMountApiTest(TestCase):
           nav.dispose();
           return outcome;
         }""")
-        self.assertTrue(result['found'], 'the navigator has no row for Hub')
+        self.assertTrue(result['found'], 'the navigator has no row for hub')
         self.assertEqual(result['selected'], 'true',
                          'the breadcrumb descend did not reach the navigator with no host code')
-        self.assertEqual(result['root'], ['Hub'])
+        self.assertEqual(result['root'], ['hub'])
 
     def test_a_targeted_update_reconciles_the_navigator(self):
         # Playwright directly, not in_page: a manifest.json write has to
         # land BETWEEN two page evaluations, as `machinome develop`'s
         # targeted update does (matching
         # test_a_targeted_update_notifies_once_with_reconciled_state
-        # above). The Spinner fixture is flat -- Hub, b0, b1, b2 are all
+        # above). The Spinner fixture is flat -- hub, b0, b1, b2 are all
         # LeafNodes with no children of their own -- so there is no
         # CHILD row to expand and reveal grandchildren of here; this
         # proves the navigator's reconciliation against the only
@@ -827,20 +804,27 @@ class ViewerMountApiTest(TestCase):
         self.assertEqual(result['role'], 'img')
         self.assertEqual(result['label'], 'Functional model')
 
-    def test_a_slider_readout_accepts_an_exact_number(self):
+    def test_a_readout_accepts_an_exact_number(self):
         result = self.in_page("""async () => {
           const host = document.getElementById('host');
-          const viewer = await MachinomeViewer.mount(host, 'driven.json',
-                                                     { autoplay: false });
-          const row = host.querySelector('.driver-control');
+          const viewer = await MachinomeViewer.mount(host, 'driven.json', {});
+          const machine = viewer.machine();
+          const row = host.querySelector('.panel-input[data-input="turns"]');
           const slider = row.querySelector('input[type=range]');
-          const passive = row.querySelector('.driver-readout-value');
+          const passive = row.querySelector('.panel-value');
+          const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+          const standing = async (value) => {
+            for (let n = 0; n < 400 && machine.state().turns !== value; n += 1) {
+              await sleep(20);
+            }
+            await sleep(100);
+          };
           const before = {
             shown: passive.textContent,
-            numberInputs: row.querySelectorAll('input[type=number]').length,
+            numberInputs: row.querySelectorAll('input[type=number]:not(.panel-nudge)').length,
           };
           passive.click();
-          const exact = row.querySelector('.driver-readout-editor');
+          const exact = row.querySelector('.panel-value-editor');
           if (exact === null) return { present: false, before };
           const editing = {
             type: exact.type,
@@ -850,19 +834,23 @@ class ViewerMountApiTest(TestCase):
           };
           exact.value = '25.82';
           exact.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-          const inside = { driver: viewer.driver('turns'),
+          await standing(25.82);
+          const inside = { driver: machine.state().turns,
                            slider: slider.value, unit: row.textContent };
           passive.click();
           exact.value = '400';
           exact.blur();
+          await standing(400);
           passive.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
           exact.value = '';
           exact.blur();
-          const afterInvalid = viewer.driver('turns');
+          await sleep(300);
+          const afterInvalid = machine.state().turns;
           passive.click();
           exact.value = '12';
           exact.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-          return { present: true, inside, outside: viewer.driver('turns'),
+          await sleep(300);
+          return { present: true, inside, outside: machine.state().turns,
                    pinned: slider.value, shown: passive.textContent,
                    passiveVisible: passive.offsetParent !== null,
                    afterInvalid,
@@ -885,26 +873,10 @@ class ViewerMountApiTest(TestCase):
         self.assertTrue(result['passiveVisible'])
         self.assertIn('exact value', result['label'])
 
-    def test_the_toggle_presentation_starts_collapsed(self):
-        result = self.in_page("""async () => {
-          const host = document.getElementById('host');
-          await MachinomeViewer.mount(host, 'manifest.json', { animation: 'toggle' });
-          const toggle = host.querySelector('.timeline-toggle');
-          const bar = host.querySelector('.animation-controls');
-          const collapsed = { expanded: toggle.getAttribute('aria-expanded'),
-                              barVisible: bar.offsetParent !== null };
-          toggle.click();
-          return { collapsed, expanded: toggle.getAttribute('aria-expanded'),
-                   barVisible: bar.offsetParent !== null };
-        }""")
-        self.assertEqual(result['collapsed']['expanded'], 'false')
-        self.assertFalse(result['collapsed']['barVisible'])
-        self.assertEqual(result['expanded'], 'true')
-        self.assertTrue(result['barVisible'])
-
     # -- Where a part stands on screen (OpenSpec `track-a-part-on-screen`)
     #
-    # A film host mounts on demand, poses with `setTime`/`setView` and asks
+    # A film host mounts on demand, poses with `machine().run(seconds)`
+    # and `setView`, and asks
     # where a part stands for the frame it last set. The spinner declares
     # no controls, which is exactly the case `controls()` cannot answer.
 
@@ -935,18 +907,17 @@ class ViewerMountApiTest(TestCase):
             first = page.evaluate("""async () => {
               const host = document.getElementById('host');
               window.viewer = await MachinomeViewer.mount(host, 'manifest.json', FILM);
-              viewer.setTime(0);
               viewer.setView(FILM_VIEW);
               const canvas = host.querySelector('canvas').getBoundingClientRect();
               return { controls: viewer.controls().length,
-                       hub: viewer.partOnScreen(['Hub']),
+                       hub: viewer.partOnScreen(['hub']),
                        blade: viewer.partOnScreen(['b0']),
                        canvas: { left: canvas.left, top: canvas.top,
                                  right: canvas.right, bottom: canvas.bottom } };
             }""".replace('FILM_VIEW', FILM_VIEW).replace('FILM', FILM_MOUNT))
             image = self.shot(page)
             later = page.evaluate("""() => {
-              viewer.setTime(0.25);
+              viewer.machine().run(0.25);
               return viewer.partOnScreen(['b0']);
             }""")
         self.assertEqual(first['controls'], 0, 'the spinner declares no controls')
@@ -967,7 +938,8 @@ class ViewerMountApiTest(TestCase):
         r, g, b = image.getpixel((round(point['x']), round(point['y'])))
         self.assertTrue(r > 100 and r > 1.4 * g and r > 1.4 * b,
                         f'the pixel at the hub point is {(r, g, b)}, not the hub')
-        # A blade turns with time and its rectangle moves with it.
+        # A blade turns with the machine's time (its motor) and its
+        # rectangle moves with it.
         before, after = first['blade']['rect'], later['rect']
         moved = max(abs(before[key] - after[key])
                     for key in ('x', 'y', 'width', 'height'))
@@ -981,7 +953,7 @@ class ViewerMountApiTest(TestCase):
               viewer.setView(FILM_VIEW);
               const view = viewer.view();
               const behind = view.camera.clone().multiplyScalar(2).sub(view.target);
-              return { hub: viewer.partOnScreen(['Hub']).rect,
+              return { hub: viewer.partOnScreen(['hub']).rect,
                        axis: viewer.project([0, 0, 3]),
                        behind: viewer.project([behind.x, behind.y, behind.z]),
                        atCamera: viewer.project([view.camera.x, view.camera.y, view.camera.z]),
@@ -1013,12 +985,12 @@ class ViewerMountApiTest(TestCase):
               };
               const refusals = {
                 unknown: refusal(() => viewer.partOnScreen(['Nope'])),
-                notPath: refusal(() => viewer.partOnScreen('Hub')),
+                notPath: refusal(() => viewer.partOnScreen('hub')),
                 nonFinite: refusal(() => viewer.project([0, NaN, 0])),
                 short: refusal(() => viewer.project([0, 0])),
               };
               viewer.dispose();
-              refusals.disposedPart = refusal(() => viewer.partOnScreen(['Hub']));
+              refusals.disposedPart = refusal(() => viewer.partOnScreen(['hub']));
               refusals.disposedProject = refusal(() => viewer.project([0, 0, 0]));
               return { blades, whole, hidden, refusals };
             }""".replace('FILM_VIEW', FILM_VIEW).replace('FILM', FILM_MOUNT))
@@ -1060,13 +1032,13 @@ class ViewerMountApiTest(TestCase):
               }
               let notified = 0;
               viewer.onAssemblyChange(() => { notified += 1; });
-              // The wrap sees a frame: setTime draws one.
-              viewer.setTime(0.1);
+              // The wrap sees a frame: a run on demand draws one.
+              viewer.machine().run(0.1);
               const bySetTime = draws;
               draws = 0;
               const view = viewer.view();
               let started = performance.now();
-              for (let index = 0; index < 50; index += 1) viewer.partOnScreen(['Hub']);
+              for (let index = 0; index < 50; index += 1) viewer.partOnScreen(['hub']);
               const hubMs = (performance.now() - started) / 50;
               started = performance.now();
               for (let index = 0; index < 50; index += 1) viewer.partOnScreen([]);
@@ -1082,16 +1054,16 @@ class ViewerMountApiTest(TestCase):
         self.assertEqual(result['reads'], 0, 'reading positions drew a frame')
         self.assertEqual(result['notified'], 0)
         self.assertTrue(result['unmoved'])
-        print(f"\npartOnScreen(['Hub']) {result['hubMs']:.3f} ms, partOnScreen([]) "
+        print(f"\npartOnScreen(['hub']) {result['hubMs']:.3f} ms, partOnScreen([]) "
               f"{result['wholeMs']:.3f} ms, project {result['projectMs']:.4f} ms per call")
 
     def test_a_declared_control_and_its_part_agree(self):
-        export_touched(self.out_dir / 'touched')
+        shutil.copytree(FIXTURES / 'direct-motion' / 'columns', self.out_dir / 'columns')
         with self.harness() as page:
             result = page.evaluate("""async () => {
               const host = document.getElementById('host');
-              const viewer = await MachinomeViewer.mount(host, 'touched/manifest.json',
-                                                         { autoplay: false });
+              const viewer = await MachinomeViewer.mount(host, 'columns/manifest.json',
+                                                         {});
               // After a drawn frame: `controls()` reads the camera's
               // matrices as the last render left them (evidence.md,
               // "Out of scope"), while `partOnScreen` updates them itself.
@@ -1127,9 +1099,9 @@ class ViewerMountApiTest(TestCase):
         return page.evaluate("""async () => {
           const host = document.getElementById('host');
           window.viewer = await MachinomeViewer.mount(host, 'manifest.json', FILM);
-          viewer.setTime(TIME);
+          if (TIME > 0) viewer.machine().run(TIME);
           viewer.setView(VIEW);
-          return { hub: viewer.partOnScreen(['Hub']), b1: viewer.partOnScreen(['b1']) };
+          return { hub: viewer.partOnScreen(['hub']), b1: viewer.partOnScreen(['b1']) };
         }""".replace('VIEW', view).replace('TIME', str(time)).replace('FILM', FILM_MOUNT))
 
     @needs_pil
@@ -1137,7 +1109,7 @@ class ViewerMountApiTest(TestCase):
         with self.harness() as page:
             where = self.mount_film(page)
             plain = self.shot(page)
-            page.evaluate("() => { window.restore = viewer.highlight([['Hub']], { color: '#00ff00' }); }")
+            page.evaluate("() => { window.restore = viewer.highlight([['hub']], { color: '#00ff00' }); }")
             lifted = self.shot(page)
             page.evaluate('() => { window.restore(); window.restore(); }')
             restored = self.shot(page)
@@ -1161,11 +1133,11 @@ class ViewerMountApiTest(TestCase):
             rect = where['hub']['rect']
             centre = {'x': rect['x'] + rect['width'] / 2, 'y': rect['y'] + rect['height'] / 2}
             ghosted = page.evaluate("""() => {
-              window.restore = viewer.highlight([['Hub']], { others: 'ghost' });
-              return viewer.partOnScreen(['Hub']);
+              window.restore = viewer.highlight([['hub']], { others: 'ghost' });
+              return viewer.partOnScreen(['hub']);
             }""")
             shot = self.shot(page)
-            after = page.evaluate("() => { window.restore(); return viewer.partOnScreen(['Hub']); }")
+            after = page.evaluate("() => { window.restore(); return viewer.partOnScreen(['hub']); }")
         self.assertNotEqual(where['hub']['point'], centre,
                             'the blade does not cover the centre of the hub in this view')
         r, g, b = self.patch_mean(plain, centre)
@@ -1186,7 +1158,7 @@ class ViewerMountApiTest(TestCase):
         with self.harness() as page:
             where = self.mount_film(page)
             plain = self.shot(page)
-            page.evaluate("() => { window.restore = viewer.highlight([['Hub']], { others: 'dim' }); }")
+            page.evaluate("() => { window.restore = viewer.highlight([['hub']], { others: 'dim' }); }")
             dimmed = self.shot(page)
         blade, hub = where['b1']['point'], where['hub']['point']
         before, after = sum(self.patch_mean(plain, blade)), sum(self.patch_mean(dimmed, blade))
@@ -1206,18 +1178,18 @@ class ViewerMountApiTest(TestCase):
               };
               return {
                 none: refusal(() => viewer.highlight([])),
-                unknown: refusal(() => viewer.highlight([['Hub'], ['Nope']])),
-                colour: refusal(() => viewer.highlight([['Hub']], { color: 'green' })),
-                mode: refusal(() => viewer.highlight([['Hub']], { others: 'hide' })),
+                unknown: refusal(() => viewer.highlight([['hub'], ['Nope']])),
+                colour: refusal(() => viewer.highlight([['hub']], { color: 'green' })),
+                mode: refusal(() => viewer.highlight([['hub']], { others: 'hide' })),
               };
             }""")
             unchanged = self.shot(page)
             second = page.evaluate("""() => {
-              window.restore = viewer.highlight([['Hub']], { color: '#00ff00' });
+              window.restore = viewer.highlight([['hub']], { color: '#00ff00' });
               try { viewer.highlight([['b0']]); return null; }
               catch (error) { return String(error.message); }
             }""")
-            still = page.evaluate("() => viewer.partOnScreen(['Hub'])")
+            still = page.evaluate("() => viewer.partOnScreen(['hub'])")
             highlighted = self.shot(page)
             page.evaluate("""() => {
               window.restore();
@@ -1252,7 +1224,7 @@ class ViewerMountApiTest(TestCase):
         with self.harness() as page:
             where = self.mount_film(page)
             plain = self.shot(page)
-            page.evaluate("() => { window.restore = viewer.highlight([['Hub']], { color: '#00ff00' }); }")
+            page.evaluate("() => { window.restore = viewer.highlight([['hub']], { color: '#00ff00' }); }")
             # A republish that replaces the hub's mesh: its mtime moves.
             manifest = json.loads(manifest_path.read_text())
             manifest['root']['children'][0]['mtime'] += 1
@@ -1366,7 +1338,7 @@ class ViewerMountApiTest(TestCase):
               const adopted = read();
               viewer.setView({ camera: [10, -100, 80], target: [0, 0, 2] });
               const kept = read();
-              viewer.setRoot(['Hub']);
+              viewer.setRoot(['hub']);
               const refocused = read();
               await viewer.reload();
               const reloaded = read();
@@ -1384,7 +1356,7 @@ class ViewerMountApiTest(TestCase):
         with self.harness() as page:
             page.evaluate("""async () => {
               const host = document.getElementById('host');
-              window.viewer = await MachinomeViewer.mount(host, 'manifest.json', { autoplay: false });
+              window.viewer = await MachinomeViewer.mount(host, 'manifest.json', {});
               viewer.setView({ camera: [0, -60, 40], target: [0, 0, 2], up: [1, 0, 0] });
             }""")
             angle = """() => {
@@ -1625,8 +1597,7 @@ class MarkedDocumentPixelsTest(TestCase):
 
     def mount_options(self, view):
         return {'view': view, 'up': [0, 0, 1], 'fov': 35,
-                'driverControls': 'none', 'partControls': 'none',
-                'animation': 'external'}
+                'driverControls': 'none', 'partControls': 'none'}
 
     def shots(self, requests):
         """Photograph the canvas once per `(source, view, after)` request,
@@ -1757,7 +1728,8 @@ class MarkedDocumentPixelsTest(TestCase):
         at_zero, turned, twin = self.shots([
             ('manifest.json', self.DIAL_VIEW, hide),
             ('manifest.json', self.DIAL_VIEW,
-             hide + "viewer.setDriver('angle', 180);"),
+             hide + "viewer.machine().stop(); viewer.machine().signal('angle', {to: 180}); "
+             "viewer.machine().run(1);"),
             ('unmarked.json', self.DIAL_VIEW, hide),
         ])
 
@@ -1796,7 +1768,6 @@ class FullscreenE2ETest(TestCase):
         root = Path(self.tempdir.name) / 'root'
         spinner = export_with_widget(root / 'spinner')
         export_marked(root / 'marked')
-        export_touched(root / 'touched')
         export_calculator(root / 'calculator')
         # Beside the bundle and the document each mounts (their own
         # script tags and this test's sourceUrl are all relative).
@@ -1845,22 +1816,13 @@ class FullscreenE2ETest(TestCase):
 
     # -- placement: the bar a model has, or the corner -----------------
 
-    def test_the_button_is_last_on_the_animation_bar(self):
+    def test_the_button_is_in_the_corner_on_a_machine_its_motor_turns(self):
         with self.open_page(f'{self.base}/spinner/index.html') as (page, errors):
             page.wait_for_selector('.machinome-fullscreen')
             self.assertEqual(page.locator('.machinome-fullscreen').count(), 1)
-            last = page.eval_on_selector(
-                '.animation-controls', 'el => el.lastElementChild.className')
-            self.assertEqual(last, 'machinome-fullscreen')
-            self.assertEqual(errors, [])
-
-    def test_the_button_is_last_on_the_run_transport(self):
-        with self.open_page(f'{self.base}/touched/index.html') as (page, errors):
-            page.wait_for_selector('.machinome-fullscreen')
-            self.assertEqual(page.locator('.machinome-fullscreen').count(), 1)
-            last = page.eval_on_selector(
-                '.run-transport', 'el => el.lastElementChild.className')
-            self.assertEqual(last, 'machinome-fullscreen')
+            self.assertEqual(page.locator('.animation-controls').count(), 0)
+            self.assertEqual(
+                page.locator('.machinome-inspector-viewer > .machinome-fullscreen').count(), 1)
             self.assertEqual(errors, [])
 
     def test_the_button_is_in_the_corner_on_a_drivers_only_model(self):
@@ -1872,7 +1834,7 @@ class FullscreenE2ETest(TestCase):
                 page.locator('.machinome-inspector-viewer > .machinome-fullscreen').count(), 1)
             self.assertEqual(errors, [])
 
-    def test_the_button_is_in_the_corner_on_a_clocked_machine(self):
+    def test_the_button_is_in_the_corner_on_a_machine_with_a_state(self):
         with self.open_page(f'{self.base}/calculator/index.html') as (page, errors):
             page.wait_for_selector('.machinome-fullscreen')
             self.assertEqual(page.locator('.animation-controls').count(), 0)
@@ -1983,9 +1945,14 @@ class FullscreenE2ETest(TestCase):
         # before `f` is ever pressed.
         with self.open_page(f'{self.base}/spinner/small.html') as (page, errors):
             page.wait_for_function('typeof MachinomeViewer !== "undefined"')
+            # In a host this small the panel covers the whole canvas (a
+            # narrow host may give the rail all of it), so the mount leaves
+            # the panel out: what is under test is the plain mount's full
+            # screen, and the click that gives the page the key must land
+            # on the canvas.
             page.evaluate(
                 "MachinomeViewer.mount(document.getElementById('host'), "
-                "'manifest.json', {})")
+                "'manifest.json', {driverControls: 'none'})")
             page.wait_for_selector('#host canvas')
             before = page.locator('#host canvas').bounding_box()
 
@@ -2007,11 +1974,11 @@ class FullscreenE2ETest(TestCase):
 
     # -- the key rule ----------------------------------------------------
 
-    def test_f_in_a_clocked_value_field_does_not_enter_full_screen(self):
+    def test_f_in_a_value_field_does_not_enter_full_screen(self):
         with self.open_page(f'{self.base}/calculator/index.html') as (page, errors):
-            page.wait_for_selector('.clocked-value')
-            page.locator('.clocked-value').first.click()
-            page.keyboard.press('f')
+            page.wait_for_selector('.panel-value')
+            page.locator('.panel-value').first.click()
+            page.locator('.panel-value-editor').first.press('f')
             self.assertIsNone(page.evaluate('document.fullscreenElement'))
             self.assertEqual(errors, [])
 
@@ -2053,7 +2020,8 @@ class FullscreenE2ETest(TestCase):
 ON_DEMAND_BANKS = """() => {
   const machine = viewer.machine();
   machine.reset();
-  machine.move('operand', { to: 4 });
+  machine.signal('operand', { to: 4 });
+  machine.run(1);
   const origin = machine.snapshot();
   const mid = { identity: origin.identity,
                 bank: { ...origin.bank, crank: origin.bank.crank + 190 } };
@@ -2066,11 +2034,10 @@ ON_DEMAND_BANKS = """() => {
 @needs_bundle
 @needs_playwright
 @needs_pil
-class OnDemandClockedTest(TestCase):
-    """OpenSpec `on-demand-clocked`: a film host mounts a CLOCKED machine
-    on demand, poses each frame by request and captures it, with no
-    frame loop running; the two verbs that draw over wall seconds are
-    refused by name."""
+class OnDemandMachineTest(TestCase):
+    """A film host mounts a machine on demand, poses each frame by a
+    restore or a run and captures it, with no frame loop running: its time
+    passes only by `machine().run(seconds)`."""
 
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
@@ -2079,7 +2046,6 @@ class OnDemandClockedTest(TestCase):
         root.mkdir()
         shutil.copytree(CALCULATOR, root / 'calculator')
         shutil.copytree(REGULATOR, root / 'regulator')
-        shutil.copytree(PASCALINE, root / 'pascaline')
         shutil.copy2(bundle_path(), root / 'machinome-viewer.js')
         (root / 'harness.html').write_text(HARNESS_PAGE)
         server = serve_directory(root)
@@ -2120,12 +2086,12 @@ class OnDemandClockedTest(TestCase):
 
     def mount_calculator(self, page):
         refused = self.mount(page, 'calculator/viewer.json')
-        self.assertIsNone(refused, 'the on-demand mount refused the clocked machine')
+        self.assertIsNone(refused, 'the on-demand mount refused the machine')
 
     def shot(self, page):
         return page.locator('#host').screenshot()
 
-    def test_a_clocked_machine_mounts_on_demand_and_poses_by_restore(self):
+    def test_a_machine_mounts_on_demand_and_poses_by_restore(self):
         with self.harness() as page:
             self.mount_calculator(page)
             banks = page.evaluate(ON_DEMAND_BANKS)
@@ -2142,12 +2108,17 @@ class OnDemandClockedTest(TestCase):
             back = self.shot(page)
             page.evaluate('() => { viewer.machine().restore(mid); viewer.setView(viewer.view()); }')
             again = self.shot(page)
-            loop = page.evaluate('() => viewer.machine().clockPlaying()')
+            # No frame runs the machine on demand: its time stands.
+            loop = page.evaluate('''async () => {
+              const before = viewer.machine().state().time;
+              await new Promise((done) => setTimeout(done, 300));
+              return viewer.machine().state().time - before;
+            }''')
         self.assertEqual(mid_state, banks['mid']['bank'], 'restore did not take the bank given')
         self.assertNotEqual(at_origin, mid_frame, 'the restored crank did not reach the frame')
         self.assertEqual(back, at_origin, 'returning to the origin did not redraw it')
         self.assertEqual(again, mid_frame, 'the same bank drew a different frame')
-        self.assertFalse(loop)
+        self.assertEqual(loop, 0)
 
         # Restore ALONE already draws the new pose: against the origin it
         # differs as much as the setView frame does, and from the setView
@@ -2171,16 +2142,18 @@ class OnDemandClockedTest(TestCase):
         self.assertGreater(moved, 0.9 * changed(at_origin, mid_frame))
         self.assertLess(refit * 20, moved, 'restore alone left a stale frame')
 
-    def test_on_demand_requests_answer_as_continuous(self):
+    def test_on_demand_runs_answer_as_continuous(self):
         script = """() => {
           const machine = viewer.machine();
+          machine.stop();
           machine.reset();
+          const step = (input, words) => { machine.signal(input, words); return machine.run(1); };
           const answers = [
-            machine.move('operand', { to: 4 }),
-            machine.move('crank', { by: 1100 }),
-            machine.move('setting', { by: 1 }),
-            machine.move('crank', { by: -30 }),
-            machine.move('ring', { by: 500 }),
+            step('operand', { to: 4 }),
+            step('crank', { by: 1100 }),
+            step('setting', { by: 1 }),
+            step('crank', { by: -30 }),
+            step('ring', { by: 500 }),
           ];
           return { answers: JSON.parse(JSON.stringify(answers)),
                    bank: machine.state() };
@@ -2192,53 +2165,59 @@ class OnDemandClockedTest(TestCase):
             self.assertIsNone(self.mount(page, 'calculator/viewer.json', '{}'))
             continuous = page.evaluate(script)
         self.assertEqual(on_demand, continuous)
-        # And the requests did something: the stroke committed.
+        # And the signals did something: the stroke committed.
         self.assertGreater(len(on_demand['answers'][1]['commits']), 0)
 
-    def test_trigger_is_refused_on_demand(self):
+    def test_a_named_signal_waits_on_demand_for_a_run(self):
         with self.harness() as page:
             self.mount_calculator(page)
             page.evaluate(ON_DEMAND_BANKS)
             page.evaluate('() => { viewer.machine().restore(origin); viewer.setView(viewer.view()); }')
             before_frame = self.shot(page)
-            result = page.evaluate("""() => {
+            result = page.evaluate("""async () => {
               const machine = viewer.machine();
               const before = machine.state();
-              let refused = null;
-              try { machine.trigger('Stroke'); } catch (error) { refused = String(error.message); }
-              return { refused, before, after: machine.state() };
+              void machine.signal('Stroke');
+              await new Promise((done) => setTimeout(done, 300));
+              return { before, after: machine.state() };
             }""")
             after_frame = self.shot(page)
-        self.assertIsNotNone(result['refused'], 'trigger was accepted on demand')
-        self.assertIn("machine().trigger('Stroke')", result['refused'])
-        self.assertIn("renderMode 'on-demand'", result['refused'])
-        self.assertIn('restore', result['refused'])
+            carried = page.evaluate("""() => {
+              const run = viewer.machine().run(2);
+              return { signals: run.signals, crank: viewer.machine().state().crank };
+            }""")
+            carried_frame = self.shot(page)
+        # Sent and waiting: nothing moves until a run lets the time pass.
         self.assertEqual(result['after'], result['before'])
         self.assertEqual(after_frame, before_frame)
+        self.assertEqual(carried['signals'],
+                         [{'input': 'crank', 'admitted': 360, 'status': 'completed'}])
+        self.assertEqual(carried['crank'], result['before']['crank'] + 360)
+        self.assertNotEqual(carried_frame, before_frame)
 
-    def test_a_clock_does_not_play_on_demand(self):
+    def test_time_passes_on_demand_only_by_a_run(self):
         with self.harness() as page:
             refused = self.mount(page, 'regulator/viewer.json')
             self.assertIsNone(refused, 'the on-demand mount refused the regulator')
-            result = page.evaluate("""() => {
+            result = page.evaluate("""async () => {
               const machine = viewer.machine();
               const clock = machine.clock();
+              await new Promise((done) => setTimeout(done, 300));
+              const stood = machine.state()[clock];
               let refused = null;
-              try { machine.setClockPlaying(true); } catch (error) { refused = String(error.message); }
-              const playing = machine.clockPlaying();
-              machine.setClockPlaying(false);
-              const answered = machine.move(clock, { by: 0.5 });
-              return { clock, refused, playing, admitted: answered.admitted,
+              try { machine.run(); } catch (error) { refused = String(error.message); }
+              const answered = machine.run(0.5);
+              return { clock, stood, refused, origin: answered.origin, end: answered.end,
                        elapsed: machine.state()[clock] };
             }""")
-        self.assertIsNotNone(result['refused'], 'the clock was started on demand')
-        self.assertIn('setClockPlaying(true)', result['refused'])
-        self.assertIn("renderMode 'on-demand'", result['refused'])
-        self.assertFalse(result['playing'])
-        self.assertEqual(result['admitted'], 0.5)
+        self.assertEqual(result['clock'], 'time')
+        self.assertEqual(result['stood'], 0)
+        self.assertIsNotNone(result['refused'], 'the time was let run on demand')
+        self.assertIn('run(seconds)', result['refused'])
+        self.assertEqual((result['origin'], result['end']), (0, 0.5))
         self.assertEqual(result['elapsed'], 0.5)
 
-    def test_an_on_demand_clocked_mount_shows_no_control(self):
+    def test_an_on_demand_mount_shows_no_control(self):
         with self.harness() as page:
             self.mount_calculator(page)
             found = page.evaluate("""() => {
@@ -2246,7 +2225,7 @@ class OnDemandClockedTest(TestCase):
               return {
                 canvases: host.querySelectorAll('canvas').length,
                 controls: Array.from(host.querySelectorAll(
-                  'button, input, select, textarea, .clocked-controls, '
+                  'button, input, select, textarea, .panel-controls, '
                   + '.machinome-fullscreen, .animation-controls, .run-transport'))
                   .map((element) => element.outerHTML.slice(0, 80)),
                 fullscreen: document.querySelectorAll('.machinome-fullscreen').length,
@@ -2255,10 +2234,3 @@ class OnDemandClockedTest(TestCase):
         self.assertEqual(found['canvases'], 1)
         self.assertEqual(found['controls'], [])
         self.assertEqual(found['fullscreen'], 0)
-
-    def test_a_program_is_still_refused_on_demand(self):
-        with self.harness() as page:
-            refused = self.mount(page, 'pascaline/viewer.json')
-        self.assertIsNotNone(refused, 'a running program mounted on demand')
-        self.assertIn('on-demand rendering cannot run a program', refused)
-        self.assertIn("renderMode 'continuous'", refused)

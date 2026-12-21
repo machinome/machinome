@@ -112,14 +112,14 @@ describe('API_VERSION', () => {
   // commit a different machine silently. A host that means to present
   // such a machine has to be able to ask before it mounts. 13 stays
   // SKIPPED: the in-flight cycle `slide-and-turn-parts` claims it.
-  // Executing a CLOCKED machine (OpenSpec `execute-the-commit`) is the
+  // Executing a machine (OpenSpec `execute-the-commit`) is the
   // one after that (17): a version 8 document -- a root that declares a
-  // `State` -- carries a compiled `clocked` machine instead of a
+  // `State` -- carries a compiled machine instead of a
   // `program`, and a host that means to put the Curta in a browser has
   // to be able to ask before it mounts a bundle that would refuse the
   // document by name. 13 stays SKIPPED: the in-flight cycle
   // `slide-and-turn-parts` claims it.
-  // Advancing a clocked machine's CLOCK (OpenSpec `run-the-clock`) is
+  // Advancing a machine's CLOCK (OpenSpec `run-the-clock`) is
   // the one after that (18). A build at 17 mounts the same version 8
   // document, renders it truthfully at one instant, and refuses EVERY
   // request that would move it off that instant -- and a host that means
@@ -129,16 +129,16 @@ describe('API_VERSION', () => {
   // version exists to answer without trying. Like `controls` and
   // `markings` and unlike 15, 16 and 17, the DOCUMENT list does not move
   // with it: no new document shape is read -- version 8 already carries
-  // `clocked.clock` -- so this is the clean case that shows the two
+  // its clock -- so this is the clean case that shows the two
   // declarations are independent, a capability gate moving while the
   // schema list stands still. 13 stays SKIPPED: the in-flight cycle
   // `slide-and-turn-parts` claims it.
-  // PLAYING a clocked machine's declared instruction (OpenSpec
+  // PLAYING a machine's declared instruction (OpenSpec
   // `play-the-instruction`) is the one after that (19). A build at 18
   // mounts the same version 8 document, LISTS the same instruction and
   // refuses it -- a working page with a dead control rather than a loud
   // failure -- and a host that means to offer a maker the buttons a
-  // clocked document declares, and to have the stroke WATCHED rather
+  // document declares, and to have the stroke WATCHED rather
   // than jumped, has no way to tell the two builds apart except by
   // pressing. Like 18 and unlike 15, 16 and 17, the DOCUMENT list does
   // not move with it: machinome's ADR-129 changed no field, no key and
@@ -152,16 +152,16 @@ describe('API_VERSION', () => {
   // world point stand on screen, a highlight that keeps, dims or ghosts
   // the rest, and an up direction and field of view per view change.
   // The document list does not move: none of them reads a new field.
-  // API 29 (OpenSpec `on-demand-clocked`, design D6): an on-demand mount
-  // accepts a clocked machine, poses it by request and draws it without
-  // a frame loop, and refuses by name the two clocked verbs that need
+  // API 29 (the on-demand mount's OpenSpec change, design D6): an on-demand mount
+  // accepts a machine, poses it by request and draws it without
+  // a frame loop, and refuses by name the two verbs that need
   // one. A build at 28 refuses the same mount, so a film host asks
   // before it mounts. The document list does not move: no field is
   // read anew.
   // API 30 declares model-selected colors.
   // API 31 (OpenSpec `show-a-models-own-app`, design Decision 13): a
   // document's `app` record is read and the model's own app shown in place
-  // of the automatic panel, and the handle tells a page of a clocked
+  // of the automatic panel, and the handle tells a page of the
   // machine's changes (`onMachineChange`, `machine().drawing()`). The
   // record is additive: the document list does not move.
   it('declares a model\'s own app as API 31 or later', () => {
@@ -200,11 +200,21 @@ describe('API_VERSION', () => {
     expect(API_VERSION).toBeGreaterThanOrEqual(35);
   });
 
-  // API 36 (OpenSpec `draw-a-coat-and-a-sheen`, design Decision 6): a
-  // version 17 document, whose looks may carry a coat and a sheen, is read
-  // and a part with either drawn on three.js's physical material, and a
-  // coat or a sheen in a document declaring less is refused. Not additive:
-  // the document list moves with it, as at 35.
+  // API 36 (OpenSpec `unify-the-simulation-model`): the one machine. Every
+  // document is read in its one form, `machine()` answers on every
+  // document, its inputs and instructions are moved by signals and its
+  // time runs every frame; a build at 35 reads the older forms, refuses the
+  // one, and answers the members this one removes. Not additive: the
+  // document list moves with it, to 17 alone.
+  it('declares the one machine as API 36', () => {
+    expect(API_VERSION).toBe(36);
+  });
+
+  // API 36 also draws a coat and a sheen (OpenSpec
+  // `draw-a-coat-and-a-sheen`, design Decision 6): the one form's looks
+  // may carry either, and a part with one is drawn on three.js's physical
+  // material. The change was made beside the one machine and merged onto
+  // it before either reached a release, so the two share the number.
   it('declares a coat and a sheen as API 36', () => {
     expect(API_VERSION).toBe(36);
   });
@@ -213,8 +223,8 @@ describe('API_VERSION', () => {
 describe('DOCUMENT_VERSIONS', () => {
   it('is declared in package.json, where a Python caller can read it', () => {
     expect(Array.isArray(pkg.machinomeDocumentVersions)).toBe(true);
-    expect(pkg.machinomeDocumentVersions)
-      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+    // The one form alone (OpenSpec `unify-the-simulation-model`).
+    expect(pkg.machinomeDocumentVersions).toEqual([17]);
   });
 
   it('is the list the package declares, not a second copy', () => {

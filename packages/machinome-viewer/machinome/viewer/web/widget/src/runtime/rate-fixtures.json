@@ -1,0 +1,6821 @@
+{
+ "generated_by": "the framework engine (tests/machine_project/motors.py), a scratch script on the bench",
+ "scenarios": {
+  "switched": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "current": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "presses": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(6 * current)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+     }
+    ],
+    "machine": {
+     "identity": "2023175763d4c1a02e54c5506c5e3324be9b429f5554e643a8fe1cb2cc0fd702",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "current",
+        "presses"
+       ],
+       "targets": [
+        "presses"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(current + 0.5)"
+       },
+       "law": [
+        "(presses + 1)"
+       ],
+       "shapes": {
+        "current": "affine"
+       },
+       "description": "(current, presses) commits presses",
+       "stated_by": "SwitchMotor"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "current"
+       ],
+       "coordinate": "shaft.turn",
+       "position": null,
+       "rate": "_b1",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b5",
+       "switches": [],
+       "shapes": {
+        "current": "affine"
+       },
+       "description": "current drives shaft.turn",
+       "stated_by": "SwitchMotor"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "SwitchMotor",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "shaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b5",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "shaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "shaft"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "current",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "run": 10
+    },
+    {
+     "signal": {
+      "name": "current",
+      "to": 0,
+      "duration": 0
+     }
+    },
+    {
+     "run": 5
+    },
+    {
+     "signal": {
+      "name": "current",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "run": 10
+    }
+   ],
+   "steps": [
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 0.0,
+      "current": 0.0,
+      "presses": 0,
+      "time": 0.0
+     },
+     "parts": {
+      "shaft": 0.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 10.0,
+     "commits": [
+      {
+       "relations": [
+        "(current, presses) commits presses"
+       ],
+       "time": 0.0,
+       "signals": {
+        "current": 0.49999999999999994
+       },
+       "targets": {
+        "presses": 1
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "current",
+       "admitted": 1.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 6.0,
+      "_rate0_since": 0.0,
+      "current": 1,
+      "presses": 1,
+      "time": 10.0
+     },
+     "parts": {
+      "shaft": 60.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 6.0,
+      "_rate0_since": 0.0,
+      "current": 1,
+      "presses": 1,
+      "time": 10.0
+     },
+     "parts": {
+      "shaft": 60.0
+     }
+    },
+    {
+     "origin": 10.0,
+     "end": 15.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "current",
+       "admitted": -1,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 60.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 10.0,
+      "current": 0,
+      "presses": 1,
+      "time": 15.0
+     },
+     "parts": {
+      "shaft": 60.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 60.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 10.0,
+      "current": 0,
+      "presses": 1,
+      "time": 15.0
+     },
+     "parts": {
+      "shaft": 60.0
+     }
+    },
+    {
+     "origin": 15.0,
+     "end": 25.0,
+     "commits": [
+      {
+       "relations": [
+        "(current, presses) commits presses"
+       ],
+       "time": 15.0,
+       "signals": {
+        "current": 0.49999999999999994
+       },
+       "targets": {
+        "presses": 2
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "current",
+       "admitted": 1,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 60.0,
+      "_rate0_rate": 6.0,
+      "_rate0_since": 15.0,
+      "current": 1,
+      "presses": 2,
+      "time": 25.0
+     },
+     "parts": {
+      "shaft": 120.0
+     }
+    }
+   ]
+  },
+  "engine": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "key": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "throttle": {
+      "default": 1.0,
+      "range": [
+       0,
+       2
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "sparks": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     },
+     "turns": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(600.0 * key)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_b1 * throttle)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_rate0_rate + _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b0 * _b3)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b4 / 2.0)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(_rate0_carried + _b5)"
+     }
+    ],
+    "machine": {
+     "identity": "a0caf67b86cdacac36efde320cb4e8f71c1222284291b0ac3c1c691ff94b9f7c",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "crankshaft.turn",
+        "turns"
+       ],
+       "targets": [
+        "turns"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(_b6 / 360)"
+       },
+       "law": [
+        "(turns + 1)"
+       ],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, turns) commits turns",
+       "stated_by": "Engine"
+      },
+      {
+       "sources": [
+        "crankshaft.turn",
+        "turns",
+        "sparks"
+       ],
+       "targets": [
+        "sparks"
+       ],
+       "at": {
+        "primitive": ">=",
+        "level": "((_b6 - (360 * turns)) - 180)"
+       },
+       "law": [
+        "(sparks + 1)"
+       ],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, turns, sparks) commits sparks",
+       "stated_by": "Engine"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "key",
+        "throttle"
+       ],
+       "coordinate": "crankshaft.turn",
+       "position": null,
+       "rate": "_b2",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b6",
+       "switches": [],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine"
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "Engine"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "Engine",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "crankshaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b6",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "crankshaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "crankshaft"
+   ],
+   "script": [
+    {
+     "run": 5
+    },
+    {
+     "signal": {
+      "name": "key",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "run": 10
+    },
+    {
+     "signal": {
+      "name": "throttle",
+      "to": 2,
+      "duration": 0
+     }
+    },
+    {
+     "run": 1
+    },
+    {
+     "signal": {
+      "name": "key",
+      "to": 0,
+      "duration": 0
+     }
+    },
+    {
+     "run": 2
+    },
+    {
+     "run": 5
+    },
+    {
+     "signal": {
+      "name": "key",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "run": 1
+    }
+   ],
+   "steps": [
+    {
+     "origin": 0.0,
+     "end": 5.0,
+     "commits": [],
+     "stops": [],
+     "signals": [],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 0.0,
+      "key": 0.0,
+      "sparks": 0,
+      "throttle": 1.0,
+      "time": 5.0,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 0.0,
+      "key": 0.0,
+      "sparks": 0,
+      "throttle": 1.0,
+      "time": 5.0,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "origin": 5.0,
+     "end": 15.0,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 5.300000000000001,
+       "signals": {},
+       "targets": {
+        "sparks": 1
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 5.6000000000000005,
+       "signals": {},
+       "targets": {
+        "turns": 1
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 5.9,
+       "signals": {},
+       "targets": {
+        "sparks": 2
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 6.2,
+       "signals": {},
+       "targets": {
+        "turns": 2
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 6.5,
+       "signals": {},
+       "targets": {
+        "sparks": 3
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 6.8,
+       "signals": {},
+       "targets": {
+        "turns": 3
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 7.1000000000000005,
+       "signals": {},
+       "targets": {
+        "sparks": 4
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 7.4,
+       "signals": {},
+       "targets": {
+        "turns": 4
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 7.7,
+       "signals": {},
+       "targets": {
+        "sparks": 5
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 8.0,
+       "signals": {},
+       "targets": {
+        "turns": 5
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 8.3,
+       "signals": {},
+       "targets": {
+        "sparks": 6
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 8.6,
+       "signals": {},
+       "targets": {
+        "turns": 6
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 8.9,
+       "signals": {},
+       "targets": {
+        "sparks": 7
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 9.200000000000001,
+       "signals": {},
+       "targets": {
+        "turns": 7
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 9.5,
+       "signals": {},
+       "targets": {
+        "sparks": 8
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 9.8,
+       "signals": {},
+       "targets": {
+        "turns": 8
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 10.1,
+       "signals": {},
+       "targets": {
+        "sparks": 9
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 10.4,
+       "signals": {},
+       "targets": {
+        "turns": 9
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 10.700000000000001,
+       "signals": {},
+       "targets": {
+        "sparks": 10
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 11.0,
+       "signals": {},
+       "targets": {
+        "turns": 10
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 11.3,
+       "signals": {},
+       "targets": {
+        "sparks": 11
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 11.6,
+       "signals": {},
+       "targets": {
+        "turns": 11
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 11.9,
+       "signals": {},
+       "targets": {
+        "sparks": 12
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 12.2,
+       "signals": {},
+       "targets": {
+        "turns": 12
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 12.5,
+       "signals": {},
+       "targets": {
+        "sparks": 13
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 12.8,
+       "signals": {},
+       "targets": {
+        "turns": 13
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 13.1,
+       "signals": {},
+       "targets": {
+        "sparks": 14
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 13.4,
+       "signals": {},
+       "targets": {
+        "turns": 14
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 13.7,
+       "signals": {},
+       "targets": {
+        "sparks": 15
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 14.0,
+       "signals": {},
+       "targets": {
+        "turns": 15
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 14.3,
+       "signals": {},
+       "targets": {
+        "sparks": 16
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 14.6,
+       "signals": {},
+       "targets": {
+        "turns": 16
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 14.9,
+       "signals": {},
+       "targets": {
+        "sparks": 17
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "key",
+       "admitted": 1.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 5.0,
+      "key": 1,
+      "sparks": 17,
+      "throttle": 1.0,
+      "time": 15.0,
+      "turns": 16
+     },
+     "parts": {
+      "crankshaft": 6000.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 5.0,
+      "key": 1,
+      "sparks": 17,
+      "throttle": 1.0,
+      "time": 15.0,
+      "turns": 16
+     },
+     "parts": {
+      "crankshaft": 6000.0
+     }
+    },
+    {
+     "origin": 15.0,
+     "end": 16.0,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 15.1,
+       "signals": {},
+       "targets": {
+        "turns": 17
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 15.25,
+       "signals": {},
+       "targets": {
+        "sparks": 18
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 15.4,
+       "signals": {},
+       "targets": {
+        "turns": 18
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 15.55,
+       "signals": {},
+       "targets": {
+        "sparks": 19
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 15.700000000000001,
+       "signals": {},
+       "targets": {
+        "turns": 19
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 15.85,
+       "signals": {},
+       "targets": {
+        "sparks": 20
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 16.0,
+       "signals": {},
+       "targets": {
+        "turns": 20
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "throttle",
+       "admitted": 1.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 6000.0,
+      "_rate0_rate": 1200.0,
+      "_rate0_since": 15.0,
+      "key": 1,
+      "sparks": 20,
+      "throttle": 2,
+      "time": 16.0,
+      "turns": 20
+     },
+     "parts": {
+      "crankshaft": 7200.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 6000.0,
+      "_rate0_rate": 1200.0,
+      "_rate0_since": 15.0,
+      "key": 1,
+      "sparks": 20,
+      "throttle": 2,
+      "time": 16.0,
+      "turns": 20
+     },
+     "parts": {
+      "crankshaft": 7200.0
+     }
+    },
+    {
+     "origin": 16.0,
+     "end": 18.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "key",
+       "admitted": -1,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 7200.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 16.0,
+      "key": 0,
+      "sparks": 20,
+      "throttle": 2,
+      "time": 18.0,
+      "turns": 20
+     },
+     "parts": {
+      "crankshaft": 7200.0
+     }
+    },
+    {
+     "origin": 18.0,
+     "end": 23.0,
+     "commits": [],
+     "stops": [],
+     "signals": [],
+     "bank": {
+      "_rate0_carried": 7200.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 16.0,
+      "key": 0,
+      "sparks": 20,
+      "throttle": 2,
+      "time": 23.0,
+      "turns": 20
+     },
+     "parts": {
+      "crankshaft": 7200.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 7200.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 16.0,
+      "key": 0,
+      "sparks": 20,
+      "throttle": 2,
+      "time": 23.0,
+      "turns": 20
+     },
+     "parts": {
+      "crankshaft": 7200.0
+     }
+    },
+    {
+     "origin": 23.0,
+     "end": 24.0,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 23.150000000000002,
+       "signals": {},
+       "targets": {
+        "sparks": 21
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 23.3,
+       "signals": {},
+       "targets": {
+        "turns": 21
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 23.450000000000003,
+       "signals": {},
+       "targets": {
+        "sparks": 22
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 23.6,
+       "signals": {},
+       "targets": {
+        "turns": 22
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 23.75,
+       "signals": {},
+       "targets": {
+        "sparks": 23
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 23.900000000000002,
+       "signals": {},
+       "targets": {
+        "turns": 23
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "key",
+       "admitted": 1,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 7200.0,
+      "_rate0_rate": 1200.0,
+      "_rate0_since": 23.0,
+      "key": 1,
+      "sparks": 23,
+      "throttle": 2,
+      "time": 24.0,
+      "turns": 23
+     },
+     "parts": {
+      "crankshaft": 8400.0
+     }
+    }
+   ]
+  },
+  "glide": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "key": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "throttle": {
+      "default": 1.0,
+      "range": [
+       0,
+       2
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "sparks": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     },
+     "turns": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(600.0 * key)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_b1 * throttle)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_rate0_rate + _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b0 * _b3)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b4 / 2.0)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(_rate0_carried + _b5)"
+     }
+    ],
+    "machine": {
+     "identity": "a0caf67b86cdacac36efde320cb4e8f71c1222284291b0ac3c1c691ff94b9f7c",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "crankshaft.turn",
+        "turns"
+       ],
+       "targets": [
+        "turns"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(_b6 / 360)"
+       },
+       "law": [
+        "(turns + 1)"
+       ],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, turns) commits turns",
+       "stated_by": "Engine"
+      },
+      {
+       "sources": [
+        "crankshaft.turn",
+        "turns",
+        "sparks"
+       ],
+       "targets": [
+        "sparks"
+       ],
+       "at": {
+        "primitive": ">=",
+        "level": "((_b6 - (360 * turns)) - 180)"
+       },
+       "law": [
+        "(sparks + 1)"
+       ],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, turns, sparks) commits sparks",
+       "stated_by": "Engine"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "key",
+        "throttle"
+       ],
+       "coordinate": "crankshaft.turn",
+       "position": null,
+       "rate": "_b2",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b6",
+       "switches": [],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine"
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "Engine"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "Engine",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "crankshaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b6",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "crankshaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "crankshaft"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "key",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "run": 1
+    },
+    {
+     "signal": {
+      "name": "throttle",
+      "to": 2,
+      "duration": 0.5
+     }
+    },
+    {
+     "run": 1
+    }
+   ],
+   "steps": [
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 0.0,
+      "key": 0.0,
+      "sparks": 0,
+      "throttle": 1.0,
+      "time": 0.0,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 1.0,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 0.3,
+       "signals": {},
+       "targets": {
+        "sparks": 1
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 0.6,
+       "signals": {},
+       "targets": {
+        "turns": 1
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 0.8999999999999999,
+       "signals": {},
+       "targets": {
+        "sparks": 2
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "key",
+       "admitted": 1.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "key": 1,
+      "sparks": 2,
+      "throttle": 1.0,
+      "time": 1.0,
+      "turns": 1
+     },
+     "parts": {
+      "crankshaft": 600.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "key": 1,
+      "sparks": 2,
+      "throttle": 1.0,
+      "time": 1.0,
+      "turns": 1
+     },
+     "parts": {
+      "crankshaft": 600.0
+     }
+    },
+    {
+     "origin": 1.0,
+     "end": 2.0,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.170820393249937,
+       "signals": {
+        "throttle": 1.341640786499874
+       },
+       "targets": {
+        "turns": 2
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 1.3660254037844386,
+       "signals": {
+        "throttle": 1.7320508075688772
+       },
+       "targets": {
+        "sparks": 3
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.525,
+       "signals": {},
+       "targets": {
+        "turns": 3
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 1.675,
+       "signals": {},
+       "targets": {
+        "sparks": 4
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.825,
+       "signals": {},
+       "targets": {
+        "turns": 4
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 1.9749999999999999,
+       "signals": {},
+       "targets": {
+        "sparks": 5
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "throttle",
+       "admitted": 1.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 1050.0,
+      "_rate0_rate": 1200.0,
+      "_rate0_since": 1.5,
+      "key": 1,
+      "sparks": 5,
+      "throttle": 2,
+      "time": 2.0,
+      "turns": 4
+     },
+     "parts": {
+      "crankshaft": 1650.0
+     }
+    }
+   ]
+  },
+  "split": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "key": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "throttle": {
+      "default": 1.0,
+      "range": [
+       0,
+       2
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "sparks": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     },
+     "turns": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(600.0 * key)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_b1 * throttle)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_rate0_rate + _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b0 * _b3)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b4 / 2.0)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(_rate0_carried + _b5)"
+     }
+    ],
+    "machine": {
+     "identity": "a0caf67b86cdacac36efde320cb4e8f71c1222284291b0ac3c1c691ff94b9f7c",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "crankshaft.turn",
+        "turns"
+       ],
+       "targets": [
+        "turns"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(_b6 / 360)"
+       },
+       "law": [
+        "(turns + 1)"
+       ],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, turns) commits turns",
+       "stated_by": "Engine"
+      },
+      {
+       "sources": [
+        "crankshaft.turn",
+        "turns",
+        "sparks"
+       ],
+       "targets": [
+        "sparks"
+       ],
+       "at": {
+        "primitive": ">=",
+        "level": "((_b6 - (360 * turns)) - 180)"
+       },
+       "law": [
+        "(sparks + 1)"
+       ],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, turns, sparks) commits sparks",
+       "stated_by": "Engine"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "key",
+        "throttle"
+       ],
+       "coordinate": "crankshaft.turn",
+       "position": null,
+       "rate": "_b2",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b6",
+       "switches": [],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine"
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "Engine"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "Engine",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "crankshaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b6",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "crankshaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "crankshaft"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "key",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "run": 1
+    },
+    {
+     "signal": {
+      "name": "throttle",
+      "to": 2,
+      "duration": 0.5
+     }
+    },
+    {
+     "run": 0.25
+    },
+    {
+     "run": 0.75
+    }
+   ],
+   "steps": [
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 0.0,
+      "key": 0.0,
+      "sparks": 0,
+      "throttle": 1.0,
+      "time": 0.0,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 1.0,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 0.3,
+       "signals": {},
+       "targets": {
+        "sparks": 1
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 0.6,
+       "signals": {},
+       "targets": {
+        "turns": 1
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 0.8999999999999999,
+       "signals": {},
+       "targets": {
+        "sparks": 2
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "key",
+       "admitted": 1.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "key": 1,
+      "sparks": 2,
+      "throttle": 1.0,
+      "time": 1.0,
+      "turns": 1
+     },
+     "parts": {
+      "crankshaft": 600.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "key": 1,
+      "sparks": 2,
+      "throttle": 1.0,
+      "time": 1.0,
+      "turns": 1
+     },
+     "parts": {
+      "crankshaft": 600.0
+     }
+    },
+    {
+     "origin": 1.0,
+     "end": 1.25,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.170820393249937,
+       "signals": {
+        "throttle": 1.341640786499874
+       },
+       "targets": {
+        "turns": 2
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "throttle",
+       "admitted": 0.5,
+       "status": "active"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 600.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 1.0,
+      "key": 1,
+      "sparks": 2,
+      "throttle": 1.5,
+      "time": 1.25,
+      "turns": 2
+     },
+     "parts": {
+      "crankshaft": 787.5
+     }
+    },
+    {
+     "origin": 1.25,
+     "end": 2.0,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 1.3660254037844386,
+       "signals": {
+        "throttle": 1.7320508075688772
+       },
+       "targets": {
+        "sparks": 3
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.525,
+       "signals": {},
+       "targets": {
+        "turns": 3
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 1.675,
+       "signals": {},
+       "targets": {
+        "sparks": 4
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.825,
+       "signals": {},
+       "targets": {
+        "turns": 4
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 1.9749999999999999,
+       "signals": {},
+       "targets": {
+        "sparks": 5
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "throttle",
+       "admitted": 1.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 1050.0,
+      "_rate0_rate": 1200.0,
+      "_rate0_since": 1.5,
+      "key": 1,
+      "sparks": 5,
+      "throttle": 2,
+      "time": 2.0,
+      "turns": 4
+     },
+     "parts": {
+      "crankshaft": 1650.0
+     }
+    }
+   ]
+  },
+  "keyoff": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "key": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "throttle": {
+      "default": 1.0,
+      "range": [
+       0,
+       2
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "sparks": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     },
+     "turns": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(600.0 * key)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_b1 * throttle)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_rate0_rate + _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b0 * _b3)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b4 / 2.0)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(_rate0_carried + _b5)"
+     }
+    ],
+    "machine": {
+     "identity": "a0caf67b86cdacac36efde320cb4e8f71c1222284291b0ac3c1c691ff94b9f7c",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "crankshaft.turn",
+        "turns"
+       ],
+       "targets": [
+        "turns"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(_b6 / 360)"
+       },
+       "law": [
+        "(turns + 1)"
+       ],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, turns) commits turns",
+       "stated_by": "Engine"
+      },
+      {
+       "sources": [
+        "crankshaft.turn",
+        "turns",
+        "sparks"
+       ],
+       "targets": [
+        "sparks"
+       ],
+       "at": {
+        "primitive": ">=",
+        "level": "((_b6 - (360 * turns)) - 180)"
+       },
+       "law": [
+        "(sparks + 1)"
+       ],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, turns, sparks) commits sparks",
+       "stated_by": "Engine"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "key",
+        "throttle"
+       ],
+       "coordinate": "crankshaft.turn",
+       "position": null,
+       "rate": "_b2",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b6",
+       "switches": [],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine"
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "Engine"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "Engine",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "crankshaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b6",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "crankshaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "crankshaft"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "key",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "run": 1
+    },
+    {
+     "signal": {
+      "name": "throttle",
+      "to": 2,
+      "duration": 0.5
+     }
+    },
+    {
+     "run": 0.25
+    },
+    {
+     "signal": {
+      "name": "key",
+      "to": 0,
+      "duration": 0
+     }
+    },
+    {
+     "run": 0.5
+    },
+    {
+     "signal": {
+      "name": "key",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "run": 0.25
+    }
+   ],
+   "steps": [
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 0.0,
+      "key": 0.0,
+      "sparks": 0,
+      "throttle": 1.0,
+      "time": 0.0,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 1.0,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 0.3,
+       "signals": {},
+       "targets": {
+        "sparks": 1
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 0.6,
+       "signals": {},
+       "targets": {
+        "turns": 1
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 0.8999999999999999,
+       "signals": {},
+       "targets": {
+        "sparks": 2
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "key",
+       "admitted": 1.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "key": 1,
+      "sparks": 2,
+      "throttle": 1.0,
+      "time": 1.0,
+      "turns": 1
+     },
+     "parts": {
+      "crankshaft": 600.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "key": 1,
+      "sparks": 2,
+      "throttle": 1.0,
+      "time": 1.0,
+      "turns": 1
+     },
+     "parts": {
+      "crankshaft": 600.0
+     }
+    },
+    {
+     "origin": 1.0,
+     "end": 1.25,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.170820393249937,
+       "signals": {
+        "throttle": 1.341640786499874
+       },
+       "targets": {
+        "turns": 2
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "throttle",
+       "admitted": 0.5,
+       "status": "active"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 600.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 1.0,
+      "key": 1,
+      "sparks": 2,
+      "throttle": 1.5,
+      "time": 1.25,
+      "turns": 2
+     },
+     "parts": {
+      "crankshaft": 787.5
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 600.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 1.0,
+      "key": 1,
+      "sparks": 2,
+      "throttle": 1.5,
+      "time": 1.25,
+      "turns": 2
+     },
+     "parts": {
+      "crankshaft": 787.5
+     }
+    },
+    {
+     "origin": 1.25,
+     "end": 1.75,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "throttle",
+       "admitted": 1.0,
+       "status": "completed"
+      },
+      {
+       "input": "key",
+       "admitted": -1,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 787.5,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 1.5,
+      "key": 0,
+      "sparks": 2,
+      "throttle": 2,
+      "time": 1.75,
+      "turns": 2
+     },
+     "parts": {
+      "crankshaft": 787.5
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 787.5,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 1.5,
+      "key": 0,
+      "sparks": 2,
+      "throttle": 2,
+      "time": 1.75,
+      "turns": 2
+     },
+     "parts": {
+      "crankshaft": 787.5
+     }
+    },
+    {
+     "origin": 1.75,
+     "end": 2.0,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 1.84375,
+       "signals": {},
+       "targets": {
+        "sparks": 3
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.99375,
+       "signals": {},
+       "targets": {
+        "turns": 3
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "key",
+       "admitted": 1,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 787.5,
+      "_rate0_rate": 1200.0,
+      "_rate0_since": 1.75,
+      "key": 1,
+      "sparks": 3,
+      "throttle": 2,
+      "time": 2.0,
+      "turns": 3
+     },
+     "parts": {
+      "crankshaft": 1087.5
+     }
+    }
+   ]
+  },
+  "zero": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "key": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "throttle": {
+      "default": 1.0,
+      "range": [
+       -2,
+       2
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "backs": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     },
+     "turns": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(600.0 * key)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_b1 * throttle)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_rate0_rate + _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b0 * _b3)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b4 / 2.0)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(_rate0_carried + _b5)"
+     }
+    ],
+    "machine": {
+     "identity": "e7a7ea5283289a0ab2ba99e7b559d22c5235b1b68291d5d816ee6b45d3194de0",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "crankshaft.turn",
+        "turns"
+       ],
+       "targets": [
+        "turns"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(_b6 / 360)"
+       },
+       "law": [
+        "(turns + 1)"
+       ],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, turns) commits turns",
+       "stated_by": "ReversibleEngine"
+      },
+      {
+       "sources": [
+        "crankshaft.turn",
+        "backs"
+       ],
+       "targets": [
+        "backs"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "((-_b6) / 360)"
+       },
+       "law": [
+        "(backs + 1)"
+       ],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, backs) commits backs",
+       "stated_by": "ReversibleEngine"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "key",
+        "throttle"
+       ],
+       "coordinate": "crankshaft.turn",
+       "position": null,
+       "rate": "_b2",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b6",
+       "switches": [],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine"
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "ReversibleEngine"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "ReversibleEngine",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "crankshaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b6",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "crankshaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "crankshaft"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "key",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "run": 0.5
+    },
+    {
+     "signal": {
+      "name": "throttle",
+      "to": -1,
+      "duration": 1
+     }
+    },
+    {
+     "run": 1.5
+    }
+   ],
+   "steps": [
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 0.0,
+      "backs": 0,
+      "key": 0.0,
+      "throttle": 1.0,
+      "time": 0.0,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 0.5,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "key",
+       "admitted": 1.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "backs": 0,
+      "key": 1,
+      "throttle": 1.0,
+      "time": 0.5,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 300.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "backs": 0,
+      "key": 1,
+      "throttle": 1.0,
+      "time": 0.5,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 300.0
+     }
+    },
+    {
+     "origin": 0.5,
+     "end": 2.0,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 0.6127016653792583,
+       "signals": {
+        "throttle": 0.7745966692414834
+       },
+       "targets": {
+        "turns": 1
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, backs) commits backs"
+       ],
+       "time": 1.3872983346207417,
+       "signals": {
+        "throttle": -0.7745966692414834
+       },
+       "targets": {
+        "backs": 1
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, backs) commits backs"
+       ],
+       "time": 2.0,
+       "signals": {},
+       "targets": {
+        "backs": 2
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "throttle",
+       "admitted": -2.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 300.0,
+      "_rate0_rate": -600.0,
+      "_rate0_since": 1.5,
+      "backs": 2,
+      "key": 1,
+      "throttle": -1,
+      "time": 2.0,
+      "turns": 1
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    }
+   ]
+  },
+  "marble": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "angle": {
+      "default": 0.0,
+      "range": null,
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "running": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "turns": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(45 * _rate0_b0)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(angle + _b5)"
+     }
+    ],
+    "machine": {
+     "identity": "d8e68f5b3db8bc1cbb4c79f7afac011cc8f90c1c1f42b626e861cf71700a9681",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "crank.turn",
+        "turns"
+       ],
+       "targets": [
+        "turns"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(_b6 / 360)"
+       },
+       "law": [
+        "(turns + 1)"
+       ],
+       "shapes": {
+        "angle": "affine",
+        "time": "affine"
+       },
+       "description": "(crank.turn, turns) commits turns",
+       "stated_by": "MarbleCrank"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "angle",
+        "running"
+       ],
+       "coordinate": "crank.turn",
+       "position": "angle",
+       "rate": "_b1",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": [
+         "_rate0_b0"
+        ]
+       },
+       "travel": "_b5",
+       "switches": [
+        {
+         "primitive": ">",
+         "level": "(running - 0.5)",
+         "branch": "_rate0_b0",
+         "shapes": {
+          "running": "affine"
+         },
+         "written": "(running > 0.5)"
+        }
+       ],
+       "shapes": {},
+       "description": "(angle, running) drives crank.turn",
+       "stated_by": "MarbleCrank"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "MarbleCrank",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "crank",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b6",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "crank"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "crank"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "running",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "signal": {
+      "name": "angle",
+      "to": 540,
+      "duration": 2
+     }
+    },
+    {
+     "run": 4
+    },
+    {
+     "signal": {
+      "name": "running",
+      "to": 0,
+      "duration": 0
+     }
+    },
+    {
+     "signal": {
+      "name": "angle",
+      "to": 720,
+      "duration": 2
+     }
+    },
+    {
+     "run": 2
+    },
+    {
+     "signal": {
+      "name": "angle",
+      "to": 0,
+      "duration": 4
+     }
+    },
+    {
+     "run": 1
+    },
+    {
+     "signal": {
+      "name": "running",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "run": 3
+    }
+   ],
+   "steps": [
+    {
+     "bank": {
+      "_rate0_b0": 0.0,
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 0.0,
+      "angle": 0.0,
+      "running": 0.0,
+      "time": 0.0,
+      "turns": 0
+     },
+     "parts": {
+      "crank": 0.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_b0": 0.0,
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 0.0,
+      "angle": 0.0,
+      "running": 0.0,
+      "time": 0.0,
+      "turns": 0
+     },
+     "parts": {
+      "crank": 0.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 4.0,
+     "commits": [
+      {
+       "relations": [
+        "(crank.turn, turns) commits turns"
+       ],
+       "time": 1.1428571428571428,
+       "signals": {
+        "angle": 308.57142857142856
+       },
+       "targets": {
+        "turns": 1
+       }
+      },
+      {
+       "relations": [
+        "(crank.turn, turns) commits turns"
+       ],
+       "time": 3.9999999999999987,
+       "signals": {},
+       "targets": {
+        "turns": 2
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "running",
+       "admitted": 1.0,
+       "status": "completed"
+      },
+      {
+       "input": "angle",
+       "admitted": 540.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 45.0,
+      "_rate0_since": 0.0,
+      "angle": 540,
+      "running": 1,
+      "time": 4.0,
+      "turns": 2
+     },
+     "parts": {
+      "crank": 720.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 45.0,
+      "_rate0_since": 0.0,
+      "angle": 540,
+      "running": 1,
+      "time": 4.0,
+      "turns": 2
+     },
+     "parts": {
+      "crank": 720.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 45.0,
+      "_rate0_since": 0.0,
+      "angle": 540,
+      "running": 1,
+      "time": 4.0,
+      "turns": 2
+     },
+     "parts": {
+      "crank": 720.0
+     }
+    },
+    {
+     "origin": 4.0,
+     "end": 6.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "running",
+       "admitted": -1,
+       "status": "completed"
+      },
+      {
+       "input": "angle",
+       "admitted": 180,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_b0": 0.0,
+      "_rate0_carried": 180.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 4.0,
+      "angle": 720,
+      "running": 0,
+      "time": 6.0,
+      "turns": 2
+     },
+     "parts": {
+      "crank": 900.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_b0": 0.0,
+      "_rate0_carried": 180.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 4.0,
+      "angle": 720,
+      "running": 0,
+      "time": 6.0,
+      "turns": 2
+     },
+     "parts": {
+      "crank": 900.0
+     }
+    },
+    {
+     "origin": 6.0,
+     "end": 7.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "angle",
+       "admitted": -180.0,
+       "status": "active"
+      }
+     ],
+     "bank": {
+      "_rate0_b0": 0.0,
+      "_rate0_carried": 180.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 4.0,
+      "angle": 540.0,
+      "running": 0,
+      "time": 7.0,
+      "turns": 2
+     },
+     "parts": {
+      "crank": 720.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_b0": 0.0,
+      "_rate0_carried": 180.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 4.0,
+      "angle": 540.0,
+      "running": 0,
+      "time": 7.0,
+      "turns": 2
+     },
+     "parts": {
+      "crank": 720.0
+     }
+    },
+    {
+     "origin": 7.0,
+     "end": 10.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "angle",
+       "admitted": -720,
+       "status": "completed"
+      },
+      {
+       "input": "running",
+       "admitted": 1,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_carried": 180.0,
+      "_rate0_rate": 45.0,
+      "_rate0_since": 7.0,
+      "angle": 0,
+      "running": 1,
+      "time": 10.0,
+      "turns": 2
+     },
+     "parts": {
+      "crank": 315.0
+     }
+    }
+   ]
+  },
+  "train": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "on": {
+      "default": 1.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "presses": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(90 * on)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+     }
+    ],
+    "machine": {
+     "identity": "3d973038716abfef9f619b4437d6e18e6feb0368bbfe9cde0eff2158f4bf2a5b",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "on",
+        "presses"
+       ],
+       "targets": [
+        "presses"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(on + 0.5)"
+       },
+       "law": [
+        "(presses + 1)"
+       ],
+       "shapes": {
+        "on": "affine"
+       },
+       "description": "(on, presses) commits presses",
+       "stated_by": "Train"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "on"
+       ],
+       "coordinate": "rotor.turn",
+       "position": null,
+       "rate": "_b1",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b5",
+       "switches": [],
+       "shapes": {
+        "on": "affine"
+       },
+       "description": "on drives rotor.turn",
+       "stated_by": "Train"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "Train",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "rotor",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b5",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "rotor"
+      },
+      {
+       "name": "gear",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "(-0.5 * _b5)",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "gear"
+      },
+      {
+       "name": "pendulum",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "(30.0 * sin((2.0 * _b5)))",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "pendulum"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "rotor",
+    "gear",
+    "pendulum"
+   ],
+   "script": [
+    {
+     "run": 0.5
+    },
+    {
+     "run": 1.25
+    },
+    {
+     "run": 3.0
+    }
+   ],
+   "steps": [
+    {
+     "origin": 0.0,
+     "end": 0.5,
+     "commits": [],
+     "stops": [],
+     "signals": [],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 90.0,
+      "_rate0_since": 0.0,
+      "on": 1.0,
+      "presses": 0,
+      "time": 0.5
+     },
+     "parts": {
+      "rotor": 45.0,
+      "gear": -22.5,
+      "pendulum": 30.0
+     }
+    },
+    {
+     "origin": 0.5,
+     "end": 1.75,
+     "commits": [],
+     "stops": [],
+     "signals": [],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 90.0,
+      "_rate0_since": 0.0,
+      "on": 1.0,
+      "presses": 0,
+      "time": 1.75
+     },
+     "parts": {
+      "rotor": 157.5,
+      "gear": -78.75,
+      "pendulum": -21.21320343559643
+     }
+    },
+    {
+     "origin": 1.75,
+     "end": 4.75,
+     "commits": [],
+     "stops": [],
+     "signals": [],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 90.0,
+      "_rate0_since": 0.0,
+      "on": 1.0,
+      "presses": 0,
+      "time": 4.75
+     },
+     "parts": {
+      "rotor": 427.5,
+      "gear": -213.75,
+      "pendulum": 21.21320343559642
+     }
+    }
+   ]
+  },
+  "memory": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "key": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "throttle": {
+      "default": 1.0,
+      "range": [
+       0,
+       2
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "sparks": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     },
+     "turns": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(600.0 * key)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_b1 * throttle)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_rate0_rate + _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b0 * _b3)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b4 / 2.0)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(_rate0_carried + _b5)"
+     }
+    ],
+    "machine": {
+     "identity": "a0caf67b86cdacac36efde320cb4e8f71c1222284291b0ac3c1c691ff94b9f7c",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "crankshaft.turn",
+        "turns"
+       ],
+       "targets": [
+        "turns"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(_b6 / 360)"
+       },
+       "law": [
+        "(turns + 1)"
+       ],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, turns) commits turns",
+       "stated_by": "Engine"
+      },
+      {
+       "sources": [
+        "crankshaft.turn",
+        "turns",
+        "sparks"
+       ],
+       "targets": [
+        "sparks"
+       ],
+       "at": {
+        "primitive": ">=",
+        "level": "((_b6 - (360 * turns)) - 180)"
+       },
+       "law": [
+        "(sparks + 1)"
+       ],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, turns, sparks) commits sparks",
+       "stated_by": "Engine"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "key",
+        "throttle"
+       ],
+       "coordinate": "crankshaft.turn",
+       "position": null,
+       "rate": "_b2",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b6",
+       "switches": [],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine"
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "Engine"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "Engine",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "crankshaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b6",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "crankshaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "crankshaft"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "key",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "signal": {
+      "name": "throttle",
+      "to": 2,
+      "duration": 0.5
+     }
+    },
+    {
+     "run": 0.25
+    },
+    {
+     "snapshot": "a"
+    },
+    {
+     "run": 2
+    },
+    {
+     "restore": "a"
+    },
+    {
+     "signal": {
+      "name": "throttle",
+      "to": 2,
+      "duration": 0.25
+     }
+    },
+    {
+     "run": 2
+    }
+   ],
+   "steps": [
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 0.0,
+      "key": 0.0,
+      "sparks": 0,
+      "throttle": 1.0,
+      "time": 0.0,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 0.0,
+      "key": 0.0,
+      "sparks": 0,
+      "throttle": 1.0,
+      "time": 0.0,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 0.25,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 0.2416198487095663,
+       "signals": {
+        "throttle": 1.4832396974191326
+       },
+       "targets": {
+        "sparks": 1
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "key",
+       "admitted": 1.0,
+       "status": "completed"
+      },
+      {
+       "input": "throttle",
+       "admitted": 0.5,
+       "status": "active"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "key": 1,
+      "sparks": 1,
+      "throttle": 1.5,
+      "time": 0.25,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 187.5
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "key": 1,
+      "sparks": 1,
+      "throttle": 1.5,
+      "time": 0.25,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 187.5
+     }
+    },
+    {
+     "origin": 0.25,
+     "end": 2.25,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 0.4219544457292887,
+       "signals": {
+        "throttle": 1.8439088914585775
+       },
+       "targets": {
+        "turns": 1
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 0.575,
+       "signals": {},
+       "targets": {
+        "sparks": 2
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 0.725,
+       "signals": {},
+       "targets": {
+        "turns": 2
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 0.875,
+       "signals": {},
+       "targets": {
+        "sparks": 3
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.025,
+       "signals": {},
+       "targets": {
+        "turns": 3
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 1.175,
+       "signals": {},
+       "targets": {
+        "sparks": 4
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.325,
+       "signals": {},
+       "targets": {
+        "turns": 4
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 1.475,
+       "signals": {},
+       "targets": {
+        "sparks": 5
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.625,
+       "signals": {},
+       "targets": {
+        "turns": 5
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 1.775,
+       "signals": {},
+       "targets": {
+        "sparks": 6
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.9249999999999998,
+       "signals": {},
+       "targets": {
+        "turns": 6
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 2.0749999999999997,
+       "signals": {},
+       "targets": {
+        "sparks": 7
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 2.225,
+       "signals": {},
+       "targets": {
+        "turns": 7
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "throttle",
+       "admitted": 1.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 450.0,
+      "_rate0_rate": 1200.0,
+      "_rate0_since": 0.5,
+      "key": 1,
+      "sparks": 7,
+      "throttle": 2,
+      "time": 2.25,
+      "turns": 7
+     },
+     "parts": {
+      "crankshaft": 2550.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 187.5,
+      "_rate0_rate": 900.0,
+      "_rate0_since": 0.25,
+      "key": 1,
+      "sparks": 1,
+      "throttle": 1.5,
+      "time": 0.25,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 187.5
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 187.5,
+      "_rate0_rate": 900.0,
+      "_rate0_since": 0.25,
+      "key": 1,
+      "sparks": 1,
+      "throttle": 1.5,
+      "time": 0.25,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 187.5
+     }
+    },
+    {
+     "origin": 0.25,
+     "end": 2.25,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 0.4219544457292887,
+       "signals": {
+        "throttle": 1.8439088914585775
+       },
+       "targets": {
+        "turns": 1
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 0.575,
+       "signals": {},
+       "targets": {
+        "sparks": 2
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 0.725,
+       "signals": {},
+       "targets": {
+        "turns": 2
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 0.875,
+       "signals": {},
+       "targets": {
+        "sparks": 3
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.025,
+       "signals": {},
+       "targets": {
+        "turns": 3
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 1.175,
+       "signals": {},
+       "targets": {
+        "sparks": 4
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.325,
+       "signals": {},
+       "targets": {
+        "turns": 4
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 1.475,
+       "signals": {},
+       "targets": {
+        "sparks": 5
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.625,
+       "signals": {},
+       "targets": {
+        "turns": 5
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 1.775,
+       "signals": {},
+       "targets": {
+        "sparks": 6
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 1.9249999999999998,
+       "signals": {},
+       "targets": {
+        "turns": 6
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns, sparks) commits sparks"
+       ],
+       "time": 2.0749999999999997,
+       "signals": {},
+       "targets": {
+        "sparks": 7
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, turns) commits turns"
+       ],
+       "time": 2.225,
+       "signals": {},
+       "targets": {
+        "turns": 7
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "throttle",
+       "admitted": 0.5,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 450.0,
+      "_rate0_rate": 1200.0,
+      "_rate0_since": 0.5,
+      "key": 1,
+      "sparks": 7,
+      "throttle": 2,
+      "time": 2.25,
+      "turns": 7
+     },
+     "parts": {
+      "crankshaft": 2550.0
+     }
+    }
+   ]
+  },
+  "cam": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "key": {
+      "default": 1.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "throttle": {
+      "default": 1.0,
+      "range": [
+       0,
+       2
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "lifts": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(600.0 * key)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_b1 * throttle)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_rate0_rate + _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b0 * _b3)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b4 / 2.0)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(_rate0_carried + _b5)"
+     }
+    ],
+    "machine": {
+     "identity": "b5606c5e4bc80af663c7019f83eda88b93dd228dee1a029916a856299179e007",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "crankshaft.turn",
+        "lifts"
+       ],
+       "targets": [
+        "lifts"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(abs((_b6 - 180)) / 90)"
+       },
+       "law": [
+        "(lifts + 1)"
+       ],
+       "shapes": {
+        "key": "kinked",
+        "throttle": "kinked",
+        "time": "kinked"
+       },
+       "description": "(crankshaft.turn, lifts) commits lifts",
+       "stated_by": "Cam"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "key",
+        "throttle"
+       ],
+       "coordinate": "crankshaft.turn",
+       "position": null,
+       "rate": "_b2",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b6",
+       "switches": [],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine"
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "Cam"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "Cam",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "crankshaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b6",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "crankshaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "crankshaft"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "throttle",
+      "to": 2,
+      "duration": 1
+     }
+    },
+    {
+     "signal": {
+      "name": "throttle",
+      "to": 2,
+      "duration": 0
+     }
+    },
+    {
+     "run": 1
+    }
+   ],
+   "steps": [
+    {
+     "refused": {
+      "kind": "MachineError",
+      "message": "(crankshaft.turn, lifts) commits lifts: its event level (abs((crankshaft.turn - 180)) / 90) reads throttle, time, and curves when they move together. It reads 'crankshaft.turn', which the motor (key, throttle) drives crankshaft.turn moves at a rate reading throttle, which would glide. An event is SOLVED and never searched, so a level read by names that move together must be straight in them together, or of degree two. signal('throttle', ...) is refused and nothing changed: let the other signal arrive first."
+     },
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "key": 1.0,
+      "lifts": 0,
+      "throttle": 1.0,
+      "time": 0.0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "key": 1.0,
+      "lifts": 0,
+      "throttle": 1.0,
+      "time": 0.0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 1.0,
+     "commits": [
+      {
+       "relations": [
+        "(crankshaft.turn, lifts) commits lifts"
+       ],
+       "time": 0.22499999999999998,
+       "signals": {},
+       "targets": {
+        "lifts": 1
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, lifts) commits lifts"
+       ],
+       "time": 0.3,
+       "signals": {},
+       "targets": {
+        "lifts": 2
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, lifts) commits lifts"
+       ],
+       "time": 0.375,
+       "signals": {},
+       "targets": {
+        "lifts": 3
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, lifts) commits lifts"
+       ],
+       "time": 0.44999999999999996,
+       "signals": {},
+       "targets": {
+        "lifts": 4
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, lifts) commits lifts"
+       ],
+       "time": 0.525,
+       "signals": {},
+       "targets": {
+        "lifts": 5
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, lifts) commits lifts"
+       ],
+       "time": 0.6,
+       "signals": {},
+       "targets": {
+        "lifts": 6
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, lifts) commits lifts"
+       ],
+       "time": 0.675,
+       "signals": {},
+       "targets": {
+        "lifts": 7
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, lifts) commits lifts"
+       ],
+       "time": 0.75,
+       "signals": {},
+       "targets": {
+        "lifts": 8
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, lifts) commits lifts"
+       ],
+       "time": 0.825,
+       "signals": {},
+       "targets": {
+        "lifts": 9
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, lifts) commits lifts"
+       ],
+       "time": 0.8999999999999999,
+       "signals": {},
+       "targets": {
+        "lifts": 10
+       }
+      },
+      {
+       "relations": [
+        "(crankshaft.turn, lifts) commits lifts"
+       ],
+       "time": 0.975,
+       "signals": {},
+       "targets": {
+        "lifts": 11
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "throttle",
+       "admitted": 1.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 1200.0,
+      "_rate0_since": 0.0,
+      "key": 1.0,
+      "lifts": 11,
+      "throttle": 2,
+      "time": 1.0
+     },
+     "parts": {
+      "crankshaft": 1200.0
+     }
+    }
+   ]
+  },
+  "product": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "key": {
+      "default": 1.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "throttle": {
+      "default": 1.0,
+      "range": [
+       0,
+       2
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "turns": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(600.0 * key)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_b1 * throttle)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_rate0_rate + _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b0 * _b3)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b4 / 2.0)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(_rate0_carried + _b5)"
+     }
+    ],
+    "machine": {
+     "identity": "11179b80489bf0fd10cd3dd1a8ea03ca275a30f8764ae3bd6487f3fbeeecc11d",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "crankshaft.turn",
+        "turns"
+       ],
+       "targets": [
+        "turns"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(_b6 / 360)"
+       },
+       "law": [
+        "(turns + 1)"
+       ],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, turns) commits turns",
+       "stated_by": "ProductRate"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "key",
+        "throttle"
+       ],
+       "coordinate": "crankshaft.turn",
+       "position": null,
+       "rate": "_b2",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b6",
+       "switches": [],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine"
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "ProductRate"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "ProductRate",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "crankshaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b6",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "crankshaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "crankshaft"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "key",
+      "to": 0,
+      "duration": 1
+     }
+    },
+    {
+     "signal": {
+      "name": "throttle",
+      "to": 2,
+      "duration": 1
+     }
+    },
+    {
+     "run": 0
+    }
+   ],
+   "steps": [
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "key": 1.0,
+      "throttle": 1.0,
+      "time": 0.0,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "refused": {
+      "kind": "MachineError",
+      "message": "(key, throttle) drives crankshaft.turn: its rate ((600.0 * key) * throttle), of the sources key, throttle, multiplies key, throttle, which would glide together, so it curves in time, and what a rate carries is the trapezoid, right only while the rate is straight in time. signal('throttle', ...) is refused and nothing changed: let the other signal arrive first, or switch the input in zero time."
+     },
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "key": 1.0,
+      "throttle": 1.0,
+      "time": 0.0,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 0.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "key",
+       "admitted": 0.0,
+       "status": "active"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "key": 1.0,
+      "throttle": 1.0,
+      "time": 0.0,
+      "turns": 0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    }
+   ]
+  },
+  "sine": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "throttle": {
+      "default": 1.0,
+      "range": [
+       0,
+       2
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "presses": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "sin(throttle)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(600.0 * _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_rate0_rate + _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b0 * _b3)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b4 / 2.0)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(_rate0_carried + _b5)"
+     }
+    ],
+    "machine": {
+     "identity": "b9e3f43a143c8cfa72936a7100b177737de19b651c47397fd27eef69a972a74e",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "throttle",
+        "presses"
+       ],
+       "targets": [
+        "presses"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(throttle + 0.5)"
+       },
+       "law": [
+        "(presses + 1)"
+       ],
+       "shapes": {
+        "throttle": "affine"
+       },
+       "description": "(throttle, presses) commits presses",
+       "stated_by": "SineRateUnread"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "throttle"
+       ],
+       "coordinate": "crankshaft.turn",
+       "position": null,
+       "rate": "_b2",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b6",
+       "switches": [],
+       "shapes": {
+        "throttle": "curved"
+       },
+       "description": "throttle drives crankshaft.turn",
+       "stated_by": "SineRateUnread"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "SineRateUnread",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "crankshaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b6",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "crankshaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "crankshaft"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "throttle",
+      "to": 2,
+      "duration": 1
+     }
+    },
+    {
+     "signal": {
+      "name": "throttle",
+      "to": 2,
+      "duration": 0
+     }
+    },
+    {
+     "run": 1
+    }
+   ],
+   "steps": [
+    {
+     "refused": {
+      "kind": "MachineError",
+      "message": "throttle drives crankshaft.turn: its rate (600.0 * sin(throttle)), of the sources throttle, curves as throttle glides, and what a rate carries is the trapezoid, right only while the rate is straight in time. signal('throttle', ...) is refused and nothing changed: let the other signal arrive first, or switch the input in zero time."
+     },
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 10.471443862370107,
+      "_rate0_since": 0.0,
+      "presses": 0,
+      "throttle": 1.0,
+      "time": 0.0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 10.471443862370107,
+      "_rate0_since": 0.0,
+      "presses": 0,
+      "throttle": 1.0,
+      "time": 0.0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 1.0,
+     "commits": [
+      {
+       "relations": [
+        "(throttle, presses) commits presses"
+       ],
+       "time": 0.0,
+       "signals": {
+        "throttle": 1.5
+       },
+       "targets": {
+        "presses": 1
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "throttle",
+       "admitted": 1.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 20.939698021500583,
+      "_rate0_since": 0.0,
+      "presses": 1,
+      "throttle": 2,
+      "time": 1.0
+     },
+     "parts": {
+      "crankshaft": 20.939698021500583
+     }
+    }
+   ]
+  },
+  "cubic": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "gain": {
+      "default": 1.0,
+      "range": null,
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "key": {
+      "default": 1.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "throttle": {
+      "default": 1.0,
+      "range": [
+       0,
+       2
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "hits": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(600.0 * key)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_b1 * throttle)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_rate0_rate + _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b0 * _b3)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b4 / 2.0)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(_rate0_carried + _b5)"
+     }
+    ],
+    "machine": {
+     "identity": "b1b94dab3a876e71062b2577223b9e64a6ad5f27a702c89863d3eb625a665ddb",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "crankshaft.turn",
+        "gain",
+        "hits"
+       ],
+       "targets": [
+        "hits"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "((_b6 * gain) / 1000)"
+       },
+       "law": [
+        "(hits + 1)"
+       ],
+       "shapes": {
+        "gain": "affine",
+        "key": "affine",
+        "throttle": "affine",
+        "time": "affine"
+       },
+       "description": "(crankshaft.turn, gain, hits) commits hits",
+       "stated_by": "CubicPart"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "key",
+        "throttle"
+       ],
+       "coordinate": "crankshaft.turn",
+       "position": null,
+       "rate": "_b2",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b6",
+       "switches": [],
+       "shapes": {
+        "key": "affine",
+        "throttle": "affine"
+       },
+       "description": "(key, throttle) drives crankshaft.turn",
+       "stated_by": "CubicPart"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "CubicPart",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "crankshaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b6",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "crankshaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "crankshaft"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "throttle",
+      "to": 2,
+      "duration": 1
+     }
+    },
+    {
+     "signal": {
+      "name": "gain",
+      "to": 2,
+      "duration": 1
+     }
+    },
+    {
+     "run": 0
+    }
+   ],
+   "steps": [
+    {
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "gain": 1.0,
+      "hits": 0,
+      "key": 1.0,
+      "throttle": 1.0,
+      "time": 0.0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "refused": {
+      "kind": "MachineError",
+      "message": "(crankshaft.turn, gain, hits) commits hits: its event level ((crankshaft.turn * gain) / 1000) reads gain, throttle, time, and curves when they move together. It reads 'crankshaft.turn', which the motor (key, throttle) drives crankshaft.turn moves at a rate reading throttle, which would glide. An event is SOLVED and never searched, so a level read by names that move together must be straight in them together, or of degree two. signal('gain', ...) is refused and nothing changed: let the other signal arrive first."
+     },
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "gain": 1.0,
+      "hits": 0,
+      "key": 1.0,
+      "throttle": 1.0,
+      "time": 0.0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 0.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "throttle",
+       "admitted": 0.0,
+       "status": "active"
+      }
+     ],
+     "bank": {
+      "_rate0_carried": 0.0,
+      "_rate0_rate": 600.0,
+      "_rate0_since": 0.0,
+      "gain": 1.0,
+      "hits": 0,
+      "key": 1.0,
+      "throttle": 1.0,
+      "time": 0.0
+     },
+     "parts": {
+      "crankshaft": 0.0
+     }
+    }
+   ]
+  },
+  "astrarium": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "enabled": {
+      "default": 1.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "wind": {
+      "default": 0.0,
+      "range": null,
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "halts": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(_rate0_b0 * _rate0_b1)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(_b5 - wind)"
+     },
+     {
+      "name": "_b7",
+      "expression": "(_b6 - 10)"
+     }
+    ],
+    "machine": {
+     "identity": "ee55ff1e6d32e55c7d882e010c974142b11ca034ae14344b246d3c3d70c9fed6",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "shaft.turn",
+        "wind",
+        "halts"
+       ],
+       "targets": [
+        "halts"
+       ],
+       "at": {
+        "primitive": ">=",
+        "level": "_b7"
+       },
+       "law": [
+        "(halts + 1)"
+       ],
+       "shapes": {
+        "time": "affine",
+        "wind": "affine"
+       },
+       "description": "(shaft.turn, wind, halts) commits halts",
+       "stated_by": "Astrarium"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "enabled",
+        "wind",
+        "shaft.turn"
+       ],
+       "coordinate": "shaft.turn",
+       "position": null,
+       "rate": "_b1",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": [
+         "_rate0_b0",
+         "_rate0_b1"
+        ]
+       },
+       "travel": "_b5",
+       "switches": [
+        {
+         "primitive": ">",
+         "level": "(enabled - 0.5)",
+         "branch": "_rate0_b0",
+         "shapes": {
+          "enabled": "affine"
+         },
+         "written": "(enabled > 0.5)"
+        },
+        {
+         "primitive": "<",
+         "level": "_b7",
+         "branch": "_rate0_b1",
+         "shapes": {
+          "time": "affine",
+          "wind": "affine"
+         },
+         "written": "((shaft.turn - wind) < 10)"
+        }
+       ],
+       "shapes": {},
+       "description": "(enabled, wind, shaft.turn) drives shaft.turn",
+       "stated_by": "Astrarium"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "Astrarium",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "shaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b5",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "shaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "shaft"
+   ],
+   "script": [
+    {
+     "run": 20
+    },
+    {
+     "signal": {
+      "name": "wind",
+      "to": 8,
+      "duration": 4
+     }
+    },
+    {
+     "run": 4
+    },
+    {
+     "signal": {
+      "name": "wind",
+      "to": 0,
+      "duration": 4
+     }
+    },
+    {
+     "run": 4
+    },
+    {
+     "signal": {
+      "name": "enabled",
+      "to": 0,
+      "duration": 0
+     }
+    },
+    {
+     "signal": {
+      "name": "wind",
+      "to": -10,
+      "duration": 2
+     }
+    },
+    {
+     "run": 2
+    },
+    {
+     "signal": {
+      "name": "enabled",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "signal": {
+      "name": "wind",
+      "to": 20,
+      "duration": 3
+     }
+    },
+    {
+     "run": 3
+    }
+   ],
+   "steps": [
+    {
+     "origin": 0.0,
+     "end": 20.0,
+     "commits": [
+      {
+       "relations": [
+        "(shaft.turn, wind, halts) commits halts"
+       ],
+       "time": 10.0,
+       "signals": {},
+       "targets": {
+        "halts": 1
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [],
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_b1": 0.0,
+      "_rate0_carried": 10.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 10.0,
+      "enabled": 1.0,
+      "halts": 1,
+      "time": 20.0,
+      "wind": 0.0
+     },
+     "parts": {
+      "shaft": 10.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_b1": 0.0,
+      "_rate0_carried": 10.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 10.0,
+      "enabled": 1.0,
+      "halts": 1,
+      "time": 20.0,
+      "wind": 0.0
+     },
+     "parts": {
+      "shaft": 10.0
+     }
+    },
+    {
+     "origin": 20.0,
+     "end": 24.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "wind",
+       "admitted": 8.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_b1": 1.0,
+      "_rate0_carried": 10.0,
+      "_rate0_rate": 1.0,
+      "_rate0_since": 20.000000000000004,
+      "enabled": 1.0,
+      "halts": 1,
+      "time": 24.0,
+      "wind": 8
+     },
+     "parts": {
+      "shaft": 13.999999999999996
+     }
+    },
+    {
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_b1": 1.0,
+      "_rate0_carried": 10.0,
+      "_rate0_rate": 1.0,
+      "_rate0_since": 20.000000000000004,
+      "enabled": 1.0,
+      "halts": 1,
+      "time": 24.0,
+      "wind": 8
+     },
+     "parts": {
+      "shaft": 13.999999999999996
+     }
+    },
+    {
+     "origin": 24.0,
+     "end": 28.0,
+     "commits": [
+      {
+       "relations": [
+        "(shaft.turn, wind, halts) commits halts"
+       ],
+       "time": 25.333333333333336,
+       "signals": {
+        "wind": 5.333333333333329
+       },
+       "targets": {
+        "halts": 2
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "wind",
+       "admitted": -8,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_b1": 0.0,
+      "_rate0_carried": 15.333333333333332,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 25.333333333333336,
+      "enabled": 1.0,
+      "halts": 2,
+      "time": 28.0,
+      "wind": 0
+     },
+     "parts": {
+      "shaft": 15.333333333333332
+     }
+    },
+    {
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_b1": 0.0,
+      "_rate0_carried": 15.333333333333332,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 25.333333333333336,
+      "enabled": 1.0,
+      "halts": 2,
+      "time": 28.0,
+      "wind": 0
+     },
+     "parts": {
+      "shaft": 15.333333333333332
+     }
+    },
+    {
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_b1": 0.0,
+      "_rate0_carried": 15.333333333333332,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 25.333333333333336,
+      "enabled": 1.0,
+      "halts": 2,
+      "time": 28.0,
+      "wind": 0
+     },
+     "parts": {
+      "shaft": 15.333333333333332
+     }
+    },
+    {
+     "origin": 28.0,
+     "end": 30.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "enabled",
+       "admitted": -1.0,
+       "status": "completed"
+      },
+      {
+       "input": "wind",
+       "admitted": -10,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_b0": 0.0,
+      "_rate0_b1": 0.0,
+      "_rate0_carried": 15.333333333333332,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 28.0,
+      "enabled": 0,
+      "halts": 2,
+      "time": 30.0,
+      "wind": -10
+     },
+     "parts": {
+      "shaft": 15.333333333333332
+     }
+    },
+    {
+     "bank": {
+      "_rate0_b0": 0.0,
+      "_rate0_b1": 0.0,
+      "_rate0_carried": 15.333333333333332,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 28.0,
+      "enabled": 0,
+      "halts": 2,
+      "time": 30.0,
+      "wind": -10
+     },
+     "parts": {
+      "shaft": 15.333333333333332
+     }
+    },
+    {
+     "bank": {
+      "_rate0_b0": 0.0,
+      "_rate0_b1": 0.0,
+      "_rate0_carried": 15.333333333333332,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 28.0,
+      "enabled": 0,
+      "halts": 2,
+      "time": 30.0,
+      "wind": -10
+     },
+     "parts": {
+      "shaft": 15.333333333333332
+     }
+    },
+    {
+     "origin": 30.0,
+     "end": 33.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "enabled",
+       "admitted": 1,
+       "status": "completed"
+      },
+      {
+       "input": "wind",
+       "admitted": 30,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_b1": 1.0,
+      "_rate0_carried": 15.333333333333332,
+      "_rate0_rate": 1.0,
+      "_rate0_since": 31.533333333333335,
+      "enabled": 1,
+      "halts": 2,
+      "time": 33.0,
+      "wind": 20
+     },
+     "parts": {
+      "shaft": 16.799999999999997
+     }
+    }
+   ]
+  },
+  "chatter": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "enabled": {
+      "default": 1.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "wind": {
+      "default": 0.0,
+      "range": null,
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "halts": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(_rate0_b0 * _rate0_b1)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(_b5 - wind)"
+     },
+     {
+      "name": "_b7",
+      "expression": "(_b6 - 10)"
+     }
+    ],
+    "machine": {
+     "identity": "ee55ff1e6d32e55c7d882e010c974142b11ca034ae14344b246d3c3d70c9fed6",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "shaft.turn",
+        "wind",
+        "halts"
+       ],
+       "targets": [
+        "halts"
+       ],
+       "at": {
+        "primitive": ">=",
+        "level": "_b7"
+       },
+       "law": [
+        "(halts + 1)"
+       ],
+       "shapes": {
+        "time": "affine",
+        "wind": "affine"
+       },
+       "description": "(shaft.turn, wind, halts) commits halts",
+       "stated_by": "Astrarium"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "enabled",
+        "wind",
+        "shaft.turn"
+       ],
+       "coordinate": "shaft.turn",
+       "position": null,
+       "rate": "_b1",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": [
+         "_rate0_b0",
+         "_rate0_b1"
+        ]
+       },
+       "travel": "_b5",
+       "switches": [
+        {
+         "primitive": ">",
+         "level": "(enabled - 0.5)",
+         "branch": "_rate0_b0",
+         "shapes": {
+          "enabled": "affine"
+         },
+         "written": "(enabled > 0.5)"
+        },
+        {
+         "primitive": "<",
+         "level": "_b7",
+         "branch": "_rate0_b1",
+         "shapes": {
+          "time": "affine",
+          "wind": "affine"
+         },
+         "written": "((shaft.turn - wind) < 10)"
+        }
+       ],
+       "shapes": {},
+       "description": "(enabled, wind, shaft.turn) drives shaft.turn",
+       "stated_by": "Astrarium"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "Astrarium",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "shaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b5",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "shaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "shaft"
+   ],
+   "script": [
+    {
+     "run": 20
+    },
+    {
+     "signal": {
+      "name": "wind",
+      "to": 2,
+      "duration": 4
+     }
+    },
+    {
+     "run": 4
+    }
+   ],
+   "steps": [
+    {
+     "origin": 0.0,
+     "end": 20.0,
+     "commits": [
+      {
+       "relations": [
+        "(shaft.turn, wind, halts) commits halts"
+       ],
+       "time": 10.0,
+       "signals": {},
+       "targets": {
+        "halts": 1
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [],
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_b1": 0.0,
+      "_rate0_carried": 10.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 10.0,
+      "enabled": 1.0,
+      "halts": 1,
+      "time": 20.0,
+      "wind": 0.0
+     },
+     "parts": {
+      "shaft": 10.0
+     }
+    },
+    {
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_b1": 0.0,
+      "_rate0_carried": 10.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 10.0,
+      "enabled": 1.0,
+      "halts": 1,
+      "time": 20.0,
+      "wind": 0.0
+     },
+     "parts": {
+      "shaft": 10.0
+     }
+    },
+    {
+     "refused": {
+      "kind": "TooManyEvents",
+      "message": "the run sim.run(4): the rate of (enabled, wind, shaft.turn) drives shaft.turn would switch at ((shaft.turn - wind) < 10) more than 1000 times in a row with no time passing between them, so the machine never settles. A part driven against a stop that retreats more slowly than it advances switches so, meeting the stop again at every representable instant, and such a part is not carried: let the stop retreat at least as fast as the part advances, or switch the motor off first. The run committed nothing: the bank and the tree stand as they were."
+     },
+     "bank": {
+      "_rate0_b0": 1.0,
+      "_rate0_b1": 0.0,
+      "_rate0_carried": 10.0,
+      "_rate0_rate": 0.0,
+      "_rate0_since": 10.0,
+      "enabled": 1.0,
+      "halts": 1,
+      "time": 20.0,
+      "wind": 0.0
+     },
+     "parts": {
+      "shaft": 10.0
+     }
+    }
+   ]
+  },
+  "alternating": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "on": {
+      "default": 1.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {},
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(2 * _rate0_b1)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_rate0_b0 - _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(36000.0 * _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(72000.0 - _b3)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(on * _b4)"
+     },
+     {
+      "name": "_b6",
+      "expression": "(_rate0_rate + _b5)"
+     },
+     {
+      "name": "_b7",
+      "expression": "(_b0 * _b6)"
+     },
+     {
+      "name": "_b8",
+      "expression": "(_b7 / 2.0)"
+     },
+     {
+      "name": "_b9",
+      "expression": "(_rate0_carried + _b8)"
+     }
+    ],
+    "machine": {
+     "identity": "319ff8e25c4cd72d6755b34f636d8a944f7558025e1cdebd2a4fd47e62d185aa",
+     "clock": "time",
+     "own": "_own",
+     "commits": [],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "on",
+        "shaft.turn"
+       ],
+       "coordinate": "shaft.turn",
+       "position": null,
+       "rate": "_b5",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": [
+         "_rate0_b0",
+         "_rate0_b1"
+        ]
+       },
+       "travel": "_b9",
+       "switches": [
+        {
+         "primitive": "floor",
+         "level": "(_b9 / 360)",
+         "branch": "_rate0_b0",
+         "shapes": {
+          "on": "affine",
+          "time": "affine"
+         },
+         "written": "floor((shaft.turn / 360))"
+        },
+        {
+         "primitive": "floor",
+         "level": "(_b9 / 720)",
+         "branch": "_rate0_b1",
+         "shapes": {
+          "on": "affine",
+          "time": "affine"
+         },
+         "written": "floor((shaft.turn / 720))"
+        }
+       ],
+       "shapes": {
+        "on": "affine"
+       },
+       "description": "(on, shaft.turn) drives shaft.turn",
+       "stated_by": "Alternating"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "Alternating",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "shaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b9",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "shaft"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "shaft"
+   ],
+   "script": [
+    {
+     "run": 10
+    }
+   ],
+   "steps": [
+    {
+     "origin": 0.0,
+     "end": 10.0,
+     "commits": [],
+     "stops": [],
+     "signals": [],
+     "bank": {
+      "_rate0_b0": 1333.0,
+      "_rate0_b1": 666.0,
+      "_rate0_carried": 479880.00000000006,
+      "_rate0_rate": 36000.0,
+      "_rate0_since": 9.994999999999697,
+      "on": 1.0,
+      "time": 10.0
+     },
+     "parts": {
+      "shaft": 480060.00000001094
+     }
+    }
+   ]
+  }
+ },
+ "unread": {
+  "6.0": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "current": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "presses": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(6.0 * current)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+     }
+    ],
+    "machine": {
+     "identity": "d19de32d21a9ef1ad49dd5d0991939de23bc9a2369e6086d17f732ee862ad4ec",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "current",
+        "presses"
+       ],
+       "targets": [
+        "presses"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(current + 0.5)"
+       },
+       "law": [
+        "(presses + 1)"
+       ],
+       "shapes": {
+        "current": "affine"
+       },
+       "description": "(current, presses) commits presses",
+       "stated_by": "Motor6"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "current"
+       ],
+       "coordinate": "shaft.turn",
+       "position": null,
+       "rate": "_b1",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b5",
+       "switches": [],
+       "shapes": {
+        "current": "affine"
+       },
+       "description": "current drives shaft.turn",
+       "stated_by": "Motor6"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "Motor6",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "shaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b5",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "shaft"
+      }
+     ]
+    }
+   },
+   "cuts": [
+    {
+     "runs": 1,
+     "seconds": 10.0,
+     "time": 10.0,
+     "shaft": 60.0
+    },
+    {
+     "runs": 1,
+     "seconds": 1000.0,
+     "time": 1000.0,
+     "shaft": 6000.0
+    },
+    {
+     "runs": 60,
+     "seconds": 0.016666666666666666,
+     "time": 1.0000000000000013,
+     "shaft": 6.000000000000008
+    },
+    {
+     "runs": 6000,
+     "seconds": 0.016666666666666666,
+     "time": 99.99999999999561,
+     "shaft": 599.9999999999736
+    }
+   ]
+  },
+  "6000.0": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "current": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "presses": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(6000.0 * current)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+     }
+    ],
+    "machine": {
+     "identity": "f7bd810f275c92f5d657b5601eb4946511f73d84953b86edd9d29616cad8a6c7",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "current",
+        "presses"
+       ],
+       "targets": [
+        "presses"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(current + 0.5)"
+       },
+       "law": [
+        "(presses + 1)"
+       ],
+       "shapes": {
+        "current": "affine"
+       },
+       "description": "(current, presses) commits presses",
+       "stated_by": "Motor6000"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "current"
+       ],
+       "coordinate": "shaft.turn",
+       "position": null,
+       "rate": "_b1",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b5",
+       "switches": [],
+       "shapes": {
+        "current": "affine"
+       },
+       "description": "current drives shaft.turn",
+       "stated_by": "Motor6000"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "Motor6000",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "shaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b5",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "shaft"
+      }
+     ]
+    }
+   },
+   "cuts": [
+    {
+     "runs": 1,
+     "seconds": 10.0,
+     "time": 10.0,
+     "shaft": 60000.0
+    },
+    {
+     "runs": 1,
+     "seconds": 1000.0,
+     "time": 1000.0,
+     "shaft": 6000000.0
+    },
+    {
+     "runs": 60,
+     "seconds": 0.016666666666666666,
+     "time": 1.0000000000000013,
+     "shaft": 6000.000000000008
+    },
+    {
+     "runs": 6000,
+     "seconds": 0.016666666666666666,
+     "time": 99.99999999999561,
+     "shaft": 599999.9999999737
+    }
+   ]
+  }
+ },
+ "ranged": {
+  "RangedMotor": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "on": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "presses": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(10 * on)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+     }
+    ],
+    "machine": {
+     "identity": "056d184cc5f18e6231adf648acd5575a5a6f76d2d6fac2e3ff79da36df410ea6",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "on",
+        "presses"
+       ],
+       "targets": [
+        "presses"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(on + 0.5)"
+       },
+       "law": [
+        "(presses + 1)"
+       ],
+       "shapes": {
+        "on": "affine"
+       },
+       "description": "(on, presses) commits presses",
+       "stated_by": "RangedMotor"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "on"
+       ],
+       "coordinate": "slide.travel",
+       "position": null,
+       "rate": "_b1",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b5",
+       "switches": [],
+       "shapes": {
+        "on": "affine"
+       },
+       "description": "on drives slide.travel",
+       "stated_by": "RangedMotor"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "RangedMotor",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "slide",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "t",
+         [
+          "_b5",
+          "0",
+          "0"
+         ]
+        ]
+       ],
+       "model": "slide"
+      }
+     ]
+    }
+   },
+   "judged": [
+    [
+     "slide.travel",
+     "the coordinate 'slide.travel' is moved by on drives slide.travel, stated by RangedMotor, a motor. A stop halts the signals its level reads and never the clock, and a motor's part goes on with the clock: there would be no signal for this stop to halt. A motor stands against a stop where its rate law states the stop, reading the part it moves."
+    ]
+   ],
+   "bounds": 0
+  },
+  "RangedShaft": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "on": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "presses": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(30 * on)"
+     },
+     {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+     }
+    ],
+    "machine": {
+     "identity": "1dc0ae18e3a8c6b7a5a7f791769440b4760cff1572ca86c2b21f9885d0021dd1",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "on",
+        "presses"
+       ],
+       "targets": [
+        "presses"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(on + 0.5)"
+       },
+       "law": [
+        "(presses + 1)"
+       ],
+       "shapes": {
+        "on": "affine"
+       },
+       "description": "(on, presses) commits presses",
+       "stated_by": "RangedShaft"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [
+      {
+       "sources": [
+        "on"
+       ],
+       "coordinate": "shaft.turn",
+       "position": null,
+       "rate": "_b1",
+       "memory": {
+        "carried": "_rate0_carried",
+        "since": "_rate0_since",
+        "rate": "_rate0_rate",
+        "branches": []
+       },
+       "travel": "_b5",
+       "switches": [],
+       "shapes": {
+        "on": "affine"
+       },
+       "description": "on drives shaft.turn",
+       "stated_by": "RangedShaft"
+      }
+     ],
+     "plays": []
+    },
+    "root": {
+     "name": "RangedShaft",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "shaft",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b5",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "shaft"
+      },
+      {
+       "name": "gear",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "(-0.5 * _b5)",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "gear"
+      }
+     ]
+    }
+   },
+   "judged": [
+    [
+     "gear.turn",
+     "the coordinate 'gear.turn' is moved by on drives shaft.turn, stated by RangedShaft, a motor. A stop halts the signals its level reads and never the clock, and a motor's part goes on with the clock: there would be no signal for this stop to halt. A motor stands against a stop where its rate law states the stop, reading the part it moves."
+    ],
+    [
+     "shaft.turn",
+     "the coordinate 'shaft.turn' is moved by on drives shaft.turn, stated by RangedShaft, a motor. A stop halts the signals its level reads and never the clock, and a motor's part goes on with the clock: there would be no signal for this stop to halt. A motor stands against a stop where its rate law states the stop, reading the part it moves."
+    ]
+   ],
+   "bounds": 0
+  }
+ }
+}

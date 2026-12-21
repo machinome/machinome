@@ -161,7 +161,7 @@ class NavigationTest(unittest.TestCase):
                             section)
         self.assertIsNotNone(toctree, 'the viewer section has no toctree')
         self.assertEqual(toctree.group(1).split(), [
-            'mount', 'viewer-handle', 'layouts', 'running', 'clocked', 'app',
+            'mount', 'viewer-handle', 'layouts', 'running', 'machine', 'app',
             'cli', 'compatibility', 'troubleshooting'])
 
     def test_the_skills_guide_is_a_how_to(self):

@@ -31,7 +31,7 @@ from machinome.motion.couplings import (Affine, CouplingError,
                                          declared_relations)
 from machinome.motion.joints import (Free, JointRangeError, Orbit, Prismatic,
                                       Revolute, declared_joints)
-from machinome.motion.ports import (RotationalPort, SignalPort, Time,
+from machinome.motion.ports import (RotationalPort, SignalPort,
                                      TranslationalPort, declared_ports)
 from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
@@ -1387,6 +1387,7 @@ class LawShapeTest(BaseNodeTest):
 
     def test_a_single_driven_end_returns_a_bare_value_symbolic_too(self):
         class Root(AssemblyNode):
+            drive = Driver(default=0.0)
             x = SignalPort()
             y = SignalPort()
             child = GroupRod()
@@ -1395,7 +1396,7 @@ class LawShapeTest(BaseNodeTest):
                 ForwardOnly(lambda p, q: p + q)))
 
             def simulate(self):
-                self.x = self.time
+                self.x = self.drive
                 self.y = 1.0
 
         root = Root()
@@ -1598,6 +1599,7 @@ class GroupSolverTest(BaseNodeTest):
 
     def test_symbolic_values_pass_through_a_group(self):
         class Root(AssemblyNode):
+            drive = Driver(default=0.0)
             a = SignalPort()
             b = SignalPort()
             c = SignalPort()
@@ -1608,17 +1610,16 @@ class GroupSolverTest(BaseNodeTest):
                 law=lambda *x: ForwardOnly(lambda p, q, r: (p, q, r, p + q + r)))
 
             def simulate(self):
-                self.a = self.time
+                self.a = self.drive
                 self.b = 2.0
                 self.c = 3.0
 
         root = Root()
         document, ids = symbolic_parts(root)
         angles = rotations(document, 'child')
-        self.assertTrue(any('$t' in str(a) or 'time' in str(a).lower()
-                            for a in angles) or ids)
+        self.assertTrue(any('drive' in str(a) for a in angles) or ids)
 
-        root.set_state(time=4.0)
+        root.set_state(drive=4.0)
         self.assertEqual(root.child.spin.value, 4.0)
 
     def test_order_is_unchanged_by_the_new_record_shape(self):
@@ -3593,83 +3594,6 @@ class SubclassReplacesRelationTest(BaseNodeTest):
 
 
 ##############################################
-# The RUNNING SIMULATION as a binder kind
-# (OpenSpec change ``run-owns-the-coordinates``)
-
-from machinome.motion.ports import RunBinder, binding_as, set_coordinate
-from .running_project.machine import BackDriven, TrainBody
-
-
-class RunBinderTest(BaseNodeTest):
-    """A running simulation binds outside every enumeration and owns
-    what it bound: the freshness clear leaves its slots alone, a relation
-    whose driven ends it owns is solved BY THE RUN, and a relation that
-    would read backwards into one of its coordinates is refused naming
-    it."""
-
-    def bind_as_run(self, bindings):
-        binder = RunBinder()
-        with binding_as(binder):
-            for node, name, value in bindings:
-                set_coordinate(node, name, value)
-        return binder
-
-    def test_a_run_bound_coordinate_survives_the_freshness_clear(self):
-        node = TrainBody()
-        node.set_state(crank=10.0, lever=100.0)
-        # The values the run holds are NOT the ones the relations would
-        # produce from the bound drivers, so a re-solve would show.
-        owned = [(node.first, 'turn', 40.0),
-                 (node.second, 'turn', -60.0),
-                 (node.slide, 'travel', 76.0),
-                 (node, 'spindle', 20.0)]
-        binder = self.bind_as_run(owned)
-        for enumeration in range(3):
-            with self.subTest(enumeration=enumeration):
-                node.render()
-                for owner, name, value in owned:
-                    slot = declared_ports(type(owner))[name].__get__(owner)
-                    self.assertEqual(slot._value, value)
-                    self.assertIs(slot.binder, binder)
-
-    def test_every_relation_into_a_run_owned_coordinate_is_the_runs(self):
-        node = TrainBody()
-        node.set_state(crank=10.0, lever=100.0)
-        self.bind_as_run([(node.first, 'turn', 40.0),
-                          (node.second, 'turn', -60.0),
-                          (node.slide, 'travel', 76.0),
-                          (node, 'spindle', 20.0)])
-        node.render()
-        for record in node.__dict__['_relations']:
-            with self.subTest(relation=record.described()):
-                self.assertEqual(record.direction, 'run')
-
-    def test_a_wiring_into_a_run_bound_joint_is_the_runs(self):
-        arbor = Arbor(index=0, wheel_teeth=60, pinion_teeth=8)
-        binder = self.bind_as_run([(arbor, 'turn', 30.0),
-                                   (arbor.rod, 'turn', 30.0)])
-        arbor.render()
-        rod = declared_ports(type(arbor.rod))['turn'].__get__(arbor.rod)
-        self.assertEqual(rod._value, 30.0)
-        self.assertIs(rod.binder, binder)
-        wheel = declared_ports(type(arbor.wheel))['turn'].__get__(arbor.wheel)
-        self.assertEqual(wheel._value, 30.0)
-        self.assertNotIsInstance(wheel.binder, RunBinder)
-
-    def test_a_backward_solve_into_a_run_bound_source_is_refused(self):
-        node = BackDriven()
-        node.set_state()
-        self.bind_as_run([(node.first, 'turn', 3.0)])
-        with self.assertRaises(DoublyBound) as caught:
-            node.render()
-        message = str(caught.exception)
-        self.assertIn('gauge', message)
-        self.assertIn('first.turn', message)
-        self.assertIn('running simulation', message)
-        self.assertIn("author's simulate()", message)
-
-
-##############################################
 # A law may read the coordinate it drives
 
 
@@ -3681,9 +3605,9 @@ class SelfReadTest(BaseNodeTest):
     mechanism is the Curta's clearing ring: a rack turns a dial only
     while its teeth reach it AND the dial is not already standing at its
     missing-tooth zero, so the law that moves the dial has to read where
-    the dial stands. What the run does with the read is
-    `tests/test_running_reads.py`; here is only the sentence, its
-    resolution and the four refusals around it.
+    the dial stands. Only a `Play` reads its own driven end on the one
+    engine; here is the sentence, its resolution and the refusals around
+    it.
     """
 
     def _class_body(self, body):
@@ -3741,7 +3665,6 @@ class SelfReadTest(BaseNodeTest):
             return lambda ring, wheel: ring * (wheel % 360 > 0)
 
         class Register(AssemblyNode):
-            time = Time.running()
             ring = Driver(default=0.0, unit=Label('deg'))
             wheels = Bead().repeat(4)
 
@@ -3773,26 +3696,21 @@ class SelfReadTest(BaseNodeTest):
         message = self._class_body(body)
         self.assertIn('once', message)
 
-    def test_a_self_read_under_no_running_root_is_refused(self):
-        class Untimed(AssemblyNode):
+    def test_a_position_law_reading_its_driven_end_is_refused(self):
+        class Clearing(AssemblyNode):
             rack = Driver(default=0.0, unit=Label('deg'))
             wheel = Arbor(index=0)
 
             (rack & wheel.turn).drives(wheel.turn, law=SelfReadTest.gate)
 
-        class Looping(Untimed):
-            time = Time(loop=4)
-
-        for root_class in (Untimed, Looping):
-            with self.subTest(root=root_class.__name__):
-                node = root_class()
-                with self.assertRaises(CouplingError) as caught:
-                    node.set_state()
-                message = str(caught.exception)
-                self.assertIn('wheel.turn', message)
-                self.assertIn(root_class.__name__, message)
-                self.assertIn('INCREMENTS', message)
-                self.assertIn('Time.running()', message)
+        node = Clearing()
+        with self.assertRaises(CouplingError) as caught:
+            node.set_state()
+        message = str(caught.exception)
+        self.assertIn('wheel.turn', message)
+        self.assertIn('Clearing', message)
+        self.assertIn('never integrated', message)
+        self.assertIn('State written by commits', message)
 
     # OpenSpec change ``name-what-is-refused``: the one-to-one shape.
     def test_a_relation_whose_one_source_is_its_driven_end_is_refused(self):
@@ -3845,8 +3763,7 @@ class SelfReadTest(BaseNodeTest):
                 self.assertIn(relation, message)
                 self.assertIn('one source', message)
                 self.assertIn('its own driven end', message)
-                self.assertIn('.drives(', message)
-                self.assertIn('& ', message)
+                self.assertIn('from another coordinate', message)
 
     def test_the_end_checks_and_the_read_stand_beside_it(self):
         def driver_self():

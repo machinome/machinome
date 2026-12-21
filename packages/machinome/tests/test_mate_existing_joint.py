@@ -8,7 +8,7 @@ from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.node.frames import Frame
 from machinome.motion.joints import Bound, Free, Orbit, Prismatic, Revolute, declared_joints
-from machinome.motion.ports import RotationalPort, Time, declared_ports
+from machinome.motion.ports import RotationalPort, declared_ports
 from machinome.motion.couplings import DoublyBound, declared_relations, coordinate_ref
 from machinome.simulation import Driver, Sim, Turn, Slide, Button, Instruction
 from machinome.units.label import Label
@@ -54,7 +54,6 @@ class ExistingJointTest(BaseNodeTest):
                 def render(self):
                     return cube(1)
             class Mount(AssemblyNode):
-                time = Time.running()
                 request = Driver(default=0, unit=Label('mm'))
                 seat = Frame(at=(10, 0, 0))
                 body = Carriage(travel=Prismatic(axis=lambda node: calls.append(node) or (1, 0, 0),
@@ -63,14 +62,16 @@ class ExistingJointTest(BaseNodeTest):
                 request.drives(mount)
                 mount.constrain(range=(None, 6))
                 controls = {'drag': Slide(body, request, coordinate=mount)}
-            sim = Sim(Mount(), dt=.1)
+            sim = Sim(Mount())
             self.assertEqual(calls, [sim.node if site else sim.node.body])
-            sim.move('request', to=10)
-            self.assertEqual(sim.state['body.travel'], 6)
+            sim.signal('request', to=10)
+            sim.run(1)
+            self.assertEqual(sim.node.body.travel.value, 6)
             self.assertIs(sim.node.mount, sim.node.body.travel)
-            self.assertEqual(set(sim.state), {'request', 'body.travel'})
+            self.assertEqual({bound.coordinate for bound in sim._machine.bounds},
+                             {'body.travel'})
 
-    def test_clocked_state_drives_original_joint_through_handle(self):
+    def test_machine_state_drives_original_joint_through_handle(self):
         from machinome.simulation import State
         from machinome.math import floor
         class Register(AssemblyNode):
@@ -84,15 +85,21 @@ class ExistingJointTest(BaseNodeTest):
                 law=lambda sources, targets: lambda crank, count: count + 1)
             count.drives(mount, ratio=36)
         sim = Sim(Register())
-        sim.move('crank', by=720)
+
+        def moved(by):
+            sim.signal('crank', by=by)
+            sim.run(1)
+
+        moved(720)
         self.assertEqual(sim.state['count'], 2)
         self.assertEqual(sim.node.mount.value, 72)
-        self.assertEqual(set(sim.state), {'crank', 'count'})
+        # The handle adds no bank entry: drivers, states and the clock.
+        self.assertEqual(set(sim.state), {'crank', 'count', 'time'})
         saved = sim.snapshot()
-        sim.move('crank', by=360)
+        moved(360)
         later = dict(sim.state)
         sim.restore(saved)
-        sim.move('crank', by=360)
+        moved(360)
         self.assertEqual(sim.state, later)
         self.assertEqual(sim.node.body.turn.value, 108)
 
@@ -109,63 +116,6 @@ class ExistingJointTest(BaseNodeTest):
         self.assertEqual(node.ones.turn.value, 36)
         self.assertEqual(list(declared_ports(type(node.ones))), ['turn'])
         self.assertEqual(list(declared_ports(type(node))), [])
-
-    def test_seventeen_retained_dials_match_independent_ordinary_witness(self):
-        from .running_project.machine import missing_tooth_pair
-        def fixture(attached):
-            lines = ['class Register(AssemblyNode):', '    time = Time.running()',
-                     '    ring = Driver(default=0)']
-            for index in range(17):
-                lines += [f'    dial{index} = Dial()']
-                if attached:
-                    lines += [f'    seat{index} = Frame(at=({10 * index}, 0, 0))',
-                              f'    mount{index} = dial{index}.axle.on(seat{index}, dial{index}.turn)']
-                target = f'mount{index}' if attached else f'dial{index}.turn'
-                lines += [f'    (ring & dial{index}.turn).drives({target}, law=missing_tooth_pair)']
-            lines += ['    def simulate(self):']
-            for index in range(17):
-                lines += [f'        if self.dial{index}.turn.value is None:',
-                          f'            self.dial{index}.turn = {36 * (index % 10)}']
-            if not attached:
-                lines += ['    def render(self):']
-                for index in range(17):
-                    lines += [f'        self.dial{index}.translate([{10 * index}, 0, 0])']
-            namespace = dict(__name__=__name__, AssemblyNode=AssemblyNode, Time=Time, Driver=Driver,
-                             Dial=Dial, Frame=Frame, missing_tooth_pair=missing_tooth_pair)
-            exec('\n'.join(lines), namespace)
-            return namespace['Register']
-        actual, expected = [Sim(fixture(attached)(), dt=.1) for attached in (True, False)]
-        ids = {'ring'} | {f'dial{index}.turn' for index in range(17)}
-        def compare():
-            self.assertEqual(set(actual.state), ids)
-            self.assertEqual(actual.state, expected.state)
-            self.assertEqual(actual.snapshot().bank, expected.snapshot().bank)
-            for index in range(17):
-                for row, wanted in zip(pose(getattr(actual.node, f'dial{index}')),
-                                       pose(getattr(expected.node, f'dial{index}'))):
-                    for value, target in zip(row, wanted):
-                        self.assertAlmostEqual(value, target)
-        compare()
-        for delta in (-40, -120):
-            actual.move('ring', by=delta)
-            expected.move('ring', by=delta)
-            compare()
-        paused = actual.snapshot(), expected.snapshot()
-        for delta in (-500,):
-            actual.move('ring', by=delta)
-            expected.move('ring', by=delta)
-            compare()
-        cleared = actual.snapshot(), expected.snapshot()
-        cleared_dials = {key: value for key, value in actual.state.items() if key != 'ring'}
-        actual.move('ring', by=-500)
-        expected.move('ring', by=-500)
-        compare()
-        self.assertEqual({key: value for key, value in actual.state.items() if key != 'ring'}, cleared_dials)
-        for sim, saved in zip((actual, expected), paused):
-            sim.restore(saved)
-            sim.move('ring', by=-500)
-        compare()
-        self.assertEqual((actual.snapshot(), expected.snapshot()), cleared)
 
     def test_foreign_formula_provenance_survives_algebra(self):
         class Foreign(AssemblyNode):
@@ -226,7 +176,6 @@ class ExistingJointTest(BaseNodeTest):
             def render(self):
                 return cube(1)
         class Mount(AssemblyNode):
-            time = Time.running()
             request = Driver(default=0)
             release = Driver(default=0)
             relief = RotationalPort(unit=Label('deg'))  # deliberate same-name trap
@@ -238,13 +187,16 @@ class ExistingJointTest(BaseNodeTest):
             def simulate(self):
                 if self.relief.value is None:
                     self.relief = 100
-        left, right = Sim(Mount(), dt=.1), Sim(Mount(), dt=.1)
+        left, right = Sim(Mount()), Sim(Mount())
         self.assertEqual(calls, [left.node.body, right.node.body])
-        left.move('release', to=5)
-        left.move('request', to=120)
-        right.move('request', to=120)
-        self.assertEqual(left.state['body.turn'], 95)
-        self.assertEqual(right.state['body.turn'], 90)
+        left.signal('release', to=5)
+        left.run(1)
+        left.signal('request', to=120)
+        left.run(1)
+        right.signal('request', to=120)
+        right.run(1)
+        self.assertEqual(left.node.body.turn.value, 95)
+        self.assertEqual(right.node.body.turn.value, 90)
         self.assertEqual(calls, [left.node.body, right.node.body])
         joint = ScopedDial.turn
         self.assertIs(joint.declarer_of(left.node.body), left.node.body)
@@ -256,7 +208,6 @@ class ExistingJointTest(BaseNodeTest):
             calls.append(parent)
             return (0, Bound(lambda own, read: 80 + read, reads=(paths['release'],)))
         class Mount(AssemblyNode):
-            time = Time.running()
             request = Driver(default=0)
             release = Driver(default=10)
             seat = Frame(at=(10, 0, 0))
@@ -265,13 +216,14 @@ class ExistingJointTest(BaseNodeTest):
             paths['release'] = release
             mount = body.axle.on(seat, body.turn)
             request.drives(mount)
-        sim = Sim(Mount(), dt=.1)
+        sim = Sim(Mount())
         joint = declared_joints(type(sim.node.body))['turn']
         self.assertTrue(joint._declared_at_site)
         self.assertIs(joint.declarer_of(sim.node.body), sim.node)
         self.assertEqual(calls, [sim.node])
-        sim.move('request', to=120)
-        self.assertEqual(sim.state['body.turn'], 90)
+        sim.signal('request', to=120)
+        sim.run(1)
+        self.assertEqual(sim.node.body.turn.value, 90)
         self.assertEqual(calls, [sim.node])
 
     def test_original_order_and_nontrivial_placement_match_independent_witness(self):
@@ -349,49 +301,6 @@ class ExistingJointTest(BaseNodeTest):
                 ones_mount = ones.axle.on(ones_seat, ones.turn)
                 request.drives(foreign.ones_mount)
 
-    def test_run_owner_cannot_be_bypassed_by_handle(self):
-        class Wrong(AssemblyNode):
-            time = Time.running()
-            seat = Frame()
-            body = Dial()
-            mount = body.axle.on(seat, body.turn)
-            def simulate(self):
-                self.mount = 10
-        with self.assertRaisesRegex(ValueError, 'running simulation|run owns'):
-            Sim(Wrong(), dt=.1)
-
-    def test_mixed_handle_retained_laws_in_both_directions_and_inferred_node(self):
-        from .running_project.machine import missing_tooth_pair
-        for source_alias, target_alias, inferred in ((False, True, False),
-                                                     (True, False, False),
-                                                     (False, True, True)):
-            with self.subTest(source_alias=source_alias, target_alias=target_alias, inferred=inferred):
-                class Running(AssemblyNode):
-                    time = Time.running()
-                    ring = Driver(default=0)
-                    seat = Frame(at=(10, 0, 0))
-                    body = Dial()
-                    mount = body.axle.on(seat, body.turn)
-                    (ring & (mount if source_alias else (body if inferred else body.turn))).drives(
-                        mount if target_alias else body.turn, law=missing_tooth_pair)
-                    def simulate(self):
-                        if self.body.turn.value is None:
-                            self.body.turn = 108
-                sim = Sim(Running(), dt=.1)
-                relation = declared_relations(Running)[0]
-                self.assertEqual(relation.self_read, 1)
-                self.assertEqual(set(sim.state), {'ring', 'body.turn'})
-                edge = sim.program.edges[0]
-                self.assertEqual(edge.gives[0], edge.needs[1])
-                sim.move('ring', by=-40)
-                paused = sim.snapshot()
-                sim.move('ring', by=-500)
-                cleared = sim.snapshot()
-                sim.move('ring', by=-500)
-                self.assertEqual(sim.state['body.turn'], dict(cleared.bank)['body.turn'])
-                sim.restore(paused)
-                sim.move('ring', by=-500)
-                self.assertEqual(sim.snapshot(), cleared)
     def test_complete_example_keeps_class_and_slots(self):
         for site in (False, True):
             with self.subTest(site=site):
@@ -426,9 +335,8 @@ class ExistingJointTest(BaseNodeTest):
         node.turn = 12
         self.assertEqual(node.body.turn.value, 12)
 
-    def test_running_controls_and_constraint_keep_original_id(self):
-        class Running(AssemblyNode):
-            time = Time.running()
+    def test_controls_and_constraint_keep_original_id(self):
+        class Mounted(AssemblyNode):
             request = Driver(default=0)
             seat = Frame(at=(10, 0, 0))
             body = Dial()
@@ -438,22 +346,22 @@ class ExistingJointTest(BaseNodeTest):
             instructions = {'advance': Instruction(by={'request': 5}, duration=.1)}
             controls = {'turn': Turn(body, request, coordinate=mount),
                         'press': Button(body, 'advance', coordinate=mount)}
-        sim = Sim(Running(), dt=.1)
-        self.assertEqual(set(sim.state), {'request', 'body.turn'})
-        self.assertEqual(sim.move('request', to=120).status, 'blocked')
-        self.assertEqual(sim.state['body.turn'], 90)
-        self.assertTrue(all(c.coordinate == 'body.turn' for c in sim.program.controls))
+        sim = Sim(Mounted())
+        self.assertEqual({bound.coordinate for bound in sim._machine.bounds},
+                         {'body.turn'})
+        sim.signal('request', to=120)
+        happened = sim.run(1)
+        self.assertEqual([signal.status for signal in happened.signals],
+                         ['blocked'])
+        self.assertEqual(sim.node.body.turn.value, 90)
+        self.assertTrue(all(control.coordinate == 'body.turn'
+                            for control in sim._machine.controls))
         before = sim.snapshot()
-        sim.move('request', to=0)
+        sim.signal('request', to=0)
+        sim.run(1)
         sim.restore(before)
         self.assertEqual(sim.snapshot(), before)
-        self.assertEqual(len(sim.program.edges), 1)
-        from .test_running_document import document
-        published = document(sim.node)
-        self.assertEqual(published['version'], 11)
-        self.assertEqual(set(published['program']['coordinates']), {'request', 'body.turn'})
-        self.assertEqual(len(published['program']['edges']), 1)
-        self.assertNotIn('mount', published['program']['coordinates'])
+        self.assertEqual(sim.node.body.turn.value, 90)
 
     def test_derived_and_wiring_source_read_original(self):
         class Mount(AssemblyNode):

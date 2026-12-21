@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
 """Exports a node tree as a static, embeddable artifact: a manifest.json
-describing the tree (with raw, unevaluated operation expressions, so a
-viewer can animate $t client-side) plus the STL meshes of every rigid
+describing the tree (with raw, unevaluated operation expressions over the
+machine's bank, so a viewer runs the machine client-side) plus the STL
+meshes of every rigid
 node, deduplicated. This is the data layer of the export widget; the
 serialization mirrors what the published build snapshot serves to
 the live web app, but frozen on disk with no server.
@@ -28,8 +29,8 @@ from machinome._artifact import ArtifactChanged
 from machinome.manifest import project_root
 from . import one_layer
 from .serializer import (
-    DOCUMENT_FORMAT, DOCUMENT_VERSION, compiled_clocked, compiled_controls,
-    compiled_program, document_body, layer_table,
+    DOCUMENT_FORMAT, DOCUMENT_VERSION, compiled_machine, compiled_controls,
+    document_body, layer_table,
     drivers_table, instructions_table, serialize_node, symbolic_document,
 )
 from .app import (AppRefused, bundle, bundler, checked_entry, declared_app,
@@ -136,11 +137,10 @@ def _copy_artifact(source, target):
         raise
 
 
-def export_node(node, output_dir, fps=30, frames=360, widget=True,
-                viewer=None, layer=None):
+def export_node(node, output_dir, widget=True, viewer=None, layer=None):
     """Builds all STLs for `node`, then writes into `output_dir`:
 
-    - manifest.json: the serialized node tree plus animation parameters
+    - manifest.json: the serialized node tree and its machine
     - models/: one STL per distinct rigid artifact, keyed by its path
       relative to the build dir (so same-named scripts in different
       directories never collide, and identical instances deduplicate)
@@ -149,26 +149,14 @@ def export_node(node, output_dir, fps=30, frames=360, widget=True,
       the viewer named `viewer` (by default the web viewer) embeds, asked
       through the seam `machinome.viewer` before anything is written
 
-    The manifest always carries symbolic $t operations, and symbolic
-    named-driver operations beside them. Preserving both is this
-    producer's guarantee, not the caller's obligation: `node` is
-    returned to symbolic animation time before it is serialized, and
-    every declared driver in its tree is bound to its qualified token
-    for the duration of the walk, so a host that keyframed or stepped
-    it -- to read a mesh, run a test, or render one instant -- still
-    publishes the animated document rather than the constants that
-    keyframe or snapshot computed.
-
-    `node` is left in symbolic time afterwards; a previously set
-    keyframe is NOT restored, because an assembly's children can be
-    recreated objects on each render, so the only safe restore would
-    flatten a non-uniform nested keyframe. A caller wanting a numeric
-    pose back applies set_keyframe again. Driver bindings ARE restored,
-    because there is nothing to flatten: the symbolic mode binds every
-    declared driver of the tree by qualified id and puts back exactly
-    the per-instance snapshot each node held. A static PRESENTATION of an
-    export needs no frozen document: the widget's ?t= and ?autoplay=0
-    options render any instant of an animated one.
+    The manifest's operations are symbolic, over the machine's bank:
+    every declared driver in its tree is bound to its qualified token for
+    the duration of the walk, so a host that posed or stepped it -- to
+    read a mesh, run a test, or render one instant -- still publishes the
+    machine rather than the constants that pose computed, and the
+    bindings are restored afterwards. A static PRESENTATION of an export
+    needs no frozen document: the page's `?t=` runs the machine from rest
+    to an instant.
 
     The manifest also records the revision it was made from, as
     `source: {revision, dirty}`, when the project root is inside a Git
@@ -185,8 +173,8 @@ def export_node(node, output_dir, fps=30, frames=360, widget=True,
 
     `layer`, the key of a layer the model declares, exports the parts on
     that layer only: the tree is cut on the serialized whole tree (see
-    `one_layer`), every driver, state, instruction, program and clocked
-    object of the whole model is kept, the controls follow the cut tree, the
+    `one_layer`), every driver, state, instruction, program and machine
+    block of the whole model is kept, the controls follow the cut tree, the
     models and pieces of the parts dropped are never registered, pinned or
     copied, and the document carries a top-level `layer`. A key the model
     does not declare, a model that declares no layer and a layer holding no
@@ -223,7 +211,7 @@ def export_node(node, output_dir, fps=30, frames=360, widget=True,
             shutil.rmtree(staging, ignore_errors=True)
             raise ExportAppRefused(str(refused)) from None
     try:
-        manifest = _write_export(node, output_dir, fps, frames, viewer,
+        manifest = _write_export(node, output_dir, viewer,
                                  source, record, staging, layer)
     finally:
         if staging is not None:
@@ -235,7 +223,7 @@ def export_node(node, output_dir, fps=30, frames=360, widget=True,
     return manifest
 
 
-def _write_export(node, output_dir, fps, frames, viewer, source, app,
+def _write_export(node, output_dir, viewer, source, app,
                   staging, layer=None):
     """The manifest and the models of `export_node`, and the app's files
     bundled into `staging` when `app` names them. With `layer`, the
@@ -254,17 +242,11 @@ def _write_export(node, output_dir, fps, frames, viewer, source, app,
                 # model, so the export stays self-contained.
                 markings = {}
                 # Compiled BEFORE the symbolic walk, off the NUMERIC rest
-                # render, and `(None, None)` under any root but a running
-                # one -- so a model that declares no running time loads
-                # none of the simulation compiler.
-                program, initial = compiled_program(node)
-                # And the CLOCKED machine beside it, `(None, None)`
-                # under any root but a clocked one -- so a model that
-                # declares no `State` loads none of the clocked
-                # compiler (OpenSpec change
-                # ``publish-the-clocked-machine``, design section 15).
-                clocked, bank = compiled_clocked(node)
-                with symbolic_document(node) as (declarations, instructions):
+                # render: every document carries its machine, and the walk
+                # poses what the machine keeps memory for.
+                machine, bank = compiled_machine(node)
+                with symbolic_document(node, machine) as (declarations,
+                                                          instructions):
                     root = serialize_node(
                         node,
                         lambda rigid_node: models.setdefault(
@@ -280,20 +262,16 @@ def _write_export(node, output_dir, fps, frames, viewer, source, app,
                             ),
                     )
                     drivers = drivers_table(declarations)
-                    events = instructions_table(
-                        instructions,
-                        version_five_or_above=(program is not None
-                                               or clocked is not None))
+                    events = instructions_table(instructions)
 
-                controls = compiled_controls(program, initial)
+                controls = compiled_controls(None, bank, machine)
                 if layer is not None:
                     root, controls = _cut_one_layer(
                         node, root, controls, layer, inventory, models,
                         markings)
                 manifest = document_body(
-                    node, root, drivers, events, program,
-                    initial if program is not None else bank, fps, frames,
-                    controls=controls, clocked=clocked, app=app)
+                    node, root, drivers, events, None, bank,
+                    controls=controls, machine=machine, app=app)
                 if layer is not None:
                     # Producer-owned, as `source` is: `document_body` does
                     # not write it, so `viewer.json` never carries it.

@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 16,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "switch": {
       "default": 0.0,
@@ -17,12 +13,26 @@
       "scale": null
     }
   },
+  "states": {},
   "instructions": {},
+  "machine": {
+    "identity": "ecf873bbec2009d1d26584736b557270179800b8be00c5eee4235b81e3b9183a",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
+  },
   "root": {
     "name": "Cabin",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1797800719.8219185,
+    "mtime": 1797884540.301003,
     "operations": [],
     "children": [
       {
@@ -34,7 +44,7 @@
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "mtime": 1797800719.8219185,
+        "mtime": 1797884540.301003,
         "operations": [
           [
             "t",
@@ -57,7 +67,7 @@
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "mtime": 1797800719.8219185,
+        "mtime": 1797884540.301003,
         "operations": [
           [
             "t",
@@ -80,7 +90,7 @@
           "roughness": 0.05,
           "transmission_weight": 0.0
         },
-        "mtime": 1797800719.8219185,
+        "mtime": 1797884540.301003,
         "operations": [
           [
             "t",
@@ -103,7 +113,7 @@
           "roughness": 0.5,
           "transmission_weight": 1.0
         },
-        "mtime": 1797800719.8219185,
+        "mtime": 1797884540.301003,
         "operations": [
           [
             "t",
@@ -126,7 +136,7 @@
           "roughness": 0.5,
           "transmission_weight": 1.0
         },
-        "mtime": 1797800719.8219185,
+        "mtime": 1797884540.301003,
         "operations": [
           [
             "t",
@@ -149,7 +159,7 @@
           "roughness": 0.5,
           "transmission_weight": 0.3
         },
-        "mtime": 1797800719.8219185,
+        "mtime": 1797884540.301003,
         "operations": [
           [
             "t",
@@ -172,7 +182,7 @@
           "roughness": 0.3,
           "transmission_weight": 0.0
         },
-        "mtime": 1797800719.8219185,
+        "mtime": 1797884540.301003,
         "operations": [
           [
             "t",
@@ -188,7 +198,7 @@
             "name": "panel",
             "type": "LeafNode",
             "color": null,
-            "mtime": 1797800719.8219185,
+            "mtime": 1797884540.301003,
             "operations": [],
             "model": "models/materials_project/model-TrimPanel-3401556b7e8f.stl",
             "piece": "03c5c87cbec8"
@@ -202,7 +212,7 @@
               "roughness": 0.5,
               "transmission_weight": 1.0
             },
-            "mtime": 1797800719.8219185,
+            "mtime": 1797884540.301003,
             "operations": [
               [
                 "t",
@@ -222,7 +232,7 @@
         "name": "bare",
         "type": "LeafNode",
         "color": null,
-        "mtime": 1797800719.8219185,
+        "mtime": 1797884540.301003,
         "operations": [
           [
             "t",
@@ -240,7 +250,7 @@
         "name": "legacy",
         "type": "LeafNode",
         "color": "#5b6770",
-        "mtime": 1797800719.8219185,
+        "mtime": 1797884540.301003,
         "operations": [
           [
             "t",
@@ -258,7 +268,7 @@
         "name": "lamp",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1797800719.8219185,
+        "mtime": 1797884540.301003,
         "operations": [
           [
             "t",
@@ -283,7 +293,7 @@
                 "transmission_weight": 1.0
               }
             },
-            "mtime": 1797800719.8219185,
+            "mtime": 1797884540.301003,
             "operations": [],
             "model": "models/materials_project/model-Lens-4317a99a9cea.stl",
             "piece": "22171f535b5d"
@@ -475,7 +485,7 @@
     }
   ],
   "source": {
-    "revision": "f3e783b4e59af8d92d3915b5a066b67d3ca947c9",
+    "revision": "aadc37eace13b58e226b228ed4ac9466908bbcda",
     "dirty": true
   }
 }

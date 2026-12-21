@@ -1,0 +1,63 @@
+{
+  "about": "The tests that wait for a later task of OpenSpec unify-the-simulation-model (this package's openspec/changes/), each group with the task it waits for and why. Read by the Node runner (vitest.config.mjs), which does not run a test file listed here, and by the Python suite (tests/conftest.py), which does not collect a test file listed here and skips a test listed here with its reason. A test not on this list must pass. Each test is named from the package's directory; the task that takes a test up takes it off.",
+  "waiting": [
+    {
+      "task": "2.8",
+      "why": "each loads a YAML episode, which can say only model.timeMode normalized-loop and carries no take; with the time modes gone every view is posed by its take's bank, and the bundle and check read the take, so an episode's frames, render and check fail (reading the take's initial, identity or steps). Each is written again on a movie document, or deleted, by task 2.8, which names what each proved; pipeline/live.test.mjs and pipeline/movie-pipeline.test.mjs (above) also hold YAML tests of 2.8's list",
+      "tests": [
+        "machinome/movie/js/test/annotations.test.mjs",
+        "machinome/movie/js/test/camera.test.mjs",
+        "machinome/movie/js/test/graphic-overlays.test.mjs",
+        "machinome/movie/js/test/highlight.test.mjs",
+        "machinome/movie/js/test/keyframes.test.mjs",
+        "machinome/movie/js/test/review-samples.test.mjs",
+        "machinome/movie/js/test/source-only-shots.test.mjs",
+        "machinome/movie/js/test/text-animation.test.mjs",
+        "machinome/movie/js/test/transitions.test.mjs",
+        "machinome/movie/js/test/words.test.mjs",
+        "machinome/movie/js/test/workflow.test.mjs",
+        "machinome/movie/js/test/pipeline/incremental-rendering.test.mjs",
+        "machinome/movie/js/test/pipeline/pictures.test.mjs",
+        "machinome/movie/js/test/pipeline/provenance.test.mjs",
+        "machinome/movie/js/test/pipeline/review-pack.test.mjs",
+        "machinome/movie/js/test/pipeline/source-scenes.test.mjs",
+        "machinome/movie/js/test/browser/render.test.mjs",
+        "machinome/movie/js/test/browser/browser-seam.test.mjs",
+        "machinome/movie/js/test/browser/source-only-browser.test.mjs"
+      ]
+    },
+    {
+      "task": "2.8",
+      "why": "each loads a YAML episode in a file whose other tests film the seesaw's or the counter's take and run: an episode can say only model.timeMode normalized-loop and carries no take, so its frames, check and live session fail reading the take's initial or steps; task 2.8 names each of these tests (the converted episode of movie-document, the YAML episode's pipeline and its production.yaml reloading) and deletes it or writes it again on a movie document",
+      "tests": [
+        "machinome/movie/js/test/movie-document.test.mjs::a YAML episode is one chapter per shot, its offsets bit for bit, its duration a whole number of frames",
+        "machinome/movie/js/test/pipeline/live.test.mjs::a session on the YAML episode reloads when its production settings change, and refuses an excerpt source that left its pin",
+        "machinome/movie/js/test/pipeline/movie-pipeline.test.mjs::a YAML episode keeps its take keys, captions, measured words and frames",
+        "machinome/movie/js/test/pipeline/movie-pipeline.test.mjs::the YAML fixture episode is checked, previewed, rendered twice and reviewed"
+      ]
+    },
+    {
+      "task": "3.3",
+      "why": "the take surface of the player: the outline's take entry names no kind since task 2.5, and the player (player/index.ts) still chooses the loop transport for an entry without one, so the counter's take surface never reads /take.json; and the tour, now the seesaw's take, is still asserted on #take/loop with kind loop. Task 3.3 writes these again on a take (the stop before the first pose, the tour's surface #take/take sought to 5 s holding the bank at rise) and 3.5 builds the player's one take surface",
+      "tests": [
+        "machinome/movie/js/test/browser/player.test.mjs::the take surface poses the counter's take on the viewer alone: each mark clicked holds its recorded bank; a new generation attaches again, a new export remounts",
+        "machinome/movie/js/test/browser/player.test.mjs::on the tour: a dissolve and a wipe shown as cuts at their midpoints, a reframe drawn live, a fade in without its plate, and the loop on the take surface"
+      ]
+    },
+    {
+      "task": "3.4",
+      "why": "attachTake (transport/take.ts) refuses a take block without kind ('attachTake: take.kind is undefined; a take transport poses a clocked take'), and the counter's document, which both read, no longer writes take.kind; task 3.4 takes kind out of attachTake",
+      "tests": [
+        "machinome/movie/js/transport/take.test.ts",
+        "machinome/movie/js/test/browser/transport.test.mjs"
+      ]
+    },
+    {
+      "task": "5.2",
+      "why": "the framework manual's how-to (packages/machinome/docs/howto/declare-a-movie.rst) shows the seesaw's take as the fixture project held it before, class Playground(Loop) with marks = {...} and the readiness of a loop, and this test holds every line of the manual's examples to the fixture project's code; the fixture's Playground is now a Take of the seesaw's driver, and the manual's pages that name the loop are revised in task 5.2",
+      "tests": [
+        "tests/test_repository.py::test_the_manuals_examples_are_the_fixtures_code"
+      ]
+    }
+  ]
+}

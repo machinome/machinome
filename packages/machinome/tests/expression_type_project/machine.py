@@ -5,8 +5,7 @@
 """The fixture of `tests/expression_type_golden.py` (OpenSpec change
 `expression-type`).
 
-One assembly whose operations carry animation time and one driver through
-`machinome.math`, with a subexpression shared between them -- so the
+One assembly whose operations carry two drivers through `machinome.math`, with a subexpression shared between them -- so the
 compact closed text of an operation carries a `let` -- and one flexible
 leaf whose port is fed from the same values, so a flexible parameter
 carries an expression. What it pins is the text and publication of
@@ -47,9 +46,10 @@ class Coil(MolejoNode):
 
 
 class SharedMotion(AssemblyNode):
-    """Time and a driver, composed once and read in four places."""
+    """Two drivers, composed once and read in four places."""
 
     drive = Driver(default=0, range=(0, 90), unit=Label('deg'))
+    cycle = Driver(default=0.0)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -61,7 +61,7 @@ class SharedMotion(AssemblyNode):
         return [self.arm, self.slider, self.coil]
 
     def simulate(self):
-        phase = m.sin(self.time * 360 + self.drive)
+        phase = m.sin(self.cycle * 360 + self.drive)
         swing = m.clamp(phase * phase, 0, 1)
         self.arm.rotate(swing * 45 + phase, [0, 0, 1])
         self.slider.translate([m.cos(self.drive) * swing, swing + 1, 0])

@@ -8,13 +8,14 @@ OpenSpec change ``declare-controls-on-parts``. An assembly declares
 ``controls`` beside ``instructions``; ``Button(part, instruction)`` is a
 press and ``Turn(part, input)`` is a drag. The framework finds the
 gesture's coordinate by walking up from the part to the nearest ancestor
-whose joint the run banks, derives the ratio from the compiled program at
+that declares a joint, derives the ratio from that coordinate's chain at
 rest, and refuses everything it cannot resolve -- at class definition
-where the classes are known, at compile where the program is.
+where the classes are known, at simulation construction where the
+chains are.
 
-Nothing here moves anything: a control names a request ``trigger``,
-``move`` and ``rate`` already accept, and the run, the bank and the
-program's identity are exactly what they were.
+Nothing here moves anything: a control names a signal the simulation
+already accepts, and the bank and the machine's identity are exactly
+what they were.
 """
 
 import hashlib
@@ -22,7 +23,7 @@ import math
 
 from machinome.math import sin
 from machinome.motion.joints import Free, Prismatic, Revolute
-from machinome.motion.ports import RotationalPort, Time
+from machinome.motion.ports import RotationalPort
 from machinome.node.assembly import AssemblyNode
 from machinome.node.qualified import instance_path
 from machinome.simulation import (Button, Driver, Instruction, Sim,
@@ -47,17 +48,17 @@ from .running_project.machine import (AmbiguousCrank, Column, ColumnStack,
 from .running_project.parts import Block, Dial
 
 
-def controls_of(program):
-    """The compiled controls of `program`, by qualified name."""
-    return {control.name: control for control in program.controls}
+def controls_of(sim):
+    """The compiled controls of the simulation `sim`, by qualified
+    name."""
+    return {control.name: control for control in sim._machine.controls}
 
 
 class DeclarationTest(BaseNodeTest):
     """(2.1) A control is declared beside the instructions and found."""
 
-    def test_a_running_root_with_controls_constructs(self):
-        sim = Sim(Columns(), 0.1)
-        self.assertTrue(sim.running)
+    def test_a_root_with_controls_constructs(self):
+        sim = Sim(Columns())
         self.assertEqual(sorted(sim.instructions), ['Add one', 'Add ten'])
 
     def test_the_trees_qualified_controls_are_the_four_declared(self):
@@ -66,7 +67,7 @@ class DeclarationTest(BaseNodeTest):
                           'units dial'])
 
     def test_one_walk_returns_both_tables(self):
-        # THREE tables since the clocked discipline (OpenSpec change
+        # THREE tables since the discipline of a `State` (OpenSpec change
         # ``declare-the-state``): the declared states come from the same
         # pass rather than an additional one, and are empty for a model
         # that declares none.
@@ -87,7 +88,7 @@ class DeclarationTest(BaseNodeTest):
         self.assertEqual(instruction.by, {'units_entry': 1.0})
 
     def test_each_compiled_control_names_its_part_and_its_gesture(self):
-        compiled = controls_of(Sim(Columns(), 0.1).program)
+        compiled = controls_of(Sim(Columns()))
         self.assertEqual(sorted(compiled),
                          ['tens dial', 'turn tens', 'turn units',
                           'units dial'])
@@ -105,8 +106,8 @@ class DeclarationTest(BaseNodeTest):
                 self.assertEqual(entry.origin, (0.0, 0.0, 0.0))
 
     def test_a_button_names_a_declared_instruction(self):
-        sim = Sim(Columns(), 0.1)
-        compiled = controls_of(sim.program)
+        sim = Sim(Columns())
+        compiled = controls_of(sim)
         self.assertEqual(compiled['units dial'].kind, 'button')
         self.assertEqual(compiled['units dial'].instruction, 'Add one')
         self.assertEqual(compiled['tens dial'].instruction, 'Add ten')
@@ -114,7 +115,7 @@ class DeclarationTest(BaseNodeTest):
             self.assertIn(compiled[name].instruction, sim.instructions)
 
     def test_a_turn_names_the_input_the_author_declared(self):
-        compiled = controls_of(Sim(Columns(), 0.1).program)
+        compiled = controls_of(Sim(Columns()))
         self.assertEqual(compiled['turn units'].kind, 'turn')
         self.assertEqual(compiled['turn units'].input, 'units_entry')
         self.assertEqual(compiled['turn tens'].input, 'tens_entry')
@@ -122,40 +123,39 @@ class DeclarationTest(BaseNodeTest):
     def test_a_dial_two_inputs_reach_is_bound_to_the_one_named(self):
         """`tens.turn` is reached by BOTH inputs; the author said which
         one a hand on the tens dial means."""
-        program = Sim(Columns(), 0.1).program
-        reaching = {program.nodes[key].name: sorted(names)
-                    for key, names in program.sources.items()}
-        self.assertEqual(reaching['tens.turn'],
+        sim = Sim(Columns())
+        reached = sim._machine._reached
+        self.assertEqual(sorted(reached.get('tens.turn')),
                          ['tens_entry', 'units_entry'])
-        self.assertEqual(reaching['units.turn'], ['units_entry'])
-        self.assertEqual(controls_of(program)['turn tens'].input, 'tens_entry')
+        self.assertEqual(sorted(reached.get('units.turn')), ['units_entry'])
+        self.assertEqual(controls_of(sim)['turn tens'].input, 'tens_entry')
 
     def test_a_control_carries_no_state_and_moves_nothing(self):
-        sim = Sim(Columns(), 0.1)
+        sim = Sim(Columns())
         before = dict(sim.state)
         sim.run(1.0)
-        self.assertEqual(dict(sim.state), before)
+        self.assertEqual(dict(sim.state), dict(before, time=1.0))
 
 
 class QualificationTest(BaseNodeTest):
     """(2.2) A control on a child qualifies through its path."""
 
     def test_a_childs_control_takes_the_childs_path(self):
-        sim = Sim(ColumnStack(), 0.1)
-        compiled = controls_of(sim.program)
+        sim = Sim(ColumnStack())
+        compiled = controls_of(sim)
         self.assertEqual(sorted(compiled), ['column.dial', 'column.turn'])
         self.assertEqual(compiled['column.dial'].part,
                          ('column', 'arbor', 'dial'))
 
     def test_the_instruction_reference_qualifies_through_the_same_path(self):
-        sim = Sim(ColumnStack(), 0.1)
-        compiled = controls_of(sim.program)
+        sim = Sim(ColumnStack())
+        compiled = controls_of(sim)
         self.assertEqual(compiled['column.dial'].instruction, 'column.Add one')
         self.assertIn('column.Add one', sim.instructions)
 
     def test_the_input_qualifies_through_the_same_path(self):
-        sim = Sim(ColumnStack(), 0.1)
-        compiled = controls_of(sim.program)
+        sim = Sim(ColumnStack())
+        compiled = controls_of(sim)
         self.assertEqual(compiled['column.turn'].input, 'column.entry')
         self.assertIn('column.entry', sim.state)
 
@@ -165,7 +165,7 @@ class NearestJointTest(BaseNodeTest):
     coordinate."""
 
     def test_the_arbor_wins_over_the_root_and_the_dial(self):
-        compiled = controls_of(Sim(Columns(), 0.1).program)
+        compiled = controls_of(Sim(Columns()))
         entry = compiled['turn units']
         self.assertEqual(entry.joint, ('units',))
         self.assertNotEqual(entry.joint, ())
@@ -173,8 +173,8 @@ class NearestJointTest(BaseNodeTest):
 
     def test_the_walk_passes_through_an_assembly_declaring_nothing(self):
         node = DeepColumn()
-        sim = Sim(node, 0.1)
-        compiled = controls_of(sim.program)
+        sim = Sim(node)
+        compiled = controls_of(sim)
         entry = compiled['turn deep']
         self.assertEqual(entry.part, ('deep', 'holder', 'dial'))
         self.assertEqual(entry.joint, ('deep',))
@@ -194,7 +194,6 @@ class RefusalTest(BaseNodeTest):
     def test_a_controls_attribute_that_is_not_a_table_is_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Mistyped(AssemblyNode):
-                time = Time.running()
                 units = DialArbor()
                 controls = {'speed': 3}
 
@@ -205,7 +204,6 @@ class RefusalTest(BaseNodeTest):
     def test_a_controls_attribute_that_is_not_a_mapping_is_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Listed(AssemblyNode):
-                time = Time.running()
                 units = DialArbor()
                 controls = ['units']
 
@@ -221,7 +219,6 @@ class RefusalTest(BaseNodeTest):
     def test_a_coordinate_is_not_a_part(self):
         with self.assertRaises(TypeError) as raised:
             class Jointed(AssemblyNode):
-                time = Time.running()
                 entry = Driver(default=0.0, unit=Label('digit'))
                 units = DialArbor()
                 entry.drives(units.turn, ratio=-36.0)
@@ -234,7 +231,6 @@ class RefusalTest(BaseNodeTest):
     def test_a_joint_of_the_declaring_class_is_not_a_part(self):
         with self.assertRaises(TypeError) as raised:
             class OwnJoint(AssemblyNode):
-                time = Time.running()
                 entry = Driver(default=0.0, unit=Label('digit'))
                 spindle = Revolute(axis=(0, 0, 1))
                 entry.drives(spindle, ratio=1.0)
@@ -245,7 +241,6 @@ class RefusalTest(BaseNodeTest):
     def test_a_driver_is_not_a_part(self):
         with self.assertRaises(TypeError) as raised:
             class DriverPart(AssemblyNode):
-                time = Time.running()
                 entry = Driver(default=0.0, unit=Label('digit'))
                 units = DialArbor()
                 entry.drives(units.turn, ratio=-36.0)
@@ -256,7 +251,6 @@ class RefusalTest(BaseNodeTest):
     def test_a_repeated_child_names_one_part_per_copy(self):
         with self.assertRaises(TypeError) as raised:
             class Repeated(AssemblyNode):
-                time = Time.running()
                 entry = Driver(default=0.0, unit=Label('digit'))
                 bank = DialArbor().repeat(3)
                 entry.drives(bank.turn, ratio=-36.0)
@@ -268,7 +262,6 @@ class RefusalTest(BaseNodeTest):
     def test_a_list_held_child_is_refused_naming_the_list(self):
         with self.assertRaises(TypeError) as raised:
             class Listed(AssemblyNode):
-                time = Time.running()
                 entry = Driver(default=0.0, unit=Label('digit'))
                 bank = [DialArbor(), DialArbor()]
                 controls = {'press bank': Button(bank[0], 'Add one')}
@@ -281,7 +274,6 @@ class RefusalTest(BaseNodeTest):
     def test_a_whole_list_of_children_is_refused(self):
         with self.assertRaises(TypeError) as raised:
             class WholeList(AssemblyNode):
-                time = Time.running()
                 entry = Driver(default=0.0, unit=Label('digit'))
                 bank = [DialArbor(), DialArbor()]
                 controls = {'press bank': Button(bank, 'Add one')}
@@ -295,7 +287,6 @@ class RefusalTest(BaseNodeTest):
 
         with self.assertRaises(SidewaysReadError) as raised:
             class Misspelt(AssemblyNode):
-                time = Time.running()
                 entry = Driver(default=0.0, unit=Label('digit'))
                 units = DialArbor()
                 entry.drives(units.turn, ratio=-36.0)
@@ -311,7 +302,6 @@ class RefusalTest(BaseNodeTest):
 
         with self.assertRaises(TypeError) as raised:
             class Borrower(AssemblyNode):
-                time = Time.running()
                 entry = Driver(default=0.0, unit=Label('digit'))
                 units = DialArbor()
                 entry.drives(units.turn, ratio=-36.0)
@@ -329,7 +319,6 @@ class RefusalTest(BaseNodeTest):
 
         with self.assertRaises(TypeError) as raised:
             class Foreign(AssemblyNode):
-                time = Time.running()
                 entry = Driver(default=0.0, unit=Label('digit'))
                 units = DialArbor()
                 entry.drives(units.turn, ratio=-36.0)
@@ -343,7 +332,6 @@ class RefusalTest(BaseNodeTest):
     def test_an_input_named_by_a_string_is_refused(self):
         with self.assertRaises(TypeError) as raised:
             class Stringly(AssemblyNode):
-                time = Time.running()
                 entry = Driver(default=0.0, unit=Label('digit'))
                 units = DialArbor()
                 entry.drives(units.turn, ratio=-36.0)
@@ -353,7 +341,7 @@ class RefusalTest(BaseNodeTest):
 
     def test_a_button_naming_no_declared_instruction_is_refused(self):
         with self.assertRaises(ValueError) as raised:
-            Sim(Unnamed(), 0.1)
+            Sim(Unnamed())
         message = str(raised.exception)
         self.assertIn('Add two', message)
         self.assertIn('Add one', message)
@@ -361,7 +349,7 @@ class RefusalTest(BaseNodeTest):
 
     def test_a_part_nothing_run_owned_moves_is_refused(self):
         with self.assertRaises(ValueError) as raised:
-            Sim(Unposed(), 0.1)
+            Sim(Unposed())
         message = str(raised.exception)
         self.assertIn('frame', message)
         self.assertIn('press frame', message)
@@ -369,7 +357,7 @@ class RefusalTest(BaseNodeTest):
 
     def test_a_turn_on_a_coordinate_that_does_not_turn_is_refused(self):
         with self.assertRaises(ValueError) as raised:
-            Sim(Sliding(), 0.1)
+            Sim(Sliding())
         message = str(raised.exception)
         self.assertIn('carriage.travel', message)
         self.assertIn('translational', message)
@@ -377,7 +365,7 @@ class RefusalTest(BaseNodeTest):
 
     def test_a_turn_whose_input_does_not_reach_the_part_is_refused(self):
         with self.assertRaises(ValueError) as raised:
-            Sim(Unreached(), 0.1)
+            Sim(Unreached())
         message = str(raised.exception)
         self.assertIn('units.turn', message)
         self.assertIn('tens_entry', message)
@@ -385,7 +373,7 @@ class RefusalTest(BaseNodeTest):
 
     def test_a_node_declaring_two_joints_is_refused(self):
         with self.assertRaises(ValueError) as raised:
-            Sim(TwoJoints(), 0.1)
+            Sim(TwoJoints())
         message = str(raised.exception)
         self.assertIn('swing', message)
         self.assertIn('lift', message)
@@ -393,47 +381,33 @@ class RefusalTest(BaseNodeTest):
 
     def test_a_joint_owning_several_coordinates_is_refused(self):
         with self.assertRaises(ValueError) as raised:
-            Sim(FreePosed(), 0.1)
+            Sim(FreePosed())
         message = str(raised.exception)
         self.assertIn('pose', message)
         self.assertIn('yaw', message)
         self.assertIn('ONE coordinate', message)
 
-    def test_a_control_without_a_running_root_is_refused_at_construction(self):
+    def test_a_control_on_a_root_with_no_state_is_compiled(self):
         for factory in (NotRunning, LoopingControls):
             with self.subTest(root=factory.__name__):
-                with self.assertRaises(TypeError) as raised:
-                    Sim(factory(), 0.1)
-                message = str(raised.exception)
-                self.assertIn(factory.__name__, message)
-                self.assertIn('units dial', message)
-                self.assertIn('Time.running()', message)
+                compiled = controls_of(Sim(factory()))
+                self.assertIn('units dial', compiled)
 
 
 class IdentityTest(BaseNodeTest):
-    """(2.5) A control changes nothing the run computes."""
+    """(2.5) A control changes nothing the machine computes."""
 
-    def programs(self):
-        return Sim(Columns(), 0.1)._run, Sim(ColumnsBare(), 0.1)._run
+    def machines(self):
+        return Sim(Columns())._machine, Sim(ColumnsBare())._machine
 
-    def test_the_bank_the_edges_and_the_sources_are_the_same(self):
-        controlled, bare = self.programs()
+    def test_the_bank_and_the_relations_are_the_same(self):
+        controlled, bare = self.machines()
         self.assertEqual(controlled.bank, bare.bank)
-        self.assertEqual(
-            [program.nodes[key].name
-             for program in (controlled.program,) for key in program.nodes],
-            [program.nodes[key].name
-             for program in (bare.program,) for key in program.nodes])
-        self.assertEqual(controlled.program.described().split('\n')[1:],
-                         bare.program.described().split('\n')[1:])
-        self.assertEqual(
-            {controlled.program.nodes[key].name: sorted(names)
-             for key, names in controlled.program.sources.items()},
-            {bare.program.nodes[key].name: sorted(names)
-             for key, names in bare.program.sources.items()})
+        self.assertEqual(controlled.described().split('\n')[1:],
+                         bare.described().split('\n')[1:])
 
     def test_described_mentions_no_control(self):
-        described = Sim(Columns(), 0.1).program.described()
+        described = Sim(Columns())._machine.described()
         for name in ('units dial', 'tens dial', 'turn units', 'turn tens',
                      'control'):
             self.assertNotIn(name, described)
@@ -442,113 +416,21 @@ class IdentityTest(BaseNodeTest):
         """`described()`'s first line names the ROOT CLASS, so a twin
         under another name necessarily hashes differently; align that
         one line and the digests are equal."""
-        controlled, bare = self.programs()
-        lines = bare.program.described().split('\n')
-        lines[0] = controlled.program.described().split('\n')[0]
+        controlled, bare = self.machines()
+        lines = bare.described().split('\n')
+        lines[0] = controlled.described().split('\n')[0]
         aligned = hashlib.sha256('\n'.join(lines).encode()).hexdigest()
-        self.assertEqual(aligned, controlled.program.identity)
+        self.assertEqual(aligned, controlled.identity)
 
-    def test_the_two_step_identically(self):
-        controlled = Sim(Columns(), 0.1)
-        bare = Sim(ColumnsBare(), 0.1)
+    def test_the_two_move_identically(self):
+        controlled = Sim(Columns())
+        bare = Sim(ColumnsBare())
         for sim in (controlled, bare):
-            sim.move('units_entry', by=3.0, duration=0.5)
+            sim.signal('units_entry', by=3.0, duration=0.5)
             sim.run(0.5)
-            sim.move('tens_entry', by=-2.0, duration=0.3)
+            sim.signal('tens_entry', by=-2.0, duration=0.3)
             sim.run(0.5)
         self.assertEqual(dict(controlled.state), dict(bare.state))
-
-
-class ProgramArithmeticTest(BaseNodeTest):
-    """(4.1, 4.2) The measurement and the tick share one implementation.
-
-    `_values` and `_deltas` move off `Run` and onto `Program`, so "the
-    bank plus the intermediates" and "one input's displacement" have one
-    implementation rather than two to keep in step; `response` is that
-    arithmetic with one input displaced and no command, no stop, no
-    staging and no record. The cases below are what keeps the two call
-    sites honest now that there are two.
-    """
-
-    machines = ('Train', 'Carry', 'Columns')
-
-    def factory(self, name):
-        from .running_project import machine
-
-        return getattr(machine, name)
-
-    def test_values_of_is_the_runs_own(self):
-        for name in self.machines:
-            with self.subTest(machine=name):
-                sim = Sim(self.factory(name)(), 0.1)
-                run = sim._run
-                rest = dict(run.bank)
-                self.assertEqual(run._values(rest),
-                                 run.program.values_of(rest))
-                moved = {identifier: value + 3.0
-                         for identifier, value in rest.items()}
-                self.assertEqual(run._values(moved),
-                                 run.program.values_of(moved))
-
-    def test_deltas_of_is_the_runs_own(self):
-        for name in self.machines:
-            with self.subTest(machine=name):
-                sim = Sim(self.factory(name)(), 0.1)
-                run = sim._run
-                for admissions in ({}, {run.program.inputs[0][0]: 0.5}):
-                    self.assertEqual(run._deltas(admissions),
-                                     run.program.deltas_of(admissions))
-
-    def test_response_reproduces_the_run_bit_for_bit(self):
-        eps = 2.0 ** -20
-        for name in ('Columns', 'Carry', 'CarryLead', 'Ranged'):
-            factory = self.factory(name)
-            reference = Sim(factory(), 0.1)
-            rest = dict(reference._run.bank)
-            program = reference.program
-            for input_id, _declaration in program.inputs:
-                for displacement in (eps, -eps):
-                    with self.subTest(machine=name, input=input_id,
-                                      eps=displacement):
-                        measured = program.response(rest, input_id,
-                                                    displacement)
-                        fresh = Sim(factory(), 0.1)
-                        fresh.move(input_id, by=displacement, duration=0)
-                        for identifier in sorted(rest):
-                            self.assertEqual(
-                                measured[identifier],
-                                fresh.state[identifier] - rest[identifier],
-                                identifier)
-
-    def test_response_seeds_the_banks_own_units(self):
-        """The bank of a SCALED or INTEGER driver is native, so
-        `response` seeds a native displacement: converted through
-        `Driver.native`, exactly as `move` converts a design-unit
-        travel, the two agree for that driver too."""
-        from .running_project.machine import Stepping
-
-        reference = Sim(Stepping(), 0.1)
-        rest = dict(reference._run.bank)
-        declaration = dict(reference.program.inputs)['feed']
-        for by in (0.0125, -0.0125, 0.025):
-            with self.subTest(by=by):
-                measured = reference.program.response(
-                    rest, 'feed', declaration.native(by))
-                fresh = Sim(Stepping(), 0.1)
-                fresh.move('feed', by=by, duration=0)
-                for identifier in sorted(rest):
-                    self.assertEqual(
-                        measured[identifier],
-                        fresh.state[identifier] - rest[identifier],
-                        identifier)
-
-    def test_response_holds_every_other_input_at_zero(self):
-        program = Sim(Columns(), 0.1).program
-        rest = dict(Sim(Columns(), 0.1)._run.bank)
-        forward = program.response(rest, 'tens_entry', 2.0 ** -20)
-        self.assertEqual(forward['units.turn'], 0.0)
-        self.assertEqual(forward['units_entry'], 0.0)
-        self.assertEqual(forward['tens_entry'], 2.0 ** -20)
 
 
 class GestureGeometryTest(BaseNodeTest):
@@ -571,7 +453,7 @@ class GestureGeometryTest(BaseNodeTest):
 
     def test_a_centred_joint_turns_about_its_own_origin(self):
         node = Columns()
-        compiled = controls_of(Sim(node, 0.1).program)
+        compiled = controls_of(Sim(node))
         for name, child in (('turn units', 'units'), ('turn tens', 'tens')):
             with self.subTest(control=name):
                 arbor = getattr(node, child)
@@ -582,7 +464,7 @@ class GestureGeometryTest(BaseNodeTest):
 
     def test_an_off_centre_joint_publishes_the_point_it_turns_about(self):
         node = OffCentre()
-        compiled = controls_of(Sim(node, 0.1).program)
+        compiled = controls_of(Sim(node))
         axis, origin = self.placed(node.units, type(node.units).turn)
         for name in ('units dial', 'turn units'):
             with self.subTest(control=name):
@@ -597,7 +479,7 @@ class GestureGeometryTest(BaseNodeTest):
         builds the placement, and the entry carries what `place` used.
         """
         node = SiteTurned()
-        compiled = controls_of(Sim(node, 0.1).program)
+        compiled = controls_of(Sim(node))
         joint = type(node.holder).turn
         self.assertTrue(joint._declared_at_site)
         axis, origin = self.placed(node.holder, joint)
@@ -612,20 +494,30 @@ class GestureGeometryTest(BaseNodeTest):
 
 
 class RatioTest(BaseNodeTest):
-    """(6.1-6.4) `per_unit` is measured off the compiled program, at
+    """(6.1-6.4) `per_unit` is measured off the coordinate's chain, at
     rest, in both directions.
 
-    The author would only be restating a relation the program already
-    holds, and a number stated twice is a number that drifts. `response`
-    seeds its displacement in the BANK's own units -- native for a
+    The author would only be restating a relation the machine already
+    holds, and a number stated twice is a number that drifts. The
+    displacement is seeded in the BANK's own units -- native for a
     driver that declares a scale or an integer dtype -- and the entry
     publishes coordinate units per DESIGN unit, which is the one
     conversion `Driver.native` already owns.
     """
 
     def table(self, factory):
-        sim = Sim(factory(), 0.1)
-        return sim.program.published_controls(dict(sim.initial.bank))
+        return Sim(factory())._machine.published_controls()
+
+    def response(self, sim, input_id, displacement, coordinate):
+        """How far `coordinate` moves at rest with `input_id` displaced
+        by `displacement` native units, read off its chain."""
+        from machinome.expression_graph import GraphValue
+
+        machine = sim._machine
+        chain = GraphValue(machine._reached.chain(coordinate))
+        rest = dict(machine.initial.values)
+        moved = dict(rest, **{input_id: rest[input_id] + displacement})
+        return chain.evaluate(moved) - chain.evaluate(rest)
 
     def test_the_ratio_is_the_exact_affine_factor(self):
         table = self.table(Columns)
@@ -642,14 +534,14 @@ class RatioTest(BaseNodeTest):
         native units ONCE, so anything below half a step is no step at
         all: the measurement displaces by one native unit and divides by
         what that unit is worth in design units."""
-        sim = Sim(Stepping(), 0.1)
-        rest = dict(sim.initial.bank)
         # The naive displacement moves the part not at all -- which is
         # what the raised one exists to avoid.
-        fresh = Sim(Stepping(), 0.1)
-        fresh.move('feed', by=2.0 ** -20, duration=0)
-        self.assertEqual(fresh.state['units.turn'], rest['units.turn'])
-        table = sim.program.published_controls(rest)
+        fresh = Sim(Stepping())
+        rest = fresh.node.units.turn.value
+        fresh.signal('feed', by=2.0 ** -20)
+        fresh.run(1)
+        self.assertEqual(fresh.node.units.turn.value, rest)
+        table = self.table(Stepping)
         # One native unit is 0.0125 mm and turns the dial -36 degrees.
         self.assertEqual(table['turn units']['per_unit'], -36.0 / 0.0125)
         self.assertEqual(table['turn units']['per_unit'], -2880.0)
@@ -659,16 +551,13 @@ class RatioTest(BaseNodeTest):
         couples them -- and moves it by nothing where the cam sits
         between its ramps. Reaching is necessary and not sufficient, and
         this is what catches the difference."""
-        sim = Sim(Unmoved(), 0.1)
-        rest = dict(sim.initial.bank)
-        program = sim.program
-        reaching = program.sources[program.keys['tens.turn']]
-        self.assertIn('units_entry', reaching)
+        sim = Sim(Unmoved())
+        self.assertIn('units_entry', sim._machine._reached.get('tens.turn'))
         for eps in (2.0 ** -20, -2.0 ** -20):
-            self.assertEqual(program.response(rest, 'units_entry',
-                                              eps)['tens.turn'], 0.0)
+            self.assertEqual(
+                self.response(sim, 'units_entry', eps, 'tens.turn'), 0.0)
         with self.assertRaises(ValueError) as raised:
-            program.published_controls(rest)
+            sim._machine.published_controls()
         message = str(raised.exception)
         self.assertIn('turn tens', message)
         self.assertIn('units_entry', message)
@@ -676,10 +565,9 @@ class RatioTest(BaseNodeTest):
         self.assertIn('does not move', message)
 
     def test_a_two_sided_disagreement_is_refused(self):
-        sim = Sim(KinkedControl(), 0.1)
-        rest = dict(sim.initial.bank)
+        sim = Sim(KinkedControl())
         with self.assertRaises(ValueError) as raised:
-            sim.program.published_controls(rest)
+            sim._machine.published_controls()
         message = str(raised.exception)
         self.assertIn('turn units', message)
         self.assertIn('units.turn', message)
@@ -688,24 +576,21 @@ class RatioTest(BaseNodeTest):
         self.assertIn('-5.0', message)
 
     def test_a_smooth_non_affine_law_is_admitted(self):
-        """The window is the control measurement's own `1e-3`, not the
-        program's `1e-9` agreement: a two-sided finite difference over a
-        law that curves disagrees by far more than `1e-9`, and a law
-        that curves is explicitly permitted -- the pointer leads or lags
-        the part and nothing is ever wrong."""
-        from machinome.simulation.program import (_CONTROL_AGREEMENT,
-                                                   _agreement)
+        """The window is the control measurement's own `1e-3`, far wider
+        than a solver's agreement of `1e-9`: a two-sided finite
+        difference over a law that curves disagrees by far more than
+        `1e-9`, and a law that curves is explicitly permitted -- the
+        pointer leads or lags the part and nothing is ever wrong."""
+        from machinome.simulation.solving import _CONTROL_AGREEMENT
 
-        sim = Sim(SmoothControl(), 0.1)
-        rest = dict(sim.initial.bank)
+        sim = Sim(SmoothControl())
         eps = 2.0 ** -20
-        forward = sim.program.response(rest, 'crank', eps)['units.turn'] / eps
-        backward = sim.program.response(rest, 'crank',
-                                        -eps)['units.turn'] / -eps
+        forward = self.response(sim, 'crank', eps, 'units.turn') / eps
+        backward = self.response(sim, 'crank', -eps, 'units.turn') / -eps
         gap = abs(forward - backward) / max(abs(forward), abs(backward))
-        self.assertGreater(gap, _agreement())
+        self.assertGreater(gap, 1e-9)
         self.assertLess(gap, _CONTROL_AGREEMENT)
-        table = sim.program.published_controls(rest)
+        table = sim._machine.published_controls()
         self.assertEqual(table['turn units']['per_unit'], forward)
         # 90 * sin(a) at 89 degrees, per degree.
         self.assertAlmostEqual(table['turn units']['per_unit'],
@@ -713,11 +598,10 @@ class RatioTest(BaseNodeTest):
                                * math.pi / 180, places=6)
 
     def test_the_published_reading_is_the_forward_one(self):
-        sim = Sim(SmoothControl(), 0.1)
-        rest = dict(sim.initial.bank)
+        sim = Sim(SmoothControl())
         eps = 2.0 ** -20
-        forward = sim.program.response(rest, 'crank', eps)['units.turn'] / eps
-        table = sim.program.published_controls(rest)
+        forward = self.response(sim, 'crank', eps, 'units.turn') / eps
+        table = sim._machine.published_controls()
         self.assertEqual(table['turn units']['per_unit'], forward)
 
 
@@ -743,16 +627,16 @@ class InheritanceTest(BaseNodeTest):
         self.assertFalse(Emptied._declares_controls)
         self.assertEqual(Emptied.controls, {})
         # Neither door refuses it: it declares no control.
-        sim = Sim(Emptied(), 0.1)
+        sim = Sim(Emptied())
         self.assertEqual(sim.controls, {})
 
     def test_an_emptied_table_publishes_no_controls_key(self):
-        from .test_running_document import bound, document
+        from .base import published_document
 
         class EmptiedToo(NotRunning):
             controls = {}
 
-        published = document(bound(EmptiedToo()))
+        published = published_document(EmptiedToo())
         self.assertNotIn('controls', published)
 
     def test_a_class_declaring_no_controls_carries_no_flag(self):
@@ -770,7 +654,7 @@ class SlideTest(BaseNodeTest):
     """
 
     def test_a_slide_over_a_single_prismatic_joint_is_admitted(self):
-        compiled = controls_of(Sim(Selector(), 0.1).program)
+        compiled = controls_of(Sim(Selector()))
         entry = compiled['slide selector']
         self.assertEqual(entry.kind, 'slide')
         self.assertEqual(entry.part, ('selector', 'knob'))
@@ -780,8 +664,8 @@ class SlideTest(BaseNodeTest):
         self.assertEqual(entry.axis, (0, 1, 0))
 
     def test_a_press_on_a_sliding_part_names_the_same_instruction(self):
-        sim = Sim(Selector(), 0.1)
-        entry = controls_of(sim.program)['press selector']
+        sim = Sim(Selector())
+        entry = controls_of(sim)['press selector']
         self.assertEqual(entry.kind, 'button')
         self.assertEqual(entry.instruction, 'One detent')
         self.assertIn('One detent', sim.instructions)
@@ -789,7 +673,7 @@ class SlideTest(BaseNodeTest):
 
     def test_a_slide_over_a_rotational_coordinate_is_refused(self):
         with self.assertRaises(ValueError) as raised:
-            Sim(SlidingTurn(), 0.1)
+            Sim(SlidingTurn())
         message = str(raised.exception)
         self.assertIn('units.turn', message)
         self.assertIn('rotational', message)
@@ -798,7 +682,6 @@ class SlideTest(BaseNodeTest):
     def test_a_slide_names_its_input_by_declaration(self):
         with self.assertRaises(TypeError) as raised:
             class Stringly(AssemblyNode):
-                time = Time.running()
                 setting = Driver(default=0.0, unit=Label('step'))
                 selector = SlideKnob()
                 setting.drives(selector.travel, ratio=6.0)
@@ -812,7 +695,6 @@ class SlideTest(BaseNodeTest):
 
         with self.assertRaises(TypeError) as raised:
             class Foreign(AssemblyNode):
-                time = Time.running()
                 setting = Driver(default=0.0, unit=Label('step'))
                 selector = SlideKnob()
                 setting.drives(selector.travel, ratio=6.0)
@@ -825,14 +707,13 @@ class SlideTest(BaseNodeTest):
     def test_a_slide_whose_input_does_not_reach_the_part_is_refused(self):
         with self.assertRaises(ValueError) as raised:
             class Unreaching(AssemblyNode):
-                time = Time.running()
                 setting = Driver(default=0.0, unit=Label('step'))
                 spare = Driver(default=0.0, unit=Label('step'))
                 selector = SlideKnob()
                 setting.drives(selector.travel, ratio=6.0)
                 controls = {'slide': Slide(selector.knob, spare)}
 
-            Sim(Unreaching(), 0.1)
+            Sim(Unreaching())
         message = str(raised.exception)
         self.assertIn('selector.travel', message)
         self.assertIn('setting', message)
@@ -840,7 +721,6 @@ class SlideTest(BaseNodeTest):
     def test_a_coordinate_is_not_a_part_for_a_slide_either(self):
         with self.assertRaises(TypeError) as raised:
             class Jointed(AssemblyNode):
-                time = Time.running()
                 setting = Driver(default=0.0, unit=Label('step'))
                 selector = SlideKnob()
                 setting.drives(selector.travel, ratio=6.0)
@@ -860,7 +740,7 @@ class SelectionTest(BaseNodeTest):
     """
 
     def test_one_body_is_lifted_and_turned_independently(self):
-        compiled = controls_of(Sim(Crank(), 0.1).program)
+        compiled = controls_of(Sim(Crank()))
         self.assertEqual(sorted(compiled),
                          ['lift crank', 'rotate crank', 'turn crank'])
         for name, kind, coordinate in (
@@ -875,26 +755,26 @@ class SelectionTest(BaseNodeTest):
                 self.assertEqual(entry.joint, ('crank',))
 
     def test_each_selection_carries_its_own_joints_geometry(self):
-        compiled = controls_of(Sim(Crank(), 0.1).program)
+        compiled = controls_of(Sim(Crank()))
         self.assertEqual(compiled['rotate crank'].axis, (0, 0, 1))
         self.assertEqual(compiled['rotate crank'].origin, (0.0, 12.0, 0.0))
         self.assertEqual(compiled['lift crank'].axis, (0, 0, 1))
 
     def test_each_input_is_the_one_that_reaches_the_selected_coordinate(self):
-        compiled = controls_of(Sim(Crank(), 0.1).program)
+        compiled = controls_of(Sim(Crank()))
         self.assertEqual(compiled['rotate crank'].input, 'rotation')
         self.assertEqual(compiled['lift crank'].input, 'elevation')
 
     def test_ambiguity_is_still_refused_without_a_selection(self):
         with self.assertRaises(ValueError) as raised:
-            Sim(AmbiguousCrank(), 0.1)
+            Sim(AmbiguousCrank())
         message = str(raised.exception)
         self.assertIn('turn', message)
         self.assertIn('lift', message)
         self.assertIn('ONE coordinate', message)
 
     def test_an_ancestor_coordinate_is_reachable_past_a_nearer_joint(self):
-        compiled = controls_of(Sim(Register(), 0.1).program)
+        compiled = controls_of(Sim(Register()))
         shift = compiled['shift register']
         self.assertEqual(shift.part, ('register', 'marker', 'knob'))
         self.assertEqual(shift.joint, ('register',))
@@ -906,7 +786,7 @@ class SelectionTest(BaseNodeTest):
 
     def test_a_selection_cannot_reach_sideways(self):
         with self.assertRaises(ValueError) as raised:
-            Sim(Sideways(), 0.1)
+            Sim(Sideways())
         message = str(raised.exception)
         self.assertIn('lift crank', message)
         self.assertIn('selector.travel', message)
@@ -914,7 +794,7 @@ class SelectionTest(BaseNodeTest):
 
     def test_selecting_a_joint_does_not_unpack_it(self):
         with self.assertRaises(ValueError) as raised:
-            Sim(FreeSelected(), 0.1)
+            Sim(FreeSelected())
         message = str(raised.exception)
         self.assertIn('pose', message)
         self.assertIn('yaw', message)
@@ -923,7 +803,6 @@ class SelectionTest(BaseNodeTest):
     def test_a_selection_that_is_not_a_joint_is_refused_where_written(self):
         with self.assertRaises(TypeError) as raised:
             class Numeric(AssemblyNode):
-                time = Time.running()
                 rotation = Driver(default=0.0, unit=Label('turn'))
                 crank = CrankBody()
                 rotation.drives(crank.turn, ratio=360.0)
@@ -940,7 +819,6 @@ class SelectionTest(BaseNodeTest):
 
         with self.assertRaises(TypeError) as raised:
             class Borrower(AssemblyNode):
-                time = Time.running()
                 rotation = Driver(default=0.0, unit=Label('turn'))
                 crank = CrankBody()
                 rotation.drives(crank.turn, ratio=360.0)
@@ -956,7 +834,7 @@ class SelectionTest(BaseNodeTest):
         """A linear formula over coordinates reads as a coordinate and
         poses nothing; a gesture is a JOINT's motion."""
         with self.assertRaises(ValueError) as raised:
-            Sim(DerivedSelected(), 0.1)
+            Sim(DerivedSelected())
         message = str(raised.exception)
         self.assertIn('turn body', message)
         self.assertIn('pair.spread', message)
@@ -969,7 +847,6 @@ class SelectionTest(BaseNodeTest):
 
         with self.assertRaises(TypeError) as raised:
             class Plain(AssemblyNode):
-                time = Time.running()
                 entry = Driver(default=0.0, unit=Label('deg'))
                 units = DialArbor()
                 spin = Wheel()
@@ -983,73 +860,69 @@ class SelectionTest(BaseNodeTest):
         self.assertIn('spin.turn', message)
 
     def test_a_selection_changes_neither_the_bank_nor_the_identity(self):
-        """The program of a two-freedom body is what it is with no
+        """The machine of a two-freedom body is what it is with no
         control at all: selection is a reading of the tree, and it adds
-        no joint, no edge and no source."""
-        selected = Sim(Crank(), 0.1)
-        bare = Sim(CrankBare(), 0.1)
+        no joint, no relation and no input."""
+        selected = Sim(Crank())
+        bare = Sim(CrankBare())
         self.assertEqual(dict(selected.state), dict(bare.state))
-        self.assertEqual(selected.program.described().split('\n')[1:],
-                         bare.program.described().split('\n')[1:])
-        self.assertEqual(
-            {selected.program.nodes[key].name: sorted(names)
-             for key, names in selected.program.sources.items()},
-            {bare.program.nodes[key].name: sorted(names)
-             for key, names in bare.program.sources.items()})
+        self.assertEqual(selected._machine.described().split('\n')[1:],
+                         bare._machine.described().split('\n')[1:])
         # The identity itself, with the one line that names the ROOT
         # CLASS aligned -- a twin under another name necessarily hashes
         # differently, and nothing else may.
-        lines = bare.program.described().split('\n')
-        lines[0] = selected.program.described().split('\n')[0]
+        lines = bare._machine.described().split('\n')
+        lines[0] = selected._machine.described().split('\n')[0]
         self.assertEqual(
             hashlib.sha256('\n'.join(lines).encode()).hexdigest(),
-            selected.program.identity)
-        described = selected.program.described()
+            selected.identity)
+        described = selected._machine.described()
         for name in ('lift crank', 'rotate crank', 'control'):
             self.assertNotIn(name, described)
 
-    def test_the_two_step_identically(self):
-        selected = Sim(Crank(), 0.1)
-        bare = Sim(CrankBare(), 0.1)
+    def test_the_two_move_identically(self):
+        selected = Sim(Crank())
+        bare = Sim(CrankBare())
         for sim in (selected, bare):
-            sim.move('rotation', by=0.5, duration=0.5)
+            sim.signal('rotation', by=0.5, duration=0.5)
             sim.run(0.5)
-            sim.move('elevation', by=-2.0, duration=0.3)
+            sim.signal('elevation', by=-2.0, duration=0.3)
             sim.run(0.5)
         self.assertEqual(dict(selected.state), dict(bare.state))
 
 
 class InterlockedSlideTest(BaseNodeTest):
-    """(1.3) A sliding control is a `move` request and nothing else.
+    """(1.3) A sliding control is a signal and nothing else.
 
     The gate's plug may turn only while both pins stand in the shear
-    line, and its key is what lifts them. A request issued through the
-    key's sliding control is admitted exactly as the same ordinary move
-    is, and it repositions nothing.
+    line, and its key is what lifts them. A signal sent through the
+    key's sliding control is admitted exactly as the same ordinary
+    signal is, and it repositions nothing.
     """
 
     def outcome(self, sim, identifier, by):
-        sim.move(identifier, by=by, duration=0.5)
+        sim.signal(identifier, by=by, duration=0.5)
         return sim.run(0.5)
 
-    def test_a_slide_admits_what_the_ordinary_move_admits(self):
-        touched = Sim(GateTouched(), 0.1)
-        plain = Sim(Gate(), 0.1)
+    def test_a_slide_admits_what_the_ordinary_signal_admits(self):
+        touched = Sim(GateTouched())
+        plain = Sim(Gate())
         for sim in (touched, plain):
             self.outcome(sim, 'feed', 4.0)
             self.outcome(sim, 'twist', 30.0)
         self.assertEqual(dict(touched.state), dict(plain.state))
 
     def test_a_blocked_turn_does_not_move_the_key(self):
-        sim = Sim(GateTouched(), 0.1)
-        before = dict(sim.state)
+        sim = Sim(GateTouched())
+        key = sim.node.key.travel.value
+        pin = sim.node.p1.lift.value
         self.outcome(sim, 'twist', 30.0)
-        self.assertEqual(sim.state['key.travel'], before['key.travel'])
-        self.assertEqual(sim.state['p1.lift'], before['p1.lift'])
+        self.assertEqual(sim.node.key.travel.value, key)
+        self.assertEqual(sim.node.p1.lift.value, pin)
 
-    def test_the_controls_do_not_change_the_program(self):
-        touched = Sim(GateTouched(), 0.1).program
-        plain = Sim(Gate(), 0.1).program
+    def test_the_controls_do_not_change_the_machine(self):
+        touched = Sim(GateTouched())._machine
+        plain = Sim(Gate())._machine
         self.assertEqual(touched.described().split('\n')[1:],
                          plain.described().split('\n')[1:])
 
@@ -1066,8 +939,8 @@ class PlacementSpanTest(BaseNodeTest):
     """
 
     def compiled(self, factory):
-        sim = Sim(factory(), 0.1)
-        return sim, controls_of(sim.program)
+        sim = Sim(factory())
+        return sim, controls_of(sim)
 
     def test_an_inferred_rotational_control_publishes_no_span(self):
         _sim, compiled = self.compiled(Columns)
@@ -1090,34 +963,34 @@ class PlacementSpanTest(BaseNodeTest):
         """The block is a property of the PLACEMENT, not of the pose:
         a crank that has been lifted and turned publishes the same two
         blocks it published at rest."""
-        sim = Sim(Crank(), 0.1)
+        sim = Sim(Crank())
         at_rest = {name: entry.span
-                   for name, entry in controls_of(sim.program).items()}
-        sim.move('rotation', by=0.25, duration=0.5)
+                   for name, entry in controls_of(sim).items()}
+        sim.signal('rotation', by=0.25, duration=0.5)
         sim.run(0.5)
-        sim.move('elevation', by=3.0, duration=0.5)
+        sim.signal('elevation', by=3.0, duration=0.5)
         sim.run(0.5)
-        self.assertNotEqual(sim.state['crank.turn'], 0.0)
-        self.assertNotEqual(sim.state['crank.lift'], 0.0)
-        moved = Sim(Crank(), 0.1, state={'rotation': 0.25,
-                                         'elevation': 3.0})
+        self.assertNotEqual(sim.node.crank.turn.value, 0.0)
+        self.assertNotEqual(sim.node.crank.lift.value, 0.0)
+        moved = Sim(Crank(), state={'rotation': 0.25, 'elevation': 3.0})
         self.assertEqual(
             {name: entry.span
-             for name, entry in controls_of(moved.program).items()},
+             for name, entry in controls_of(moved).items()},
             at_rest)
 
     def test_a_placement_that_is_not_there_is_refused(self):
-        from machinome.simulation.program import (ControlError,
+        from machinome.simulation.solving import (ControlError,
                                                    _published_span)
 
-        sim = Sim(Crank(), 0.1)
+        sim = Sim(Crank())
         crank = sim.node.crank
         crank.operations[:] = [
             operation for operation in crank.operations
             if getattr(operation, '_joint_slot', None) != 0]
         with self.assertRaises(ControlError) as raised:
             _published_span(crank, type(crank).turn, 'rotate crank',
-                            Crank.controls['rotate crank'], sim.program,
+                            Crank.controls['rotate crank'],
+                            sim._machine._reached,
                             'crank.turn')
         message = str(raised.exception)
         self.assertIn('crank.turn', message)
@@ -1126,10 +999,10 @@ class PlacementSpanTest(BaseNodeTest):
 
     def test_a_block_that_is_not_contiguous_is_refused(self):
         from machinome.node.operations import Translation
-        from machinome.simulation.program import (ControlError,
+        from machinome.simulation.solving import (ControlError,
                                                    _published_span)
 
-        sim = Sim(Crank(), 0.1)
+        sim = Sim(Crank())
         crank = sim.node.crank
         intruder = Translation([0.0, 0.0, 1.0], crank)
         intruder._motion = True
@@ -1137,6 +1010,105 @@ class PlacementSpanTest(BaseNodeTest):
         crank.operations.insert(1, intruder)
         with self.assertRaises(ControlError) as raised:
             _published_span(crank, type(crank).turn, 'rotate crank',
-                            Crank.controls['rotate crank'], sim.program,
+                            Crank.controls['rotate crank'],
+                            sim._machine._reached,
                             'crank.turn')
         self.assertIn('contiguous', str(raised.exception))
+
+
+class MachineControlTest(BaseNodeTest):
+    """Controls on a machine with a `State` and no time base, compiled
+    from the chains of the coordinates they move (design section 15).
+
+    Each machine of `tests/machine_project/controls.py` is a fixture of
+    `tests/running_project/machine.py` with a `State` put in: its
+    published `controls` table is held to the one its twin's machine
+    compiles, entry for entry, `per_unit` included.
+    """
+
+    PAIRS = ('Columns', 'Selector', 'Crank', 'Tilted', 'Register')
+
+    def exported(self, node):
+        """The `controls` table of `node`'s exported document, exported
+        as the generator of the viewer's fixtures exports it."""
+        import json
+        import os
+        import tempfile
+
+        from machinome.core.export import export_node
+        from machinome.simulation.enumeration import bind_declared_defaults
+
+        bind_declared_defaults(node)
+        with tempfile.TemporaryDirectory() as directory:
+            export_node(node, directory, widget=False)
+            with open(os.path.join(directory, 'manifest.json')) as handle:
+                return json.load(handle)['controls']
+
+    def table(self, node):
+        from machinome.core.serializer import (compiled_machine,
+                                                compiled_controls)
+
+        machine, bank = compiled_machine(node)
+        return compiled_controls(None, bank, machine)
+
+    def test_a_machine_with_a_state_and_controls_constructs(self):
+        from .machine_project import controls as stated
+
+        for name in self.PAIRS:
+            with self.subTest(machine=name):
+                sim = Sim(getattr(stated, name)())
+                self.assertEqual(sim.time, 0.0)
+
+    def test_each_publishes_what_its_twin_without_a_state_compiles(self):
+        from .machine_project import controls as stated
+        from .running_project import machine as twins
+
+        for name in self.PAIRS:
+            with self.subTest(machine=name):
+                twin = Sim(getattr(twins, name)())
+                twin = twin._machine.published_controls()
+                published = self.exported(getattr(stated, name)())
+                self.assertEqual(sorted(published), sorted(twin))
+                for control, entry in twin.items():
+                    self.assertEqual(published[control], entry)
+
+    def test_an_input_that_cannot_reach_the_part_is_refused(self):
+        from machinome.simulation.solving import ControlError
+
+        from .machine_project.controls import Unreached
+
+        with self.assertRaises(ControlError) as raised:
+            Sim(Unreached())
+        message = str(raised.exception)
+        self.assertIn('turn units', message)
+        self.assertIn('tens_entry', message)
+        self.assertIn('units.turn', message)
+        self.assertIn('units_entry', message)
+
+    def test_a_button_sends_its_named_signal(self):
+        from .machine_project.controls import Columns as Stated
+
+        node = Stated()
+        sim = Sim(node)
+        entry = self.table(node)['units dial']
+        self.assertEqual(entry['kind'], 'button')
+        self.assertEqual(entry['instruction'], 'Add one')
+        sim.signal(entry['instruction'])
+        sim.run(1.0)
+        self.assertEqual(sim.state['units_entry'], 1.0)
+        self.assertEqual(sim.state['added'], 1)
+        self.assertEqual(sim.node.units.turn.value, -36.0)
+
+    def test_a_turn_names_its_input(self):
+        from .machine_project.controls import Columns as Stated
+
+        node = Stated()
+        sim = Sim(node)
+        entry = self.table(node)['turn units']
+        self.assertEqual(entry['kind'], 'turn')
+        self.assertEqual(entry['input'], 'units_entry')
+        self.assertEqual(entry['per_unit'], -36.0)
+        sim.signal(entry['input'], by=0.5, duration=0.25)
+        sim.run(0.25)
+        self.assertEqual(sim.node.units.turn.value,
+                         entry['per_unit'] * 0.5)

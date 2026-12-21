@@ -26,8 +26,8 @@ import {exportSource,pinnedRevision} from './provenance.mjs';
 const TOLERANCE=1e-9;
 
 export const MOVIE_FORMAT='machinome-movie/0.2';
-// How a document's model time runs: a posed loop, or a clocked take.
-export const TIME_MODES=['normalized-loop','take'];
+// The machine's clock, by its id in a bank.
+const CLOCK='time';
 // The sets the tool ships for movies, with their slots; the ones it keeps for
 // YAML episodes only; the element kinds it ships, with the fields a
 // declaration requires and takes (`kind` aside); each shipped element's
@@ -95,15 +95,32 @@ export const chaptersNeedingTakes=doc=>doc.chapters.filter(needsTake).map(c=>c.i
 export function checkMovie(doc,{manifest=null,sources={}}={}){
   need(doc!==null&&typeof doc==='object'&&!Array.isArray(doc),'A movie document must be a JSON object');
   need(doc.format===MOVIE_FORMAT,`Unsupported movie format: ${doc.format}; this Videomaker reads ${MOVIE_FORMAT}`);
+  refuseTimeMode(doc);
   validateSchema(MOVIE_SCHEMA,doc);
   new Semantics(doc,manifest,sources).check();
 }
+
+// A document of this format that writes model.timeMode was written before
+// this build, which writes none: refused before its schema is read, a loop's
+// naming Take (the Python side's _refuse_time_mode, in its words).
+function refuseTimeMode(doc){
+  const model=doc.model;
+  if(model===null||typeof model!=='object'||!Object.hasOwn(model,'timeMode'))return;
+  if(model.timeMode==='normalized-loop')
+    throw new Error('model.timeMode is normalized-loop: the document films a loop, which this build does not read; a film of a machine is a Python movie declaring a Take, evaluated again');
+  throw new Error(`model.timeMode is ${JSON.stringify(model.timeMode)}: the document was written before this build, which writes no time mode; evaluate the movie again`);
+}
+// The ids the machine banks for what it keeps of a rate= relation and of a
+// Play, as its `rates` and `plays` publish them.
+const memoryIds=machine=>[
+  ...(machine.rates??[]).flatMap(rate=>{const m=rate.memory??{};return [...['carried','since','rate'].filter(k=>Object.hasOwn(m,k)).map(k=>m[k]),...(m.branches??[])];}),
+  ...(machine.plays??[]).filter(play=>Object.hasOwn(play,'held')).map(play=>play.held)];
 
 class Semantics{
   constructor(doc,manifest,sources){
     this.doc=doc;this.sources=sources;this.stage=doc.stage;this.manifest=manifest;
     this.paths=manifest?assemblyPaths(manifest.root??{}):null;
-    // The take's length in take seconds, for a take document.
+    // The take's length in take seconds.
     this.length=null;
   }
   check(){
@@ -171,24 +188,18 @@ class Semantics{
     }
   }
   module(module,where){need(this.stage.modules.includes(module),`${where}: its module ${module} is not listed in stage.modules`);}
-  // A clocked take (docs/movie-document.md, "The take"): the rules and the
-  // words of the Python side's check_take, the replay included (src/take.mjs).
+  // The take (docs/movie-document.md, "The take"): the rules and the words of
+  // the Python side's check_take, the replay included (src/take.mjs).
   checkTake(){
-    const doc=this.doc,mode=doc.model.timeMode,take=doc.take;
-    need(TIME_MODES.includes(mode),`model.timeMode '${mode}' is not a time mode; a document films a normalized-loop or a take`);
-    if(mode==='normalized-loop'){
-      need(take===undefined,'take: a normalized-loop document carries no take block; a take block belongs to a document whose model.timeMode is take');
-      return;
-    }
-    need(take!==undefined,'model.timeMode is take, and the take block is missing; a take document carries the steps it films and what the machine did');
+    const doc=this.doc,take=doc.take;
     let drivers=null,known=null;
     if(this.manifest){
-      const clocked=this.manifest.clocked;
-      need(clocked!==null&&typeof clocked==='object'&&!Array.isArray(clocked),'model.timeMode is take, and the export publishes no clocked machine (its manifest has no clocked block)');
-      need(take.identity===clocked.identity,`take.identity ${take.identity} differs from the machine the export publishes, clocked.identity ${clocked.identity}; the document was recorded against another machine`);
+      const machine=this.manifest.machine,program=Object.hasOwn(this.manifest,'program');
+      need(!program&&machine!==null&&typeof machine==='object'&&!Array.isArray(machine),
+        `take: the export publishes no machine (its manifest has ${program?'a program block':'no machine block'}): it was made before every model was exported as one machine; export the model again with machinome export`);
+      need(take.identity===machine.identity,`take.identity ${take.identity} differs from the machine the export publishes, machine.identity ${machine.identity}; the document was recorded against another machine`);
       drivers=new Set(Object.keys(this.manifest.drivers??{}));
-      if(clocked.clock)drivers.add(clocked.clock);
-      known=new Set([...drivers,...Object.keys(this.manifest.states??{})]);
+      known=new Set([...drivers,...Object.keys(this.manifest.states??{}),machine.clock??CLOCK,...memoryIds(machine)]);
     }
     // Each step's at and the length are the exact sums of the written
     // durations, held with no tolerance (ADR-016).
@@ -203,15 +214,16 @@ class Semantics{
     });
     const declared=doc.model.expectedDurationSeconds;
     need(declared===end,`model.expectedDurationSeconds is ${declared} s, and the take's steps end at ${end} s; a take document lasts its take`);
-    // The identity is checked above, so a bank that is not the machine's
-    // drivers and states is a damaged record, not another machine's
-    // (ADR-011, amended).
+    need(Object.hasOwn(take.initial,CLOCK),`take.initial lacks '${CLOCK}', the machine's clock; a take's bank holds the clock beside every driver and state of its machine`);
+    // The identity is checked above, so a bank that is not the ids the
+    // machine banks is a damaged record, not another machine's (ADR-011,
+    // amended).
     if(known){
       const ids=new Set(Object.keys(take.initial));
       for(const id of sorted([...known].filter(id=>!ids.has(id))))
-        throw new Error(`take.initial lacks '${id}', a driver or state of the machine the export publishes; a take's bank holds every driver and state of its machine and nothing else`);
+        throw new Error(`take.initial lacks '${id}', which the machine the export publishes banks; a take's bank holds every driver and state of its machine, its clock and what it keeps, and nothing else`);
       for(const id of sorted([...ids].filter(id=>!known.has(id))))
-        throw new Error(`take.initial holds '${id}', which is not a driver or state of the machine the export publishes; a take's bank holds every driver and state of its machine and nothing else`);
+        throw new Error(`take.initial holds '${id}', which the machine the export publishes does not bank; a take's bank holds every driver and state of its machine, its clock and what it keeps, and nothing else`);
     }
     checkTakeBanks(doc);
     this.length=end;
@@ -524,7 +536,6 @@ function outgoingShown(join,start,t){
   return Math.abs(h-1)>=1e-9&&h<1;
 }
 function recordCrossings(film){
-  if(film.model.timeMode!=='take')return;
   const fps=film.output.fps,shots=film.chapters.flatMap(c=>c.shots);
   const marks=Object.entries(film.marks??{}).sort((a,b)=>a[1]-b[1]);
   shots.forEach((shot,i)=>{
@@ -663,13 +674,12 @@ export async function excerptSources(doc,base){
   return sources;
 }
 
-// What a movie needs of the viewer: API 29 to film a clocked take (a clocked
-// document under on-demand rendering, posed through its machine; ADR-012);
-// API 28 for a view's mark or highlight, or a lens or up other than the one
-// the view mounts with; otherwise 21.
+// What a movie needs of the viewer: API 29 to film its take (a document
+// under on-demand rendering, posed through its machine; ADR-012), its other
+// reasons being a view's mark or highlight, or a lens or up other than the
+// one the view mounts with.
 export function movieViewerApi(film){
-  const take=film.model?.timeMode==='take';
-  const reasons=take?['clocked take']:[],unit=v=>{const l=Math.hypot(...v);return v.map(x=>x/l);};
+  const reasons=['clocked take'],unit=v=>{const l=Math.hypot(...v);return v.map(x=>x/l);};
   const differs=(c,d)=>c.fov!==d.fov||unit(c.up).some((v,i)=>Math.abs(v-unit(d.up)[i])>1e-12);
   for(const chapter of film.chapters)for(const shot of chapter.shots){
     for(const cue of shot.cues)for(const action of cue.actions){
@@ -679,8 +689,7 @@ export function movieViewerApi(film){
       if(action.action==='move'&&differs(film.cameras[action.camera],film.cameras[element.camera]))reasons.push(`camera up/field of view (shot ${shot.id})`);
     }
   }
-  const unique=[...new Set(reasons)];
-  return {api:take?29:unique.length?28:21,reasons:unique};
+  return {api:29,reasons:[...new Set(reasons)]};
 }
 
 // The document read and held against its project, the first half of the
@@ -748,19 +757,13 @@ export async function loadMovie(file){
 }
 
 // What validateEpisode checks of the model and output, for a document,
-// against its export's manifest.
+// against its export's manifest. checkMovie, given the manifest, held the
+// take to the export's machine.
 export function checkProject(film,manifest){
   const finite=n=>typeof n==='number'&&Number.isFinite(n);
-  // A running machine advances in ticks of its own program: no take of it is
-  // recorded, and nothing films it (ADR-012).
-  need(!manifest.program,'The export publishes a running program (its manifest has a program block); a running machine is not filmable');
-  if(film.model.timeMode==='normalized-loop'){
-    need(!manifest.clocked,'model.timeMode is normalized-loop, and the export publishes a clocked machine (its manifest has a clocked block); a clocked machine is filmed through a take, model.timeMode take');
-    need(manifest.animation?.loop===film.model.expectedDurationSeconds,'Model duration differs from production settings; recheck the exported simulation');
-  }else{
-    // checkMovie, given the manifest, held the take to its export.
-    need(film.model.timeMode==='take'&&manifest.clocked,`model.timeMode is ${film.model.timeMode}, and the export publishes no clocked machine`);
-  }
+  const program=Object.hasOwn(manifest,'program'),machine=manifest.machine;
+  need(!program&&machine!==null&&typeof machine==='object'&&!Array.isArray(machine),
+    `The export publishes no machine (its manifest has ${program?'a program block':'no machine block'}): it was made before every model was exported as one machine; export the model again with machinome export`);
   need(finite(film.model.expectedDurationSeconds)&&film.model.expectedDurationSeconds>0,'Invalid model duration');
   for(const k of ['width','height','fps'])need(Number.isInteger(film.output[k])&&film.output[k]>0,`Invalid output ${k}`);
   need(film.output.width%2===0&&film.output.height%2===0,'Video dimensions must be even');

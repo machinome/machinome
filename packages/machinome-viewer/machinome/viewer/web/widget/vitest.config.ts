@@ -21,10 +21,6 @@ export default defineConfig({
     __VIEWER_API_VERSION__: JSON.stringify(pkg.machinomeViewerApi ?? null),
     __DOCUMENT_VERSIONS__: JSON.stringify(
       pkg.machinomeDocumentVersions ?? null),
-    // The suite never builds a worker: `runtime.ts` falls back in-thread
-    // when there is no source to make one from, which is the same path a
-    // page with a restrictive policy takes.
-    __WORKER_SOURCE__: JSON.stringify(''),
   },
   // The helper a model's app imports (`app/`, OpenSpec
   // `show-a-models-own-app`) is React written with the automatic runtime,

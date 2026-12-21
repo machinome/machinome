@@ -118,8 +118,10 @@ class _BuildDirectory(TestCase):
     def machine(self):
         """The fixture's root, built in this process at the paths the
         build writes, and its parts by name."""
+        from machinome.simulation.enumeration import bind_declared_defaults
         from tests.scad_where_read_project.machine import Machine
         node = Machine()
+        bind_declared_defaults(node)
         node._prepare()
         parts = {}
 
@@ -389,7 +391,7 @@ class WrittenOnlyWhereReadTest(_BuildDirectory):
     def test_a_build_writes_only_the_scad_authored_leafs_scad(self):
         self.build()
         node, parts = self.machine()
-        fine = parts['FineCylinder']
+        fine = parts['fine']
         expected = os.path.relpath(fine.scad_file, self.build_dir)
         self.assertEqual(scad_files(self.build_dir), [expected])
         with open(fine.scad_file, 'rb') as handle:
@@ -398,9 +400,9 @@ class WrittenOnlyWhereReadTest(_BuildDirectory):
                 golden_file_digest(
                     'parts-' + os.path.basename(fine.scad_file).split(
                         '-', 1)[1]))
-        spring = os.path.basename(parts['Spring'].basepath)
+        spring = os.path.basename(parts['spring'].basepath)
         snapshots = [name for name in os.listdir(
-            os.path.dirname(parts['Spring'].basepath))
+            os.path.dirname(parts['spring'].basepath))
             if name.startswith(spring + '-') and name.endswith('.stl')]
         self.assertEqual(snapshots, [])
 
@@ -440,13 +442,13 @@ class SweepTest(_BuildDirectory):
         from machinome.node.openscad.writer import scad_file
         node, parts = self.machine()
         seeded = []
-        for each in (node, parts['Group'], parts['Fused'], parts['Spring'],
+        for each in (node, parts['group'], parts['fused'], parts['spring'],
                      parts['Block']):
             currency.publish_text(scad_file(each), f'// seed {each.name}\n',
                                   each.mtime_ns, each.source_digest,
                                   each.source_fingerprint)
             seeded.append(scad_file(each))
-        fine = parts['FineCylinder']
+        fine = parts['fine']
         renamed = os.path.join(os.path.dirname(fine.scad_file),
                                'machine-OldCylinder-000000000000.scad')
         currency.publish_text(renamed, '// seed renamed\n', fine.mtime_ns,
@@ -525,7 +527,7 @@ class SnapshotOnDemandTest(_BuildDirectory):
         self.build()
         node, parts = self.machine()
         root = os.path.relpath(writer.scad_file(node), self.build_dir)
-        fine = os.path.relpath(parts['FineCylinder'].scad_file,
+        fine = os.path.relpath(parts['fine'].scad_file,
                                self.build_dir)
 
         for time in (0.0, 0.5):
@@ -551,7 +553,7 @@ class SnapshotOnDemandTest(_BuildDirectory):
         node, parts = self.machine()
         self.snapshot('openscad')
         self.assertEqual(len(self.drawn), 1)
-        fine = os.path.relpath(parts['FineCylinder'].scad_file,
+        fine = os.path.relpath(parts['fine'].scad_file,
                                self.build_dir)
         self.assertEqual(scad_files(self.build_dir), [fine])
         self.assertFalse(os.path.exists(currency.sidecar(scad_file(node))))
@@ -570,7 +572,7 @@ class SnapshotOnDemandTest(_BuildDirectory):
             self.snapshot('openscad')
         self.assertEqual(
             scad_files(self.build_dir),
-            [os.path.relpath(parts['FineCylinder'].scad_file,
+            [os.path.relpath(parts['fine'].scad_file,
                              self.build_dir)])
 
     def test_a_scad_authored_root_keeps_its_own_scad(self):
@@ -617,7 +619,7 @@ class SnapshotOnDemandTest(_BuildDirectory):
             self.assertEqual(two.read(), document)
         self.assertEqual(
             scad_files(self.build_dir),
-            [os.path.relpath(parts['FineCylinder'].scad_file,
+            [os.path.relpath(parts['fine'].scad_file,
                              self.build_dir)])
         self.assertFalse(os.path.exists(currency.sidecar(scad_file(node))))
 
@@ -628,7 +630,7 @@ class SnapshotOnDemandTest(_BuildDirectory):
         node, parts = self.machine()
         self.assertEqual(
             scad_files(self.build_dir),
-            [os.path.relpath(parts['FineCylinder'].scad_file,
+            [os.path.relpath(parts['fine'].scad_file,
                              self.build_dir)])
 
 

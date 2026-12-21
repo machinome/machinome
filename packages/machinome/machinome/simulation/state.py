@@ -8,16 +8,15 @@ The originating project is `projects/Calculators/Curta-Type-I-3x`. Its
 `operating_curta` retains every coordinate and integrates every law to
 carry a stroke's arithmetic forward; its `fast_curta` carries nothing at
 all, so the maker edits the registers by hand. The machine between those
-two is a CLOCKED one: a few retained values, closed-form positions
-between events, and a commit of the retained values at each event
-(`workflow/archive/clocked-machine-2026-09-17/clocked-machine.md`).
+two keeps a few retained values, closed-form positions between events,
+and a commit of the retained values at each event (the requirement note
+archived under `workflow/archive/` on 17 September 2026).
 
 A `State` is the declaration of one of those retained values. It takes
 exactly `Driver`'s arguments with exactly their meanings, is read
 `self.units` exactly as a driver's value is, and qualifies by exactly a
 driver's rule -- the dotted attribute path to the declaring node plus
-the local name. A tree in which anything declares one is a CLOCKED
-model.
+the local name.
 
 Everything that distinguishes it from a driver is about WHO WRITES IT,
 and none of that is here: `set_state` refuses one by name, an
@@ -45,8 +44,7 @@ class State(StateDeclaration):
 
     Frozen for `Driver`'s reason: an attribute that could be assigned
     here would be state shared by every node of the class and every
-    simulation over it. The value belongs to the clocked simulation's
-    BANK, and the declaration states only what it is.
+    simulation over it. The value belongs to the simulation's BANK, and the declaration states only what it is.
 
     The five fields are a driver's five, and mean what they mean there:
 

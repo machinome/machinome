@@ -21,7 +21,7 @@ from solid2.core.object_base import scad_inline
 
 import machinome.math as m
 
-from tests.expression_type_project.machine import SharedMotion
+from machinome.expression_graph import get_animation_time
 
 #: operation: its call count at 0.7.1 (edff84e).
 NATIVE = {
@@ -70,7 +70,7 @@ def calls(operation, *operands, fresh=None):
 class CallCountTest(TestCase):
 
     def setUp(self):
-        self.t = SharedMotion().time
+        self.t = get_animation_time()
 
     def test_native_operations_cost_no_more_than_in_0_7_1(self):
         for name, (operation, ceiling) in NATIVE.items():

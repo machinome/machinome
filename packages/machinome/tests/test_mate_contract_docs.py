@@ -13,11 +13,10 @@ ROOT = Path(__file__).resolve().parent.parent
 class MateContractDocumentationTest(unittest.TestCase):
     def test_the_drive_example_executes_and_intersects_its_original_bound(self):
         from machinome.motion.joints import Bound, Revolute
-        from machinome.motion.ports import Time
         from machinome.node.assembly import AssemblyNode
         from machinome.node.frames import Frame
         from machinome.simulation import Driver, Sim
-        from .test_mate_contracts import Handle, Pawl
+        from .test_mate_contracts import Handle, Pawl, move
 
         text = (ROOT / 'docs/concepts/joints.rst').read_text()
         example = text.partition('For example, with ``Handle``')[2]
@@ -29,19 +28,18 @@ class MateContractDocumentationTest(unittest.TestCase):
         exec(textwrap.dedent(example), namespace)
         Drive = namespace['Drive']
         class Running(Drive):
-            time = Time.running()
             request = Driver(default=0)
             relief = Driver(default=0)
             lifting = Driver(default=0)
             request.drives(Drive.travel)
             relief.drives(Drive.pawl.turn)
             lifting.drives(Drive.handle.lift)
-        sim = Sim(Running(), dt=.1)
-        self.assertEqual(sim.move('request', to=120).status, 'blocked')
-        self.assertEqual(sim.state['handle.travel'], 90)
-        sim.move('relief', to=20)
-        self.assertEqual(sim.move('request', to=120).status, 'blocked')
-        self.assertEqual(sim.state['handle.travel'], 100)
+        sim = Sim(Running())
+        self.assertEqual(move(sim, 'request', to=120).status, 'blocked')
+        self.assertEqual(sim.node.handle.travel.value, 90)
+        move(sim, 'relief', to=20)
+        self.assertEqual(move(sim, 'request', to=120).status, 'blocked')
+        self.assertEqual(sim.node.handle.travel.value, 100)
 
     def test_joints_teaches_mate_read_scope_and_constraint_target(self):
         joints = (ROOT / 'docs/concepts/joints.rst').read_text()

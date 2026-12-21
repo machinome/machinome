@@ -170,8 +170,7 @@
       "expectedDurationSeconds": 8,
       "manifest": "../../export/counter/manifest.json",
       "readiness": "Exported by machinome export; the drums count the crank's turns and carry.",
-      "sourceRevision": "80da5915b97a8dc2397ecf6693bff4a19b41ac99",
-      "timeMode": "take"
+      "sourceRevision": "1acd63d121f8b16d85608358913594dcdc936ec5"
     },
     "output": {
       "fps": 10,
@@ -210,8 +209,6 @@
     "title": "Count"
   },
   "must_mention": [
-    "model.timeMode",
-    "take",
-    "missing"
+    "take"
   ]
 }

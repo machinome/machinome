@@ -1,0 +1,171 @@
+{
+  "bindings": [
+    {
+      "expression": "(time - _rate0_since)",
+      "name": "_b0"
+    },
+    {
+      "expression": "(1 * gravity)",
+      "name": "_b1"
+    },
+    {
+      "expression": "(_rate0_rate + _b1)",
+      "name": "_b2"
+    },
+    {
+      "expression": "(_b0 * _b2)",
+      "name": "_b3"
+    },
+    {
+      "expression": "(_b3 / 2.0)",
+      "name": "_b4"
+    },
+    {
+      "expression": "(_rate0_carried + _b4)",
+      "name": "_b5"
+    }
+  ],
+  "drivers": {
+    "engaged": {
+      "default": 1,
+      "dtype": "int",
+      "range": null,
+      "scale": null,
+      "unit": null
+    },
+    "gravity": {
+      "default": 1.0,
+      "dtype": null,
+      "range": [
+        0,
+        1
+      ],
+      "scale": null,
+      "unit": null
+    }
+  },
+  "format": "machinome-export",
+  "instructions": {},
+  "machine": {
+    "bounds": [],
+    "clock": "time",
+    "commits": [
+      {
+        "at": {
+          "level": "((_b5 + 0.5) / 1.0)",
+          "primitive": "floor"
+        },
+        "description": "(wheel.turn, engaged, count) commits count",
+        "law": [
+          "(count + engaged)"
+        ],
+        "shapes": {
+          "gravity": "affine",
+          "time": "affine"
+        },
+        "sources": [
+          "wheel.turn",
+          "engaged",
+          "count"
+        ],
+        "stated_by": "Regulator",
+        "targets": [
+          "count"
+        ]
+      }
+    ],
+    "identity": "0081565c42dd8d40772b718d10ae1465117805a4e946788ac3ab391a097d0ccc",
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "own": "_own",
+    "plays": [],
+    "rates": [
+      {
+        "coordinate": "wheel.turn",
+        "description": "gravity drives wheel.turn",
+        "memory": {
+          "branches": [],
+          "carried": "_rate0_carried",
+          "rate": "_rate0_rate",
+          "since": "_rate0_since"
+        },
+        "position": null,
+        "rate": "_b1",
+        "shapes": {
+          "gravity": "affine"
+        },
+        "sources": [
+          "gravity"
+        ],
+        "stated_by": "Regulator",
+        "switches": [],
+        "travel": "_b5"
+      }
+    ]
+  },
+  "root": {
+    "children": [
+      {
+        "color": null,
+        "model": "wheel",
+        "mtime": null,
+        "name": "wheel",
+        "operations": [
+          [
+            "r",
+            "_b5",
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          [
+            "t",
+            [
+              "0.0",
+              "0.0",
+              "30.0"
+            ]
+          ]
+        ],
+        "type": "LeafNode"
+      },
+      {
+        "color": null,
+        "model": "bob",
+        "mtime": null,
+        "name": "bob",
+        "operations": [
+          [
+            "r",
+            "(12.0 * sin(((360.0 * _b5) / 2.0)))",
+            [
+              0,
+              0,
+              1
+            ]
+          ]
+        ],
+        "type": "LeafNode"
+      }
+    ],
+    "color": null,
+    "mtime": null,
+    "name": "Regulator",
+    "operations": [],
+    "type": "AssemblyNode"
+  },
+  "states": {
+    "count": {
+      "default": 0,
+      "dtype": "int",
+      "range": null,
+      "scale": null,
+      "unit": null
+    }
+  },
+  "version": 17
+}

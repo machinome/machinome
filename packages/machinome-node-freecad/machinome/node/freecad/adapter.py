@@ -18,7 +18,7 @@ from scipy.spatial.transform import Rotation as SpatialRotation
 from machinome.node.assembly import AssemblyNode
 from machinome.motion.couplings import CoordinateRef, OwnRef, ResolvedEnd
 from machinome.motion.joints import Revolute
-from machinome.motion.ports import RotationalPort, run_owned
+from machinome.motion.ports import RotationalPort, held
 from machinome.node.operations import Rotation, Translation
 from machinome.source_generation import track_sources, observation_key, SourceChanged
 from machinome.units.label import Label
@@ -136,7 +136,7 @@ class _Carrier(_NativeCurrency, AssemblyNode):
         if self._rest_coordinate is not None:
             joint, saved = self._rest_coordinate
             slot = joint.__get__(self)
-            if slot._value is None and not run_owned(slot):
+            if slot._value is None and not held(slot):
                 joint.__set__(self, saved)
 
 def _leaf_class(wrapper_source, product_key):

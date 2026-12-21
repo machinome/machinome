@@ -10,6 +10,6 @@ from .assembly_supported_lifted import AssemblySupportedLifted
 class AssemblySupportedLiftedTest(TestCase):
     node = AssemblySupportedLifted
 
-    @testing_steps(3)
+    @testing_steps(3, end=1)
     def test_lifted_block_leaves_its_support(self):
         self.assertAssemblySupported(self.node)

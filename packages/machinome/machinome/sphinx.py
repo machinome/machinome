@@ -8,15 +8,14 @@ Add ``'machinome.sphinx'`` to ``extensions`` in conf.py, then::
 
     .. machinome:: path/to/export_dir
        :height: 300px
-       :t: 0.25
-       :autoplay: no
+       :t: 2.5
 
 The argument is a directory produced by ``machinome export`` (relative to
 the current document, or to the source dir with a leading ``/``). The
 directory is copied into the build output and embedded as an <iframe>
-onto the widget's index.html; ``:t:`` (0..1) poses the animation and
-``:autoplay: no`` starts it paused -- together they make a static
-snapshot of one pose.
+onto the widget's index.html; ``:t:`` is elapsed seconds, the machine
+run from rest to that instant. ``:autoplay:`` is refused: a machine runs
+from the moment it is loaded.
 
 Exports made with ``--no-widget`` are completed at build time from the
 files the web viewer embeds, asked through the framework's seam of viewers
@@ -26,6 +25,7 @@ manifest.json and models/.
 
 import html
 import json
+import math
 import os
 import re
 import shutil
@@ -55,10 +55,21 @@ DEFAULT_HEIGHT = '480px'
 
 def _time(argument):
     value = float(argument)
-    if not 0 <= value <= 1:
-        raise ValueError('expected a value between 0 and 1')
+    if not (math.isfinite(value) and value >= 0):
+        raise ValueError('expected elapsed seconds, a finite number not '
+                         'below 0')
     # The original string goes verbatim into the query string
     return argument.strip()
+
+
+def _autoplay(argument):
+    """`:autoplay:`, refused naming what to write. Spelled here and not
+    in the simulation's table of refusals: the extension imports nothing
+    of the framework but its seam of viewers."""
+    raise ValueError(':autoplay: is refused: a machine runs from the '
+                     'moment it is loaded, and nothing plays it. For one '
+                     'instant write `:t: SECONDS`, elapsed seconds from '
+                     'rest.')
 
 
 def _height(argument):
@@ -79,7 +90,7 @@ class Machinome(SphinxDirective):
     option_spec = {
         'height': _height,
         't': _time,
-        'autoplay': lambda arg: directives.choice(arg, ('yes', 'no')),
+        'autoplay': _autoplay,
     }
 
     def run(self):
@@ -132,8 +143,6 @@ class Machinome(SphinxDirective):
         params = []
         if 't' in self.options:
             params.append(f't={self.options["t"]}')
-        if self.options.get('autoplay') == 'no':
-            params.append('autoplay=0')
 
         node = machinome_iframe(
             docname=self.env.docname,

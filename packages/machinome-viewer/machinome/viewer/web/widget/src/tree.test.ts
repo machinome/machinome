@@ -28,15 +28,14 @@ vi.mock('./evaluator', async (importOriginal) => {
 import { evalExpr } from './evaluator';
 import { FLAT_PASS, flatPassMetrics } from './expressions';
 import { bindingTable, EMPTY_BINDINGS } from './bindings';
-import { controlPlan } from './options';
-import { clockedScope } from './run/pose';
+import { bankScope } from './runtime/pose';
 import {
   assemblyPathKey, liftAlongNormals, liftDecal, MARKING_LIFT, materialForColor,
   WidgetTree,
 } from './tree';
 import { Manifest, ManifestNode } from './types';
 import { drawOrderSort, placeOf } from './presentation';
-import pascaline from '../../../../../tests/fixtures/pascaline/viewer.json';
+import columns from '../../../../../tests/fixtures/direct-motion/columns/manifest.json';
 import regulator from '../../../../../tests/fixtures/regulator/viewer.json';
 import markedFixture from '../../../../../tests/fixtures/marked/manifest.json';
 
@@ -528,46 +527,40 @@ describe('WidgetTree driver-aware updates', () => {
   });
 
   it('is not animated for a document a committed bank poses', async () => {
-    // A version 5 document has no `$t`: its poses name bank
-    // coordinates, so `animated` is false and the animation bar is not
-    // built at all. Pinned on the acceptance document itself, so a
-    // change that made both the timeline and the transport appear
-    // beside each other would be loud here (OpenSpec
-    // `drive-the-run-on-screen`, task 2.2).
-    const document = pascaline as unknown as Manifest;
+    // A document of the one form has no `$t`: its poses name the
+    // inputs of its bank, so `animated` is false. Pinned on an export of
+    // the framework's control fixtures, whose joints are posed by inputs.
+    const document = columns as unknown as Manifest;
     const tree = new WidgetTree(document.root, './', null,
-                               bindingTable(document, 'pascaline'));
+                               bindingTable(document, 'columns'));
     await tree.loaded;
 
-    expect(document.version).toBe(5);
+    expect(document.version).toBe(17);
     expect(tree.animated).toBe(false);
   });
 
-  it('is not animated for an ELAPSED clocked document either: the clock '
+  it('is not animated for an ELAPSED document either: the clock '
      + 'is not $t', async () => {
     // OpenSpec `run-the-clock`, design §6 and task 5.6. The acceptance
     // document itself: the bob's pose reads the free name `time` -- a
     // BANK id in seconds -- and nothing in it reads `$t`, which is a
     // 0..1 animation variable and is never seconds (ADR-128 §10). So
-    // `animated` is false, `controlPlan` builds no bar, and the clock's
-    // transport is the only transport such a document has: there is
-    // nothing for a maker to confuse it with.
+    // `animated` is false.
     const document = regulator as unknown as Manifest;
     const tree = new WidgetTree(document.root, './', null,
                                 bindingTable(document, 'regulator'));
     await tree.loaded;
 
-    expect(document.version).toBe(8);
-    expect((document as unknown as { clocked: { clock: string } })
-      .clocked.clock).toBe('time');
+    expect(document.version).toBe(17);
+    expect((document as unknown as { machine: { clock: string } })
+      .machine.clock).toBe('time');
     expect(tree.animated).toBe(false);
-    expect(controlPlan('inline', tree.animated).bar).toBe(false);
   });
 
   it('IS animated where a document reads BOTH, and the two advance '
      + 'different values', async () => {
     // Where a document carries both -- a `$t` operation somewhere
-    // alongside a clocked machine with a clock -- the two controls are
+    // alongside a machine with a clock -- the two controls are
     // independent and each says what it advances: the timeline plays
     // `$t` over its frames, the transport advances the machine's
     // seconds, and neither touches the other's value. The pose reads
@@ -582,11 +575,10 @@ describe('WidgetTree driver-aware updates', () => {
     ]), '/build/');
     await both.loaded;
     expect(both.animated).toBe(true);
-    expect(controlPlan('inline', both.animated).bar).toBe(true);
 
     const matrices = () => both.children.map(
       (child) => child.group.matrix.elements.slice());
-    const scope = (time: number, seconds: number) => clockedScope(
+    const scope = (time: number, seconds: number) => bankScope(
       { time: seconds }, time, EMPTY_BINDINGS);
 
     both.update(scope(0, 0));
@@ -1354,7 +1346,7 @@ describe('WidgetTree atomic rendered transforms', () => {
       const bound = table();
       const tree = new WidgetTree(document(expression), '/build/', null, bound);
       await tree.loaded;
-      const scope = (bank: Record<string, number>) => clockedScope(bank, 0, bound);
+      const scope = (bank: Record<string, number>) => bankScope(bank, 0, bound);
       tree.update(scope(standing));
       const before = matrices(tree);
       const target = expression.includes('sqrt') ? 3 : 2;
@@ -1435,7 +1427,7 @@ describe('WidgetTree poses through the flat pass', () => {
     const bound = table();
     const tree = new WidgetTree(machine(), '/build/', null, bound);
     await tree.loaded;
-    const scope = (press: number) => clockedScope({ press, independent: 1 }, 0, bound);
+    const scope = (press: number) => bankScope({ press, independent: 1 }, 0, bound);
     const before = flatPassMetrics();
 
     tree.update(scope(1));
@@ -1461,7 +1453,7 @@ describe('WidgetTree poses through the flat pass', () => {
     const bound = table();
     const tree = new WidgetTree(machine(), '/build/', null, bound);
     await tree.loaded;
-    const scope = (press: number) => clockedScope({ press, independent: 1 }, 0, bound);
+    const scope = (press: number) => bankScope({ press, independent: 1 }, 0, bound);
     tree.update(scope(1));
     const posed = tree.children.map((child) => [...child.group.matrix.elements]);
     vi.mocked(evalExpr).mockClear();

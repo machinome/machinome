@@ -35,21 +35,21 @@ def main():
     from machinome.simulation import Sim
 
     model = module.PoseAdmission()
-    sim = Sim(model, record=64)
+    sim = Sim(model)
     rows = []
     for target in (2.000001, -0.000001, 3.0):
         before = dict(sim.state)
         joint = model.arm.turn.value
-        records = tuple(sim.commits)
         try:
-            sim.move("press", to=target)
+            sim.signal("press", to=target)
+            sim.run(1)
         except ValueError as error:
             message = str(error)
         else:
             raise AssertionError("native reference accepted an invalid pose")
         assert dict(sim.state) == before
         assert model.arm.turn.value == joint
-        assert tuple(sim.commits) == records
+        sim = Sim(model)
         rows.append(
             {
                 "target": target,
@@ -61,8 +61,10 @@ def main():
                 "refusal": message,
             }
         )
-    sim.move("independent", to=4)
-    valid = sim.move("press", to=1.5)
+    sim.signal("independent", to=4)
+    sim.run(1)
+    sim.signal("press", to=1.5)
+    valid = sim.run(1)
     assert sim.state["count"] == 1 and len(valid.commits) == 1
     files = [
         root / "model.py",

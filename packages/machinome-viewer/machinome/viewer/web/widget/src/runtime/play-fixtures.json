@@ -1,0 +1,2328 @@
+{
+ "generated_by": "the framework engine (tests/machine_project/plays.py), a scratch script on the bench",
+ "scenarios": {
+  "rest": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "button": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "dial": {
+      "default": 5.0,
+      "range": null,
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "motor": {
+      "default": 0.0,
+      "range": null,
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "presses": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(dial - 3.2757369)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(dial - -328.77881080000003)"
+     },
+     {
+      "name": "_b2",
+      "expression": "min(_play0_held, _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "max(_b0, _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b3 - 94.97842700000001)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b3 - -237.09917219999997)"
+     },
+     {
+      "name": "_b6",
+      "expression": "min(_play1_held, _b5)"
+     },
+     {
+      "name": "_b7",
+      "expression": "max(_b4, _b6)"
+     },
+     {
+      "name": "_b8",
+      "expression": "(_b7 - 100.2710715)"
+     },
+     {
+      "name": "_b9",
+      "expression": "(_b7 - -231.6311303)"
+     },
+     {
+      "name": "_b10",
+      "expression": "min(_play2_held, _b9)"
+     },
+     {
+      "name": "_b11",
+      "expression": "max(_b8, _b10)"
+     }
+    ],
+    "machine": {
+     "identity": "b4429a754a87e1ca087c401594d2ec2ad24e5c0376a227cf642adb27dfd454cf",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "button",
+        "presses"
+       ],
+       "targets": [
+        "presses"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(button + 0.5)"
+       },
+       "law": [
+        "(presses + 1)"
+       ],
+       "shapes": {
+        "button": "affine"
+       },
+       "description": "(button, presses) commits presses",
+       "stated_by": "WheelPack"
+      }
+     ],
+     "bounds": [],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [],
+     "plays": [
+      {
+       "source": "dial",
+       "follower": "wheel3.turn",
+       "low": -328.77881080000003,
+       "high": 3.2757369,
+       "held": "_play0_held",
+       "rest": 5.0,
+       "description": "(dial, wheel3.turn) drives wheel3.turn",
+       "stated_by": "WheelPack"
+      },
+      {
+       "source": "wheel3.turn",
+       "follower": "wheel2.turn",
+       "low": -237.09917219999997,
+       "high": 94.97842700000001,
+       "held": "_play1_held",
+       "rest": 5.0,
+       "description": "(wheel3.turn, wheel2.turn) drives wheel2.turn",
+       "stated_by": "WheelPack"
+      },
+      {
+       "source": "wheel2.turn",
+       "follower": "wheel1.turn",
+       "low": -231.6311303,
+       "high": 100.2710715,
+       "held": "_play2_held",
+       "rest": 5.0,
+       "description": "(wheel2.turn, wheel1.turn) drives wheel1.turn",
+       "stated_by": "WheelPack"
+      }
+     ]
+    },
+    "root": {
+     "name": "WheelPack",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "wheel3",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b3",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "wheel3"
+      },
+      {
+       "name": "wheel2",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b7",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "wheel2"
+      },
+      {
+       "name": "wheel1",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b11",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "wheel1"
+      },
+      {
+       "name": "cam",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "dial",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "cam"
+      },
+      {
+       "name": "pointer",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "(-2 * _b11)",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "pointer"
+      },
+      {
+       "name": "independent",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "motor",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "independent"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "wheel3",
+    "wheel2",
+    "wheel1",
+    "cam",
+    "pointer"
+   ],
+   "script": [
+    {
+     "run": 0
+    },
+    {
+     "signal": {
+      "name": "dial",
+      "to": 100,
+      "duration": 1
+     }
+    },
+    {
+     "run": 1
+    },
+    {
+     "signal": {
+      "name": "dial",
+      "to": -300,
+      "duration": 2
+     }
+    },
+    {
+     "run": 1
+    },
+    {
+     "snapshot": "a"
+    },
+    {
+     "run": 1.5
+    },
+    {
+     "restore": "a"
+    },
+    {
+     "signal": {
+      "name": "dial",
+      "by": 50,
+      "duration": 0.5
+     }
+    },
+    {
+     "run": 1
+    },
+    {
+     "signal": {
+      "name": "dial",
+      "to": 400,
+      "duration": 0
+     }
+    },
+    {
+     "run": 0
+    },
+    {
+     "signal": {
+      "name": "dial",
+      "to": 380,
+      "duration": 1
+     }
+    },
+    {
+     "run": 2
+    },
+    {
+     "reset": true
+    },
+    {
+     "signal": {
+      "name": "dial",
+      "to": -20,
+      "duration": 1
+     }
+    },
+    {
+     "run": 1
+    }
+   ],
+   "steps": [
+    {
+     "origin": 0.0,
+     "end": 0.0,
+     "commits": [],
+     "stops": [],
+     "signals": [],
+     "bank": {
+      "_play0_held": 5.0,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": 5.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 0.0
+     },
+     "parts": {
+      "wheel3": 5.0,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": 5.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": 5.0,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": 5.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 0.0
+     },
+     "parts": {
+      "wheel3": 5.0,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": 5.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 1.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "dial",
+       "admitted": 95.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_play0_held": 96.7242631,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": 100,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 1.0
+     },
+     "parts": {
+      "wheel3": 96.7242631,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": 100,
+      "pointer": -10.0
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": 96.7242631,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": 100,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 1.0
+     },
+     "parts": {
+      "wheel3": 96.7242631,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": 100,
+      "pointer": -10.0
+     }
+    },
+    {
+     "origin": 1.0,
+     "end": 2.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "dial",
+       "admitted": -200.0,
+       "status": "active"
+      }
+     ],
+     "bank": {
+      "_play0_held": 96.7242631,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": -100.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 2.0
+     },
+     "parts": {
+      "wheel3": 96.7242631,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": -100.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": 96.7242631,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": -100.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 2.0
+     },
+     "parts": {
+      "wheel3": 96.7242631,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": -100.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "origin": 2.0,
+     "end": 3.5,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "dial",
+       "admitted": -400,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_play0_held": 28.77881080000003,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": -300,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 3.5
+     },
+     "parts": {
+      "wheel3": 28.77881080000003,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": -300,
+      "pointer": -10.0
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": 96.7242631,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": -100.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 2.0
+     },
+     "parts": {
+      "wheel3": 96.7242631,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": -100.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": 96.7242631,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": -100.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 2.0
+     },
+     "parts": {
+      "wheel3": 96.7242631,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": -100.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "origin": 2.0,
+     "end": 3.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "dial",
+       "admitted": 50.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_play0_held": 96.7242631,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": -50.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 3.0
+     },
+     "parts": {
+      "wheel3": 96.7242631,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": -50.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "refused": {
+      "kind": "ValueError",
+      "message": "signal('dial', ...) gives duration=0, and the position of 'wheel3' reads 'dial': nothing moves in zero time. Give the signal a duration; a signal of zero duration is for an input that only triggers events."
+     },
+     "bank": {
+      "_play0_held": 96.7242631,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": -50.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 3.0
+     },
+     "parts": {
+      "wheel3": 96.7242631,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": -50.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "origin": 3.0,
+     "end": 3.0,
+     "commits": [],
+     "stops": [],
+     "signals": [],
+     "bank": {
+      "_play0_held": 96.7242631,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": -50.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 3.0
+     },
+     "parts": {
+      "wheel3": 96.7242631,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": -50.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": 96.7242631,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": -50.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 3.0
+     },
+     "parts": {
+      "wheel3": 96.7242631,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": -50.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "origin": 3.0,
+     "end": 5.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "dial",
+       "admitted": 430.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_play0_held": 376.7242631,
+      "_play1_held": 281.74583609999996,
+      "_play2_held": 181.47476459999996,
+      "button": 0.0,
+      "dial": 380,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 5.0
+     },
+     "parts": {
+      "wheel3": 376.7242631,
+      "wheel2": 281.74583609999996,
+      "wheel1": 181.47476459999996,
+      "cam": 380,
+      "pointer": -362.9495291999999
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": 5.0,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": 5.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 0.0
+     },
+     "parts": {
+      "wheel3": 5.0,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": 5.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": 5.0,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": 5.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 0.0
+     },
+     "parts": {
+      "wheel3": 5.0,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": 5.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 1.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "dial",
+       "admitted": -25.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_play0_held": 5.0,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": -20,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 1.0
+     },
+     "parts": {
+      "wheel3": 5.0,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": -20,
+      "pointer": -10.0
+     }
+    }
+   ]
+  },
+  "stopped": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "button": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "dial": {
+      "default": 5.0,
+      "range": null,
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "motor": {
+      "default": 0.0,
+      "range": null,
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "presses": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(dial - 3.2757369)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(dial - -328.77881080000003)"
+     },
+     {
+      "name": "_b2",
+      "expression": "min(_play0_held, _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "max(_b0, _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b3 - 94.97842700000001)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b3 - -237.09917219999997)"
+     },
+     {
+      "name": "_b6",
+      "expression": "min(_play1_held, _b5)"
+     },
+     {
+      "name": "_b7",
+      "expression": "max(_b4, _b6)"
+     },
+     {
+      "name": "_b8",
+      "expression": "(_b7 - 100.2710715)"
+     },
+     {
+      "name": "_b9",
+      "expression": "(_b7 - -231.6311303)"
+     },
+     {
+      "name": "_b10",
+      "expression": "min(_play2_held, _b9)"
+     },
+     {
+      "name": "_b11",
+      "expression": "max(_b8, _b10)"
+     }
+    ],
+    "machine": {
+     "identity": "dd0e889c99e647ccb44e4005aa61e177d3a048d4262acf0fe337fce9474844f4",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "button",
+        "presses"
+       ],
+       "targets": [
+        "presses"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(button + 0.5)"
+       },
+       "law": [
+        "(presses + 1)"
+       ],
+       "shapes": {
+        "button": "affine"
+       },
+       "description": "(button, presses) commits presses",
+       "stated_by": "WheelPack"
+      }
+     ],
+     "bounds": [
+      {
+       "coordinate": "wheel1.turn",
+       "side": "low",
+       "unit": "deg",
+       "value": "_b11",
+       "bound": -20.0,
+       "plan": null,
+       "shapes": {
+        "dial": {
+         "level": "kinked",
+         "jumps": []
+        }
+       },
+       "node": "Last",
+       "joint": "turn",
+       "description": "the low bound of 'wheel1.turn'"
+      },
+      {
+       "coordinate": "wheel1.turn",
+       "side": "high",
+       "unit": "deg",
+       "value": "_b11",
+       "bound": 20.0,
+       "plan": null,
+       "shapes": {
+        "dial": {
+         "level": "kinked",
+         "jumps": []
+        }
+       },
+       "node": "Last",
+       "joint": "turn",
+       "description": "the high bound of 'wheel1.turn'"
+      }
+     ],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [],
+     "plays": [
+      {
+       "source": "dial",
+       "follower": "wheel3.turn",
+       "low": -328.77881080000003,
+       "high": 3.2757369,
+       "held": "_play0_held",
+       "rest": 5.0,
+       "description": "(dial, wheel3.turn) drives wheel3.turn",
+       "stated_by": "WheelPack"
+      },
+      {
+       "source": "wheel3.turn",
+       "follower": "wheel2.turn",
+       "low": -237.09917219999997,
+       "high": 94.97842700000001,
+       "held": "_play1_held",
+       "rest": 5.0,
+       "description": "(wheel3.turn, wheel2.turn) drives wheel2.turn",
+       "stated_by": "WheelPack"
+      },
+      {
+       "source": "wheel2.turn",
+       "follower": "wheel1.turn",
+       "low": -231.6311303,
+       "high": 100.2710715,
+       "held": "_play2_held",
+       "rest": 5.0,
+       "description": "(wheel2.turn, wheel1.turn) drives wheel1.turn",
+       "stated_by": "WheelPack"
+      }
+     ]
+    },
+    "root": {
+     "name": "WheelPack",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "wheel3",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b3",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "wheel3"
+      },
+      {
+       "name": "wheel2",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b7",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "wheel2"
+      },
+      {
+       "name": "wheel1",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b11",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "wheel1"
+      },
+      {
+       "name": "cam",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "dial",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "cam"
+      },
+      {
+       "name": "pointer",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "(-2 * _b11)",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "pointer"
+      },
+      {
+       "name": "independent",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "motor",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "independent"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "wheel3",
+    "wheel2",
+    "wheel1",
+    "cam",
+    "pointer"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "dial",
+      "to": 900,
+      "duration": 3
+     }
+    },
+    {
+     "run": 3
+    },
+    {
+     "signal": {
+      "name": "dial",
+      "to": -900,
+      "duration": 3
+     }
+    },
+    {
+     "run": 1
+    },
+    {
+     "run": 2
+    },
+    {
+     "signal": {
+      "name": "dial",
+      "by": 10,
+      "duration": 1
+     }
+    },
+    {
+     "run": 1
+    }
+   ],
+   "steps": [
+    {
+     "bank": {
+      "_play0_held": 5.0,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": 5.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 0.0
+     },
+     "parts": {
+      "wheel3": 5.0,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": 5.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 3.0,
+     "commits": [],
+     "stops": [
+      {
+       "coordinate": "wheel1.turn",
+       "side": "high",
+       "bound": 20.0,
+       "value": 20.0,
+       "time": 0.7157270460335197,
+       "signals": {
+        "dial": 218.5252354
+       }
+      }
+     ],
+     "signals": [
+      {
+       "input": "dial",
+       "admitted": 213.5252354,
+       "status": "blocked"
+      }
+     ],
+     "bank": {
+      "_play0_held": 215.24949850000002,
+      "_play1_held": 120.2710715,
+      "_play2_held": 20.0,
+      "button": 0.0,
+      "dial": 218.5252354,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 3.0
+     },
+     "parts": {
+      "wheel3": 215.24949850000002,
+      "wheel2": 120.2710715,
+      "wheel1": 20.0,
+      "cam": 218.5252354,
+      "pointer": -40.0
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": 215.24949850000002,
+      "_play1_held": 120.2710715,
+      "_play2_held": 20.0,
+      "button": 0.0,
+      "dial": 218.5252354,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 3.0
+     },
+     "parts": {
+      "wheel3": 215.24949850000002,
+      "wheel2": 120.2710715,
+      "wheel1": 20.0,
+      "cam": 218.5252354,
+      "pointer": -40.0
+     }
+    },
+    {
+     "origin": 3.0,
+     "end": 4.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "dial",
+       "admitted": -372.8417451333333,
+       "status": "active"
+      }
+     ],
+     "bank": {
+      "_play0_held": 215.24949850000002,
+      "_play1_held": 120.2710715,
+      "_play2_held": 20.0,
+      "button": 0.0,
+      "dial": -154.31650973333328,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 4.0
+     },
+     "parts": {
+      "wheel3": 174.46230106666675,
+      "wheel2": 120.2710715,
+      "wheel1": 20.0,
+      "cam": -154.31650973333328,
+      "pointer": -40.0
+     }
+    },
+    {
+     "origin": 4.0,
+     "end": 6.0,
+     "commits": [],
+     "stops": [
+      {
+       "coordinate": "wheel1.turn",
+       "side": "low",
+       "bound": -20.0,
+       "value": -19.99999999999997,
+       "time": 5.778750937155655,
+       "signals": {
+        "dial": -817.5091133
+       }
+      }
+     ],
+     "signals": [
+      {
+       "input": "dial",
+       "admitted": -1036.0343487,
+       "status": "blocked"
+      }
+     ],
+     "bank": {
+      "_play0_held": -488.73030249999994,
+      "_play1_held": -251.63113029999997,
+      "_play2_held": -19.99999999999997,
+      "button": 0.0,
+      "dial": -817.5091133,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 6.0
+     },
+     "parts": {
+      "wheel3": -488.73030249999994,
+      "wheel2": -251.63113029999997,
+      "wheel1": -19.99999999999997,
+      "cam": -817.5091133,
+      "pointer": 39.99999999999994
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": -488.73030249999994,
+      "_play1_held": -251.63113029999997,
+      "_play2_held": -19.99999999999997,
+      "button": 0.0,
+      "dial": -817.5091133,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 6.0
+     },
+     "parts": {
+      "wheel3": -488.73030249999994,
+      "wheel2": -251.63113029999997,
+      "wheel1": -19.99999999999997,
+      "cam": -817.5091133,
+      "pointer": 39.99999999999994
+     }
+    },
+    {
+     "origin": 6.0,
+     "end": 7.0,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "dial",
+       "admitted": 10.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_play0_held": -488.73030249999994,
+      "_play1_held": -251.63113029999997,
+      "_play2_held": -19.99999999999997,
+      "button": 0.0,
+      "dial": -807.5091133,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 7.0
+     },
+     "parts": {
+      "wheel3": -488.73030249999994,
+      "wheel2": -251.63113029999997,
+      "wheel1": -19.99999999999997,
+      "cam": -807.5091133,
+      "pointer": 39.99999999999994
+     }
+    }
+   ]
+  },
+  "pointer": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "button": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "dial": {
+      "default": 5.0,
+      "range": null,
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "motor": {
+      "default": 0.0,
+      "range": null,
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "presses": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(dial - 3.2757369)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(dial - -328.77881080000003)"
+     },
+     {
+      "name": "_b2",
+      "expression": "min(_play0_held, _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "max(_b0, _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b3 - 94.97842700000001)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b3 - -237.09917219999997)"
+     },
+     {
+      "name": "_b6",
+      "expression": "min(_play1_held, _b5)"
+     },
+     {
+      "name": "_b7",
+      "expression": "max(_b4, _b6)"
+     },
+     {
+      "name": "_b8",
+      "expression": "(_b7 - 100.2710715)"
+     },
+     {
+      "name": "_b9",
+      "expression": "(_b7 - -231.6311303)"
+     },
+     {
+      "name": "_b10",
+      "expression": "min(_play2_held, _b9)"
+     },
+     {
+      "name": "_b11",
+      "expression": "max(_b8, _b10)"
+     },
+     {
+      "name": "_b12",
+      "expression": "(-2 * _b11)"
+     }
+    ],
+    "machine": {
+     "identity": "5bf6d6419c2f5042aa0782f3d99929d5a021dfcd02ddc1697227bf45fc92e0ab",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "button",
+        "presses"
+       ],
+       "targets": [
+        "presses"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(button + 0.5)"
+       },
+       "law": [
+        "(presses + 1)"
+       ],
+       "shapes": {
+        "button": "affine"
+       },
+       "description": "(button, presses) commits presses",
+       "stated_by": "WheelPack"
+      }
+     ],
+     "bounds": [
+      {
+       "coordinate": "pointer.turn",
+       "side": "low",
+       "unit": "deg",
+       "value": "_b12",
+       "bound": -40.0,
+       "plan": null,
+       "shapes": {
+        "dial": {
+         "level": "kinked",
+         "jumps": []
+        }
+       },
+       "node": "Pointer",
+       "joint": "turn",
+       "description": "the low bound of 'pointer.turn'"
+      },
+      {
+       "coordinate": "pointer.turn",
+       "side": "high",
+       "unit": "deg",
+       "value": "_b12",
+       "bound": 40.0,
+       "plan": null,
+       "shapes": {
+        "dial": {
+         "level": "kinked",
+         "jumps": []
+        }
+       },
+       "node": "Pointer",
+       "joint": "turn",
+       "description": "the high bound of 'pointer.turn'"
+      }
+     ],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [],
+     "plays": [
+      {
+       "source": "dial",
+       "follower": "wheel3.turn",
+       "low": -328.77881080000003,
+       "high": 3.2757369,
+       "held": "_play0_held",
+       "rest": 5.0,
+       "description": "(dial, wheel3.turn) drives wheel3.turn",
+       "stated_by": "WheelPack"
+      },
+      {
+       "source": "wheel3.turn",
+       "follower": "wheel2.turn",
+       "low": -237.09917219999997,
+       "high": 94.97842700000001,
+       "held": "_play1_held",
+       "rest": 5.0,
+       "description": "(wheel3.turn, wheel2.turn) drives wheel2.turn",
+       "stated_by": "WheelPack"
+      },
+      {
+       "source": "wheel2.turn",
+       "follower": "wheel1.turn",
+       "low": -231.6311303,
+       "high": 100.2710715,
+       "held": "_play2_held",
+       "rest": 5.0,
+       "description": "(wheel2.turn, wheel1.turn) drives wheel1.turn",
+       "stated_by": "WheelPack"
+      }
+     ]
+    },
+    "root": {
+     "name": "WheelPack",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "wheel3",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b3",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "wheel3"
+      },
+      {
+       "name": "wheel2",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b7",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "wheel2"
+      },
+      {
+       "name": "wheel1",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b11",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "wheel1"
+      },
+      {
+       "name": "cam",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "dial",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "cam"
+      },
+      {
+       "name": "pointer",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b12",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "pointer"
+      },
+      {
+       "name": "independent",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "motor",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "independent"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "wheel3",
+    "wheel2",
+    "wheel1",
+    "cam",
+    "pointer"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "dial",
+      "to": 900,
+      "duration": 3
+     }
+    },
+    {
+     "run": 3
+    },
+    {
+     "signal": {
+      "name": "dial",
+      "to": -900,
+      "duration": 3
+     }
+    },
+    {
+     "run": 3
+    }
+   ],
+   "steps": [
+    {
+     "bank": {
+      "_play0_held": 5.0,
+      "_play1_held": 5.0,
+      "_play2_held": 5.0,
+      "button": 0.0,
+      "dial": 5.0,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 0.0
+     },
+     "parts": {
+      "wheel3": 5.0,
+      "wheel2": 5.0,
+      "wheel1": 5.0,
+      "cam": 5.0,
+      "pointer": -10.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 3.0,
+     "commits": [],
+     "stops": [
+      {
+       "coordinate": "pointer.turn",
+       "side": "low",
+       "bound": -40.0,
+       "value": -40.0,
+       "time": 0.7157270460335197,
+       "signals": {
+        "dial": 218.5252354
+       }
+      }
+     ],
+     "signals": [
+      {
+       "input": "dial",
+       "admitted": 213.5252354,
+       "status": "blocked"
+      }
+     ],
+     "bank": {
+      "_play0_held": 215.24949850000002,
+      "_play1_held": 120.2710715,
+      "_play2_held": 20.0,
+      "button": 0.0,
+      "dial": 218.5252354,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 3.0
+     },
+     "parts": {
+      "wheel3": 215.24949850000002,
+      "wheel2": 120.2710715,
+      "wheel1": 20.0,
+      "cam": 218.5252354,
+      "pointer": -40.0
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": 215.24949850000002,
+      "_play1_held": 120.2710715,
+      "_play2_held": 20.0,
+      "button": 0.0,
+      "dial": 218.5252354,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 3.0
+     },
+     "parts": {
+      "wheel3": 215.24949850000002,
+      "wheel2": 120.2710715,
+      "wheel1": 20.0,
+      "cam": 218.5252354,
+      "pointer": -40.0
+     }
+    },
+    {
+     "origin": 3.0,
+     "end": 6.0,
+     "commits": [],
+     "stops": [
+      {
+       "coordinate": "pointer.turn",
+       "side": "high",
+       "bound": 40.0,
+       "value": 39.99999999999994,
+       "time": 5.778750937155655,
+       "signals": {
+        "dial": -817.5091133
+       }
+      }
+     ],
+     "signals": [
+      {
+       "input": "dial",
+       "admitted": -1036.0343487,
+       "status": "blocked"
+      }
+     ],
+     "bank": {
+      "_play0_held": -488.73030249999994,
+      "_play1_held": -251.63113029999997,
+      "_play2_held": -19.99999999999997,
+      "button": 0.0,
+      "dial": -817.5091133,
+      "motor": 0.0,
+      "presses": 0,
+      "time": 6.0
+     },
+     "parts": {
+      "wheel3": -488.73030249999994,
+      "wheel2": -251.63113029999997,
+      "wheel1": -19.99999999999997,
+      "cam": -817.5091133,
+      "pointer": 39.99999999999994
+     }
+    }
+   ]
+  },
+  "train": {
+   "document": {
+    "format": "machinome-export",
+    "version": 17,
+    "drivers": {
+     "button": {
+      "default": 0.0,
+      "range": [
+       0,
+       1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     },
+     "x": {
+      "default": 0.0,
+      "range": null,
+      "unit": null,
+      "dtype": null,
+      "scale": null
+     }
+    },
+    "states": {
+     "presses": {
+      "default": 0,
+      "range": null,
+      "unit": null,
+      "dtype": "int",
+      "scale": null
+     }
+    },
+    "instructions": {},
+    "bindings": [
+     {
+      "name": "_b0",
+      "expression": "(x - 10.0)"
+     },
+     {
+      "name": "_b1",
+      "expression": "(x - -10.0)"
+     },
+     {
+      "name": "_b2",
+      "expression": "min(_play0_held, _b1)"
+     },
+     {
+      "name": "_b3",
+      "expression": "max(_b0, _b2)"
+     },
+     {
+      "name": "_b4",
+      "expression": "(_b3 - 10.0)"
+     },
+     {
+      "name": "_b5",
+      "expression": "(_b3 - -10.0)"
+     },
+     {
+      "name": "_b6",
+      "expression": "min(_play1_held, _b5)"
+     },
+     {
+      "name": "_b7",
+      "expression": "max(_b4, _b6)"
+     }
+    ],
+    "machine": {
+     "identity": "6e3ff5d986bbb44f86c609a90da4c53b2bfce61241a840779a72591eaf03c94b",
+     "clock": "time",
+     "own": "_own",
+     "commits": [
+      {
+       "sources": [
+        "button",
+        "presses"
+       ],
+       "targets": [
+        "presses"
+       ],
+       "at": {
+        "primitive": "floor",
+        "level": "(button + 0.5)"
+       },
+       "law": [
+        "(presses + 1)"
+       ],
+       "shapes": {
+        "button": "affine"
+       },
+       "description": "(button, presses) commits presses",
+       "stated_by": "BoundedTrain"
+      }
+     ],
+     "bounds": [
+      {
+       "coordinate": "z.turn",
+       "side": "low",
+       "unit": "deg",
+       "value": "_b7",
+       "bound": -20.0,
+       "plan": null,
+       "shapes": {
+        "x": {
+         "level": "kinked",
+         "jumps": []
+        }
+       },
+       "node": "Stopped",
+       "joint": "turn",
+       "description": "the low bound of 'z.turn'"
+      },
+      {
+       "coordinate": "z.turn",
+       "side": "high",
+       "unit": "deg",
+       "value": "_b7",
+       "bound": 20.0,
+       "plan": null,
+       "shapes": {
+        "x": {
+         "level": "kinked",
+         "jumps": []
+        }
+       },
+       "node": "Stopped",
+       "joint": "turn",
+       "description": "the high bound of 'z.turn'"
+      }
+     ],
+     "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+     },
+     "rates": [],
+     "plays": [
+      {
+       "source": "x",
+       "follower": "y.turn",
+       "low": -10.0,
+       "high": 10.0,
+       "held": "_play0_held",
+       "rest": 0.0,
+       "description": "(x, y.turn) drives y.turn",
+       "stated_by": "BoundedTrain"
+      },
+      {
+       "source": "y.turn",
+       "follower": "z.turn",
+       "low": -10.0,
+       "high": 10.0,
+       "held": "_play1_held",
+       "rest": 0.0,
+       "description": "(y.turn, z.turn) drives z.turn",
+       "stated_by": "BoundedTrain"
+      }
+     ]
+    },
+    "root": {
+     "name": "BoundedTrain",
+     "type": "AssemblyNode",
+     "color": null,
+     "operations": [],
+     "children": [
+      {
+       "name": "y",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b3",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "y"
+      },
+      {
+       "name": "z",
+       "type": "LeafNode",
+       "color": null,
+       "operations": [
+        [
+         "r",
+         "_b7",
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ],
+       "model": "z"
+      }
+     ]
+    }
+   },
+   "parts": [
+    "y",
+    "z"
+   ],
+   "script": [
+    {
+     "signal": {
+      "name": "x",
+      "to": 100,
+      "duration": 2
+     }
+    },
+    {
+     "run": 0.5
+    },
+    {
+     "signal": {
+      "name": "x",
+      "to": -100,
+      "duration": 2
+     }
+    },
+    {
+     "run": 1
+    },
+    {
+     "signal": {
+      "name": "button",
+      "to": 1,
+      "duration": 0
+     }
+    },
+    {
+     "signal": {
+      "name": "x",
+      "by": 15,
+      "duration": 0.25
+     }
+    },
+    {
+     "run": 2
+    }
+   ],
+   "steps": [
+    {
+     "bank": {
+      "_play0_held": 0.0,
+      "_play1_held": 0.0,
+      "button": 0.0,
+      "presses": 0,
+      "time": 0.0,
+      "x": 0.0
+     },
+     "parts": {
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "origin": 0.0,
+     "end": 0.5,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "x",
+       "admitted": 25.0,
+       "status": "active"
+      }
+     ],
+     "bank": {
+      "_play0_held": 0.0,
+      "_play1_held": 0.0,
+      "button": 0.0,
+      "presses": 0,
+      "time": 0.5,
+      "x": 25.0
+     },
+     "parts": {
+      "y": 15.0,
+      "z": 5.0
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": 0.0,
+      "_play1_held": 0.0,
+      "button": 0.0,
+      "presses": 0,
+      "time": 0.5,
+      "x": 25.0
+     },
+     "parts": {
+      "y": 15.0,
+      "z": 5.0
+     }
+    },
+    {
+     "origin": 0.5,
+     "end": 1.5,
+     "commits": [],
+     "stops": [],
+     "signals": [
+      {
+       "input": "x",
+       "admitted": 25.0,
+       "status": "cancelled"
+      },
+      {
+       "input": "x",
+       "admitted": -62.5,
+       "status": "active"
+      }
+     ],
+     "bank": {
+      "_play0_held": 15.0,
+      "_play1_held": 5.0,
+      "button": 0.0,
+      "presses": 0,
+      "time": 1.5,
+      "x": -37.5
+     },
+     "parts": {
+      "y": -27.5,
+      "z": -17.5
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": 15.0,
+      "_play1_held": 5.0,
+      "button": 0.0,
+      "presses": 0,
+      "time": 1.5,
+      "x": -37.5
+     },
+     "parts": {
+      "y": -27.5,
+      "z": -17.5
+     }
+    },
+    {
+     "bank": {
+      "_play0_held": 15.0,
+      "_play1_held": 5.0,
+      "button": 0.0,
+      "presses": 0,
+      "time": 1.5,
+      "x": -37.5
+     },
+     "parts": {
+      "y": -27.5,
+      "z": -17.5
+     }
+    },
+    {
+     "origin": 1.5,
+     "end": 3.5,
+     "commits": [
+      {
+       "relations": [
+        "(button, presses) commits presses"
+       ],
+       "time": 1.5,
+       "signals": {
+        "button": 0.49999999999999994,
+        "x": -37.5
+       },
+       "targets": {
+        "presses": 1
+       }
+      }
+     ],
+     "stops": [],
+     "signals": [
+      {
+       "input": "x",
+       "admitted": -62.5,
+       "status": "cancelled"
+      },
+      {
+       "input": "button",
+       "admitted": 1.0,
+       "status": "completed"
+      },
+      {
+       "input": "x",
+       "admitted": 15.0,
+       "status": "completed"
+      }
+     ],
+     "bank": {
+      "_play0_held": -27.5,
+      "_play1_held": -17.5,
+      "button": 1,
+      "presses": 1,
+      "time": 3.5,
+      "x": -22.5
+     },
+     "parts": {
+      "y": -27.5,
+      "z": -17.5
+     }
+    }
+   ]
+  }
+ },
+ "outside": {
+  "document": {
+   "format": "machinome-export",
+   "version": 17,
+   "drivers": {
+    "button": {
+     "default": 0.0,
+     "range": [
+      0,
+      1
+     ],
+     "unit": null,
+     "dtype": null,
+     "scale": null
+    },
+    "x": {
+     "default": 0.0,
+     "range": null,
+     "unit": null,
+     "dtype": null,
+     "scale": null
+    }
+   },
+   "states": {
+    "presses": {
+     "default": 0,
+     "range": null,
+     "unit": null,
+     "dtype": "int",
+     "scale": null
+    }
+   },
+   "instructions": {},
+   "bindings": [
+    {
+     "name": "_b0",
+     "expression": "(x - 10.0)"
+    },
+    {
+     "name": "_b1",
+     "expression": "(x - -10.0)"
+    },
+    {
+     "name": "_b2",
+     "expression": "min(_play0_held, _b1)"
+    },
+    {
+     "name": "_b3",
+     "expression": "max(_b0, _b2)"
+    }
+   ],
+   "machine": {
+    "identity": "29ace5d7f0c688267a9afd5229502f70ebd50e0346fdeffd0a0f0e86607bfbe7",
+    "clock": "time",
+    "own": "_own",
+    "commits": [
+     {
+      "sources": [
+       "button",
+       "presses"
+      ],
+      "targets": [
+       "presses"
+      ],
+      "at": {
+       "primitive": "floor",
+       "level": "(button + 0.5)"
+      },
+      "law": [
+       "(presses + 1)"
+      ],
+      "shapes": {
+       "button": "affine"
+      },
+      "description": "(button, presses) commits presses",
+      "stated_by": "PlayTrain"
+     }
+    ],
+    "bounds": [],
+    "limits": {
+     "crossing_tolerance": 1e-12,
+     "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": [
+     {
+      "source": "x",
+      "follower": "y.turn",
+      "low": -10.0,
+      "high": 10.0,
+      "held": "_play0_held",
+      "rest": 0.0,
+      "description": "(x, y.turn) drives y.turn",
+      "stated_by": "PlayTrain"
+     },
+     {
+      "source": "y.turn",
+      "follower": "z.turn",
+      "low": -10.0,
+      "high": 10.0,
+      "held": "_play1_held",
+      "rest": 0.0,
+      "description": "(y.turn, z.turn) drives z.turn",
+      "stated_by": "PlayTrain"
+     }
+    ]
+   },
+   "root": {
+    "name": "PlayTrain",
+    "type": "AssemblyNode",
+    "color": null,
+    "operations": [],
+    "children": [
+     {
+      "name": "y",
+      "type": "LeafNode",
+      "color": null,
+      "operations": [
+       [
+        "r",
+        "_b3",
+        [
+         0,
+         0,
+         1
+        ]
+       ]
+      ],
+      "model": "y"
+     },
+     {
+      "name": "z",
+      "type": "LeafNode",
+      "color": null,
+      "operations": [
+       [
+        "r",
+        "max((_b3 - 10.0), min(_play1_held, (_b3 - -10.0)))",
+        [
+         0,
+         0,
+         1
+        ]
+       ]
+      ],
+      "model": "z"
+     }
+    ]
+   }
+  },
+  "drivers": {
+   "x": 100.0
+  },
+  "refused": "(x, y.turn) drives y.turn: its source 'x' stands at 100.0 and its follower 'y.turn' at 0.0, outside the interval [90.0, 110.0] the play admits there. A play never moves its follower to where it could not have been carried: start the follower inside it, or the source."
+ }
+}

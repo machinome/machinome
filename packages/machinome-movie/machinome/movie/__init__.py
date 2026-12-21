@@ -4,9 +4,10 @@ purely, to the machinome-movie/0.2 document the stage draws.
 A class body declares; a chapter finds its narration, elements and shots
 by type in declaration order; a movie finds its chapters the same way; the
 attribute holding a declaration is its name. A project declares its own
-sets and elements, drawn by the stage module each names. The take a movie
-films is a posed `Loop` or a clocked machine's `Take`, whose steps
-evaluation records through the framework's simulation.
+sets and elements, drawn by the stage module each names. A movie films its
+machine through a `Take`, whose steps evaluation records through the
+framework's simulation; a class declared on `Loop` is refused, naming
+`Take`.
 """
 
 import importlib

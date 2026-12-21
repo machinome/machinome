@@ -27,6 +27,7 @@ from tests.base import BaseNodeTest
 
 class CarryProfileMachine(AssemblyNode):
     drive = Driver(default=0, range=(0, 1))
+    phase = Driver(default=0.0)
 
     def __init__(self):
         super().__init__()
@@ -36,7 +37,7 @@ class CarryProfileMachine(AssemblyNode):
         return [self.leaf, self.spring]
 
     def simulate(self):
-        carry = self.drive + self.time
+        carry = self.drive + self.phase
         for _ in range(14):
             carry = m.sin(carry + carry)
         profile = m.piecewise(carry, [(i/35, (i%3)/2) for i in range(36)])
@@ -49,10 +50,10 @@ class GraphProducerTest(BaseNodeTest):
         from machinome.core.export import export_node
         from machinome.core.builder import Builder
         node = CarryProfileMachine()
-        node.set_state(drive=.25)
+        node.set_state(drive=.25, phase=0.0)
         with tempfile.TemporaryDirectory() as output:
             document = export_node(node, output, widget=False)
-            self.assertEqual(document['version'], 4)
+            self.assertEqual(document['version'], 17)
             self.assertLess(len(json.dumps(document)), 50000)
             self.assertNotIn('let(', json.dumps(document))
             self.assertEqual(node.drive, .25)
@@ -87,8 +88,6 @@ class ExpressionGraphTest(TestCase):
         "Legacy operand on the left yields SolidPython text the framework
         reads")."""
         import operator
-        from machinome.simulation import Sim
-        from tests.expression_type_project.running import LegacyLeft
         ops = [operator.add, operator.sub, operator.mul, operator.truediv,
                operator.mod, operator.pow, operator.eq, operator.ne,
                operator.lt, operator.le, operator.gt, operator.ge]
@@ -115,8 +114,6 @@ class ExpressionGraphTest(TestCase):
                 self.assertNotIn('let(', rewritten[0])
         self.assertEqual((-x).evaluate({'drive': 3}), -3)
         self.assertEqual(abs(x).evaluate({'drive': -3}), 3)
-        law = Sim(LegacyLeft(), 0.1).program.described()
-        self.assertIn("law ['crank'] -> ['first.turn'] (2 * crank)", law)
 
     def test_native_collection_never_stringifies_and_reclaims_the_graph(self):
         from machinome.core.serializer import bind_document

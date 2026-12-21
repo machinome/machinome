@@ -126,11 +126,9 @@ function viewState(film,chapter,shot,key,element,local,past){
     mark.drawn=action.enter?.kind==='draw'?first:1;
     return [mark];
   });
-  // A view on a clocked take carries the machine's whole bank at its take
-  // time (src/take.mjs, ADR-012); a view on a posed loop, the loop's time.
-  const seconds=modelSecondsAt(shot,local);
-  const pose=film.model.timeMode==='take'?{bank:bankAt(film,seconds)}:{time:seconds/film.model.expectedDurationSeconds};
-  return {kind:'view',...pose,
+  // A view carries the machine's whole bank at its take time, the clock
+  // included (src/take.mjs, ADR-012).
+  return {kind:'view',bank:bankAt(film,modelSecondsAt(shot,local)),
     view:camera.view,up:camera.up,fov:camera.fov,
     hidden:(element.hide??[]).flatMap(name=>film.layers[name]),
     highlight:highlight?{paths:highlight.action.parts.flatMap(p=>pathsOf(film,p)),

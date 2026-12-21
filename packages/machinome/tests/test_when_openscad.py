@@ -7,9 +7,11 @@ The language machinome publishes is OpenSCAD's own, and the OpenSCAD
 writer writes a symbolic value's text into the `.scad` file it renders, so
 the conditional `(C ? A : B)` reaches OpenSCAD as it is published
 (OpenSpec change `choose-by-a-condition`, design section 9). Each case
-over animation time alone is echoed by OpenSCAD at a few instants and
-compared with the value the framework computed for it. Driver ids are not
-OpenSCAD names, so a case reading a driver is left to the parity fixture.
+over the root's `phase` driver alone is echoed by OpenSCAD at a few
+settings, the driver given to OpenSCAD as a variable of its name, and
+compared with the value the framework computed for it. A qualified driver
+id is not an OpenSCAD name, so a case reading one is left to the parity
+fixture.
 
 Skipped, and reported as skipped, where `openscad` is not installed.
 """
@@ -48,8 +50,8 @@ def scalars(node):
 
 def time_cases(factory):
     """Every operation slot of `factory()`'s tree that holds a conditional
-    over animation time alone: its published text and, per instant, the
-    value the framework computed for it with plain numbers."""
+    over the `phase` driver alone: its published text and, per setting,
+    the value the framework computed for it with plain numbers."""
     tree = factory()
     bind_declared_defaults(tree)
     with symbolic_document(tree):
@@ -58,7 +60,7 @@ def time_cases(factory):
     cases = {}
     for key, value in published.items():
         node = symbolic(value)
-        if node is None or free_names(node) != {'$t'}:
+        if node is None or free_names(node) != {'phase'}:
             continue
         text = closed_expression(node)
         if '?' not in text:
@@ -67,7 +69,7 @@ def time_cases(factory):
     for instant in INSTANTS:
         tree = factory()
         bind_declared_defaults(tree)
-        tree.set_state(time=instant)
+        tree.set_state(phase=instant)
         numeric = scalars(serialize_node(tree, lambda rigid: rigid.name))
         for key, case in cases.items():
             case['expected'][instant] = float(numeric[key])
@@ -75,12 +77,13 @@ def time_cases(factory):
 
 
 def echoed(lines, instant):
-    """Run OpenSCAD on `lines` at `$t = instant` and return its echoes."""
+    """Run OpenSCAD on `lines` with `phase = instant` and return its
+    echoes."""
     BUILD.mkdir(exist_ok=True)
     source = BUILD / f'cases-{instant}.scad'
     source.write_text('\n'.join(lines) + '\n')
     output = BUILD / f'cases-{instant}.echo'
-    subprocess.run([OPENSCAD, '-o', str(output), '-D', f'$t={instant!r}',
+    subprocess.run([OPENSCAD, '-o', str(output), '-D', f'phase={instant!r}',
                     str(source)], check=True, capture_output=True,
                    timeout=120)
     return output.read_text()
@@ -115,7 +118,7 @@ class OpenScadTest(TestCase):
                 with self.subTest(case=key, instant=instant):
                     self.assertEqual(
                         verdict, 'true',
-                        f'{cases[key]["text"]} at $t={instant}: OpenSCAD '
+                        f'{cases[key]["text"]} at phase={instant}: OpenSCAD '
                         f'{value}, framework '
                         f'{cases[key]["expected"][instant]!r}')
 
@@ -134,7 +137,7 @@ class OpenScadTest(TestCase):
     def test_a_side_not_chosen_that_cannot_be_computed(self):
         import machinome.math as m
 
-        t = symbol('$t')
+        t = symbol('phase')
         cases = {}
         for key, value, chosen in (
                 ('root', m.when(t > 0.5, m.sqrt(t - 0.5), 0),

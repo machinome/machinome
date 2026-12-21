@@ -27,8 +27,7 @@ from machinome.core.builder import Builder, project_build_lock
 from machinome.core.export import export_node
 from machinome.core import expressions as expr
 from machinome.core.serializer import (
-    BINDINGS_DOCUMENT_VERSION, DOCUMENT_VERSION,
-    animation_block, bind_document, document_version, drivers_table,
+    DOCUMENT_VERSION, bind_document, drivers_table,
     instructions_table, serialize_node, symbolic_document,
 )
 from machinome.node.assembly import AssemblyNode
@@ -52,10 +51,11 @@ class Leaf(Solid2Node):
 
 
 class CrossNodeSharedTree(AssemblyNode):
-    """One `$t`-and-driver-derived value, reused whole in one operation,
+    """One value derived from two drivers, reused whole in one operation,
     as a subexpression in another, and doubled (self-reuse) in a third."""
 
     drive = Driver(default=0, range=(0, 100), unit=Label('step'), dtype=int)
+    phase = Driver(default=0.0)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -64,7 +64,7 @@ class CrossNodeSharedTree(AssemblyNode):
         self.c = Leaf()
 
     def render(self):
-        shared = m.floor(43200.0 * self.time + self.drive)
+        shared = m.floor(43200.0 * self.phase + self.drive)
         self.a.rotate(shared, [0, 0, 1])
         self.b.rotate(shared + 1.0, [0, 0, 1])
         self.c.translate([shared * shared, 0, 0])
@@ -92,6 +92,7 @@ class UnderscoreBDriverTree(AssemblyNode):
     prefix -- `_b0` -- beside a genuinely shared subexpression."""
 
     _b0 = Driver(default=0, range=(0, 100), unit=Label('step'), dtype=int)
+    phase = Driver(default=0.0)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -99,7 +100,7 @@ class UnderscoreBDriverTree(AssemblyNode):
         self.b = Leaf()
 
     def render(self):
-        shared = m.floor(720.0 * self.time)
+        shared = m.floor(720.0 * self.phase)
         self.a.rotate(shared, [0, 0, 1])
         self.b.rotate(shared + self._b0, [0, 0, 1])
         return [self.a, self.b]
@@ -109,6 +110,8 @@ class UnreadableBesideSharedTree(AssemblyNode):
     """One node's rotation is a hand-written expression outside the
     grammar, beside two other nodes sharing an ordinary subexpression."""
 
+    phase = Driver(default=0.0)
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.a = Leaf()
@@ -116,7 +119,7 @@ class UnreadableBesideSharedTree(AssemblyNode):
         self.odd = Leaf()
 
     def render(self):
-        shared = m.floor(360.0 * self.time)
+        shared = m.floor(360.0 * self.phase)
         self.a.rotate(shared, [0, 0, 1])
         self.b.rotate(shared + 1.0, [0, 0, 1])
         self.odd.rotate(scad_inline('[1, 2]'), [0, 0, 1])
@@ -275,7 +278,7 @@ class OrderedTableParityTest(BaseNodeTest):
 
         for t in (0.0, 1.0 / 3, 2.0 / 3):
             for drive in (0, 40, 99):
-                scope = {'$t': t, 'drive': float(drive)}
+                scope = {'phase': t, 'drive': float(drive)}
                 bound_scope = dict(scope)
                 for entry in manifest['bindings']:
                     bound_scope[entry['name']] = _evaluate(
@@ -319,8 +322,8 @@ class VersionRuleTest(BaseNodeTest):
         out_dir = os.path.join(self.build_dir, 'export_out')
         manifest = export_node(bound(CrossNodeSharedTree()), out_dir, widget=False)
 
-        self.assertEqual(manifest['version'], BINDINGS_DOCUMENT_VERSION)
-        self.assertEqual(manifest['version'], 4)
+        self.assertEqual(manifest['version'], DOCUMENT_VERSION)
+        self.assertEqual(manifest['version'], 17)
         self.assertIn('bindings', manifest)
 
     def test_a_flexible_tree_with_sharing_declares_four(self):
@@ -330,7 +333,7 @@ class VersionRuleTest(BaseNodeTest):
 
         manifest = export_node(engine, out_dir, widget=False)
 
-        self.assertEqual(manifest['version'], 4)
+        self.assertEqual(manifest['version'], 17)
         self.assertIn('bindings', manifest)
 
     def test_bind_document_does_not_touch_a_tree_with_nothing_shared(self):
@@ -351,12 +354,15 @@ class VersionRuleTest(BaseNodeTest):
 
         self.assertEqual(bindings, [])
         self.assertEqual(json.dumps(root, sort_keys=True), before)
-        self.assertEqual(document_version(root, bindings), DOCUMENT_VERSION)
 
     def test_the_published_manifest_has_no_bindings_key(self):
         out_dir = os.path.join(self.build_dir, 'export_out')
 
-        manifest = export_node(Nested(), out_dir, widget=False)
+        # A tree with nothing to share: `Nested` turns its cube by a
+        # motor, whose travel its rate entry and the cube both read.
+        from .machine_project.counter import Stateless
+
+        manifest = export_node(bound(Stateless()), out_dir, widget=False)
 
         self.assertNotIn('bindings', manifest)
         self.assertEqual(manifest['version'], DOCUMENT_VERSION)
@@ -402,7 +408,7 @@ class PassThroughTest(BaseNodeTest):
         a_angle = operations_of(manifest['root'], 'a')[0][1]
         self.assertIn(a_angle, names)
 
-        self.assertEqual(manifest['version'], 4)
+        self.assertEqual(manifest['version'], 17)
         joined = ' '.join(logs.output)
         self.assertIn('[1, 2]', joined)
         self.assertLess(len(joined), 10000,
@@ -490,17 +496,17 @@ class ScadPathUntouchedTest(BaseNodeTest):
         for entry in manifest['bindings']:
             self.assertNotIn(entry['name'], before)
 
-    def test_the_full_flattened_expression_reaches_openscad(self):
+    def test_the_values_reach_openscad_and_no_binding_name(self):
         node = bound(CrossNodeSharedTree())
+        node.set_state(drive=40, phase=0.5)
         node.assemble()
 
         code = scad_code(node)
 
-        # The shared subexpression's own text, not a binding reference:
-        # solid2's `$t` and `floor` reach OpenSCAD exactly as they did
-        # before this cycle.
-        self.assertIn('$t', code)
-        self.assertIn('floor(', code)
+        # The shared subexpression's value at the bound drivers, not a
+        # binding reference: floor(43200 * 0.5 + 40) is 21640.
+        self.assertIn('rotate(a = 21640', code)
+        self.assertIn('rotate(a = 21641', code)
         self.assertNotRegex(code, r'_b\d+')
 
 
@@ -549,7 +555,7 @@ class RepublicationStabilityTest(BaseNodeTest):
         document = os.path.join(build_dir, 'viewer.json')
         with open(document) as handle:
             published = json.load(handle)
-        self.assertEqual(published['version'], 4)
+        self.assertEqual(published['version'], 17)
         self.assertTrue(published['bindings'])
         before = os.stat(document).st_mtime_ns
 

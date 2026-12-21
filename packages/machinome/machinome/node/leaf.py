@@ -110,20 +110,6 @@ class LeafNode(AbstractBaseNode):
                 f'contract {CONTRACT} (machinome.node.leaf.CONTRACT)')
 
     @property
-    def time(self):
-        """Raise an exception, as leaf nodes cannot rely on time.
-
-        A part whose SHAPE follows the machine -- a spring, a belt, a
-        loom -- is a flexible leaf (`MolejoNode`), and it reads no time
-        either: its geometry is a pure function of the values its parent
-        binds to its declared ports.
-        """
-        raise Exception(f"Leaf node cannot rely on time, animation should be "
-                        "done on internal nodes. A part whose shape follows "
-                        "the machine is a flexible leaf (MolejoNode), whose "
-                        "parameters arrive through its declared ports")
-
-    @property
     def children(self):
         """Returns an empty tuple, as leaf nodes have no children"""
         return tuple()

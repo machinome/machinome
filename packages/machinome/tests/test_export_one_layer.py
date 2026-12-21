@@ -7,7 +7,7 @@ capability `export`, design Decision 12).
 
 The originating project is `projects/engines-reconstruction`: its car's
 braking layer is to be exported alone, as an exhibit. The fixture is
-`tests/layer_export_project/`, a small clocked car whose braking parts sit
+`tests/layer_export_project/`, a small car with a `State` whose braking parts sit
 at the bottom of chains of groups that each hold one group, and a small
 running rig whose controls the cut must carry.
 
@@ -58,8 +58,10 @@ FIXTURE = TESTS / 'layer_export_project'
 #: `378eda83` wrote it, each `"mtime": <seconds>` written `"mtime": 0`: a
 #: source file's modification time is a property of the checkout, not of the
 #: document. Recorded before any source change, in `evidence.md`.
+#: Taken again when every document became the one form, version 17
+#: with its `machine` object and no `animation`.
 WHOLE_SHA256 = (
-    'cb0f7042dca349cbfca10442dbf808b8634571b83bab1360f675c840c4dec93f')
+    'cdea27d1493e52792c06e155b3051b49d42d3f413059a40a112eb04e9e48f2f3')
 
 #: The sorted files under that export's `models/`, as the base wrote them.
 WHOLE_MODELS = [
@@ -680,11 +682,11 @@ def resolved_scope(manifest, assignment=None, states=None):
                   for key, value in (assignment or {}).items()})
     scope.update({key: float(value)
                   for key, value in (states or {}).items()})
-    # A clocked document's bounds read their own coordinate under the free
+    # A version 8 document's bounds read their own coordinate under the free
     # name it publishes as `own`. No operation reads it, but the bindings
     # shared with the bounds do, and they are resolved in order with the
     # rest: the name stands at zero in both documents.
-    own = (manifest.get('clocked') or {}).get('own')
+    own = (manifest.get('machine') or {}).get('own')
     if own is not None:
         scope[own] = 0.0
     for binding in manifest.get('bindings', ()):
@@ -876,7 +878,7 @@ class DocumentTest(TestCase):
         self.assertEqual(self.cut['layer'], 'brakes')
         keys = list(self.cut)
         self.assertEqual(keys.index('layer'), keys.index('root') - 1)
-        self.assertLess(keys.index('clocked'), keys.index('layer'))
+        self.assertLess(keys.index('machine'), keys.index('layer'))
         self.assertNotIn('layer', self.whole)
 
     def test_d2_the_layers_are_those_a_kept_entry_names_in_cut_order(self):
@@ -892,8 +894,8 @@ class DocumentTest(TestCase):
             with self.subTest(key=key):
                 self.assertEqual(self.cut.get(key), self.whole.get(key))
         self.assertEqual(
-            expanded(self.cut['clocked'], self.cut['bindings']),
-            expanded(self.whole['clocked'], self.whole['bindings']))
+            expanded(self.cut['machine'], self.cut['bindings']),
+            expanded(self.whole['machine'], self.whole['bindings']))
 
     def test_d4_pieces_and_files_are_the_kept_parts_only(self):
         whole_root = self.whole['root']
@@ -917,8 +919,8 @@ class DocumentTest(TestCase):
         self.assertFalse(any('Spoiler' in name for name in files))
 
     def test_d5_the_version_is_the_one_the_cut_content_needs(self):
-        self.assertEqual(self.cut['version'], 8)
-        self.assertEqual(self.whole['version'], 14)
+        self.assertEqual(self.cut['version'], 17)
+        self.assertEqual(self.whole['version'], 17)
 
 
 @needs_openscad

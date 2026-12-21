@@ -54,8 +54,8 @@ def qualified_states(root):
     """Every state declared in `root`'s tree, by qualified id.
 
     `qualified_drivers`'s twin, by the same rule and from the same walk
-    machinery: the id in the clocked bank, the id a refusal names and
-    the id a request is addressed by are the same string because they
+    machinery: the id in the bank, the id a refusal names and the id a
+    signal is addressed by are the same string because they
     come from one function (OpenSpec change ``declare-the-state``).
 
     A tree that declares no state is walked exactly as `qualified_drivers`
@@ -67,7 +67,6 @@ def qualified_states(root):
     drive_tree(
         root, lambda node, path, name, declaration: declaration.default,
         collected=found)
-    refuse_states_under_a_clock(root, found)
     return found
 
 
@@ -91,8 +90,8 @@ def qualified_declarations(root):
 
     The STATE table is `{qualified_id: declaration}`, the shape
     `qualified_drivers` returns, and it comes from the SAME pass rather
-    than an additional one -- which is what makes a clocked discipline
-    cost a stateless model nothing (OpenSpec change
+    than an additional one -- which is what makes a `State` cost a
+    stateless model nothing (OpenSpec change
     ``declare-the-state``, design section 16).
     """
     instructions = {}
@@ -108,7 +107,6 @@ def qualified_declarations(root):
     drive_tree(
         root, lambda node, path, name, declaration: declaration.default,
         visit, collected=states)
-    refuse_states_under_a_clock(root, states)
     return instructions, controls, states
 
 
@@ -148,100 +146,17 @@ def bind_declared_defaults(root):
     """
     if not tree_declares_drivers(root):
         return {}
-    _decide_block_membership(root)
-    states = {}
-    found = drive_tree(
-        root, lambda node, path, name, declaration: declaration.default,
-        collected=states)
-    refuse_states_under_a_clock(root, states)
-    return found
-
-
-def refuse_states_under_a_clock(root, states):
-    """A `State` under a root declaring a TIME BASE is refused by name.
-
-    Memory and a LOOPING base do not mix: a loop replays the timeline
-    from zero, so it replays every commit and the state climbs across
-    loops. Memory and a RUNNING base do mix, and their meaning is
-    DEFINED -- a committed value under a run is an ADR-121 self-read law
-    whose value changes only through a switch -- but it is deliberately
-    not implemented in this cycle, so the combination is refused rather
-    than silently given the wrong mechanics (OpenSpec change
-    ``declare-the-state``, design section 12).
-
-    Memory and the ELAPSED base are the square this refusal now leaves
-    open: elapsed seconds never wrap, so nothing replays a commit, and
-    the simulation over such a root is the clocked one with its clock in
-    the bank (OpenSpec change ``time-without-running``, design section
-    3). The elapsed base RETURNS here rather than falling through, which
-    is what keeps the two refusals below exactly as they were.
-
-    Raised where the declared defaults are bound, which is the first
-    moment both facts -- the root's base and the tree's states -- are
-    known together.
-    """
-    if not states:
-        return
-    from machinome.motion.ports import declared_time
-
-    base = declared_time(type(root))
-    if base is None or base.mode == 'elapsed':
-        return
-    named = ', '.join(sorted(states))
-    if base.mode == 'loop':
-        raise TypeError(
-            f"{type(root).__name__} declares time = Time(loop="
-            f"{base.loop!r}) and its tree declares the state(s) {named}. "
-            f"A looping base replays the timeline from zero, so it would "
-            f"replay every commit and the state would climb across "
-            f"loops: a clocked model declares NO time base, and a state "
-            f"moves on requests. Drop the loop, or drop the state.")
-    raise TypeError(
-        f"{type(root).__name__} declares time = Time.running() and its "
-        f"tree declares the state(s) {named}. The combination is DEFINED "
-        f"-- under a run a value committed at an event is a self-read "
-        f"law whose value changes only through a switch, so the state "
-        f"becomes one retained coordinate among all the others -- and it "
-        f"is NOT implemented in this cycle. Declare no time base to get "
-        f"the clocked mechanics, or drop the state and write the law the "
-        f"run integrates.")
-
-
-def _decide_block_membership(root):
-    """Mark the relations of `root`'s tree that lie on a dependency
-    cycle every selection breaks, BEFORE the enumeration below sees them
-    (OpenSpec change ``select-the-source``).
-
-    The same pre-pass `Sim` runs, at the same point relative to the first
-    enumeration of the tree, because a producer binding declared defaults
-    IS a rest render: without it a running root whose union is cyclic
-    would be refused `DoublyBound` here and never reach the compile that
-    answers it. Idempotent and confined to a running root, so a tree
-    under any other time base is not walked at all.
-    """
-    from machinome.motion.ports import declared_time
-
-    base = declared_time(type(root))
-    if base is None or base.mode != 'running':
-        return
-    from .program import _block_members
-
-    _block_members(root)
+    return drive_tree(
+        root, lambda node, path, name, declaration: declaration.default)
 
 
 def tree_declares_states(node, seen=None):
     """Whether anything in `node`'s constructed tree declares a `State`.
 
-    `tree_declares_drivers`'s twin, structural and never rendering, and
-    asked for one reason: a clocked simulation takes NO `dt`, and every
-    other one must still be refused for omitting one, so the question
-    has to be answered before anything is bound.
-
-    A tree that declares no state is walked and nothing else happens:
-    the clocked module is not imported, no clocked code path is entered,
-    and the simulation constructed over it is the one that was
-    constructed before this existed (OpenSpec change
-    ``declare-the-state``).
+    `tree_declares_drivers`'s twin, structural and never rendering: a
+    document producer asks it before compiling a machine, so a tree
+    that declares no state is walked and nothing else happens -- the
+    machine's compile is not imported and none of it is entered.
     """
     if seen is None:
         seen = set()

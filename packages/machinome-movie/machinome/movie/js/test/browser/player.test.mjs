@@ -1,8 +1,8 @@
 // Layer 5 (serial; Chromium, the viewer double, the speech double, no
 // provider): the player page (the player-page change, ADR-022) in a browser,
 // over live sessions run in this process on the fixture movies `count` (a
-// clocked take, 10 fps) and `tour` (a posed loop with a reframe, a dissolve,
-// a wipe and a fade in). The movie surface poses the frames /frame gives on
+// clocked take, 10 fps) and `tour` (the seesaw's take, with a reframe, a
+// dissolve, a wipe and a fade in). The movie surface poses the frames /frame gives on
 // the render's stage page, as the renderer does; the take surface poses the
 // take on the viewer alone. Every proof reads what the page reports
 // (window.player, provisional), the stage page's own window.film, the

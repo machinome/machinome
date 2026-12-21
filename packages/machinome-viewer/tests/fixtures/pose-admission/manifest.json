@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 8,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "independent": {
       "default": 0.0,
@@ -50,9 +46,9 @@
       "expression": "(press * 10)"
     }
   ],
-  "clocked": {
-    "identity": "dcdc82405352c9cfdc7354410ec7b5d6ee2d6443e9d2fb7202d04a793c3b310e",
-    "clock": null,
+  "machine": {
+    "identity": "426ee02c745e14edd435ba70a659e3ac3381ecabe9613f1ff2fbc2784c1be801",
+    "clock": "time",
     "own": "_own",
     "commits": [
       {
@@ -81,20 +77,22 @@
     "limits": {
       "crossing_tolerance": 1e-12,
       "max_crossings": 1000
-    }
+    },
+    "rates": [],
+    "plays": []
   },
   "root": {
     "name": "PoseAdmission",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1794082542.0573473,
+    "mtime": 1797797139.724341,
     "operations": [],
     "children": [
       {
         "name": "earlier",
         "type": "LeafNode",
         "color": "#d65b24",
-        "mtime": 1794082542.0573473,
+        "mtime": 1797797139.724341,
         "operations": [
           [
             "t",
@@ -120,7 +118,7 @@
         "name": "arm",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1794082542.0573473,
+        "mtime": 1797797139.724341,
         "operations": [
           [
             "r",
@@ -145,7 +143,7 @@
             "name": "body",
             "type": "LeafNode",
             "color": "#d65b24",
-            "mtime": 1794082542.0573473,
+            "mtime": 1797797139.724341,
             "operations": [
               [
                 "t",
@@ -184,7 +182,7 @@
     }
   ],
   "source": {
-    "revision": "da27c6727311db623071e678eb27028db6c88dfa",
+    "revision": "aadc37eace13b58e226b228ed4ac9466908bbcda",
     "dirty": true
   }
 }

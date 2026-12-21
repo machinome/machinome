@@ -9,9 +9,10 @@ regeneration of the parity fixture leaves every case they pin untouched.
 Each marker carries one shape of the conditional the language publishes
 as `(C ? A : B)`:
 
-- a choice over animation time alone, and one over the declared driver;
-- a condition that is not a comparison, published as `(c != 0)`, over the
-  driver and over time;
+- a choice over the declared driver `phase` alone, and one over the
+  driver `lever` alone;
+- a condition that is not a comparison, published as `(c != 0)`, over
+  each of the two drivers;
 - a conditional nested in a side, and one nested in a condition;
 - a subexpression used in both sides, so the document publishes it once in
   `bindings` and the conditional reads it from there.
@@ -45,9 +46,10 @@ class Marker(Solid2Node):
 
 
 class ConditionalTree(AssemblyNode):
-    """One driver, eight markers, each placed by a conditional."""
+    """Two drivers, eight markers, each placed by a conditional."""
 
     lever = Driver(default=0, range=(-40, 40), unit=Label('step'), dtype=int)
+    phase = Driver(default=0.0)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -66,10 +68,10 @@ class ConditionalTree(AssemblyNode):
                 self.nested_condition, self.shared_side]
 
     def simulate(self):
-        t = self.time
+        t = self.phase
         lever = self.lever
 
-        # Over animation time alone, and over the driver alone.
+        # Over the phase alone, and over the lever alone.
         self.over_time.rotate(when(t < 0.5, 90.0 * t, 45.0), [0, 0, 1])
         self.over_driver.translate([when(lever > 10, lever * 0.75, -7.5),
                                     0, 0])
@@ -78,7 +80,7 @@ class ConditionalTree(AssemblyNode):
         self.bare_driver.translate([0, when(lever, 12.0, 4.0), 0])
         self.bare_time.translate([0, 0, when(4.0 * t - 2.0, 7.0, 8.0)])
 
-        # Nested in a side: over both inputs, and over time alone.
+        # Nested in a side: over both inputs, and over the phase alone.
         self.nested_side.rotate(
             when(t >= 0.25, when(lever < 0, -lever * 1.5, lever + 0.5), 2.5),
             [1, 0, 0])

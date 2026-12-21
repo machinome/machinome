@@ -103,8 +103,8 @@
             },
             "set": "frame",
             "until": {
-              "plus": 0.5,
-              "spokenEnd": "seesaw"
+              "narrationEnd": true,
+              "plus": 0.5
             }
           }
         ]
@@ -140,9 +140,8 @@
     "model": {
       "expectedDurationSeconds": 20,
       "manifest": "../../export/seesaw/manifest.json",
-      "readiness": "Fixture export written by hand; nothing is simulated.",
-      "sourceRevision": "99219d36cd87e0ada0244a6c2e0eb532659cdda5",
-      "timeMode": "normalized-loop"
+      "readiness": "Exported by machinome export; the beam tips on its pivot as the seesaw rocks.",
+      "sourceRevision": "7baddaed7fa7759c9f08bb684c4b919c938acc40"
     },
     "output": {
       "fps": 10,
@@ -182,6 +181,77 @@
         "rights": "Made for the Videomaker test suite",
         "upscale": 1.5
       }
+    },
+    "take": {
+      "banks": {
+        "fall": {
+          "rock": 15,
+          "time": 15
+        },
+        "rise": {
+          "rock": 5,
+          "time": 5
+        },
+        "top": {
+          "rock": 10,
+          "time": 10
+        }
+      },
+      "identity": "5bbcc5c2519bbe2d4d2644f250f5b8fe2f29cffb837a50e3987f13a706ca95f1",
+      "initial": {
+        "rock": 0,
+        "time": 0
+      },
+      "steps": [
+        {
+          "admitted": 5,
+          "at": 0,
+          "commits": [],
+          "duration": 5,
+          "end": 5,
+          "id": "step-1",
+          "input": "rock",
+          "origin": 0,
+          "stops": [],
+          "to": 5
+        },
+        {
+          "admitted": 5,
+          "at": 5,
+          "commits": [],
+          "duration": 5,
+          "end": 10,
+          "id": "step-2",
+          "input": "rock",
+          "origin": 5,
+          "stops": [],
+          "to": 10
+        },
+        {
+          "admitted": 5,
+          "at": 10,
+          "commits": [],
+          "duration": 5,
+          "end": 15,
+          "id": "step-3",
+          "input": "rock",
+          "origin": 10,
+          "stops": [],
+          "to": 15
+        },
+        {
+          "admitted": 5,
+          "at": 15,
+          "commits": [],
+          "duration": 5,
+          "end": 20,
+          "id": "step-4",
+          "input": "rock",
+          "origin": 15,
+          "stops": [],
+          "to": 20
+        }
+      ]
     },
     "title": "Minimal"
   },

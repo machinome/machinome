@@ -6,22 +6,21 @@
 
 // `@machinome/viewer/app`: the helper a model's own app imports (OpenSpec
 // `show-a-models-own-app`, design Decision 7; `give-an-app-hooks-for-any-
-// model`). Seven names:
+// model`; `unify-the-simulation-model`, design Decision 5). Every hook works
+// on every machine:
 //
 //   <Viewport/>    places the model's picture where the app renders it;
 //   useViewer()    the mount's handle, whole;
-//   useLayers()    on any model, the layers the document declares, the one
-//                  shown, the one a one-layer export holds (`exported`),
-//                  and the handle's `show`;
-//   useMachine()   the clocked machine's committed bank and whether a
-//                  transition is being drawn, re-rendering after every
-//                  change, whoever made it;
-//   usePlay()      plays a clocked machine's declared instruction, as the
-//                  panel's button does;
-//   usePose()      a posed model's driver values, re-rendering after every
-//                  change, whoever made it;
-//   usePlayer()    plays a posed model's declared instructions, and stops
-//                  the one it plays.
+//   useLayers()    the layers the document declares, the one shown, the
+//                  one a one-layer export holds (`exported`), and the
+//                  handle's `show`;
+//   useMachine()   the machine's bank, re-rendering after every change of
+//                  it the page is told of, whoever made it;
+//   usePlayer()    plays a declared instruction as a named signal, and
+//                  stops the one it plays where its inputs stand.
+//
+// `usePose()` and `usePlay()` are exported only to refuse an app that
+// calls them, naming what to write.
 //
 // The viewer's own bundle carries none of this: React is the convention of
 // the helper, bundled into each app by `app-build.mjs`.
@@ -31,9 +30,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { CSSProperties, JSX } from 'react';
-import type { ClockedRequest, Layer, ViewerHandle } from '../src/viewer';
-import type { TriggerHandle } from '../src/drivers';
-import { AppRefusal, HostContext } from './host';
+import type { Layer, Outcome, ViewerHandle } from '../src/viewer';
+import { APP_REFUSALS, AppRefusal, HostContext } from './host';
 import type { AppHost } from './host';
 
 function useHost(): AppHost {
@@ -50,24 +48,13 @@ export function useViewer(): ViewerHandle {
   return useHost().viewer;
 }
 
-/** What `useMachine()` answers: the committed bank, frozen, and whether a
- * drawn transition is running. While one runs, the bank already stands at
- * its end. */
+/** What `useMachine()` answers: the machine's bank as `state()` answers
+ * it, frozen, the clock `time` among its values. */
 export interface MachineReading {
   bank: Readonly<Record<string, number>>;
-  drawing: boolean;
 }
 
 export type { Layer };
-
-const NOT_CLOCKED = 'this model is not a clocked machine; ';
-const NOT_POSED = 'this model is not posed; ';
-
-/** A model is posed when it carries neither a clocked machine nor a
- * running program. */
-function posed(viewer: ViewerHandle): boolean {
-  return viewer.machine() === null && viewer.run() === null;
-}
 
 /** One store per host: one subscription to the handle's
  * `onMachineChange`, and one cached reading, replaced exactly when a
@@ -81,15 +68,9 @@ class MachineStore {
 
   private read(): MachineReading {
     const machine = this.viewer.machine();
-    // A republish that took the machine away: the hook refuses on its
-    // next render; the store keeps answering.
-    if (machine === null) {
-      return Object.freeze({ bank: Object.freeze({}), drawing: false });
-    }
-    return Object.freeze({
-      bank: Object.freeze({ ...machine.state() }),
-      drawing: machine.drawing(),
-    });
+    // While no document is loaded there is no bank to read.
+    const bank = machine === null ? {} : machine.state();
+    return Object.freeze({ bank: Object.freeze({ ...bank }) });
   }
 
   getSnapshot = (): MachineReading => {
@@ -123,7 +104,6 @@ class MachineStore {
 }
 
 function sameReading(a: MachineReading, b: MachineReading): boolean {
-  if (a.drawing !== b.drawing) return false;
   const keys = Object.keys(a.bank);
   if (keys.length !== Object.keys(b.bank).length) return false;
   return keys.every((key) => Object.is(a.bank[key], b.bank[key]));
@@ -142,41 +122,21 @@ function storeOf<S>(stores: WeakMap<AppHost, S>, host: AppHost,
 
 const machineStores = new WeakMap<AppHost, MachineStore>();
 
-/** The clocked machine's committed bank and whether a transition is being
- * drawn. The component re-renders after every change of either, whoever
- * made it -- the app, the panel of another page, a host script, the clock
- * -- and the reading it gets is the same object until one arrives. Refuses
- * the app on a model that is not a clocked machine. */
+/** The machine's bank. The component re-renders after every change of it
+ * the page is told of, whoever made it -- the app, the panel, a host
+ * script, a frame in which a signal or an event moved it -- and the reading
+ * it gets is the same object until one arrives: a frame in which only the
+ * clock moved gives none. */
 export function useMachine(): MachineReading {
   const host = useHost();
-  if (host.viewer.machine() === null) {
-    throw new AppRefusal(`${NOT_CLOCKED}useMachine() reads a clocked `
-                         + 'machine\'s bank');
-  }
   const store = storeOf(machineStores, host,
                         (viewer) => new MachineStore(viewer));
   return useSyncExternalStore(store.subscribe, store.getSnapshot);
 }
 
-/** A function that plays a declared instruction, as the panel's button
- * does: one request, its transition drawn over the declared duration. It
- * answers the request; a refusal is thrown as the machine's own error, for
- * the app to say where it wants. Refuses the app on a model that is not a
- * clocked machine. */
-export function usePlay(): (name: string) => ClockedRequest {
-  const viewer = useViewer();
-  if (viewer.machine() === null) {
-    throw new AppRefusal(`${NOT_CLOCKED}usePlay() plays a clocked `
-                         + 'machine\'s instructions');
-  }
-  return useCallback((name: string): ClockedRequest => {
-    const machine = viewer.machine();
-    if (machine === null) {
-      throw new AppRefusal(`${NOT_CLOCKED}usePlay() plays a clocked `
-                           + 'machine\'s instructions');
-    }
-    return machine.trigger(name);
-  }, [viewer]);
+/** No longer a hook: refuses the app, naming `usePlayer()`. */
+export function usePlay(): never {
+  throw new AppRefusal(APP_REFUSALS.usePlay);
 }
 
 /** One store per host for a reading kept until what it holds changes: a
@@ -282,49 +242,9 @@ export function useLayers(): LayersReading {
   return useSyncExternalStore(store.subscribe, store.getSnapshot);
 }
 
-/** What `usePose()` answers: every declared driver's value, by its id. */
-export type Pose = Readonly<Record<string, number>>;
-
-class PoseStore extends ReadingStore<Pose> {
-  protected read(previous: Pose | null): Pose {
-    const now: Record<string, number> = {};
-    for (const id of Object.keys(this.viewer.drivers())) {
-      now[id] = this.viewer.driver(id);
-    }
-    if (previous !== null && samePose(previous, now)) return previous;
-    return Object.freeze(now);
-  }
-
-  protected listen(changed: () => void): () => void {
-    // A republish reconciles the drivers and announces no driver change;
-    // only the assembly notification that follows it says so.
-    const drivers = this.viewer.onDriverChange(changed);
-    const assembly = this.viewer.onAssemblyChange(changed);
-    return () => { drivers(); assembly(); };
-  }
-}
-
-function samePose(a: Pose, b: Pose): boolean {
-  const keys = Object.keys(a);
-  if (keys.length !== Object.keys(b).length) return false;
-  return keys.every((key) => key in b && Object.is(a[key], b[key]));
-}
-
-const poseStores = new WeakMap<AppHost, PoseStore>();
-
-/** A posed model's driver values, in native units, frozen. The component
- * re-renders after every change of a value, whoever made it -- its own
- * `setDriver`, a played instruction, a host script, a republish -- and gets
- * the same reading until one arrives. No value is limited to its range.
- * Refuses the app on a model that is not posed. */
-export function usePose(): Pose {
-  const host = useHost();
-  if (!posed(host.viewer)) {
-    throw new AppRefusal(`${NOT_POSED}usePose() reads a posed model's `
-                         + 'drivers');
-  }
-  const store = storeOf(poseStores, host, (viewer) => new PoseStore(viewer));
-  return useSyncExternalStore(store.subscribe, store.getSnapshot);
+/** No longer a hook: refuses the app, naming `useMachine()`. */
+export function usePose(): never {
+  throw new AppRefusal(APP_REFUSALS.usePose);
 }
 
 /** What `usePlayer()` answers. */
@@ -332,38 +252,37 @@ export interface Player {
   /**
    * The instruction this call of the hook started and that is still playing, or null.
    * Null between two plays of a sequence. A play started elsewhere (the handle's
-   * `trigger`, another component's `usePlayer()`, a script on the page) is not reported.
+   * `signal`, another component's `usePlayer()`, a script on the page) is not reported.
    */
   readonly playing: string | null;
   /**
-   * Play a declared instruction through the handle's `trigger`, stopping the one this
-   * player started before. Resolves 'stopped' when this player stopped the play (its
-   * `stop()`, a later `play`, the component going away), and 'ended' otherwise: the play
-   * landed, or its drivers were taken over from outside, which are not told apart.
-   * A refused instruction throws the handle's own error and changes nothing. After
-   * the component went away it starts nothing and resolves 'stopped'.
+   * Play a declared instruction as a named signal, through the handle's `signal`,
+   * stopping the one this player started before. Resolves 'stopped' when this player
+   * stopped the play (its `stop()`, a later `play`, the component going away), and
+   * 'ended' otherwise: every signal the play sent completed, was halted by a stop, or
+   * was replaced from outside, which are not told apart. A refused instruction throws
+   * the handle's own error and changes nothing. After the component went away it
+   * sends nothing and resolves 'stopped'.
    */
   play(name: string): Promise<'ended' | 'stopped'>;
-  /** Stop the instruction this player is playing, where its drivers stand. */
+  /** Stop the instruction this player is playing: its signals end where their
+   * inputs stand, `cancelled`. */
   stop(): void;
 }
 
 /** A play this player started, and whether this player stopped it. */
 interface Started {
-  handle: TriggerHandle;
+  answer: Promise<Outcome[]>;
   stopped: boolean;
 }
 
-const NOT_PLAYER = `${NOT_POSED}usePlayer() plays a posed model's instructions`;
-
-/** Plays a posed model's declared instructions, one at a time, and stops
- * the one playing. The player is this component's: it knows only the plays
- * it started, so an app calls it once and passes it down. The play is
- * cancelled when the component goes away. Refuses the app on a model that
- * is not posed. */
+/** Plays the machine's declared instructions, one at a time, and stops the
+ * one playing. The player is this component's: it knows only the plays it
+ * started, so an app calls it once and passes it down. The play is stopped
+ * when the component goes away. */
 export function usePlayer(): Player {
-  const viewer = useViewer();
-  if (!posed(viewer)) throw new AppRefusal(NOT_PLAYER);
+  const host = useHost();
+  const viewer = host.viewer;
   const [playing, setPlaying] = useState<string | null>(null);
   const current = useRef<Started | null>(null);
   // Whether the component is still on the page: cleared by the effect's
@@ -380,44 +299,49 @@ export function usePlayer(): Player {
       current.current = null;
       if (started !== null) {
         started.stopped = true;
-        started.handle.cancel();
+        host.end(started.answer);
       }
     };
-  }, []);
+  }, [host]);
 
   const play = useCallback((name: string): Promise<'ended' | 'stopped'> => {
-    // After the component went away nothing would cancel a play: start
-    // none, and answer as a play the unmount cancelled does.
+    // After the component went away nothing would stop a play: send none,
+    // and answer as a play the unmount stopped does.
     if (!present.current) return Promise.resolve('stopped');
-    if (!posed(viewer)) throw new AppRefusal(NOT_PLAYER);
+    const machine = viewer.machine();
+    if (machine === null) {
+      throw new Error(`usePlayer() cannot play '${name}': no document is loaded`);
+    }
     // A refused name throws the handle's own error here, before anything
     // that plays is stopped.
-    const handle = viewer.trigger(name);
-    const started: Started = { handle, stopped: false };
+    const answer = machine.signal(name);
+    const started: Started = { answer, stopped: false };
     const previous = current.current;
     current.current = started;
     if (previous !== null) {
+      // What the new play carries it has replaced already; the rest of the
+      // previous play ends where it stands.
       previous.stopped = true;
-      previous.handle.cancel();
+      host.end(previous.answer);
     }
     setPlaying(name);
-    return handle.done.then((): 'ended' | 'stopped' => {
+    return answer.then((): 'ended' | 'stopped' => {
       if (current.current === started) {
         current.current = null;
         setPlaying(null);
       }
       return started.stopped ? 'stopped' : 'ended';
     });
-  }, [viewer]);
+  }, [viewer, host]);
 
   const stop = useCallback((): void => {
     const started = current.current;
     if (started === null) return;
     current.current = null;
     started.stopped = true;
-    started.handle.cancel();
+    host.end(started.answer);
     setPlaying(null);
-  }, []);
+  }, [host]);
 
   return { playing, play, stop };
 }

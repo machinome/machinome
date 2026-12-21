@@ -57,9 +57,10 @@ class LoaderDefaultBindingTest(BaseNodeTest):
         self.assertEqual(node.x, 800)
 
     def test_a_driverless_project_loads_untouched(self):
-        node = self.load('meta_project/nested.py:Nested')
+        node = self.load(
+            'meta_project/assembly_integrity_nested.py:AssemblyIntegrityNested')
 
-        # Nothing bound (time still reads symbolically) and nothing
-        # rendered (the walk's translate would be here otherwise).
-        self.assertEqual(str(node.time), '$t')
-        self.assertEqual(node.inner.cube.operations, [])
+        # Nothing bound and nothing rendered.
+        self.assertEqual(node._states, {})
+        self.assertEqual(node.group._states, {})
+        self.assertEqual(node.group.middle.operations, [])

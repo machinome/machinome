@@ -1079,6 +1079,7 @@ class NodeMeta(type):
                 commitment.check_declared_on(cls)
         if 'controls' in namespace:
             _validate_controls(cls, name, namespace['controls'])
+        _refuse_an_input_named_as_an_instruction(cls, name)
         cls._declared_layers = _collect_layers(cls, name)
         cls._declared_app = _collect_app(cls, name)
         cls._declared_material, cls._declared_surface = _collect_materials(
@@ -1102,10 +1103,47 @@ class NodeMeta(type):
 # one `at`, so a one-writer rule makes the originating Curta
 # inexpressible. Several relations MAY write one state; what is refused
 # is two of them writing it AT ONE LANDING, which is a judgement of the
-# REQUEST -- `machinome/simulation/clocked.py` -- because a class body
+# RUN -- `machinome/simulation/executor.py` -- because a class body
 # cannot see a landing. A target named twice among ONE relation's
 # targets is still refused, by the group's own duplicate check in
 # `motion/couplings.py`, which keys on the reference's PATH.
+
+
+def _refuse_an_input_named_as_an_instruction(cls, name):
+    """Inputs and instructions share one set of names, because
+    `sim.signal(name)` reads either: a class whose drivers and whose
+    instructions, its own or inherited, have a name in common is refused
+    here, naming both. Instruction and driver names qualify by the same
+    instance path, so a clash between two classes cannot happen.
+
+    A driver is recognized as `declared_drivers_of` recognizes one, read
+    off the class dictionaries without caching: nothing is imported from
+    `machinome.simulation`, and a class with no instructions pays one
+    attribute lookup.
+    """
+    table = getattr(cls, 'instructions', None)
+    if not isinstance(table, dict) or not table:
+        return
+    from .qualified import DriverDeclaration, StateDeclaration
+
+    seen = set()
+    drivers = set()
+    for klass in cls.__mro__:
+        for attribute, value in vars(klass).items():
+            if attribute in seen:
+                continue
+            seen.add(attribute)
+            if (isinstance(value, DriverDeclaration)
+                    and not isinstance(value, StateDeclaration)):
+                drivers.add(attribute)
+    clashes = sorted(drivers & set(table))
+    if clashes:
+        clash = clashes[0]
+        raise TypeError(
+            f"{name} declares the Driver '{clash}' and the instruction "
+            f"'{clash}' under one name. Inputs and instructions share one "
+            f"set of names, because sim.signal('{clash}') names either: "
+            f'rename the driver or the instruction.')
 
 
 def _validate_controls(cls, name, table):

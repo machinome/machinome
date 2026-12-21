@@ -2,23 +2,22 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""Instructions and the fixed-dt stepping loop.
+"""Instructions, signals and runs over a machine with no `State`.
 
-The loop is what turns declarations into the snapshots the node layer
-binds. Two properties are worth more than the rest and are pinned
-hardest here: an instant is an integer tick count, never an
-accumulated float, so a scenario written in seconds lands on the tick
-it names or fails saying why; and a scheduled action is a DEFERRED
-callable, because the ADR's original sketch --
-`sim.at(2.5).assertEqual(sim.state['x'], 0)` -- evaluates its
-arguments at registration time and asserts on the wrong instant
-(spike/FINDINGS.md seam 3).
+A simulation is what turns declarations into the snapshots the node
+layer binds. Two properties are worth more than the rest and are pinned
+hardest here: an instant is a number of seconds, exact wherever it
+falls, and a cadence's instants are computed as `k * period`, never
+accumulated; and a scheduled action is a DEFERRED callable, because the
+ADR's original sketch -- `sim.at(2.5).assertEqual(sim.state['x'], 0)`
+-- evaluates its arguments at registration time and asserts on the
+wrong instant (spike/FINDINGS.md seam 3).
 
 The instruction cases are the other spike seam: a maker states a
 target in millimetres and the microstep driver has to receive whole
 microsteps, converted once through the driver's declared scale.
 
-These tests step real assemblies but build no meshes -- what a tick
+These tests run real assemblies but build no meshes -- what a run
 produces is a snapshot, and the assertions here are about the
 snapshot. Geometry is the scenario tests' subject.
 """
@@ -34,6 +33,7 @@ from .meta_project.parts import Cube
 
 # GT2 belt on a 20-tooth pulley: 40mm/rev over 200 steps x 16 microsteps.
 MM_PER_USTEP = 40.0 / (200 * 16)
+#: The instant a cadence records at, as the stepped loop's tick was.
 DT = 0.02
 
 
@@ -61,72 +61,96 @@ class Carriage(AssemblyNode):
 
 
 def homing(sim):
-    sim.at(0.0).trigger('Home X')
+    sim.at(0.0).signal('Home X')
     sim.run(3.0)
     return sim
 
 
+def recorded(sim, seconds, period=DT):
+    """`sim.state['motor']`-style snapshots at every multiple of
+    `period` a run of `seconds` passes, oldest first."""
+    seen = []
+    sim.every(period, lambda: seen.append((sim.time, sim.state)))
+    sim.run(seconds)
+    return seen
+
+
 class SimConstructionTest(BaseNodeTest):
 
-    def test_invalid_dt_is_rejected_before_binding_the_node(self):
-        for value in (0, -0.1, float('inf'), float('-inf'), float('nan'),
-                      True, '0.1'):
+    def test_a_step_is_refused_before_binding_the_node(self):
+        for value in (0.02, 0, -0.1, float('nan'), True, '0.1', None):
             with self.subTest(dt=value):
                 node = Carriage()
 
-                with self.assertRaisesRegex(ValueError, 'dt'):
+                with self.assertRaises(TypeError) as caught:
                     Sim(node, value)
 
+                self.assertIn('Sim(model)', str(caught.exception))
+                self.assertIn('sim.run(seconds)', str(caught.exception))
                 self.assertEqual(node._states, {})
+
+    def test_a_step_given_by_name_is_refused(self):
+        with self.assertRaises(TypeError) as caught:
+            Sim(Carriage(), dt=DT)
+
+        self.assertIn('dt=0.02', str(caught.exception))
 
     def test_defaults_bind_before_the_first_render(self):
         node = Carriage()
 
-        sim = Sim(node, DT)
+        sim = Sim(node)
 
-        self.assertEqual(sim.state, {'motor': 8000})
+        self.assertEqual(sim.state, {'motor': 8000, 'time': 0.0})
         self.assertEqual(node.motor, 8000)
         self.assertEqual([op.serialized for op in node.cube.operations],
                          [['t', ['100.0', '0', '0']]])
 
     def test_two_simulations_of_one_class_stay_independent(self):
-        first = Sim(Carriage(), DT)
-        second = Sim(Carriage(), DT)
+        first = Sim(Carriage())
+        second = Sim(Carriage())
 
-        first.at(0.0).trigger('Home X')
+        first.at(0.0).signal('Home X')
         first.run(1.0)
-        second.at(0.0).trigger('Park X')
+        second.at(0.0).signal('Park X')
         second.run(1.0)
 
-        self.assertEqual(first.state, {'motor': 4000})
-        self.assertEqual(second.state, {'motor': 6000})
-        self.assertNotEqual(first.trajectory, second.trajectory)
+        self.assertEqual(first.state, {'motor': 4000, 'time': 1.0})
+        self.assertEqual(second.state, {'motor': 6000, 'time': 1.0})
         self.assertEqual(Carriage.motor.default, 8000)
 
     def test_two_fresh_runs_compare_exactly_equal(self):
-        first = homing(Sim(Carriage(), DT))
-        second = homing(Sim(Carriage(), DT))
+        def run():
+            sim = Sim(Carriage())
+            sim.at(0.0).signal('Home X')
+            return recorded(sim, 3.0)
 
-        self.assertEqual(len(first.trajectory), 150)
-        self.assertEqual(first.trajectory, second.trajectory)
+        first, second = run(), run()
 
-    def test_the_trajectory_records_every_tick(self):
-        sim = homing(Sim(Carriage(), DT))
+        self.assertEqual(len(first), 150)
+        self.assertEqual(first, second)
 
-        self.assertEqual([tick for tick, _ in sim.trajectory],
-                         list(range(1, 151)))
-        self.assertEqual(sim.trajectory[0], (1, {'motor': 7920}))
-        self.assertEqual(sim.trajectory[99], (100, {'motor': 0}))
+    def test_the_states_along_a_run_are_read_at_instants(self):
+        seen = recorded(homing_sent(Sim(Carriage())), 3.0)
+
+        self.assertEqual([instant for instant, _ in seen],
+                         [k * DT for k in range(1, 151)])
+        self.assertEqual(seen[0][1]['motor'], 7920)
+        self.assertEqual(seen[99][1]['motor'], 0)
+
+
+def homing_sent(sim):
+    sim.signal('Home X')
+    return sim
 
 
 class InstantValidationTest(BaseNodeTest):
 
     def test_non_finite_time_arguments_are_rejected_by_name(self):
-        sim = Sim(Carriage(), DT)
+        sim = Sim(Carriage())
         calls = (
             ('instant', lambda value: sim.at(value)),
             ('period', lambda value: sim.every(value, lambda: None)),
-            ('duration', lambda value: sim.run(value)),
+            ('sim.run', lambda value: sim.run(value)),
         )
         for what, call in calls:
             for value in (float('inf'), float('-inf'), float('nan'),
@@ -135,128 +159,115 @@ class InstantValidationTest(BaseNodeTest):
                     with self.assertRaisesRegex(ValueError, what):
                         call(value)
 
-    def test_a_non_whole_instant_is_rejected(self):
-        sim = Sim(Carriage(), DT)
+    def test_any_instant_is_an_instant(self):
+        sim = Sim(Carriage())
+        at, every = [], []
 
-        with self.assertRaises(ValueError) as caught:
-            sim.at(0.05)
+        sim.at(0.05).run(lambda s: at.append(s.time))
+        sim.every(0.07, lambda: every.append(sim.time))
+        sim.run(0.3)
 
-        message = str(caught.exception)
-        self.assertIn('0.05', message)
-        self.assertIn('0.02', message)
+        self.assertEqual(at, [0.05])
+        self.assertEqual(every, [k * 0.07 for k in range(1, 5)])
 
-    def test_a_non_whole_cadence_period_is_rejected(self):
-        sim = Sim(Carriage(), DT)
-
-        with self.assertRaises(ValueError) as caught:
-            sim.every(0.05, lambda: None)
-
-        self.assertIn('0.05', str(caught.exception))
-
-    def test_a_whole_instant_of_an_awkward_dt_is_accepted(self):
-        # 0.3/0.1 is 2.9999999999999996 in binary floating point: the
-        # tolerance is what keeps a scenario written in round seconds
-        # from being rejected for the arithmetic it never chose.
-        sim = Sim(Carriage(), 0.1)
+    def test_a_round_instant_is_reached_exactly(self):
+        sim = Sim(Carriage())
         seen = []
 
-        sim.at(0.3).run(lambda s: seen.append(s.tick))
+        sim.at(0.3).run(lambda s: seen.append(s.time))
         sim.run(0.5)
 
-        self.assertEqual(seen, [3])
+        self.assertEqual(seen, [0.3])
 
-    def test_an_instant_before_the_current_tick_is_rejected(self):
-        sim = Sim(Carriage(), DT)
+    def test_an_instant_before_the_current_one_is_rejected(self):
+        sim = Sim(Carriage())
         sim.run(10 * DT)
         pending = dict(sim._at)
 
         with self.assertRaisesRegex(ValueError, 'instant.*current'):
             sim.at(9 * DT)
 
-        self.assertEqual(sim.tick, 10)
+        self.assertEqual(sim.time, 10 * DT)
         self.assertEqual(sim._at, pending)
 
-    def test_the_current_tick_can_fire_in_a_zero_duration_run(self):
-        sim = Sim(Carriage(), DT)
+    def test_the_current_instant_can_fire_in_a_zero_duration_run(self):
+        sim = Sim(Carriage())
         sim.run(10 * DT)
-        trajectory = list(sim.trajectory)
+        state = sim.state
         seen = []
 
-        sim.at(10 * DT).run(lambda current: seen.append(current.tick))
+        sim.at(10 * DT).run(lambda current: seen.append(current.time))
         sim.run(0)
 
-        self.assertEqual(seen, [10])
-        self.assertEqual(sim.tick, 10)
-        self.assertEqual(sim.trajectory, trajectory)
+        self.assertEqual(seen, [10 * DT])
+        self.assertEqual(sim.time, 10 * DT)
+        self.assertEqual(sim.state, state)
 
 
 class DeferredActionTest(BaseNodeTest):
 
-    def test_a_negative_run_is_rejected_without_firing_or_stepping(self):
-        sim = Sim(Carriage(), DT)
+    def test_a_negative_run_is_rejected_without_firing_or_moving(self):
+        sim = Sim(Carriage())
         seen = []
-        sim.at(0).run(lambda current: seen.append(current.tick))
+        sim.at(0).run(lambda current: seen.append(current.time))
         sim.every(DT, lambda: None)
         state = sim.state
 
-        with self.assertRaisesRegex(ValueError, 'duration'):
+        with self.assertRaisesRegex(ValueError, 'stands at 0.0'):
             sim.run(-DT)
 
-        self.assertEqual(sim.tick, 0)
+        self.assertEqual(sim.time, 0)
         self.assertEqual(sim.state, state)
-        self.assertEqual(sim.trajectory, [])
         self.assertEqual(seen, [])
         self.assertIn(0, sim._at)
         self.assertEqual(sim.cadence_costs[0].calls, 0)
 
-    def test_a_deferred_action_runs_once_and_sees_the_stepped_state(self):
-        sim = Sim(Carriage(), DT)
+    def test_a_deferred_action_runs_once_and_sees_the_signalled_state(self):
+        sim = Sim(Carriage())
         seen = []
 
-        sim.at(0.0).trigger('Home X')
-        sim.at(0.5).run(lambda s: seen.append((s.tick, s.state['motor'])))
+        sim.at(0.0).signal('Home X')
+        sim.at(0.5).run(lambda s: seen.append((s.time, s.state['motor'])))
         sim.run(3.0)
 
-        self.assertEqual(seen, [(25, 6000)])
+        self.assertEqual(seen, [(0.5, 6000)])
 
-    def test_an_action_sees_the_state_after_that_ticks_binding(self):
-        sim = Sim(Carriage(), DT)
+    def test_an_action_sees_the_tree_posed_at_its_instant(self):
+        sim = Sim(Carriage())
         seen = []
 
-        sim.at(0.0).trigger('Home X')
+        sim.at(0.0).signal('Home X')
         sim.at(2.0).run(lambda s: seen.append(s.node.motor))
         sim.run(3.0)
 
         self.assertEqual(seen, [0])
 
-    def test_a_trigger_starts_the_ramp_at_its_own_tick(self):
-        sim = Sim(Carriage(), DT)
+    def test_a_signal_sent_at_an_instant_starts_there(self):
+        sim = Sim(Carriage())
+        seen = []
 
-        sim.at(1.0).trigger('Home X')
+        sim.at(1.0).signal('Home X')
+        sim.at(1.0 + DT).run(lambda s: seen.append(s.state['motor']))
         sim.run(1.0)
         held = sim.state['motor']
         sim.run(2.0)
 
         self.assertEqual(held, 8000)
-        self.assertEqual(sim.trajectory[50], (51, {'motor': 7920}))
+        self.assertEqual(seen, [7920])
         self.assertEqual(sim.state['motor'], 0)
 
-    def test_an_untimed_trigger_still_returns_nothing(self):
-        """Task 7.2 of `play-the-instruction`, REGRESSION: only a
-        CLOCKED root's `trigger` gained a return value. An untimed root
-        starts a ramp and answers `None`, exactly as it always has --
-        the asymmetry is recorded rather than quietly widened."""
-        sim = Sim(Carriage(), DT)
+    def test_a_signal_returns_nothing(self):
+        sim = Sim(Carriage())
 
-        self.assertIsNone(sim.trigger('Home X'))
+        self.assertIsNone(sim.signal('Home X'))
         sim.run(2.0)
         self.assertEqual(sim.state['motor'], 0)
 
     def test_an_unknown_instruction_is_reported_by_name(self):
-        sim = Sim(Carriage(), DT)
+        sim = Sim(Carriage())
 
-        with self.assertRaises(KeyError) as caught:
-            sim.trigger('Home Y')
+        with self.assertRaises(ValueError) as caught:
+            sim.signal('Home Y')
 
         self.assertIn('Home Y', str(caught.exception))
         self.assertIn('Home X', str(caught.exception))
@@ -264,17 +275,17 @@ class DeferredActionTest(BaseNodeTest):
 
 class CadenceTest(BaseNodeTest):
 
-    def test_a_cadence_runs_at_its_own_ticks(self):
-        sim = Sim(Carriage(), DT)
-        ticks = []
+    def test_a_cadence_runs_at_its_own_instants(self):
+        sim = Sim(Carriage())
+        instants = []
 
-        sim.every(0.1, lambda: ticks.append(sim.tick))
+        sim.every(0.1, lambda: instants.append(sim.time))
         sim.run(1.0)
 
-        self.assertEqual(ticks, [5, 10, 15, 20, 25, 30, 35, 40, 45, 50])
+        self.assertEqual(instants, [k * 0.1 for k in range(1, 11)])
 
     def test_a_cadence_action_receives_its_declared_arguments(self):
-        sim = Sim(Carriage(), DT)
+        sim = Sim(Carriage())
         seen = []
 
         sim.every(0.5, seen.append, 'checked')
@@ -283,28 +294,29 @@ class CadenceTest(BaseNodeTest):
         self.assertEqual(seen, ['checked', 'checked'])
 
     def test_cost_is_accounted_per_slot(self):
-        sim = Sim(Carriage(), DT)
+        sim = Sim(Carriage())
 
         sim.every(0.1, lambda: None)
         sim.every(0.5, lambda: None)
         sim.run(1.0)
 
         costs = sim.cadence_costs
-        self.assertEqual([cost.period_ticks for cost in costs], [5, 25])
+        self.assertEqual([cost.period_ticks for cost in costs], [0.1, 0.5])
         self.assertEqual([cost.calls for cost in costs], [10, 2])
         self.assertTrue(all(cost.seconds >= 0 for cost in costs))
         self.assertEqual(sim.assertion_stats[0], 12)
 
-    def test_a_period_shorter_than_a_tick_is_rejected(self):
-        sim = Sim(Carriage(), DT)
+    def test_a_period_of_no_time_is_rejected(self):
+        sim = Sim(Carriage())
 
         with self.assertRaises(ValueError) as caught:
             sim.every(0.0, lambda: None)
 
-        self.assertIn('0.02', str(caught.exception))
+        self.assertIn('period', str(caught.exception))
+        self.assertIn('0.0', str(caught.exception))
 
     def test_a_failing_cadence_assertion_stops_the_run(self):
-        sim = Sim(Carriage(), DT)
+        sim = Sim(Carriage())
 
         def check():
             raise AssertionError('interference')
@@ -314,7 +326,7 @@ class CadenceTest(BaseNodeTest):
         with self.assertRaises(AssertionError):
             sim.run(1.0)
 
-        self.assertEqual(sim.tick, 5)
+        self.assertEqual(sim.time, 0.1)
 
 
 class InstructionTest(BaseNodeTest):
@@ -326,52 +338,56 @@ class InstructionTest(BaseNodeTest):
                 with self.assertRaisesRegex(ValueError, 'duration'):
                     Instruction({'motor': 0}, duration=duration)
 
-    def test_a_zero_duration_instruction_binds_its_target_immediately(self):
+    def test_a_zero_duration_instruction_on_a_positioned_input_is_refused(
+            self):
+        """A part's position reads the motor, and nothing moves in zero
+        time: the instruction constructs, and is refused when it is
+        signalled, nothing changed."""
         class InstantCarriage(Carriage):
             instructions = {
                 'Jump': Instruction({'motor': 0.0}, duration=0),
             }
 
         node = InstantCarriage()
-        sim = Sim(node, DT)
+        sim = Sim(node)
 
-        sim.trigger('Jump')
+        with self.assertRaisesRegex(ValueError, 'zero time'):
+            sim.signal('Jump')
 
-        self.assertEqual(sim.state['motor'], 0)
-        self.assertEqual(node.motor, 0)
-        self.assertEqual(sim.tick, 0)
-        self.assertEqual(sim.trajectory, [])
+        self.assertEqual(sim.state['motor'], 8000)
+        self.assertEqual(node.motor, 8000)
+        self.assertEqual(sim.time, 0)
 
-    def test_a_later_same_tick_action_sees_an_instant_instruction(self):
-        class InstantCarriage(Carriage):
+    def test_a_zero_duration_instruction_on_an_unpositioned_input_lands(
+            self):
+        """An input no part's position reads may change in no time: sent
+        at an instant, it moves in the run that starts there, the clock
+        standing still."""
+        class ArmedCarriage(Carriage):
+            armed = Driver(default=0)
             instructions = {
-                'Jump': Instruction({'motor': 0.0}, duration=0),
+                'Arm': Instruction({'armed': 1}, duration=0),
             }
 
-        sim = Sim(InstantCarriage(), DT)
-        seen = []
-        sim.at(0).trigger('Jump')
-        sim.at(0).run(
-            lambda current: seen.append(
-                (current.state['motor'], current.node.motor)))
+        sim = Sim(ArmedCarriage())
+        sim.at(0).signal('Arm')
 
         sim.run(0)
 
-        self.assertEqual(seen, [(0, 0)])
-        self.assertEqual(sim.tick, 0)
-        self.assertEqual(sim.trajectory, [])
+        self.assertEqual(sim.state['armed'], 1)
+        self.assertEqual(sim.state['motor'], 8000)
+        self.assertEqual(sim.time, 0)
 
     def test_a_millimetre_target_reaches_an_integer_microstep_driver(self):
-        sim = homing(Sim(Carriage(), DT))
+        sim = homing(Sim(Carriage()))
 
         self.assertEqual(sim.state['motor'], 0)
-        self.assertTrue(all(type(states['motor']) is int
-                            for _, states in sim.trajectory))
+        self.assertEqual(sim.node.motor, 0)
 
-    def test_a_ramp_lands_on_the_converted_target(self):
-        sim = Sim(Carriage(), DT)
+    def test_a_signal_lands_on_the_converted_target(self):
+        sim = Sim(Carriage())
 
-        sim.at(0.0).trigger('Park X')
+        sim.at(0.0).signal('Park X')
         sim.run(2.0)
 
         self.assertEqual(sim.state['motor'], 4000)
@@ -381,10 +397,8 @@ class InstructionTest(BaseNodeTest):
         class Broken(Carriage):
             instructions = {'Bad': Instruction({'spindle': 1.0}, duration=1.0)}
 
-        sim = Sim(Broken(), DT)
-
-        with self.assertRaises(KeyError) as caught:
-            sim.trigger('Bad')
+        with self.assertRaises(Exception) as caught:
+            Sim(Broken()).signal('Bad')
 
         self.assertIn('spindle', str(caught.exception))
 
@@ -397,114 +411,99 @@ class QualifiedSimTest(BaseNodeTest):
     def test_a_driverless_root_with_declaring_children_simulates(self):
         machine = Machine()
 
-        sim = Sim(machine, DT)
+        sim = Sim(machine)
 
-        self.assertEqual(sim.state,
-                         {'x_axis.motor': 8000, 'y_axis.motor': 8000})
+        self.assertEqual(sim.state, {'time': 0.0, 'x_axis.motor': 8000,
+                                     'y_axis.motor': 8000})
         self.assertEqual(machine.x_axis.motor, 8000)
 
-    def test_stepping_addresses_each_instance_independently(self):
+    def test_a_signal_addresses_each_instance_independently(self):
         machine = Machine()
-        sim = Sim(machine, DT)
+        sim = Sim(machine)
 
-        sim.drivers['x_axis.motor'].ramp_to(0, 10, 0)
+        sim.signal('x_axis.motor', to=0.0, duration=10 * DT)
         sim.run(10 * DT)
 
-        self.assertEqual(sim.state,
-                         {'x_axis.motor': 0, 'y_axis.motor': 8000})
+        self.assertEqual(sim.state, {'time': 10 * DT, 'x_axis.motor': 0,
+                                     'y_axis.motor': 8000})
         self.assertEqual(machine.x_axis.motor, 0)
         self.assertEqual(machine.y_axis.motor, 8000)
 
-    def test_the_trajectory_is_keyed_by_qualified_id(self):
-        sim = Sim(Machine(), DT)
+    def test_the_state_is_keyed_by_qualified_id(self):
+        sim = Sim(Machine())
 
-        sim.run(2 * DT)
+        seen = recorded(sim, 2 * DT)
 
-        tick, states = sim.trajectory[-1]
-        self.assertEqual(tick, 2)
-        self.assertEqual(sorted(states), ['x_axis.motor', 'y_axis.motor'])
+        instant, states = seen[-1]
+        self.assertEqual(instant, 2 * DT)
+        self.assertEqual(sorted(states),
+                         ['time', 'x_axis.motor', 'y_axis.motor'])
 
 
 class QualifiedInstructionTest(BaseNodeTest):
 
     def test_a_childs_instruction_homes_only_that_child(self):
         machine = Machine()
-        sim = Sim(machine, DT)
+        sim = Sim(machine)
 
-        sim.at(0.0).trigger('x_axis.Home')
+        sim.at(0.0).signal('x_axis.Home')
         sim.run(2.0)
 
         self.assertEqual(sim.state['x_axis.motor'], 0)
         self.assertEqual(sim.state['y_axis.motor'], 8000)
 
-    def test_an_unknown_trigger_lists_the_known_qualified_names(self):
-        sim = Sim(Machine(), DT)
+    def test_an_unknown_signal_lists_the_known_qualified_names(self):
+        sim = Sim(Machine())
 
-        with self.assertRaises(KeyError) as caught:
-            sim.trigger('Home')
+        with self.assertRaises(ValueError) as caught:
+            sim.signal('Home')
 
         message = str(caught.exception)
         self.assertIn('x_axis.Home', message)
         self.assertIn('y_axis.Home', message)
 
     def test_a_root_declared_instruction_keeps_its_bare_name(self):
-        sim = Sim(Carriage(), DT)
+        sim = Sim(Carriage())
 
-        sim.at(0.0).trigger('Home X')
+        sim.at(0.0).signal('Home X')
         sim.run(2.0)
 
         self.assertEqual(sim.state['motor'], 0)
 
 
 class SimulationClockTest(BaseNodeTest):
-    """`time` is one driver among the rest, and under a simulation it is
-    the stepped clock in SECONDS -- not the normalized 0..1 `$t` an
-    animation sweeps, which a machine executing instructions has no
-    period to normalize against."""
+    """The clock of a simulation is in SECONDS, banked as `time`, and
+    only a run moves it."""
 
-    def test_each_tick_binds_the_exact_instant(self):
-        node = Carriage()
-        sim = Sim(node, DT)
+    def test_a_run_moves_the_clock_by_its_seconds(self):
+        sim = Sim(Carriage())
 
         sim.run(2.5)
 
-        self.assertEqual(sim.tick, 125)
-        self.assertEqual(node.time, 2.5)
+        self.assertEqual(sim.time, 2.5)
+        self.assertEqual(sim.state['time'], 2.5)
 
     def test_a_deferred_action_reads_the_simulation_clock(self):
-        node = Carriage()
-        sim = Sim(node, DT)
+        sim = Sim(Carriage())
         seen = []
 
-        sim.at(2.5).run(lambda s: seen.append(s.node.time))
+        sim.at(2.5).run(lambda s: seen.append(s.time))
         sim.run(3.0)
 
         self.assertEqual(seen, [2.5])
 
-    def test_the_clock_is_computed_from_the_tick_count_not_accumulated(self):
-        node = Carriage()
-        sim = Sim(node, DT)
+    def test_a_cadence_instant_is_computed_not_accumulated(self):
+        sim = Sim(Carriage())
 
-        sim.run(1.0)
+        seen = recorded(sim, 1.0)
 
-        self.assertEqual(node.time, 50 * DT)
-        self.assertEqual([tick for tick, _ in sim.trajectory][-1], 50)
+        self.assertEqual(seen[-1][0], 50 * DT)
+        self.assertEqual(len(seen), 50)
 
     def test_construction_opens_the_clock_at_zero(self):
-        node = Carriage()
+        sim = Sim(Carriage())
 
-        Sim(node, DT)
-
-        self.assertEqual(node.time, 0.0)
-
-    def test_symbolic_time_returns_after_the_run(self):
-        node = Carriage()
-        sim = Sim(node, DT)
-        sim.run(1.0)
-
-        node.clear_keyframe()
-
-        self.assertEqual(str(node.time), '$t')
+        self.assertEqual(sim.time, 0.0)
 
 
 class MeshesWithoutPresentationTest(BaseNodeTest):
@@ -521,6 +520,34 @@ class MeshesWithoutPresentationTest(BaseNodeTest):
             raise AssertionError('assemble() was called')
 
         with patch.object(Carriage, 'assemble', refuse):
-            Sim(node, DT, meshes=True)
+            Sim(node, meshes=True)
 
         self.assertTrue(os.path.exists(node.cube.stl_file))
+
+
+class SteppedWordsTest(BaseNodeTest):
+    """The stepped loop's words are refused, each saying what to write,
+    and the simulation is unchanged."""
+
+    def test_each_stepped_word_says_what_to_write(self):
+        sim = Sim(Carriage())
+        state = sim.state
+        cases = (
+            ('sim.tick', lambda: sim.tick, 'sim.time'),
+            ('sim.dt', lambda: sim.dt, 'sim.time'),
+            ('sim.trajectory', lambda: sim.trajectory, 'sim.every'),
+            ("sim.trigger('Home X')", lambda: sim.trigger('Home X'),
+             "sim.signal('Home X')"),
+            ("sim.at(0.5).trigger('Home X')",
+             lambda: sim.at(0.5).trigger('Home X'),
+             "sim.at(0.5).signal('Home X')"),
+        )
+        for written, call, write in cases:
+            with self.subTest(written=written):
+                with self.assertRaises(TypeError) as caught:
+                    call()
+
+                self.assertIn(written.split('(')[0], str(caught.exception))
+                self.assertIn(write, str(caught.exception))
+        self.assertEqual(sim.state, state)
+        self.assertEqual(sim._at, {})

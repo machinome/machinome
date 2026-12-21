@@ -153,17 +153,16 @@ class BrowserStagingTest(TestCase):
 
     def test_the_staged_document_carries_no_bindings_key(self):
         """The web-snapshot document is keyframed and numeric by
-        construction (design.md D6-D7, tasks.md 3.1): `stage()` never
-        calls `bind_document`, so it can never carry a `bindings` key or
-        declare version 4 -- asserted here, not built, since nothing
-        about this path changed."""
+        construction (design.md D6-D7, tasks.md 3.1): its tree reads no
+        name, so it carries no `bindings` key, and it is of the one form,
+        version 17, as every document is."""
         staging = stage_module.stage(self.node, self.build_dir)
         self.addCleanup(web.withdraw, staging)
         with open(os.path.join(staging, 'viewer.json')) as handle:
             document = json.load(handle)
 
         self.assertNotIn('bindings', document)
-        self.assertIn(document['version'], (2, 3))
+        self.assertEqual(document['version'], 17)
 
     def test_stage_survives_overlapping_build_preparation(self):
         staging = stage_module.stage(self.node, self.build_dir)
@@ -257,6 +256,7 @@ class CaptureInProcessTest(TestCase):
         capture.assert_called_once_with('/tmp/staged')
         rendered = capture.return_value.render
         rendered.assert_called_once()
+        self.instant = rendered.call_args.kwargs.get('time')
         return rendered.call_args.args
 
     def test_the_staging_directory_is_photographed_at_its_size_and_time(self):
@@ -264,7 +264,10 @@ class CaptureInProcessTest(TestCase):
             CaptureRequest(time=0.25, imgsize='320x240'), 'out/shot.png')
         self.assertEqual(output, 'out/shot.png')
         self.assertEqual(imgsize, (320, 240))
-        self.assertEqual(options['time'], 0.25)
+        # The instant is the machine's, run from rest; no mount option
+        # carries it.
+        self.assertEqual(self.instant, 0.25)
+        self.assertNotIn('time', options)
         for key in ('view', 'up', 'fov'):
             self.assertNotIn(key, options)
 
@@ -360,21 +363,22 @@ class UnreadableDocumentRefusalTest(TestCase):
     def setUp(self):
         from tests.base import BUILD_DIR
         from machinome.simulation.enumeration import bind_declared_defaults
-        from tests.running_project.machine import Train, TrainBody
+        from tests.machine_project.counter import Counter
+        from tests.running_project.machine import TrainBody
 
         if os.path.exists(BUILD_DIR):
             shutil.rmtree(BUILD_DIR)
         os.makedirs(BUILD_DIR)
         self.addCleanup(shutil.rmtree, BUILD_DIR, ignore_errors=True)
         self.build_dir = BUILD_DIR
-        self.running = Train()
+        self.running = Counter()
         bind_declared_defaults(self.running)
         self.running.assemble()
         self.running.build_stls()
-        self.untimed = TrainBody()
-        bind_declared_defaults(self.untimed)
-        self.untimed.assemble()
-        self.untimed.build_stls()
+        self.body = TrainBody()
+        bind_declared_defaults(self.body)
+        self.body.assemble()
+        self.body.build_stls()
 
     def siblings(self):
         parent = os.path.dirname(self.build_dir)
@@ -389,7 +393,7 @@ class UnreadableDocumentRefusalTest(TestCase):
                 patch.object(web, 'identity',
                              return_value=('machinome-viewer', '0.1.0')))
 
-    def test_a_running_model_is_refused_naming_the_three_facts(self):
+    def test_a_machine_with_a_state_is_refused_naming_the_three_facts(self):
         before = self.siblings()
         bundle, versions, identity = self.reading([1, 2, 3, 4])
         with bundle, versions, identity, \
@@ -397,7 +401,7 @@ class UnreadableDocumentRefusalTest(TestCase):
             with self.assertRaises(ViewerError) as raised:
                 web.present(self.running, self.build_dir)
         message = str(raised.exception)
-        self.assertIn('document version 11', message)
+        self.assertIn('document version 17', message)
         self.assertIn('the installed web viewer renders 1, 2, 3, 4', message)
         self.assertIn('0.1.0', message)
         self.assertIn('--viewer open' 's' 'cad', message)
@@ -405,13 +409,13 @@ class UnreadableDocumentRefusalTest(TestCase):
         self.assertEqual(self.siblings(), before)
 
     def test_a_viewer_that_can_read_it_stages_as_before(self):
-        bundle, versions, identity = self.reading(list(range(1, 12)))
+        bundle, versions, identity = self.reading(list(range(1, 18)))
         with bundle, versions, identity:
             staging = stage_module.stage(self.running, self.build_dir)
         self.addCleanup(web.withdraw, staging)
         with open(os.path.join(staging, 'viewer.json')) as handle:
             document = json.load(handle)
-        self.assertEqual(document['version'], 11)
+        self.assertEqual(document['version'], 17)
 
     def test_a_baked_capture_publishes_no_controls(self):
         """A capture BAKES one instant: its tree holds numbers rather
@@ -428,7 +432,7 @@ class UnreadableDocumentRefusalTest(TestCase):
         bind_declared_defaults(controlled)
         controlled.assemble()
         controlled.build_stls()
-        bundle, versions, identity = self.reading(list(range(1, 12)))
+        bundle, versions, identity = self.reading(list(range(1, 18)))
         with bundle, versions, identity:
             staging = stage_module.stage(controlled, self.build_dir)
         self.addCleanup(web.withdraw, staging)
@@ -437,14 +441,17 @@ class UnreadableDocumentRefusalTest(TestCase):
 
         self.assertNotIn('controls', document)
         self.assertEqual(document['instructions'], {})
-        self.assertEqual(document['version'], 11)
-        self.assertIn('program', document)
+        self.assertEqual(document['version'], 17)
+        self.assertNotIn('program', document)
 
-    def test_an_untimed_model_is_unaffected(self):
-        bundle, versions, identity = self.reading([1, 2, 3, 4])
+    def test_a_model_with_no_state_stages_the_one_form(self):
+        """Every document is of the one form: a model with no `State`
+        stages version 17 with its machine, for a viewer reading it."""
+        bundle, versions, identity = self.reading([17])
         with bundle, versions, identity:
-            staging = stage_module.stage(self.untimed, self.build_dir)
+            staging = stage_module.stage(self.body, self.build_dir)
         self.addCleanup(web.withdraw, staging)
         with open(os.path.join(staging, 'viewer.json')) as handle:
             document = json.load(handle)
-        self.assertLess(document['version'], 5)
+        self.assertEqual(document['version'], 17)
+        self.assertEqual(document['machine']['commits'], [])

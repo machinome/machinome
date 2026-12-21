@@ -7,7 +7,7 @@
 OpenSpec change ``write-a-unit-as-a-label``. `roots(spell)` declares a
 POSED root with drivers, ports and joints, a RUNNING root whose bank
 holds joint coordinates (a `Revolute`, a `Prismatic`, an `Orbit`, a
-`Free` and a mate), and a CLOCKED root with states and a bounded joint,
+`Free` and a mate), and a root with a `State` with states and a bounded joint,
 spelling every unit as `spell(text)`. Called with `str` it is a model as
 the catalogue writes it today; called with `Label` it is the same model
 written with labels. A unit a joint would only restate as its default is
@@ -22,7 +22,7 @@ from solid2 import cube, cylinder
 
 from machinome.math import floor
 from machinome.motion.joints import Bound, Free, Orbit, Prismatic, Revolute
-from machinome.motion.ports import (RotationalPort, SignalPort, Time,
+from machinome.motion.ports import (RotationalPort, SignalPort,
                                     TranslationalPort)
 from machinome.node.assembly import AssemblyNode
 from machinome.node.frames import Frame
@@ -39,7 +39,7 @@ def counted(sources, targets):
 
 
 def roots(spell):
-    """`(Posed, Running, Clocked)`, every unit written `spell(text)`."""
+    """`(Posed, Running, Counting)`, every unit written `spell(text)`."""
 
     class Arbor(Solid2Node):
         turn = Revolute(axis=(0, 0, 1), unit=spell('deg'))
@@ -106,7 +106,6 @@ def roots(spell):
             self.gauge.translate([30.0, 0.0, 0.0])
 
     class Running(AssemblyNode):
-        time = Time.running()
 
         crank = Driver(default=0.0, unit=spell('deg'))
         lift = Driver(default=0.0, range=(0, 30), unit=spell('mm'))
@@ -145,7 +144,7 @@ def roots(spell):
         def render(self):
             return cube([20, 6, 6], center=True)
 
-    class Clocked(AssemblyNode):
+    class Counting(AssemblyNode):
         crank = Driver(default=0.0, unit=spell('deg'))
         selector = Driver(default=0.0, range=(0, 9), unit=spell('digit'))
         count = State(default=0, range=(0, 99), dtype=int,
@@ -164,32 +163,29 @@ def roots(spell):
         crank.drives(dial.turn)
         selector.drives(knob.travel, ratio=6.0)
 
-    return Posed, Running, Clocked
+    return Posed, Running, Counting
 
 
 def document(node):
     """The document a producer assembles for `node`, minus the two keys
     a producer owns: the model paths it resolves, and `pieces`. The
-    sequence is `export_node`'s, the clocked machine included."""
+    sequence is `export_node`'s, the machine included."""
     from machinome.core.serializer import (
-        compiled_clocked, compiled_controls, compiled_program, document_body,
+        compiled_machine, compiled_controls, compiled_program, document_body,
         drivers_table, instructions_table, serialize_node, symbolic_document)
     from machinome.simulation.enumeration import bind_declared_defaults
 
     bind_declared_defaults(node)
     program, initial = compiled_program(node)
-    clocked, bank = compiled_clocked(node)
+    machine, bank = compiled_machine(node)
     with symbolic_document(node) as (declarations, instructions):
         root = serialize_node(node, lambda rigid: rigid.name,
                               graph_values=True)
         drivers = drivers_table(declarations)
-        events = instructions_table(
-            instructions,
-            version_five_or_above=(program is not None
-                                   or clocked is not None))
+        events = instructions_table(instructions)
     body = document_body(node, root, drivers, events, program,
                          initial if program is not None else bank,
                          controls=compiled_controls(program, initial),
-                         clocked=clocked)
+                         machine=machine)
     body['root'] = root
     return body

@@ -4,13 +4,13 @@
 
 import argparse
 import os
+import math
 import sys
 import logging
 from machinome import viewer as viewers
 from machinome.core.loader import ProjectManifestError, load_node, select_model
 from machinome.manifest import reference_origin
 from machinome.extras import ExtraUnavailable
-from machinome.motion.ports import declared_time
 from machinome.core.builder import get_build_dir, project_build_lock
 
 
@@ -84,12 +84,14 @@ class Snapshot:
             help='Output file path (default: derived from the node reference)'
         )
 
-        # Animation time
+        # The instant photographed
         parser.add_argument(
             '--time',
             type=float,
             default=0.0,
-            help='Animation time value for AssemblyNode (0.0 to 1.0, default: 0.0)'
+            help='Elapsed seconds: the machine is built at rest and run to '
+                 'this instant before it is photographed (default: 0.0, '
+                 'at rest)'
         )
 
         # Camera options
@@ -217,9 +219,11 @@ class Snapshot:
                 f'{", ".join(unsupported)}\n')
             raise SystemExit(1)
 
-        # Validate time parameter
-        if not 0.0 <= self.time <= 1.0:
-            sys.stderr.write(f"Error: --time must be between 0.0 and 1.0, got {self.time}\n")
+        # An instant is elapsed seconds, the machine run from rest to it.
+        if not (math.isfinite(self.time) and self.time >= 0.0):
+            sys.stderr.write(
+                f"Error: --time is elapsed seconds from rest, a finite "
+                f"number not below 0, got {self.time}\n")
             sys.exit(1)
 
         # Validate view options if provided
@@ -294,24 +298,9 @@ class Snapshot:
             node = load_node(self.path,
                              overrides=getattr(self, 'overrides', None))
             self._drive(node)
-            # set_keyframe is a no-op for non-animated nodes. --time is a
-            # position on the 0..1 timeline under either viewer; a root
-            # declaring a time base is keyframed at the seconds that
-            # position means, so the image shows what the slider shows.
-            base = declared_time(type(node))
-            loop = base.loop if base is not None else None
-            if base is not None and base.mode == 'running' and self.time:
-                raise SnapshotOptionError(
-                    f'--time {self.time} names a position on an animation '
-                    f'timeline, and {type(node).__name__} declares '
-                    f'time = Time.running(): elapsed simulation seconds '
-                    f'never wrap, so there is no timeline to be a position '
-                    f'on and the document publishes no loop. Pose it with '
-                    f'--drive NAME=VALUE instead, which gives the REST '
-                    f'POSE at those driver values -- the state a '
-                    f'simulation itself starts from.')
-            node.set_keyframe(self.time * loop if loop is not None
-                              else self.time)
+            # The machine run from rest to the instant, posed before the
+            # viewer presents it: what a viewer writes is that one pose.
+            node.set_keyframe(self.time)
             if self.presenter is not None:
                 self.presented = self.presenter.present(node, self.build_dir)
 
@@ -320,12 +309,7 @@ class Snapshot:
     def _drive(self, node):
         """Bind each `--drive NAME=VALUE` through `set_state`.
 
-        A DECLARED DRIVER only. A joint coordinate of a running root is
-        refused by name rather than accepted and lost: `set_state` takes
-        one under that base (the run's own door), and with no run to own
-        it the enumeration that binding runs immediately recomputes the
-        coordinate from the drivers, so the requested value would be
-        silently discarded.
+        A DECLARED DRIVER only: anything else is refused by name.
         """
         requested = getattr(self, 'drives', None)
         if not requested:
@@ -354,19 +338,6 @@ class Snapshot:
 
     def _refuse_driver(self, node, name, declared):
         known = ', '.join(sorted(declared)) or 'none'
-        base = declared_time(type(node))
-        if base is not None and base.mode == 'running':
-            from machinome.simulation.program import qualified_coordinates
-
-            if name in qualified_coordinates(node):
-                raise SnapshotOptionError(
-                    f"--drive names '{name}', which is a JOINT COORDINATE "
-                    f'the run owns rather than a declared driver. A '
-                    f"coordinate's value is what the run makes of it: with "
-                    f'no run to own it, the enumeration that binding runs '
-                    f'recomputes it from the drivers and the value is lost. '
-                    f'Ask for the drivers instead -- {known} -- or drive '
-                    f'the machine in a scenario or in the browser.')
         raise SnapshotOptionError(
             f"--drive names '{name}', which no node of this tree declares "
             f'as a driver. The drivers it publishes are: {known}.')

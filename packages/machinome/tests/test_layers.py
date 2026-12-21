@@ -8,7 +8,7 @@
 The originating project is `projects/enigma-i`: its maker is to define the
 electrical path and the parts that move the rotors once each, declare them
 on whole subsystems, and have its page show one layer at a time. The
-fixture is `tests/layers_project/`, a small clocked machine.
+fixture is `tests/layers_project/`, a small machine with a `State`.
 
 F1-F3 the layer and the declaration; P1-P4 the published document; P5 an
 untagged model is byte-identical to the one published before layers
@@ -43,8 +43,10 @@ FIXTURE = TESTS / 'layers_project'
 #: `cc2e661a` published it, each `"mtime": <seconds>` written `"mtime": 0`: a
 #: source file's modification time is a property of the checkout, not of the
 #: document. Recorded before any source change, in `evidence.md`.
+#: Taken again when every document became the one form, version 17
+#: with its `machine` object and no `animation`.
 UNTAGGED_SHA256 = (
-    'c9ea090d4ecf846a1cabd862b867a2dab3b81913bef624db435da4cc32cec267')
+    'dd4e5fcabba54fb8458735c22da3f8708f508e68eb5afc9c6a7f219093d2f4e8')
 
 ELECTRICAL = {'key': 'electrical', 'label': 'Electrical path'}
 MECHANICAL = {'key': 'mechanical', 'label': 'Rotor stepping'}
@@ -61,24 +63,22 @@ def document(node):
     """The document a producer publishes for `node`, as `test_state_color`
     builds it: `serialize_node`, then `document_body`."""
     from machinome.core.serializer import (
-        compiled_clocked, compiled_controls, compiled_program, document_body,
+        compiled_machine, compiled_controls, compiled_program, document_body,
         drivers_table, instructions_table, serialize_node, symbolic_document,
     )
 
     program, initial = compiled_program(node)
-    clocked, clocked_initial = compiled_clocked(node)
-    if clocked is not None:
-        initial = clocked_initial
+    machine, machine_initial = compiled_machine(node)
+    if machine is not None:
+        initial = machine_initial
     with symbolic_document(node) as (declarations, instructions):
         root = serialize_node(node, lambda leaf: leaf.local_stl,
                               graph_values=True)
         drivers = drivers_table(declarations)
-        events = instructions_table(
-            instructions,
-            version_five_or_above=program is not None or clocked is not None)
+        events = instructions_table(instructions)
     result = document_body(node, root, drivers, events, program, initial,
                            controls=compiled_controls(program, initial),
-                           clocked=clocked)
+                           machine=machine)
     result['root'] = root
     return result
 

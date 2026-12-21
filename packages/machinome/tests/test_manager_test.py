@@ -1015,30 +1015,30 @@ class RestoreChildrenCheckpointsJointTest(TestCase):
     never twice its travel and never at rest while its coordinate reads
     otherwise."""
 
-    def test_a_running_roots_checkpoint_restore_does_not_double_the_slide(self):
+    def test_a_motors_checkpoint_restore_does_not_double_the_slide(self):
         # evidence.md §1: doubled, 12.0 and 0.0, for a coordinate
         # reading 0.0.
         root = built(Train)
         runner = Runner()
 
-        sim = Sim(root, 0.1)
-        sim.move('lever', to=120.0, duration=0.2)
+        sim = Sim(root)
+        sim.signal('lever', to=120.0, duration=0.2)
         sim.run(0.2)                                # a Sim poses the tree
 
         runner.save_children_checkpoints(root)        # the checkpoint is taken
 
-        Sim(root, 0.1)                                # a second Sim poses it
+        Sim(root)                                # a second Sim poses it
 
         runner.restore_children_checkpoints(root)      # the checkpoint is restored
 
-        Sim(root, 0.1)                                # a third Sim poses it
+        Sim(root)                                # a third Sim poses it
 
         self.assertEqual(motion_count(root.slide), 1)
         self.assertAlmostEqual(
             travel_of(root.slide),
             get_coordinate(root.slide, 'travel')._value)
 
-    def test_a_running_roots_geometry_is_not_lost_after_the_next_keyframe(self):
+    def test_a_motors_geometry_is_not_lost_after_the_next_keyframe(self):
         # evidence.md §7 (`BenchGeometry`): the checkpoint held the
         # build's TAGGED operation; `set_keyframe`'s sweep removes it,
         # and nothing re-places it because a running root's own
@@ -1049,8 +1049,8 @@ class RestoreChildrenCheckpointsJointTest(TestCase):
         runner.save_children_checkpoints(root)   # what the runner saves
                                                   # before every test
 
-        sim = Sim(root, 0.1)
-        sim.move('lever', to=120.0, duration=0.2)
+        sim = Sim(root)
+        sim.signal('lever', to=120.0, duration=0.2)
         sim.run(0.2)                             # a Sim poses the tree
 
         runner.restore_children_checkpoints(root)  # the checkpoint is restored
@@ -1067,14 +1067,14 @@ class RestoreChildrenCheckpointsJointTest(TestCase):
         root = built(Floating)
         runner = Runner()
 
-        sim = Sim(root, 0.1)
-        sim.move('rise', to=6.0, duration=0.2)
+        sim = Sim(root)
+        sim.signal('rise', to=6.0, duration=0.2)
         sim.run(0.2)
 
         runner.save_children_checkpoints(root)
-        Sim(root, 0.1)
+        Sim(root)
         runner.restore_children_checkpoints(root)
-        Sim(root, 0.1)
+        Sim(root)
 
         self.assertEqual(motion_count(root.floater), 4)
 
@@ -1106,7 +1106,7 @@ class RestoreChildrenCheckpointsControlTest(TestCase):
     doing exactly as it did (`evidence.md` §4 and the existing insertion
     coverage, extended to a child that also owns a joint)."""
 
-    def test_an_untimed_root_reports_the_same_placement_throughout(self):
+    def test_a_posed_root_reports_the_same_placement_throughout(self):
         # evidence.md §4: untouched under a keyframe-only test, because
         # every placement is TAGGED and a wholesale restore cannot
         # strand one the next render does not already drop.
@@ -1410,7 +1410,7 @@ class GaugeTest(TestCase):
     node = Gauge
     calls = 0
 
-    @testing_steps(3)
+    @testing_steps(3, end=1)
     def test_fails_at_two_instants_differently(self):
         call = GaugeTest.calls
         GaugeTest.calls += 1

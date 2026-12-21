@@ -2,7 +2,7 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""`Car`: a clocked machine whose braking parts are the one layer exported.
+"""`Car`: a machine with a `State` whose braking parts are the one layer exported.
 
 The tree, written out so that a test can name every path of it:
 

@@ -5,7 +5,6 @@ from solid2 import cube
 from machinome.color import color_when
 from machinome.expression_graph import symbolic
 from machinome.math import sqrt
-from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver, State
@@ -29,16 +28,13 @@ class Posed(AssemblyNode):
 class Powered(Posed):
     powered = Driver(default=1., range=(0., 1.))
 
-class Running(Posed):
-    time = Time.running()
-
-class Clocked(Posed):
+class Stated(Posed):
     count = State(default=0, dtype=int)
     (Posed.powered & count).commits(count,
         at=lambda sources, targets: lambda powered, count: powered > .5,
         law=lambda sources, targets: lambda powered, count: count + 1)
 
-class InvalidClocked(Clocked):
+class InvalidStated(Stated):
     later = Glass()
     def simulate(self):
         super().simulate()
@@ -97,14 +93,14 @@ class NumericChoice(Posed):
     def simulate(self):
         self.glass.color = color_when(True, on=ON, off=OFF)
 
-class ClockedStateColor(Clocked):
+class StatedColor(Stated):
     def simulate(self):
         super().simulate()
         self.glass.color = color_when(self.count > 0, on=ON, off=OFF)
 
 from machinome.parameters import Flag
 
-class PublicationChoice(Clocked):
+class PublicationChoice(Stated):
     unsafe = Flag(False)
     def simulate(self):
         super().simulate()

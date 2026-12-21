@@ -2,7 +2,7 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""`Rig`: a running machine with controls, cut for the layer `grip`.
+"""`Rig`: a machine with a state and controls, cut for the layer `grip`.
 
     Rig
     |-- arm        a revolute joint about z; holds cover (no layer) and
@@ -23,10 +23,11 @@ from solid2 import cube
 
 from machinome.layers import Layer
 from machinome.motion.joints import Prismatic, Revolute
-from machinome.motion.ports import Time
 from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
-from machinome.simulation import (Button, Driver, Instruction, Slide, Turn)
+from machinome.math import floor
+from machinome.simulation import (Button, Driver, Instruction, Slide, State,
+                                  Turn)
 from machinome.units.label import Label
 
 GRIP = Layer('grip', label='Grip')
@@ -97,17 +98,26 @@ class Carriage(AssemblyNode):
         self.sled.rotate(10, (0, 0, 1))
 
 
+def whole_turns(sources, targets):
+    return lambda crank, swings: floor(crank)
+
+
+def one_more(sources, targets):
+    return lambda crank, swings: swings + 1
+
+
 class Rig(AssemblyNode):
-    time = Time.running()
 
     crank = Driver(default=0., unit=Label('turn'))
     feed = Driver(default=0., unit=Label('mm'))
+    swings = State(default=0, dtype=int)
 
     arm = Arm()
     carriage = Carriage()
 
     crank.drives(arm.turn, ratio=360.)
     feed.drives(carriage.travel, ratio=1.)
+    (crank & swings).commits(swings, at=whole_turns, law=one_more)
 
     instructions = {
         'Swing': Instruction(by={'crank': 1.}, duration=1.),

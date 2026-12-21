@@ -5,16 +5,17 @@
 """Characterization baseline for the expression-type change.
 
 Builds `tests/expression_type_project/machine.py`'s `SharedMotion` -- an
-assembly whose operations carry animation time and one driver through
+assembly whose operations carry two drivers through
 `machinome.math`, with a subexpression shared between them so the compact
 closed text carries a `let`, and one flexible leaf whose port is fed from
 the same values -- in a temporary build directory, and records the SHA-256
 and length of:
 
 - every operation's standalone `Operation.serialized` text, per node, read
-  in symbolic driver mode (`symbolic_document`), where time and the driver
-  are both symbolic;
-- `scad_code` of the assembly and of each child, in the same mode;
+  in symbolic driver mode (`symbolic_document`), where both drivers are
+  symbolic;
+- `scad_code` of the assembly and of each child at rest, the OpenSCAD
+  text being static;
 - the published document `export_node` writes (`manifest.json`), as JSON
   with sorted keys, without the two fields that name the checkout rather
   than the model -- every node's `mtime` and the document's `source` --
@@ -89,7 +90,9 @@ def scad_code(node):
 
 
 def _symbolic():
-    """Each node's operation texts and SCAD, in symbolic driver mode."""
+    """Each node's operation texts, in symbolic driver mode, and its SCAD
+    text at rest: the OpenSCAD text is static, the machine posed at one
+    instant (a flexible part evaluates one instant at a time)."""
     from machinome.core.serializer import symbolic_document
     node = _machine()
     operations, scad = {}, {}
@@ -98,7 +101,8 @@ def _symbolic():
             operations[each.name] = [
                 _digest(json.dumps(operation.serialized))
                 for operation in each.operations]
-            scad[each.name] = _digest(scad_code(each))
+    for each in (node, node.arm, node.slider, node.coil):
+        scad[each.name] = _digest(scad_code(each))
     return operations, scad
 
 

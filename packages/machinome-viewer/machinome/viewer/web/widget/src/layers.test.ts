@@ -138,11 +138,22 @@ const MARKS = [{ name: 'digits', model: 'models/digits.stl', color: '#FFFFFF', m
 
 type Doc = Record<string, any>;
 
+/** A machine block of the one form with no relation, every document
+ * carrying one. */
+const MACHINE = (identity: string) => ({
+  identity, clock: 'time', own: '_own', commits: [], bounds: [],
+  limits: { crossing_tolerance: 1e-12, max_crossings: 1000 },
+  rates: [], plays: [],
+});
+
 function layered(): Doc {
   return {
-    format: 'machinome-export', version: 3, animation: { fps: 30, frames: 360 },
+    format: 'machinome-export', version: 17,
     drivers: { lift: { default: 0, range: [0, 12], unit: 'mm', dtype: null, scale: null } },
+    states: {},
     instructions: {},
+    bindings: [],
+    machine: MACHINE('layered'),
     layers: [ELECTRICAL, MECHANICAL],
     root: group('root', [
       leaf('case', [], { markings: MARKS }),
@@ -201,7 +212,7 @@ async function frames(count: number, ms = 16): Promise<void> {
   }
 }
 
-async function rested(name: string, options: ViewerOptions = { autoplay: false }): Promise<ViewerHandle> {
+async function rested(name: string, options: ViewerOptions = {}): Promise<ViewerHandle> {
   const viewer = await mount(container, name, options);
   opened.push(viewer);
   await frames(2);
@@ -343,7 +354,7 @@ describe('V1: the document\'s layers are validated', () => {
     const document = layered();
     edit(document);
     put('bad.json', document);
-    await expect(mount(container, 'bad.json', { autoplay: false })).rejects.toThrow(pattern);
+    await expect(mount(container, 'bad.json', {})).rejects.toThrow(pattern);
   });
 
   it('mounts a document with no layers as it mounts today', async () => {
@@ -809,12 +820,15 @@ const FREE_DRIVER = { default: 0, range: [0, 10], unit: null, dtype: null, scale
 
 function oneLayer(): Doc {
   return {
-    format: 'machinome-export', version: 3, animation: { fps: 30, frames: 360 },
+    format: 'machinome-export', version: 17,
     drivers: {
       'chassis.front.left.steer': { ...FREE_DRIVER },
       'chassis.pedal': { ...FREE_DRIVER },
     },
+    states: {},
     instructions: {},
+    bindings: [],
+    machine: MACHINE('one-layer'),
     layers: [WHEELS, BRAKES],
     layer: 'brakes',
     root: group('Braking', [
@@ -890,8 +904,8 @@ describe('V13: a layer the document does not list is refused', () => {
     const document = oneLayer();
     edit(document);
     put('bad.json', document);
-    await expect(mount(container, 'bad.json', { autoplay: false })).rejects.toThrow(pattern);
-    await expect(mount(container, 'bad.json', { autoplay: false })).rejects.toThrow(
+    await expect(mount(container, 'bad.json', {})).rejects.toThrow(pattern);
+    await expect(mount(container, 'bad.json', {})).rejects.toThrow(
       /Refusing the document rather than showing part of a machine as one of its layers/);
     expect(bench.scene).toBeUndefined();
   });
@@ -961,22 +975,24 @@ describe('V15: showing the exported layer draws every part', () => {
 });
 
 describe('V16: the panel of a one-layer document offers no path the tree lacks', () => {
-  const panel = () => container.querySelector('.driver-controls') as HTMLElement;
+  const panel = () => container.querySelector('.panel-controls') as HTMLElement;
+  const inputs = () => [...panel().querySelectorAll('.panel-input')]
+    .map((row) => (row as HTMLElement).dataset.input);
 
-  it('lists every driver by its whole id and offers no descent', async () => {
+  it('lists every input by its whole id and offers no descent', async () => {
     put('one.json', oneLayer());
     const viewer = await rested('one.json');
-    expect(panel(), 'a model with no app shows the posed panel').not.toBeNull();
-    expect(panel().querySelectorAll('.driver-descend')).toHaveLength(0);
-    const labels = [...panel().querySelectorAll('.driver-control input[type=range]')]
-      .map((input) => input.getAttribute('aria-label'));
-    expect(labels).toEqual(['chassis.front.left.steer', 'chassis.pedal']);
+    expect(panel(), 'a model with no app shows the panel').not.toBeNull();
+    expect(panel().querySelectorAll('.panel-descend')).toHaveLength(0);
+    expect(inputs()).toEqual(['chassis.front.left.steer', 'chassis.pedal']);
+    expect([...panel().querySelectorAll('.panel-input > span:first-child')]
+      .map((name) => name.textContent))
+      .toEqual(['chassis.front.left.steer', 'chassis.pedal']);
     // The breadcrumb still returns to the root.
-    expect(panel().querySelector('.driver-breadcrumb-step')!.textContent).toBe('Braking');
+    expect(panel().querySelector('.panel-breadcrumb-step')!.textContent).toBe('Braking');
     viewer.setRoot([JOINED]);
-    expect(panel().querySelectorAll('.driver-descend')).toHaveLength(0);
-    expect([...panel().querySelectorAll('.driver-control input[type=range]')]
-      .map((input) => input.getAttribute('aria-label'))).toEqual(labels);
+    expect(panel().querySelectorAll('.panel-descend')).toHaveLength(0);
+    expect(inputs()).toEqual(['chassis.front.left.steer', 'chassis.pedal']);
   });
 
   it('keeps the scoped panel of a whole document', async () => {
@@ -984,76 +1000,8 @@ describe('V16: the panel of a one-layer document offers no path the tree lacks',
     delete whole.layer;
     put('whole.json', whole);
     await rested('whole.json');
-    expect([...panel().querySelectorAll('.driver-descend')]
+    expect([...panel().querySelectorAll('.panel-descend')]
       .map((button) => button.textContent)).toEqual(['chassis ▸']);
-    expect(panel().querySelectorAll('.driver-control')).toHaveLength(0);
-  });
-});
-
-// OpenSpec `export-one-layer` (viewer), design Decision 5, V17: the
-// RUNNING panel's call site. A running one-layer document whose input is
-// qualified under a node (`chassis`) its tree does not hold.
-function runningOneLayer(): Doc {
-  return {
-    format: 'machinome-export', version: 5, animation: { fps: 30, frames: 360 },
-    drivers: { 'chassis.feed': { ...FREE_DRIVER } },
-    instructions: {},
-    layers: [WHEELS, BRAKES],
-    layer: 'brakes',
-    program: {
-      identity: 'one-layer-run',
-      clock: 'time',
-      coordinates: {
-        'chassis.feed': { kind: 'input', initial: 0, domain: null },
-        'units.drum.turn': {
-          kind: 'coordinate', initial: 0, unit: 'deg', domain: 'rotational',
-        },
-      },
-      intermediates: [],
-      edges: [{
-        kind: 'law',
-        needs: ['chassis.feed'],
-        gives: ['units.drum.turn'],
-        description: 'feed drives units.drum.turn',
-        stated_by: 'Bench',
-        expressions: ['(36.0 * chassis.feed)'],
-        affine: [true],
-        plans: [null],
-      }],
-      spans: {},
-      sources: { 'chassis.feed': ['chassis.feed'], 'units.drum.turn': ['chassis.feed'] },
-      limits: {
-        crossing_tolerance: 1e-12, subdivisions: 64, bisection_rounds: 64,
-        max_crossings: 1000, agreement: 1e-9,
-      },
-    },
-    root: group('Braking', [
-      leaf('drum', [['r', 'units.drum.turn', [0, 0, 1]]], { layers: ['brakes'] }),
-    ]),
-  };
-}
-
-describe('V17: the running panel of a one-layer document offers no path the tree lacks', () => {
-  const panel = () => container.querySelector('.run-controls') as HTMLElement;
-
-  it('lists every input by its whole id and offers no descent', async () => {
-    put('run.json', runningOneLayer());
-    await rested('run.json');
-    expect(panel(), 'a running model with no app shows the running panel').not.toBeNull();
-    expect(panel().querySelectorAll('.run-descend')).toHaveLength(0);
-    expect([...panel().querySelectorAll('.run-input')]
-      .map((row) => (row as HTMLElement).dataset.input)).toEqual(['chassis.feed']);
-    expect([...panel().querySelectorAll('.run-input-name')]
-      .map((name) => name.textContent)).toEqual(['chassis.feed']);
-  });
-
-  it('keeps the scoped panel of a whole running document', async () => {
-    const whole = runningOneLayer();
-    delete whole.layer;
-    put('run-whole.json', whole);
-    await rested('run-whole.json');
-    expect([...panel().querySelectorAll('.run-descend')]
-      .map((button) => button.textContent)).toEqual(['chassis ▸']);
-    expect(panel().querySelectorAll('.run-input')).toHaveLength(0);
+    expect(panel().querySelectorAll('.panel-input')).toHaveLength(0);
   });
 });

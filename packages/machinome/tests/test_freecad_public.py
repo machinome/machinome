@@ -16,7 +16,6 @@ import numpy as np
 
 import pytest
 
-from machinome.motion.ports import Time
 from machinome.simulation import Driver, Sim
 from machinome.node.freecad import FreeCADAssemblyNode, FreeCADJoint
 from machinome.units.label import Label
@@ -25,14 +24,13 @@ FIXTURE = Path(__file__).parent / 'fixtures' / 'freecad' / 'Assembly.FCStd'
 
 class Machine(FreeCADAssemblyNode):
     freecad_source = FIXTURE
-    time = Time.running()
     turntable = FreeCADJoint('Joint001')
     turn = Driver(default=0, unit=Label('deg'))
     turn.drives(turntable)
 
 def test_literal_running_example():
     node = Machine()
-    sim = Sim(node, dt=0.02)
+    sim = Sim(node)
     command = sim.move('turn', to=150, duration=1.0)
     sim.run(1.0)
     assert command.status == 'completed'
@@ -42,7 +40,7 @@ def test_maximum_limit_only_variant():
     class Reduced(Machine):
         freecad_source = FIXTURE.with_name('Maximum120.FCStd')
     node = Reduced()
-    sim = Sim(node, dt=0.02)
+    sim = Sim(node)
     command = sim.move('turn', to=150, duration=1.0)
     sim.run(1.0)
     assert command.status == 'blocked'
@@ -73,7 +71,6 @@ def world_poses(node, parent=None, result=None):
 def test_native_solver_pose_parity(filename,targets,tmp_path):
     class Pose(FreeCADAssemblyNode):
         freecad_source = FIXTURE.with_name(filename)
-        time = Time.running()
         alias = FreeCADJoint('Joint001')
         command = Driver(default=targets[0], unit=Label('deg'))
         command.drives(alias)
@@ -88,7 +85,7 @@ def test_native_solver_pose_parity(filename,targets,tmp_path):
     reference = json.loads(output.read_text())
     for target in targets:
         node = Pose()
-        sim = Sim(node,dt=.1,state={'command':target})
+        sim = Sim(node,state={'command':target})
         poses = world_poses(node)
         assert reference[str(target)]['_coordinate'] == pytest.approx(target, abs=1e-7)
         for name in ('Ground','Moving','FixedChild'):
@@ -97,7 +94,6 @@ def test_native_solver_pose_parity(filename,targets,tmp_path):
 def test_no_relation_saved_default_and_independent_instances():
     class Rest(FreeCADAssemblyNode):
         freecad_source = FIXTURE
-        time = Time.running()
         joint = FreeCADJoint('Joint001')
     first, second = Rest(), Rest()
     first.render()
@@ -109,7 +105,7 @@ def test_no_relation_saved_default_and_independent_instances():
     second.render()
     assert first.joint is not second.joint
     assert second.joint.value == pytest.approx(35)
-    sim = Sim(second,dt=.1)
+    sim = Sim(second)
     assert len([key for key in sim.state if key.endswith('.Joint001')]) == 1
     assert len(sim.state) == 1 # one physical coordinate; no alias slot
 
@@ -131,7 +127,7 @@ def test_duplicate_alias_same_physical_endpoint():
         extra = Driver(default=0,unit=Label('deg'))
         extra.drives(second)
     with pytest.raises(ValueError,match='bound|writer|driven|relation'):
-        Sim(Duplicate(),dt=.1)
+        Sim(Duplicate())
 
 def test_foreign_reference_refused_without_native_load():
     with pytest.raises(TypeError,match='foreign'):
@@ -155,7 +151,7 @@ def test_enabled_only_ranges(filename,span):
 
 def test_initial_request_outside_imported_bounds():
     with pytest.raises(ValueError,match='Joint001|180'):
-        Sim(Machine(),dt=.1,state={'turn':181})
+        Sim(Machine(),state={'turn':181})
 
 def test_source_declaration_origin_and_inheritance(monkeypatch,tmp_path):
     from tests.freecad_origin_model import DeclaringModule
@@ -168,7 +164,7 @@ def test_source_declaration_origin_and_inheritance(monkeypatch,tmp_path):
 
 def test_exact_geometry_transfer_and_fixed_leaf_occurrences():
     node = Machine()
-    Sim(node,dt=.1)
+    Sim(node)
     poses = world_poses(node)
     leaves = []
     def walk(current):
@@ -223,7 +219,7 @@ def test_distinct_same_named_native_products_and_repeated_occurrences():
 
 def test_inclusive_boundary_completes():
     node = Machine()
-    sim = Sim(node,dt=.02)
+    sim = Sim(node)
     command = sim.move('turn',to=180,duration=1)
     sim.run(1)
     assert command.status == 'completed'

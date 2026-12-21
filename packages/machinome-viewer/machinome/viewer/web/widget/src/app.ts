@@ -50,6 +50,10 @@ export interface AppHost {
   viewer: ViewerHandle;
   /** The app's way to say it cannot go on; the first sentence wins. */
   refuse(reason: string): void;
+  /** End where they stand the signals still on their way of the call that
+   * answered `answer`: what the helper's player stops with. Not a member
+   * of the handle, and nothing an app writes. */
+  end(answer: Promise<unknown>): void;
 }
 
 /** How an element is put into the document: in a page, appended, which
@@ -67,6 +71,9 @@ export interface AppRequest {
   viewer: ViewerHandle;
   /** Called whenever the picture moved, so the viewer draws it again. */
   moved?: () => void;
+  /** The viewer's end of a signal where it stands, handed to the app's
+   * host. */
+  end?: (answer: Promise<never>) => void;
 }
 
 /** One app in one mount. */
@@ -285,6 +292,7 @@ export function mountAppWith(attach: Attach, request: AppRequest): ShownApp {
       viewport,
       viewer,
       refuse: (sentence: string) => refuse(String(sentence)),
+      end: (answer: Promise<unknown>) => request.end?.(answer as Promise<never>),
     };
     let returned: unknown;
     try {

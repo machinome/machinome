@@ -120,7 +120,7 @@ import math
 
 from machinome.motion.ports import (BoundPort, Coordinate, Port,
                                      RotationalPort, TranslationalPort,
-                                     bind, clocked_owned, get_coordinate)
+                                     bind, machine_owned, get_coordinate)
 from machinome.units.label import _declared
 
 
@@ -712,16 +712,16 @@ class Joint(Coordinate):
             from machinome.node import phase
 
             phase.note_bound_binding(node, self, value)
-        if clocked_owned(node, self.name):
-            # A CLOCKED simulation compiled a constraint for this
+        if machine_owned(node, self.name):
+            # The simulation compiled a constraint for this
             # coordinate and is, for the duration of this request's
             # pose, its SOLE AUTHORITY: it located the stop, clipped the
             # request to it and judged the final bank through the same
             # chain, so re-judging here in a DIFFERENT evaluation order
             # of the same arithmetic could refuse a legitimate stop by an
             # ulp. One authority judges one binding -- ADR-113's own rule
-            # for the run, taken for the clocked request (OpenSpec change
-            # ``a-bound-stops-the-request``, design section 10). The
+            # for the run (OpenSpec change ``a-bound-stops-the-request``,
+            # design section 10). The
             # binding is still RECORDED above, so the close of the
             # enumeration consults the same mark rather than never
             # hearing of it.
@@ -739,14 +739,16 @@ class Joint(Coordinate):
         if (low is None or low <= value) and (high is None or value <= high):
             return
         site, named = _binding_site(node, self)
+        side = 'below its low' if low is not None and value < low \
+            else 'above its high'
         raise JointRangeError(
             f"{_where(site)}: {named} declares the range "
             f"{'unbounded' if low is None else low} to "
             f"{'unbounded' if high is None else high} "
             f"{self.unit or 'units'}, and {value!r} is "
-            f"outside it. A range refuses the binding rather than "
-            f"clamping it, because a pose outside the joint's travel is "
-            f"a mistake in what drives it.")
+            f"outside it, {side} bound. A range refuses the binding "
+            f"rather than clamping it, because a pose outside the joint's "
+            f"travel is a mistake in what drives it.")
 
     def _bound_at(self, node, bound, value, side):
         """One bound as a number AT the value being bound: `None` for
@@ -1680,14 +1682,12 @@ def re_place_declared_joints(node):
 
     The one rule for making a node's placement agree with what its
     coordinates state, wherever that agreement has to be re-established
-    rather than produced fresh by a binding -- `CoordinateDelivery.
-    restore` (`machinome.node.assembly`) uses it to undo a refused
-    `set_state`, and the test runner's checkpoint restore
-    (`machinome.manager.test`) uses it to make a restored child's
-    placement agree with the coordinates its content restore left
-    behind. Both callers otherwise wrote this loop by hand; stated once
-    here, it is the joint capability's own rule rather than a copy each
-    caller has to keep in step with `Free`'s arity.
+    rather than produced fresh by a binding -- the test runner's
+    checkpoint restore (`machinome.manager.test`) uses it to make a
+    restored child's placement agree with the coordinates its content
+    restore left behind. Stated once here, it is the joint capability's
+    own rule rather than a copy a caller has to keep in step with
+    `Free`'s arity.
     """
     for joint in declared_joints(type(node)).values():
         held = [get_coordinate(node, name)._value

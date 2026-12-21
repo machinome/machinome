@@ -9,7 +9,7 @@ The originating project is `projects/enigma-i`: its root class `Enigma` is
 to declare `app = App('app/index.tsx')`, with `App` from `machinome.app`,
 and every document the framework publishes for the browser is to carry that
 app, bundled by the viewer through the seam's operation `bundle`, beside the
-document. The fixture is `tests/app_project/`, the suite's clocked
+document. The fixture is `tests/app_project/`, the suite's
 `Calculator` declaring an app of two instruction buttons and four window
 digits.
 
@@ -52,14 +52,18 @@ from tests.brep_engine_absent import run_machinome
 
 TESTS = Path(__file__).resolve().parent
 APP_PROJECT = TESTS / 'app_project'
-CALCULATOR_FILE = TESTS / 'clocked_project' / 'calculator.py'
+CALCULATOR_FILE = TESTS / 'machine_project' / 'calculator.py'
 
 #: The SHA-256 of `Calculator`'s `viewer.json` as the base `50bdffdf`
 #: published it, each `"mtime": <seconds>` written `"mtime": 0`: a source
 #: file's modification time is a property of the checkout, not of the
 #: document (the golden documents normalize it the same way). Recorded
-#: before any source change, in `evidence.md` beside the raw bytes' digest.
-P4_SHA256 = 'eb5141b77c9568e3d7d5d423ca0db8296202c672a8343f4786d634ffc479e5e6'
+#: before any source change, in `evidence.md` beside the raw bytes' digest,
+#: and again when the fixtures' folder became `tests/machine_project/`,
+#: which the document names in its model paths and its identity reads.
+#: Taken again when every document became the one form, version 17
+#: with its `machine` object and no `animation`.
+P4_SHA256 = '20ab7123e20aee15f94edeb32194917eadd45bfca045d0cc564031b9a7fb4e43'
 
 DIGITS = ('w3.digit', 'w2.digit', 'w1.digit', 'w0.digit')
 
@@ -243,7 +247,7 @@ class DeclarationTest(TestCase):
         from machinome.core.app import declared_app
         from tests.app_project.calculator_app import CalculatorApp
         from tests.app_project.derived.inherited import InheritedApp
-        from tests.clocked_project.calculator import Calculator
+        from tests.machine_project.calculator import Calculator
 
         expected = str(APP_PROJECT / 'app' / 'index.tsx')
         declared = vars(CalculatorApp)['app']
@@ -261,7 +265,7 @@ class DeclarationTest(TestCase):
         from machinome.app import App
         from machinome.core.app import declared_app
         from machinome.node.assembly import AssemblyNode
-        from tests.clocked_project.parts import Dial
+        from tests.machine_project.parts import Dial
 
         class AppDial(Dial):
             app = App('dial/index.tsx')
@@ -459,7 +463,7 @@ class DeclarationTest(TestCase):
         from machinome.node.markings import declared_markings
         from machinome.parameters import declared_parameters
         from tests.app_project.calculator_app import CalculatorApp
-        from tests.clocked_project.calculator import Calculator
+        from tests.machine_project.calculator import Calculator
 
         for read in (declared_parameters, declared_children, declared_ports,
                      declared_joints, declared_markings, declared_frames):
@@ -485,8 +489,8 @@ class PublicationTest(_Scratch):
         self.assertRegex(app['stylesheet'], r'^app-[0-9a-f]{16}\.css$')
         for name in app.values():
             self.assertTrue((self.build_dir / name).is_file(), name)
-        # Additive: the version is the clocked model's own.
-        self.assertEqual(document['version'], 8)
+        # Additive: the version is the model with a `State`'s own.
+        self.assertEqual(document['version'], 17)
         # The body's last key, ahead of what the producer adds.
         self.assertEqual(list(document)[-3:], ['app', 'root', 'pieces'])
 
@@ -855,8 +859,8 @@ class PublicationWatchTest(TestCase):
         atomic_write(os.path.join(build, 'app-0123456789abcdef.js'), b'')
         with open(os.path.join(build, 'note.txt'), 'w') as stream:
             stream.write('x')
-        os.makedirs(os.path.join(build, 'clocked_project'))
-        atomic_write(os.path.join(build, 'clocked_project', 'viewer.json'),
+        os.makedirs(os.path.join(build, 'machine_project'))
+        atomic_write(os.path.join(build, 'machine_project', 'viewer.json'),
                      b'{}')
         time.sleep(1.0)
         self.assertEqual(session.reloads, 1)
@@ -1046,7 +1050,7 @@ class ExportPageTest(_Browsing):
             page.goto(f'{base}/index.html')
             self.wait_for_app(page)
             self.assertEqual(page.locator('.calculator-app-key').count(), 2)
-            self.assertEqual(page.locator('.clocked-controls').count(), 0)
+            self.assertEqual(page.locator('.panel-controls').count(), 0)
             self.assertIn(f'{base}/{app["script"]}', requested)
             self.assertEqual(self.digits(page), dict.fromkeys(DIGITS, 0))
 
@@ -1173,9 +1177,9 @@ class DevelopmentPageTest(_Browsing):
             source = self.project / 'app_project' / 'calculator_app.py'
             text = source.read_text()
             edited_text = text.replace(
-                'from tests.clocked_project.calculator import Calculator\n',
+                'from tests.machine_project.calculator import Calculator\n',
                 'from machinome.simulation import Instruction\n'
-                'from tests.clocked_project.calculator import Calculator\n'
+                'from tests.machine_project.calculator import Calculator\n'
             ).replace(
                 "    app = App('app/index.tsx')\n",
                 "    app = App('app/index.tsx')\n"

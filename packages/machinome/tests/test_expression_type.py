@@ -156,9 +156,9 @@ class TheTypeTest(TestCase):
 
     def setUp(self):
         from machinome.expression_graph import GraphValue
-        from tests.expression_type_project.machine import SharedMotion
+        from machinome.expression_graph import get_animation_time
         self.GraphValue = GraphValue
-        self.time = SharedMotion().time
+        self.time = get_animation_time()
 
     def test_time_a_driver_and_math_are_the_cores_own_type(self):
         import machinome.math as m

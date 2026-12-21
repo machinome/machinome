@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 15,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "lift": {
       "default": 0.0,
@@ -47,9 +43,9 @@
       "expression": "(lift >= 1)"
     }
   ],
-  "clocked": {
-    "identity": "638f47cde233c6de36cb0da4a07a44921ceb2f6f30a7eb88c04a6601616a3130",
-    "clock": null,
+  "machine": {
+    "identity": "4072ec029eccf58e9bd08909a6548790a45f2ecc0cae39ab7ec8ddd7e08db27b",
+    "clock": "time",
     "own": "_own",
     "commits": [
       {
@@ -149,20 +145,22 @@
     "limits": {
       "crossing_tolerance": 1e-12,
       "max_crossings": 1000
-    }
+    },
+    "rates": [],
+    "plays": []
   },
   "root": {
     "name": "Bench",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1797770599.9843373,
+    "mtime": 1797850135.7419462,
     "operations": [],
     "children": [
       {
         "name": "lever",
         "type": "LeafNode",
         "color": null,
-        "mtime": 1797770599.9843373,
+        "mtime": 1797850135.7419462,
         "operations": [
           [
             "r",
@@ -181,7 +179,7 @@
         "name": "seat",
         "type": "LeafNode",
         "color": null,
-        "mtime": 1797770599.9843373,
+        "mtime": 1797850135.7419462,
         "operations": [
           [
             "t",
@@ -236,7 +234,7 @@
     }
   ],
   "source": {
-    "revision": "62ed21dc949b92992b864f0ed02466682492b62d",
+    "revision": "02cc0644095b0fc3229d52c3fb002803a9d4c320",
     "dirty": true
   }
 }

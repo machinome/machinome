@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
 from machinome.node.assembly import AssemblyNode
+from machinome.simulation import Driver
 
-from .parts import Cube
+from .parts import Cube, SlidingCube
 
 
 class AssemblyIntegrityAnimated(AssemblyNode):
@@ -20,13 +21,15 @@ class AssemblyIntegrityAnimated(AssemblyNode):
 
 
 class MovingCarriage(AssemblyNode):
+    """A cube a motor slides back along X at 3 units a second from
+    x = 2: t=0 clear at x=2; t=.5 positive overlap at x=.5; t=1
+    boundary contact at x=-1."""
 
-    def __init__(self):
-        self.moving = Cube()
-        super().__init__()
+    on = Driver(default=1.0, range=(0, 1))
+
+    moving = SlidingCube()
+
+    on.drives(moving.travel, rate=-3)
 
     def render(self):
-        # t=0: clear at x=2; t=.5: positive overlap at x=.5;
-        # t=1: boundary contact at x=-1.
-        self.moving.translate([2 - 3 * self.time, 0, 0])
-        return [self.moving]
+        self.moving.translate([2, 0, 0])

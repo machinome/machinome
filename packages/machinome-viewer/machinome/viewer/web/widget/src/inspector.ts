@@ -105,12 +105,8 @@ const INSPECTOR_STYLESHEET = `
   min-width: 0;
   position: relative;
 }
-.machinome-inspector :is(
-  .driver-descend, .run-descend, .clocked-descend,
-  .driver-descend-separator, .run-descend-separator,
-  .clocked-descend-separator
-),
-.machinome-inspector .clocked-reset {
+.machinome-inspector :is(.panel-descend, .panel-descend-separator),
+.machinome-inspector .panel-reset {
   display: none;
 }
 `;

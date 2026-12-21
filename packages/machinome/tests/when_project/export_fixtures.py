@@ -34,11 +34,11 @@ def main():
         node = cls()
         bind_declared_defaults(node)
         result = export_node(node, str(destination / name), widget=False)
-        assert result['version'] == 15, (name, result['version'])
+        assert result['version'] == 17, (name, result['version'])
         document = destination / name / 'manifest.json'
         receipt['documents'][name] = {
             'version': result['version'],
-            'clocked_identity': result.get('clocked', {}).get('identity'),
+            'machine_identity': result['machine']['identity'],
             'program': 'program' in result,
             'sha256': hashlib.sha256(document.read_bytes()).hexdigest(),
             'models': {str(p.relative_to(document.parent)):

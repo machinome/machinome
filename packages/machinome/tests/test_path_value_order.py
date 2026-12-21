@@ -6,7 +6,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from machinome.expression_graph import ExpressionNode, postorder
-from machinome.simulation.program import _PathValue
+from machinome.simulation.solving import _PathValue
 
 
 def expression():
@@ -24,7 +24,7 @@ class PathValueOrderTest(TestCase):
             traversals.append(1)
             yield from postorder(roots)
 
-        with patch('machinome.simulation.program.postorder', counted):
+        with patch('machinome.simulation.solving.postorder', counted):
             self.assertEqual(path.bind({'x': 1, 'y': 2}), 3)
             self.assertEqual(path.at({'x': 2, 'y': 2}), 4)
             self.assertEqual(path.bind({'x': 3, 'y': 4}), 7)

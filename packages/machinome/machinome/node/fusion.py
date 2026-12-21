@@ -47,13 +47,6 @@ class FusionNode(InternalNode):
             return self.geometry_recipe
         return super()._artifact_recipe(path)
 
-    @property
-    def time(self):
-        """You can't use self.time with a FusionNode, as the resulting object
-        is expected to be rigid."""
-        raise Exception(
-            "FusionNode cannot rely on time; use AssemblyNode for animation")
-
     def validate(self, rendered):
         """A fusion combines solids into one solid, so every child must
         be rigid. You fuse first and assemble afterwards; an assembled

@@ -1,10 +1,13 @@
-// A clocked take, pure (docs/movie-document.md, "The take"; the pose-a-take
-// change, design D2 and D3; ADR-012). The document carries what the
-// framework's simulation returned for each step; this module only copies it:
-// the replay of the steps from the initial bank, the check that the recorded
-// banks are that replay at every mark, and the bank at any take time. No I/O,
-// no clock, no solving: nothing here decides what the machine does.
+// A take, pure (docs/movie-document.md, "The take"; the pose-a-take change,
+// design D2 and D3; ADR-012). The document carries what the framework's run
+// of each step did; this module only copies it: the replay of the steps from
+// the initial bank, the check that the recorded banks are that replay at
+// every mark, and the bank at any take time, the machine's clock included. No
+// I/O, no clock of its own, no solving: nothing here decides what the machine
+// does.
 const need=(ok,message)=>{if(!ok)throw new Error(message);};
+// The machine's clock, by its id in a bank.
+const CLOCK='time';
 const shown=value=>value===undefined?'nothing':JSON.stringify(value);
 
 // Take time is the exact sum of the durations as written (ADR-016): a
@@ -35,9 +38,10 @@ export function stepEnds(doc){
   return steps.map((_,i)=>i+1<steps.length?steps[i+1].at:doc.model.expectedDurationSeconds);
 }
 
-// The bank before and after each step: a step ends with its input at `end`
-// and the targets of every commit written, in path order. Fresh objects in
-// the initial bank's order.
+// The bank before and after each step: a step ends with its input at `end`,
+// the targets of every commit written, in path order, and the clock at the
+// time it started with plus its duration, added in floats as the machine adds
+// it. Fresh objects in the initial bank's order.
 export function replayTake(take){
   const before=[],after=[];
   let bank={...take.initial};
@@ -45,6 +49,7 @@ export function replayTake(take){
     before.push({...bank});
     bank={...bank,[step.input]:step.end};
     for(const commit of step.commits)Object.assign(bank,commit.targets);
+    bank[CLOCK]=bank[CLOCK]+step.duration;
     after.push({...bank});
   }
   return {before,after};
@@ -88,8 +93,8 @@ export function checkTakeBanks(doc){
 // The bank at take time `seconds` (design D3): the initial bank at or before
 // 0; inside the step with at < t ≤ at + duration, f = (t − at) / duration,
 // the bank before it with its input at origin + f·(end − origin), exactly
-// end at f = 1, and every commit whose fraction ≤ f written; past the last
-// step, the bank it ended with. A step owns its end, so a mark, the instant
+// end at f = 1, its clock moved by t − at, and every commit whose
+// fraction ≤ f written; past the last step, the bank it ended with. A step owns its end, so a mark, the instant
 // after the step before it, is posed on the bank that step ended with. A
 // step's end is the one the document writes (stepEnds), so the take seconds
 // of a mark are that step's end exactly (ADR-016).
@@ -102,7 +107,7 @@ export function bankAt(doc,seconds){
   if(seconds===ends[i])return {...after[i]};
   const step=steps[i],f=Math.max(0,Math.min(1,(seconds-step.at)/step.duration));
   if(f>=1)return {...after[i]};
-  const bank={...before[i],[step.input]:step.origin+f*(step.end-step.origin)};
+  const bank={...before[i],[step.input]:step.origin+f*(step.end-step.origin),[CLOCK]:before[i][CLOCK]+(seconds-step.at)};
   for(const commit of step.commits)if(commit.fraction<=f)Object.assign(bank,commit.targets);
   return bank;
 }

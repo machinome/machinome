@@ -12,19 +12,22 @@ a keyframe.
 """
 
 from machinome.node.assembly import AssemblyNode
+from machinome.simulation import Driver
 
-from .support_parts import Block
+from .support_parts import Block, RisingBlock
 
 
 class AssemblySupportedLifted(AssemblyNode):
+    """A block a motor lifts at 3 mm a second from flush on its base:
+    t=0 resting flush at z=2; t=.5 1.5 clear, past the drop; t=1 3
+    clear."""
 
-    def __init__(self):
-        self.base = Block([4, 4, 2])
-        self.block = Block([2, 2, 2])
-        super().__init__()
+    on = Driver(default=1.0, range=(0, 1))
+
+    base = Block([4, 4, 2])
+    block = RisingBlock([2, 2, 2])
+
+    on.drives(block.lift, rate=3)
 
     def render(self):
-        # t=0: resting flush at z=2; t=.5: 1.5 clear, past the drop;
-        # t=1: 3 clear.
-        self.block.translate([1, 1, 2 + 3 * self.time])
-        return [self.base, self.block]
+        self.block.translate([1, 1, 2])

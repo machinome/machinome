@@ -48,8 +48,8 @@ class BundleLookupTest(TestCase):
         # the published edges rather than run in the published listing --
         # is the one after that, and it is not additive either.
         # Executing a version 8 document -- a root that declares a
-        # `State`, whose document carries a compiled CLOCKED machine
-        # instead of a program -- is the one after that (OpenSpec
+        # `State`, whose document carries a compiled machine instead of a
+        # program -- is the one after that (OpenSpec
         # `execute-the-commit`), and it is not additive either.
         # Advancing that machine's CLOCK (OpenSpec `run-the-clock`) is
         # the one after that, and PLAYING one of its declared
@@ -58,17 +58,20 @@ class BundleLookupTest(TestCase):
         # at 18 lists the same button and refuses it (OpenSpec
         # `play-the-instruction`) -- is the one after that. API 28 is the
         # film annotations (`track-a-part-on-screen`); API 29 is an
-        # on-demand mount of a clocked machine (`on-demand-clocked`).
+        # on-demand mount of a machine with a `State`.
         # API 34 reads a version 15 document, the conditional
         # (`read-a-conditional`). API 35 reads a version 16 document,
         # whose parts publish their looks (`draw-a-part-in-its-material`).
-        # API 36 reads a version 17 document, whose looks may carry a coat
-        # and a sheen (`draw-a-coat-and-a-sheen`).
+        # API 36 is the one machine (`unify-the-simulation-model`): the
+        # one form, version 17, read alone, and every machine moved by
+        # signals and its time.
+        # It also draws a coat and a sheen, which the one form's looks
+        # may carry (`draw-a-coat-and-a-sheen`).
         self.assertEqual(bundle.api_version(), 36)
 
     def test_declares_the_document_versions_this_build_reads(self):
         self.assertEqual(bundle.document_versions(),
-                         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])
+                         [17])
 
     def test_the_released_floor_does_not_move_with_the_build(self):
         # `RELEASED_DOCUMENT_VERSIONS` is what a viewer that PREDATES
@@ -86,7 +89,7 @@ class BundleLookupTest(TestCase):
         self.assertEqual(described['documentVersions'],
                          bundle.document_versions())
         self.assertEqual(described['documentVersions'],
-                         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])
+                         [17])
         self.assertEqual(described['apiVersion'], bundle.api_version())
 
     def test_paths_and_remedy_share_one_source(self):
@@ -117,14 +120,11 @@ class BundleLookupTest(TestCase):
             with patch.object(bundle, 'PACKAGE_JSON', package):
                 self.assertEqual(bundle.document_versions(), [1, 2, 3, 4])
 
-    def test_the_bundle_carries_the_worker_and_is_one_file(self):
-        # OpenSpec `run-in-the-worker`, design D3: the worker entry is
-        # bundled INTO the one published artifact, so `machinome export`, the
-        # development server and the capture page go on copying one file.
+    def test_the_bundle_is_one_file(self):
+        # `machinome export`, the development server and the capture page
+        # copy one file.
         if not bundle.has_bundle():
             self.skipTest('widget bundle not built (npm run build)')
-        built = bundle.bundle_path().read_text()
-        self.assertIn('onmessage', built)
         self.assertEqual(
             sorted(p.name for p in bundle.bundle_path().parent.glob('*.js')),
             ['machinome-viewer.js'])

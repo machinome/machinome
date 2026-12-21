@@ -22,9 +22,13 @@ const shot=(id,until,more)=>({id,until,cues:[],...more});
 // A resolved movie of two chapters and six shots, 12 s at 10 fps:
 //   drive: one [0, 2) fadeIn, two [2, 4) cut, three [4, 5) dissolve;
 //   tip:   rise [5, 8) wipe, rhythm [8, 10) slide right, closing [10, 12) fade and fadeOut.
+// Its take is one step of 20 s, so the take time a view poses is its bank's
+// clock.
 function film(edit){
   const doc={format:'machinome-movie/0.2',resolved:true,id:'inline',title:'Inline',output:{width:320,height:180,fps:10},
     model:{expectedDurationSeconds:20},style:{accent:'#bf531f'},cameras:structuredClone(CAMERAS),
+    take:{identity:'machine',initial:{crank:0,time:0},banks:{},
+      steps:[{id:'step-1',at:0,duration:20,input:'crank',to:20,origin:0,end:20,admitted:20,commits:[],stops:[]}]},
     layers:{frame:[['Frame']],load:[['Beam','Plank'],['Beam','Weight']]},
     sourceCode:{drive:{file:'m.py',lines:[10,11]}},stills:{plate:{}},clips:{reel:{}},
     stage:{modules:[],elements:{},sets:{}},
@@ -139,15 +143,15 @@ test('up is carried exactly between cameras that share it and mixed as unit dire
   assert.deepEqual(at(movie,9,'close').up,[1,0,1]);
 });
 
-test('model time runs from and to, or along keys with their ease, over the export duration',()=>{
+test('model time runs from and to, or along keys with their ease, over the take',()=>{
   const movie=film();
-  close(at(movie,0,'view').time,0);close(at(movie,1,'view').time,2/20);close(at(movie,1.5,'view').time,3/20);
+  close(at(movie,0,'view').bank.time,0);close(at(movie,1,'view').bank.time,2);close(at(movie,1.5,'view').bank.time,3);
   // Keys: held from 0 to 1, then eased in to 8 at the shot's end.
-  close(at(movie,2.5,'view').time,4/20);
-  for(const local of [1,1.25,1.5,1.9])close(at(movie,2+local,'view').time,(4+4*ease('in',local-1))/20,`at ${local}`);
+  close(at(movie,2.5,'view').bank.time,4);
+  for(const local of [1,1.25,1.5,1.9])close(at(movie,2+local,'view').bank.time,4+4*ease('in',local-1),`at ${local}`);
   // In a shot of another chapter, its own model.
-  close(at(movie,6,'close').time,(4+2/3)/20);
-  close(at(movie,9,'close').time,6/20);
+  close(at(movie,6,'close').bank.time,4+2/3);
+  close(at(movie,9,'close').bank.time,6);
 });
 
 test('hidden layers become paths; a view without hide hides nothing',()=>{
@@ -281,7 +285,7 @@ test('an outgoing shot continues: model at its end rate, camera held, actions th
   for(const u of [0,.1,.25,.4]){
     const x=frameAt(movie,4+u).transition,out=x.outgoing;
     assert.equal(x.outgoingShotId,'two');assert.equal(out.shotId,'two');assert.equal(out.transition,null);
-    close(state(out,'view').time,(8+12*u)/20,`model at ${u}`);
+    close(state(out,'view').bank.time,8+12*u,`model at ${u}`);
     assert.deepEqual(state(out,'view').view,{camera:CAMERAS.b.position,target:CAMERAS.b.target});
     assert.equal(state(out,'code').text,TEXT);assert.equal(state(out,'code').cursor,false);
     // The emphasis ended before the cut; the tally light that ran to the end stays, complete.
@@ -297,7 +301,7 @@ test('an outgoing shot continues: model at its end rate, camera held, actions th
   assert.equal(state(out,'plate').opacity,0);
   assert.deepEqual(close$.view,{camera:CAMERAS.r.position,target:CAMERAS.r.target});
   assert.deepEqual(close$.up,unit([1,0,1]));
-  close(close$.time,(6+2/3*.2)/20,'linear end rate');
+  close(close$.bank.time,6+2/3*.2,'linear end rate');
   // Rhythm into closing, a fade: the clip without a leave runs on through its continuation.
   const reel=state(frameAt(movie,10.1).transition.outgoing,'reel');
   assert.equal(reel.shown,true);assert.equal(reel.opacity,1);close(reel.clipSeconds,.5+1.9);assert.equal(reel.frame,9);

@@ -8,11 +8,11 @@
 // per layer the document declares and a "Whole machine" button. A button
 // shows its layer through the mount's handle; nothing is drawn by the app.
 
-import { Viewport, useMachine, useViewer } from '@machinome/viewer/app';
+import { Viewport, useLayers, useViewer } from '@machinome/viewer/app';
 import './app.css';
 
 export default function LayersApp() {
-  const { layers } = useMachine();
+  const { layers } = useLayers();
   const viewer = useViewer();
   return (
     <div className="layers-app">

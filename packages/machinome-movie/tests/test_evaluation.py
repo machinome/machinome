@@ -17,10 +17,11 @@ from pathlib import Path
 
 import pytest
 
-from machinome.movie import (Action, Camera, Chapter, Cue, Element, Fade, Format, Frame, Loop,
+from machinome.movie import (Action, Camera, Chapter, Cue, Element, Fade, Format, Frame,
                              Movie, MovieError, Narration, Narrator, Set, Shot, Slide, Slot,
-                             Source, Split, View, dumps, evaluate)
+                             Source, Split, Take, Trigger, View, dumps, evaluate)
 
+from models.counter import Counter
 from models.seesaw import Seesaw
 from videos.minimal.movie import Minimal
 from videos.takes import Playground
@@ -66,9 +67,8 @@ def test_model_block_and_paths_relative_to_root(tour):
     assert tour['model'] == {
         'manifest': '../../export/seesaw/manifest.json',
         'expectedDurationSeconds': 20,
-        'timeMode': 'normalized-loop',
         'sourceRevision': revision,
-        'readiness': 'Exported by machinome export; the beam tips on its pivot through the loop.'}
+        'readiness': 'Exported by machinome export; the beam tips on its pivot as the seesaw rocks.'}
     assert tour['marks'] == {'rise': 5, 'top': 10, 'fall': 15}
     assert tour['sourceCode'] == {'declaration': {'file': '../../models/seesaw.py', 'lines': [22, 24]}}
     assert tour['stills'] == {'plate': {'file': '../../media/plate.png',
@@ -307,18 +307,19 @@ def test_evaluation_opens_only_the_manifest_and_emphasised_excerpts(monkeypatch)
     evaluate(Tour, name='tour')
     evaluate(Minimal, name='minimal')
     monkeypatch.undo()
-    assert set(opened) == {EXPORT / 'manifest.json', SOURCE}
+    # The evaluation's own reads, and the project's files the framework's
+    # simulation reads as the take is recorded; nothing else.
+    project = {PROJECT / 'pyproject.toml', PROJECT / 'models' / 'pyproject.toml'}
+    assert set(opened) - project == {EXPORT / 'manifest.json', SOURCE}
 
 
-def stale_export(tmp_path, drop=None, source=True, loop=20.0):
+def stale_export(tmp_path, drop=None, source=True):
     target = tmp_path / 'export'
     shutil.copytree(EXPORT, target)
     manifest = json.loads((target / 'manifest.json').read_text())
     if drop:
         beam = next(c for c in manifest['root']['children'] if c['name'] == 'Beam')
         beam['children'] = [c for c in beam['children'] if c['name'] != drop]
-    if loop is None:
-        del manifest['animation']['loop']
     if source is not True:
         # No source record (an export made before the framework recorded
         # it, or outside Git), or the one given.
@@ -390,16 +391,11 @@ def test_a_dirty_export_is_evaluated_from_its_revision(tmp_path):
     assert document['model']['sourceRevision'] == revision
 
 
-def test_export_that_is_not_a_posed_loop(tmp_path):
-    with pytest.raises(MovieError, match='animation.loop'):
-        evaluate(movie_on(stale_export(tmp_path, loop=None)), name='stale')
-
-
-class Elsewhere(Loop):
-    model = Seesaw
-    export = "fixtures/project/export/seesaw"
-    marks = {}
+class Elsewhere(Take):
+    model = Counter
+    export = "fixtures/project/export/counter"
     readiness = "A second take."
+    steps = [Trigger("Turn once")]
     far = Camera(position=(1, 2, 3), target=(0, 0, 0), fov=30)
 
 

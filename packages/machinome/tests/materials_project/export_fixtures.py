@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 """Retain the viewer's materials fixtures; never edit their delivered documents.
 
-Exports `Cabin`, `RunningCabin` and `ClockedCabin` of `model.py` with the
+Exports `Cabin`, `CountingCabin` and `PressingCabin` of `model.py` with the
 ordinary `export_node(widget=False)` into the viewer package's
 `tests/fixtures/materials/`, and writes a receipt beside them: each
 document's version, payload and SHA-256 and each model's SHA-256, and the
@@ -20,7 +20,7 @@ from pathlib import Path
 from machinome.core.export import export_node
 from machinome.core.serializer import serialize_node
 from machinome.simulation.enumeration import bind_declared_defaults
-from .model import Cabin, ClockedCabin, RunningCabin
+from .model import Cabin, CountingCabin, PressingCabin
 
 
 def looks(entry, path, found):
@@ -55,17 +55,17 @@ def main():
     receipt = {'producer': 'machinome.core.export.export_node(widget=False)',
                'source': 'packages/machinome/tests/materials_project/model.py',
                'documents': {}}
-    for name, cls in (('posed', Cabin), ('running', RunningCabin),
-                      ('clocked', ClockedCabin)):
+    for name, cls in (('posed', Cabin),
+                      ('counting', CountingCabin),
+                      ('pressing', PressingCabin)):
         node = cls()
         bind_declared_defaults(node)
         result = export_node(node, str(destination / name), widget=False)
-        assert result['version'] == 16, (name, result['version'])
+        assert result['version'] == 17, (name, result['version'])
         document = destination / name / 'manifest.json'
         receipt['documents'][name] = {
             'version': result['version'],
-            'program': 'program' in result,
-            'clocked': 'clocked' in result,
+            'machine': 'machine' in result,
             'sha256': hashlib.sha256(document.read_bytes()).hexdigest(),
             'models': {str(p.relative_to(document.parent)):
                        hashlib.sha256(p.read_bytes()).hexdigest()

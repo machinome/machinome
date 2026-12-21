@@ -2,36 +2,17 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""The tiny machines the running mode is answerable to.
+"""Tiny machines: one per propagation, jump, stop or refusal shape a
+relation, a law or a range can take.
 
 `TrainBody` is the shape the Curta bench has: a crank driving a train of
 arbors through affine ratios, a lever driving a slide through a project
 law with a KINK (`clamp01`), the root's own joint wired down into a
 child's plain port, and two instructions -- one absolute, one relative.
-It declares NO time base, so the same class poses untimed exactly as it
-always did; `Train` and `LoopingTrain` are the two bases over it.
-
-The rest of the module is one machine per refusal or per propagation
-shape the cycle states: backward propagation, a conflicting rigid group,
-a jump, a law that is not an expression, an author binding of a run-owned
-coordinate, a guarded rest default, an opaque source, a declared range,
-an unbound coordinate, a partially bound `Free`, and the plain port an
-author's `simulate()` keeps in step with a run-owned coordinate.
-
-The JUMP machines below are cycle 2's: one per jump primitive, one per
-nesting and multi-source shape, one per refusal, and the two awkward
-level quantities -- a moving divisor and a product of two sources -- the
-crossing search has to answer for. Each running root subclasses an
-untimed `...Body` twin, so the same law is read both ways and the
-untimed reading is pinned by a control.
-
-The STOP machines at the end are cycle 3's: a ratchet whose lower bound
-is an expression over its own coordinate, a rack that stops while an
-unrelated motor runs on, a coordinate two inputs share, two groups that
-stop at two fractions of one tick, an open gate whose crank is coupled
-to the stopped wheel only through a closed one, a stop and a jump
-crossing in one tick, and a bound reached through a law that is not
-affine. Each has its own untimed twin for the same reason.
+Many machines here come in pairs, a `...Body` and a subclass of it named
+without the suffix, which other fixtures and tests reach by either name;
+no machine declares a time base, and every one is simulated by the one
+engine.
 """
 
 import math
@@ -39,11 +20,11 @@ import math
 from machinome.math import (abs, clamp01, floor, min, sign, sin, sqrt, when,
                             wrap)
 from machinome.motion.joints import Bound, Free, Prismatic, Revolute
-from machinome.motion.ports import RotationalPort, Time
+from machinome.motion.ports import RotationalPort
 from machinome.node.assembly import AssemblyNode
 from machinome.parameters import Angle, Flag
 from machinome.simulation import (Button, Driver, Instruction, Play, Slide,
-                                  Turn)
+                                  State, Turn)
 from machinome.units.label import Label
 
 from .parts import (Arbor, Block, Carriage, Dial, Floater, PenSpring, Pin,
@@ -237,20 +218,16 @@ class TrainBody(AssemblyNode):
 class Train(TrainBody):
     """The same machine, running."""
 
-    time = Time.running()
 
 
 class LoopingTrain(TrainBody):
     """The same machine, looping: the base this cycle leaves alone."""
 
-    time = Time(loop=2.0)
 
 
 class Backwards(AssemblyNode):
     """A relation the rest render solves BACKWARD: `second.turn` is the
     source as written and the driven end is what the crank reaches."""
-
-    time = Time.running()
 
     crank = Driver(default=0.0, unit=Label('deg'))
 
@@ -267,8 +244,6 @@ class Backwards(AssemblyNode):
 class Differential(AssemblyNode):
     """Two inputs prescribing one rigid group through a linear formula:
     the one conflict this cycle can reach."""
-
-    time = Time.running()
 
     wrist_in = Driver(default=0.0, unit=Label('deg'))
     sum_in = Driver(default=0.0, unit=Label('deg'))
@@ -288,8 +263,6 @@ class Differential(AssemblyNode):
 class Stepped(AssemblyNode):
     """A running root whose law contains a jump."""
 
-    time = Time.running()
-
     crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
 
@@ -297,7 +270,7 @@ class Stepped(AssemblyNode):
 
 
 class SteppedBody(AssemblyNode):
-    """The same machine with no time base: it poses untimed unchanged."""
+    """The same machine with no time base: it poses unchanged."""
 
     crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
@@ -307,8 +280,6 @@ class SteppedBody(AssemblyNode):
 
 class Stdlib(AssemblyNode):
     """A running root whose law calls Python's own `math`."""
-
-    time = Time.running()
 
     crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
@@ -329,8 +300,6 @@ class HandBound(AssemblyNode):
     """A law stated imperatively in `simulate()`: the run owns
     `first.turn`, so this is a double binding."""
 
-    time = Time.running()
-
     crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
 
@@ -341,8 +310,6 @@ class HandBound(AssemblyNode):
 class Guarded(AssemblyNode):
     """The catalogue's rest-default idiom: it binds once, at the rest
     render, and never again while the run owns the coordinate."""
-
-    time = Time.running()
 
     crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
@@ -358,29 +325,47 @@ class Guarded(AssemblyNode):
             self.slide.travel = 4.0
 
 
-class Conditional(AssemblyNode):
-    """An UNTIMED root whose `simulate()` binds a ROOT-LEVEL LEAF's
-    joint only under a guard on `self.time` -- the shape revision 1's
-    Finding A asks about (`evidence.md` sections A1-A4): instant 0
-    binds it, instant 1 leaves it UNBOUND at rest, which ADR-099's
-    clear semantics explicitly allow ('SHALL find the coordinate
-    unbound on every run')."""
+def past_half_a_turn(sources, targets):
+    """The timer's arbor past half a degree: the guard opens."""
+    return lambda angle, opened: angle >= 0.5
 
+
+def opened_once(sources, targets):
+    return lambda angle, opened: 1
+
+
+class Conditional(AssemblyNode):
+    """A root whose `simulate()` binds a ROOT-LEVEL LEAF's joint only
+    under a guard on what the machine remembers -- the shape revision
+    1's Finding A asks about (`evidence.md` sections A1-A4): a timer's
+    arbor turns at one degree a second from the moment the machine is
+    built, and `opened` is written when it passes half a degree, so
+    instant 0 binds the gate and instant 1 leaves it UNBOUND at rest,
+    which ADR-099's clear semantics explicitly allow ('SHALL find the
+    coordinate unbound on every run')."""
+
+    on = Driver(default=1.0, range=(0, 1))
+    opened = State(default=0, dtype=int)
+
+    timer = Arbor()
     gate = Carriage()
 
+    on.drives(timer.turn, rate=1)
+    (timer.turn & opened).commits(opened, at=past_half_a_turn,
+                                  law=opened_once)
+
     def simulate(self):
-        if self.time < 0.5:
+        if self.opened == 0:
             self.gate.travel = 10.0
 
     def render(self):
         self.gate.translate([0.0, 0.0, 4.0])
+        self.timer.translate([0.0, 0.0, -40.0])
 
 
 class Opaque(AssemblyNode):
     """A relation into a bank coordinate sourced from a plain port the
     author's `simulate()` binds."""
-
-    time = Time.running()
 
     crank = Driver(default=0.0, unit=Label('deg'))
     relay = RotationalPort(unit=Label('deg'))
@@ -406,7 +391,7 @@ class OpaqueBody(AssemblyNode):
 
 
 class RangedBody(AssemblyNode):
-    """The same machine untimed, where a range still REFUSES a binding
+    """The same machine posed, where a range still REFUSES a binding
     outside it: the control cycle 3 does not move."""
 
     crank = Driver(default=0.0, unit=Label('deg'))
@@ -424,7 +409,6 @@ class Ranged(RangedBody):
     stop it states.
     """
 
-    time = Time.running()
 
 
 class RangedExactBody(AssemblyNode):
@@ -441,13 +425,10 @@ class RangedExact(RangedExactBody):
     of `+5` on the crank lands it on exactly `90`, which is INSIDE the
     inclusive bound and therefore no stop at all."""
 
-    time = Time.running()
 
 
 class Unbound(AssemblyNode):
     """A joint nothing drives and no `simulate()` binds."""
-
-    time = Time.running()
 
     crank = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
@@ -469,8 +450,6 @@ class Chassis(AssemblyNode):
 class Sixfree(AssemblyNode):
     """Four of the six bound by relations, two left to the open question
     of design.md section 2."""
-
-    time = Time.running()
 
     lift = Driver(default=0.0, unit=Label('mm'))
     surge = Driver(default=0.0, unit=Label('mm'))
@@ -508,7 +487,6 @@ class FloatingBody(AssemblyNode):
 class Floating(FloatingBody):
     """The same machine, running."""
 
-    time = Time.running()
 
 
 class Readout(AssemblyNode):
@@ -526,8 +504,6 @@ class Readout(AssemblyNode):
 
 class Follower(AssemblyNode):
     """A running root holding one."""
-
-    time = Time.running()
 
     crank = Driver(default=0.0, unit=Label('deg'))
 
@@ -560,13 +536,13 @@ class BackDriven(AssemblyNode):
 ##############################################
 # Cycle 2: the jump machines
 #
-# Each running root subclasses its own untimed `...Body`, so the one law
-# is read both ways: untimed it poses absolutely, as it always did, and
+# Each running root subclasses its own posed `...Body`, so the one law
+# is read both ways: posed it poses absolutely, as it always did, and
 # running it is integrated over the tick's segments.
 
 
 class WindowBody(AssemblyNode):
-    """The pilot's illustration, untimed: a crank and a pinion that
+    """The pilot's illustration, posed: a crank and a pinion that
     turns 72 degrees once per revolution."""
 
     crank = Driver(default=100.0, unit=Label('deg'))
@@ -578,7 +554,6 @@ class WindowBody(AssemblyNode):
 class Window(WindowBody):
     """The same machine, running."""
 
-    time = Time.running()
 
 
 class RemainderBody(AssemblyNode):
@@ -591,7 +566,7 @@ class RemainderBody(AssemblyNode):
 
 
 class Remainder(RemainderBody):
-    time = Time.running()
+    pass
 
 
 class WrappedBody(AssemblyNode):
@@ -604,7 +579,7 @@ class WrappedBody(AssemblyNode):
 
 
 class Wrapped(WrappedBody):
-    time = Time.running()
+    pass
 
 
 class ReverserBody(AssemblyNode):
@@ -617,7 +592,7 @@ class ReverserBody(AssemblyNode):
 
 
 class Reverser(ReverserBody):
-    time = Time.running()
+    pass
 
 
 class KinkedBody(AssemblyNode):
@@ -630,7 +605,7 @@ class KinkedBody(AssemblyNode):
 
 
 class Kinked(KinkedBody):
-    time = Time.running()
+    pass
 
 
 class ThrowingBody(AssemblyNode):
@@ -643,7 +618,7 @@ class ThrowingBody(AssemblyNode):
 
 
 class Throwing(ThrowingBody):
-    time = Time.running()
+    pass
 
 
 class AlternatingBody(AssemblyNode):
@@ -656,7 +631,7 @@ class AlternatingBody(AssemblyNode):
 
 
 class Alternating(AlternatingBody):
-    time = Time.running()
+    pass
 
 
 class ClutchBody(AssemblyNode):
@@ -670,7 +645,7 @@ class ClutchBody(AssemblyNode):
 
 
 class Clutch(ClutchBody):
-    time = Time.running()
+    pass
 
 
 class CarryBody(AssemblyNode):
@@ -691,7 +666,7 @@ class CarryBody(AssemblyNode):
 
 
 class Carry(CarryBody):
-    time = Time.running()
+    pass
 
 
 class CarryLeadBody(AssemblyNode):
@@ -712,7 +687,7 @@ class CarryLeadBody(AssemblyNode):
 
 
 class CarryLead(CarryLeadBody):
-    time = Time.running()
+    pass
 
 
 class PortDrivenBody(AssemblyNode):
@@ -729,7 +704,7 @@ class PortDrivenBody(AssemblyNode):
 
 
 class PortDriven(PortDrivenBody):
-    time = Time.running()
+    pass
 
 
 class PortDrivenJointBody(AssemblyNode):
@@ -745,7 +720,7 @@ class PortDrivenJointBody(AssemblyNode):
 
 
 class PortDrivenJoint(PortDrivenJointBody):
-    time = Time.running()
+    pass
 
 
 class PortDrivenSmoothBody(AssemblyNode):
@@ -761,7 +736,7 @@ class PortDrivenSmoothBody(AssemblyNode):
 
 
 class PortDrivenSmooth(PortDrivenSmoothBody):
-    time = Time.running()
+    pass
 
 
 class OnlyJumpsBody(AssemblyNode):
@@ -774,7 +749,7 @@ class OnlyJumpsBody(AssemblyNode):
 
 
 class OnlyJumps(OnlyJumpsBody):
-    time = Time.running()
+    pass
 
 
 class SettledBody(AssemblyNode):
@@ -788,7 +763,7 @@ class SettledBody(AssemblyNode):
 
 
 class Settled(SettledBody):
-    time = Time.running()
+    pass
 
 
 class DivisorBody(AssemblyNode):
@@ -802,7 +777,7 @@ class DivisorBody(AssemblyNode):
 
 
 class Divisor(DivisorBody):
-    time = Time.running()
+    pass
 
 
 class NonAffineBody(AssemblyNode):
@@ -816,7 +791,7 @@ class NonAffineBody(AssemblyNode):
 
 
 class NonAffine(NonAffineBody):
-    time = Time.running()
+    pass
 
 
 class CrowdedBody(AssemblyNode):
@@ -829,7 +804,7 @@ class CrowdedBody(AssemblyNode):
 
 
 class Crowded(CrowdedBody):
-    time = Time.running()
+    pass
 
 
 class PhaseCoupling:
@@ -871,7 +846,7 @@ class BackwardJumpBody(AssemblyNode):
 
 
 class BackwardJump(BackwardJumpBody):
-    time = Time.running()
+    pass
 
 
 class SmoothBody(AssemblyNode):
@@ -888,15 +863,15 @@ class SmoothBody(AssemblyNode):
 
 
 class Smooth(SmoothBody):
-    time = Time.running()
+    pass
 
 
 ##############################################
 # Cycle 3: the stop machines
 #
 # A range is a physical stop located inside the tick. Each running root
-# subclasses its own untimed `...Body`, so the one declaration is read
-# both ways: untimed a range still REFUSES a binding outside it, and
+# subclasses its own posed `...Body`, so the one declaration is read
+# both ways: posed a range still REFUSES a binding outside it, and
 # running it stops the coordinate at its bound and blocks the inputs
 # that push it.
 
@@ -945,7 +920,7 @@ class RatchetBody(AssemblyNode):
 
 
 class Ratchet(RatchetBody):
-    time = Time.running()
+    pass
 
 
 class ImpossibleBoundBody(AssemblyNode):
@@ -992,7 +967,7 @@ class SweptBody(AssemblyNode):
 
 
 class Swept(SweptBody):
-    time = Time.running()
+    pass
 
 
 class SweptWideBody(SweptBody):
@@ -1003,7 +978,7 @@ class SweptWideBody(SweptBody):
 
 
 class SweptWide(SweptWideBody):
-    time = Time.running()
+    pass
 
 
 class StepperBody(AssemblyNode):
@@ -1017,7 +992,7 @@ class StepperBody(AssemblyNode):
 
 
 class Stepper(StepperBody):
-    time = Time.running()
+    pass
 
 
 class StoppedDifferentialBody(AssemblyNode):
@@ -1046,7 +1021,7 @@ class StoppedDifferentialBody(AssemblyNode):
 
 
 class StoppedDifferential(StoppedDifferentialBody):
-    time = Time.running()
+    pass
 
 
 class SharedBody(AssemblyNode):
@@ -1068,7 +1043,7 @@ class SharedBody(AssemblyNode):
 
 
 class Shared(SharedBody):
-    time = Time.running()
+    pass
 
 
 class TwoStopsBody(AssemblyNode):
@@ -1089,7 +1064,7 @@ class TwoStopsBody(AssemblyNode):
 
 
 class TwoStops(TwoStopsBody):
-    time = Time.running()
+    pass
 
 
 class OpenGateBody(AssemblyNode):
@@ -1117,7 +1092,7 @@ class OpenGateBody(AssemblyNode):
 
 
 class OpenGate(OpenGateBody):
-    time = Time.running()
+    pass
 
 
 class StopAndJumpBody(AssemblyNode):
@@ -1138,7 +1113,7 @@ class StopAndJumpBody(AssemblyNode):
 
 
 class StopAndJump(StopAndJumpBody):
-    time = Time.running()
+    pass
 
 
 class CurvedBody(AssemblyNode):
@@ -1153,7 +1128,7 @@ class CurvedBody(AssemblyNode):
 
 
 class Curved(CurvedBody):
-    time = Time.running()
+    pass
 
 
 # Design.md section 10: a bound naming a SECOND coordinate is deferred.
@@ -1178,35 +1153,8 @@ class Curved(CurvedBody):
 ##############################################
 # Cycle 4: the machines the PUBLISHED document is answerable to
 #
-# Three shapes the document has to be able to say, and one the tick
-# already says and the document must not: a clock read in `simulate()`,
-# three jumping laws in one tree, and a machine whose bank is the whole
-# of what poses it.
-
-
-class ClockedBody(AssemblyNode):
-    """A machine whose `simulate()` reads the clock: untimed, that read
-    is the bare animation variable it always was."""
-
-    crank = Driver(default=0.0, unit=Label('deg'))
-
-    first = Arbor()
-    flag = Block()
-
-    crank.drives(first.turn, ratio=2.0)
-
-    def simulate(self):
-        self.flag.rotate(30.0 * self.time, [0, 0, 1])
-
-    def render(self):
-        self.flag.translate([0.0, 25.0, 0.0])
-
-
-class Clocked(ClockedBody):
-    """The same machine, running: elapsed seconds, published under the
-    program's own clock name."""
-
-    time = Time.running()
+# Two shapes the document has to be able to say: three jumping laws in
+# one tree, and a machine whose bank is the whole of what poses it.
 
 
 class ThreeCarriesBody(AssemblyNode):
@@ -1240,7 +1188,7 @@ class ThreeCarriesBody(AssemblyNode):
 
 
 class ThreeCarries(ThreeCarriesBody):
-    time = Time.running()
+    pass
 
 
 class WiredBody(AssemblyNode):
@@ -1257,7 +1205,7 @@ class WiredBody(AssemblyNode):
 
 
 class Wired(WiredBody):
-    time = Time.running()
+    pass
 
 
 class DerivedBody(AssemblyNode):
@@ -1286,7 +1234,7 @@ class DerivedBody(AssemblyNode):
 
 
 class Derived(DerivedBody):
-    time = Time.running()
+    pass
 
 
 class SixboundBody(AssemblyNode):
@@ -1311,7 +1259,7 @@ class SixboundBody(AssemblyNode):
 
 
 class Sixbound(SixboundBody):
-    time = Time.running()
+    pass
 
 
 class Needle(AssemblyNode):
@@ -1347,7 +1295,7 @@ class GaugedBody(AssemblyNode):
 
 
 class Gauged(GaugedBody):
-    time = Time.running()
+    pass
 
 
 ##############################################
@@ -1386,8 +1334,6 @@ class Columns(AssemblyNode):
     `ColumnsBody.units.dial`.
     """
 
-    time = Time.running()
-
     units_entry = Driver(default=0.0, unit=Label('digit'))
     tens_entry = Driver(default=0.0, unit=Label('digit'))
 
@@ -1418,8 +1364,6 @@ class ColumnsBare(AssemblyNode):
     """`Columns` to the last character, minus the controls: what the
     compiled program, the bank and the identity must be unchanged
     against."""
-
-    time = Time.running()
 
     units_entry = Driver(default=0.0, unit=Label('digit'))
     tens_entry = Driver(default=0.0, unit=Label('digit'))
@@ -1454,8 +1398,6 @@ class OffCentre(AssemblyNode):
     """Design section 8: the point the joint turns about reaches the
     document only as two translations, so the entry publishes it."""
 
-    time = Time.running()
-
     units_entry = Driver(default=0.0, unit=Label('digit'))
 
     units = OffCentreArbor()
@@ -1486,8 +1428,6 @@ class SiteTurned(AssemblyNode):
     `axis` and `origin` are the CARRIED values and not the ones written
     here -- the case a naive implementation gets wrong.
     """
-
-    time = Time.running()
 
     entry = Driver(default=0.0, unit=Label('digit'))
 
@@ -1523,8 +1463,6 @@ class DeepArbor(AssemblyNode):
 class DeepColumn(AssemblyNode):
     """Three deep: root, the arbor that declares the joint, the holder
     that declares nothing, the dial."""
-
-    time = Time.running()
 
     entry = Driver(default=0.0, unit=Label('digit'))
 
@@ -1564,15 +1502,11 @@ class ColumnStack(AssemblyNode):
     """A running root that declares no control of its own and holds one
     that does."""
 
-    time = Time.running()
-
     column = Column()
 
 
 class Unposed(AssemblyNode):
     """A control on a leaf no run-owned coordinate poses."""
-
-    time = Time.running()
 
     units_entry = Driver(default=0.0, unit=Label('digit'))
 
@@ -1602,8 +1536,6 @@ class Sliding(AssemblyNode):
     """A `Turn` over a TRANSLATIONAL coordinate: `Slide` is not in this
     release."""
 
-    time = Time.running()
-
     feed = Driver(default=0.0, unit=Label('mm'))
 
     carriage = SlideDial()
@@ -1621,8 +1553,6 @@ class Sliding(AssemblyNode):
 class Unreached(AssemblyNode):
     """`Columns`' shape with the WRONG input named: `tens_entry` does
     not reach `units.turn` at all."""
-
-    time = Time.running()
 
     units_entry = Driver(default=0.0, unit=Label('digit'))
     tens_entry = Driver(default=0.0, unit=Label('digit'))
@@ -1649,8 +1579,6 @@ class Unmoved(AssemblyNode):
     moves it by nothing at rest: `units_entry`'s partial in `tens.turn`
     is zero where the carry cam is between its ramps."""
 
-    time = Time.running()
-
     units_entry = Driver(default=0.0, unit=Label('digit'))
     tens_entry = Driver(default=0.0, unit=Label('digit'))
 
@@ -1673,8 +1601,6 @@ class Unmoved(AssemblyNode):
 
 class Unnamed(AssemblyNode):
     """A `Button` naming an instruction nothing declares."""
-
-    time = Time.running()
 
     units_entry = Driver(default=0.0, unit=Label('digit'))
 
@@ -1703,8 +1629,6 @@ class TwoJoints(AssemblyNode):
     """A control on a part whose nearest posing node declares TWO
     joints: neither is "the" coordinate."""
 
-    time = Time.running()
-
     entry = Driver(default=0.0, unit=Label('digit'))
     elevation = Driver(default=0.0, unit=Label('deg'))
 
@@ -1731,8 +1655,6 @@ class FreeDial(AssemblyNode):
 
 class FreePosed(AssemblyNode):
     """A control on a part posed by a joint owning SIX coordinates."""
-
-    time = Time.running()
 
     lift = Driver(default=0.0, unit=Label('mm'))
     surge = Driver(default=0.0, unit=Label('mm'))
@@ -1779,7 +1701,6 @@ class LoopingControls(NotRunning):
     """The same controls under a LOOPING base, inheriting the table and
     the flag from its own base."""
 
-    time = Time(loop=2.0)
 
 
 class OmittableArbor(AssemblyNode):
@@ -1804,8 +1725,6 @@ class OmittableArbor(AssemblyNode):
 class OmittedControl(AssemblyNode):
     """Design section 10: a part THIS render omits drops its control
     rather than refusing the build."""
-
-    time = Time.running()
 
     fitted = Flag(True)
 
@@ -1836,8 +1755,6 @@ class Stepping(AssemblyNode):
     native units once and anything below half a step is no step at
     all."""
 
-    time = Time.running()
-
     feed = Driver(default=0, dtype=int, scale=0.0125, unit=Label('mm'))
 
     units = DialArbor()
@@ -1861,8 +1778,6 @@ class KinkedControl(AssemblyNode):
     in the other direction.
     """
 
-    time = Time.running()
-
     crank = Driver(default=50.0, unit=Label('deg'))
 
     units = DialArbor()
@@ -1881,8 +1796,6 @@ class SmoothControl(AssemblyNode):
     """The same shape over a SMOOTH non-affine law, at a state where its
     curvature is at its most awkward: admitted, because a law that
     curves still moves the part exactly what the run commits."""
-
-    time = Time.running()
 
     crank = Driver(default=89.0, unit=Label('deg'))
 
@@ -1926,8 +1839,6 @@ class Selector(AssemblyNode):
     actually runs on, with no selection needed because the body has one
     freedom."""
 
-    time = Time.running()
-
     setting = Driver(default=0.0, unit=Label('step'))
 
     selector = SlideKnob()
@@ -1962,8 +1873,6 @@ class Crank(AssemblyNode):
     """One body, two freedoms, each control naming the coordinate it
     means."""
 
-    time = Time.running()
-
     rotation = Driver(default=0.0, unit=Label('turn'))
     elevation = Driver(default=0.0, unit=Label('mm'))
 
@@ -1990,8 +1899,6 @@ class CrankBare(AssemblyNode):
     """`Crank` to the last character, minus the controls: what its bank,
     its program and its identity must be unchanged against."""
 
-    time = Time.running()
-
     rotation = Driver(default=0.0, unit=Label('turn'))
     elevation = Driver(default=0.0, unit=Label('mm'))
 
@@ -2011,8 +1918,6 @@ class CrankBare(AssemblyNode):
 class AmbiguousCrank(AssemblyNode):
     """The same two-freedom body with a control that selects nothing:
     the ADR-112 refusal, unchanged by the arrival of selection."""
-
-    time = Time.running()
 
     rotation = Driver(default=0.0, unit=Label('turn'))
     elevation = Driver(default=0.0, unit=Label('mm'))
@@ -2050,8 +1955,6 @@ class Tilted(AssemblyNode):
     """Both freedoms of the non-parallel body, separately selected --
     the slide against a NEGATIVE ratio, because a gesture scaled by a
     signed number must carry its sign."""
-
-    time = Time.running()
 
     angle = Driver(default=0.0, unit=Label('deg'))
     reach = Driver(default=0.0, unit=Label('mm'))
@@ -2094,8 +1997,6 @@ class Register(AssemblyNode):
     `Slide` reaches past it to the carriage the marker rides on, which
     inference could never choose."""
 
-    time = Time.running()
-
     shift = Driver(default=0.0, unit=Label('mm'))
     spin = Driver(default=0.0, unit=Label('deg'))
 
@@ -2122,8 +2023,6 @@ class Sideways(AssemblyNode):
     """A control on the crank selecting the SELECTOR's joint: a
     selection may not reach across the machine."""
 
-    time = Time.running()
-
     rotation = Driver(default=0.0, unit=Label('turn'))
     elevation = Driver(default=0.0, unit=Label('mm'))
     setting = Driver(default=0.0, unit=Label('step'))
@@ -2147,8 +2046,6 @@ class Sideways(AssemblyNode):
 class FreeSelected(AssemblyNode):
     """An explicit selection of a joint owning SIX coordinates: naming
     it does not unpack it."""
-
-    time = Time.running()
 
     lift = Driver(default=0.0, unit=Label('mm'))
     surge = Driver(default=0.0, unit=Label('mm'))
@@ -2191,8 +2088,6 @@ class DerivedSelected(AssemblyNode):
     """A selection naming a DERIVED coordinate of a child: it reads as
     a coordinate, and no joint owns it."""
 
-    time = Time.running()
-
     left_entry = Driver(default=0.0, unit=Label('deg'))
     right_entry = Driver(default=0.0, unit=Label('deg'))
     body_entry = Driver(default=0.0, unit=Label('deg'))
@@ -2215,8 +2110,6 @@ class DerivedSelected(AssemblyNode):
 class SlidingTurn(AssemblyNode):
     """A `Slide` over a ROTATIONAL coordinate: the mirror of the `Turn`
     over a translational one."""
-
-    time = Time.running()
 
     units_entry = Driver(default=0.0, unit=Label('digit'))
 
@@ -2263,7 +2156,7 @@ def cleared(value, window=0.05):
 
 class GateBody(AssemblyNode):
     """Two pins, a plug that may only turn while both are cleared, and
-    the key that lifts them. No time base of its own: the untimed
+    the key that lifts them. No time base of its own: the posed
     control, where the bound is judged when the enumeration closes.
 
     The children are declared in the order a `Bound` needs them: a body
@@ -2293,7 +2186,7 @@ class GateBody(AssemblyNode):
 
 
 class Gate(GateBody):
-    time = Time.running()
+    pass
 
 
 class GateTouched(GateBody):
@@ -2304,8 +2197,6 @@ class GateTouched(GateBody):
     a stop that belongs to a second mechanism. What it is admitted is
     the ordinary move's own outcome, and nothing here seats a pin.
     """
-
-    time = Time.running()
 
     controls = {
         'slide key': Slide(GateBody.key, GateBody.feed),
@@ -2342,7 +2233,7 @@ class GateWideBody(AssemblyNode):
 
 
 class GateWide(GateWideBody):
-    time = Time.running()
+    pass
 
 
 class CapturedBody(AssemblyNode):
@@ -2381,7 +2272,7 @@ class CapturedBody(AssemblyNode):
 
 
 class Captured(CapturedBody):
-    time = Time.running()
+    pass
 
 
 class PawlRatchetBody(AssemblyNode):
@@ -2412,7 +2303,7 @@ class PawlRatchetBody(AssemblyNode):
 
 
 class PawlRatchet(PawlRatchetBody):
-    time = Time.running()
+    pass
 
 
 class Plug(AssemblyNode):
@@ -2452,7 +2343,7 @@ class ClassGateBody(AssemblyNode):
 
 
 class ClassGate(ClassGateBody):
-    time = Time.running()
+    pass
 
 
 class PortReadBody(AssemblyNode):
@@ -2477,7 +2368,7 @@ class PortReadBody(AssemblyNode):
 
 
 class PortRead(PortReadBody):
-    time = Time.running()
+    pass
 
 
 class ConstantBoundBody(AssemblyNode):
@@ -2504,7 +2395,7 @@ class ConstantBoundBody(AssemblyNode):
 
 
 class ConstantBound(ConstantBoundBody):
-    time = Time.running()
+    pass
 
 
 class UnusedReadBody(AssemblyNode):
@@ -2535,7 +2426,7 @@ class UnusedReadBody(AssemblyNode):
 
 
 class UnusedRead(UnusedReadBody):
-    time = Time.running()
+    pass
 
 
 class UnreadGateBody(AssemblyNode):
@@ -2584,7 +2475,7 @@ class DriverGateBody(AssemblyNode):
 
 
 class DriverGate(DriverGateBody):
-    time = Time.running()
+    pass
 
 
 class SpringBankBody(AssemblyNode):
@@ -2609,7 +2500,7 @@ class SpringBankBody(AssemblyNode):
 
 
 class SpringBank(SpringBankBody):
-    time = Time.running()
+    pass
 
 
 class OptionalBody(AssemblyNode):
@@ -2638,7 +2529,7 @@ class OptionalBody(AssemblyNode):
 
 
 class Optional(OptionalBody):
-    time = Time.running()
+    pass
 
 
 class OptionalRead(AssemblyNode):
@@ -2648,8 +2539,6 @@ class OptionalRead(AssemblyNode):
     `spare.turn` stays an intermediate the program genuinely computes.
     Omitting `spare` must still refuse this one -- the coordinate is
     read, not merely registered and dropped."""
-
-    time = Time.running()
 
     fitted = Flag(True)
 
@@ -2691,7 +2580,7 @@ class StatedPlug(AssemblyNode):
 
 class StatedBelowBody(AssemblyNode):
     """The root reading what the child stated, with no time base: the
-    untimed twin, which has always published."""
+    posed twin, which has always published."""
 
     push = Driver(default=0.0, unit=Label('mm'))
 
@@ -2709,15 +2598,12 @@ class StatedBelow(StatedBelowBody):
     """The same machine, running: the tree a `machinome build` poses with an
     enumeration and then publishes."""
 
-    time = Time.running()
 
 
 class StatedBelowOpaque(AssemblyNode):
     """`StatedBelow`'s two relations with a root law that does NOT
     invert, so the root's relation DEFERS where the affine one steps
     backward -- the second way one stale value surfaces."""
-
-    time = Time.running()
 
     push = Driver(default=0.0, unit=Label('mm'))
 
@@ -2828,7 +2714,6 @@ class ClearingBody(AssemblyNode):
 class Clearing(ClearingBody):
     """The same machine, running."""
 
-    time = Time.running()
 
 
 def plain_tooth(sources, target):
@@ -2850,8 +2735,6 @@ class PlainClearing(AssemblyNode):
     """`Clearing` with the same bank and the same shape of law, gated on
     the RING instead of the dial: the identity twin."""
 
-    time = Time.running()
-
     setter = Driver(default=0.0, unit=Label('deg'))
     ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
@@ -2863,15 +2746,12 @@ class LoopingClearing(ClearingBody):
     """A self-read under a LOOPING base: refused for the same reason an
     undeclared one is."""
 
-    time = Time(loop=4)
 
 
 class UnrestedClearing(AssemblyNode):
     """The same relation over a dial with NO rest default: the run needs
     a rest value for every joint coordinate, and the self-read relation
     binds none."""
-
-    time = Time.running()
 
     setter = Driver(default=0.0, unit=Label('deg'))
     ring = Driver(default=0.0, unit=Label('deg'))
@@ -2882,8 +2762,6 @@ class UnrestedClearing(AssemblyNode):
 
 class ContinuousRead(AssemblyNode):
     """A law whose skeleton still names the coordinate it drives."""
-
-    time = Time.running()
 
     ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
@@ -2897,8 +2775,6 @@ class ContinuousRead(AssemblyNode):
 
 class RemainderRead(AssemblyNode):
     """The same, read through a bare `%`."""
-
-    time = Time.running()
 
     ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
@@ -2914,8 +2790,6 @@ class PortSelfRead(AssemblyNode):
     """A self-read whose driven end is a PLAIN PORT: a retained value is
     a history, and only a coordinate the run owns keeps one."""
 
-    time = Time.running()
-
     ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Wheel()
 
@@ -2924,8 +2798,6 @@ class PortSelfRead(AssemblyNode):
 
 class KnifeEdge(AssemblyNode):
     """A gate with no width, for the documentation test."""
-
-    time = Time.running()
 
     digit = Angle(108.0)
 
@@ -2987,8 +2859,6 @@ class ClearingRow(AssemblyNode):
     """Four dials cleared by ONE ring, each over its OWN station: the
     requirement's "several wheels from one input"."""
 
-    time = Time.running()
-
     ring = Driver(default=0.0, unit=Label('deg'))
 
     first = Arbor()
@@ -3023,8 +2893,6 @@ class CrowdedClearing(AssemblyNode):
     surfaces than one law is admitted in a tick must refuse.
     """
 
-    time = Time.running()
-
     ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
 
@@ -3038,8 +2906,6 @@ class CrowdedClearing(AssemblyNode):
 class SlidingRead(AssemblyNode):
     """A dial standing exactly on its gate's surface, where each branch
     carries the level back across it."""
-
-    time = Time.running()
 
     ring = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
@@ -3055,8 +2921,6 @@ class LatchedClearing(AssemblyNode):
     """A declared range whose bound READS a coordinate whose own law
     reads IT: the bound's sub-program carries the self-read edge and is
     sampled over the same two-layer partition."""
-
-    time = Time.running()
 
     setter = Driver(default=0.0, unit=Label('deg'))
     ring = Driver(default=0.0, unit=Label('deg'))
@@ -3083,8 +2947,6 @@ class RefusedClearing(AssemblyNode):
     """A self-read cut and a CONFLICT in one tick: the conflict refuses
     the whole tick, and the landing the cut placed is discarded with
     everything else the segment staged."""
-
-    time = Time.running()
 
     setter = Driver(default=0.0, unit=Label('deg'))
     ring = Driver(default=0.0, unit=Label('deg'))
@@ -3115,8 +2977,6 @@ class RangedClearing(AssemblyNode):
     stop beside the gate, located over the SAME two-layer partition and
     committed AT its bound exactly."""
 
-    time = Time.running()
-
     setter = Driver(default=0.0, unit=Label('deg'))
     ring = Driver(default=0.0, unit=Label('deg'))
 
@@ -3133,8 +2993,6 @@ class BlockedRing(AssemblyNode):
     """A declared range on the RING's own coordinate, which stops as its
     own physical stop and blocks the inputs that push it, while the dial
     clears only as far as the admitted sweep carried its rack."""
-
-    time = Time.running()
 
     crank = Driver(default=0.0, unit=Label('deg'))
 
@@ -3161,8 +3019,6 @@ class StoppedClearing(AssemblyNode):
     unrelated ranged coordinate, driven by an input that reaches nothing
     else, so its stop falls at its own fraction of the same tick.
     """
-
-    time = Time.running()
 
     setter = Driver(default=0.0, unit=Label('deg'))
     ring = Driver(default=0.0, unit=Label('deg'))
@@ -3206,8 +3062,6 @@ class HeldAngle(AssemblyNode):
     float it held.
     """
 
-    time = Time.running()
-
     setter = Driver(default=72.0, unit=Label('deg'))
     lift = Driver(default=0.0, unit=Label('mm'))
     ring = Driver(default=0.0, unit=Label('deg'))
@@ -3246,7 +3100,7 @@ class KinkedStopBody(AssemblyNode):
 
 
 class KinkedStop(KinkedStopBody):
-    time = Time.running()
+    pass
 
 
 def clamped_gate(sources, target):
@@ -3286,7 +3140,7 @@ class ClampedGateBody(AssemblyNode):
 
 
 class ClampedGate(ClampedGateBody):
-    time = Time.running()
+    pass
 
 
 class CappedCountBody(AssemblyNode):
@@ -3300,13 +3154,12 @@ class CappedCountBody(AssemblyNode):
 
 
 class CappedCount(CappedCountBody):
-    time = Time.running()
+    pass
 
 
 class PlayCorpus(AssemblyNode):
     """Three backlash gaps, a downstream stop, and an ordinary observer."""
 
-    time = Time.running()
     dial = Driver(default=0.0, unit=Label('deg'))
     first = Arbor()
     second = Arbor()
@@ -3330,7 +3183,6 @@ class PlayCorpus(AssemblyNode):
 class MeasuredPlayCorpus(AssemblyNode):
     """Non-integer contacts and split/reversed requests."""
 
-    time = Time.running()
     dial = Driver(default=0.0, unit=Label('deg'))
     wheel = Arbor()
     (dial & wheel.turn).drives(
@@ -3359,7 +3211,7 @@ class FeedBody(AssemblyNode):
 
 
 class Feed(FeedBody):
-    time = Time.running()
+    pass
 
 
 #: The latched seat's travel either side of its middle.
@@ -3386,4 +3238,4 @@ class LatchedSeatBody(AssemblyNode):
 
 
 class LatchedSeat(LatchedSeatBody):
-    time = Time.running()
+    pass

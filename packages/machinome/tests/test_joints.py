@@ -43,9 +43,10 @@ from machinome.node.solid2 import Solid2Node
 from machinome.node import phase as _phase
 from machinome.node.base import _compose_world_matrix
 from machinome.node.assembly import _rest_children, _sweep
-from machinome.core.serializer import serialize_node
+from machinome.core.serializer import serialize_node, symbolic_drivers
 from machinome.parameters import Count, Length, ParameterError
 from machinome.simulation import Driver
+from machinome.simulation.enumeration import bind_declared_defaults
 from machinome.units.label import Label
 
 from .base import BaseNodeTest
@@ -437,21 +438,22 @@ class OwnFrameTest(BaseNodeTest):
                 return cube(2, center=True)
 
         class Symbolic(AssemblyNode):
+            phase = Driver(default=0.0)
             leaf = Leaf()
 
             def render(self):
-                # `self.time` never resolves to a plain number outside a
-                # keyframe: the fixture the deleted `_carry` refused on,
+                # A driver in the document's symbolic walk is no plain
+                # number: the fixture the deleted `_carry` refused on,
                 # since its `matrix()` could not be composed numerically.
-                self.leaf.translate([self.time, 0, 0])
+                self.leaf.translate([self.phase, 0, 0])
 
             def simulate(self):
                 self.leaf.turn = 15
 
         symbolic = Symbolic()
-        symbolic.render()
+        with symbolic_drivers(symbolic):
+            operations = serialized(symbolic.leaf)
 
-        operations = serialized(symbolic.leaf)
         self.assertEqual(operations[0][0], 'r')
         self.assertEqual(list(operations[0][2]), [0, 0, 1])
 
@@ -559,14 +561,15 @@ class NumericHygieneTest(BaseNodeTest):
         only once the bound value is itself symbolic."""
 
         class SymbolicGantry(Gantry):
+            phase = Driver(default=0.0)
+
             def simulate(self):
-                self.carriage.travel = self.time * 10
+                self.carriage.travel = self.phase * 10
 
         gantry = SymbolicGantry()
-        gantry.render()
-
-        translation = serialized(gantry.carriage)[0][1]
-        self.assertIn('$t', translation[0])
+        with symbolic_drivers(gantry):
+            translation = serialized(gantry.carriage)[0][1]
+        self.assertIn('phase', translation[0])
         self.assertEqual(translation[1], '0')
         self.assertEqual(translation[2], '0')
 
@@ -2209,29 +2212,29 @@ class OrbitTest(BaseNodeTest):
 
     def test_a_symbolic_binding_publishes_the_trigonometry(self):
         class Carrier(AssemblyNode):
+            phase = Driver(default=0.0)
             disk = CarriedDisk()
 
             def render(self):
                 self.disk.translate(ORBIT_LIFT)
 
             def simulate(self):
-                self.disk.orbit = self.time * 360
+                self.disk.orbit = self.phase * 360
 
         carrier = Carrier()
-        carrier.render()
-
-        published = serialized(carrier.disk)[0]
+        with symbolic_drivers(carrier):
+            published = serialized(carrier.disk)[0]
         self.assertEqual(published[0], 't')
         components = list(published[1])
         self.assertIn('sin(', components[0])
-        self.assertIn('$t', components[0])
+        self.assertIn('phase', components[0])
         self.assertIn('cos(', components[1])
-        self.assertIn('$t', components[1])
+        self.assertIn('phase', components[1])
         # The component the circle does not reach is the plain number,
         # not an expression multiplied by zero.
         self.assertEqual(components[2], '0')
 
-        carrier.set_keyframe(0.25)
+        carrier.set_state(phase=0.25)
         keyframed = list(serialized(carrier.disk)[0][1])
         for component in keyframed:
             with self.subTest(component=component):
@@ -2240,8 +2243,9 @@ class OrbitTest(BaseNodeTest):
                         _orbit_delta((0, 0, 1), (0, 0, 0), ORBIT_LIFT, 90.0),
                         rtol=0, atol=1e-9)
 
-        carrier.clear_keyframe()
-        self.assertEqual(list(serialized(carrier.disk)[0][1]), components)
+        with symbolic_drivers(carrier):
+            self.assertEqual(list(serialized(carrier.disk)[0][1]),
+                             components)
 
         document = serialize_node(carrier, lambda rigid: rigid.name)
         keys = set(document)
@@ -3191,33 +3195,33 @@ class FreeJointTest(BaseNodeTest):
 
     def test_a_symbolic_binding_publishes_ordinary_operations(self):
         class Floating(AssemblyNode):
+            phase = Driver(default=0.0)
             chassis = FloatingChassis()
 
             def render(self):
                 pass
 
             def simulate(self):
-                self.chassis.pose.roll = self.time * 90
-                self.chassis.pose.pitch = self.time * 45
-                self.chassis.pose.yaw = self.time * 180
-                self.chassis.pose.x = self.time * 10
-                self.chassis.pose.y = self.time * 20
-                self.chassis.pose.z = self.time * 30
+                self.chassis.pose.roll = self.phase * 90
+                self.chassis.pose.pitch = self.phase * 45
+                self.chassis.pose.yaw = self.phase * 180
+                self.chassis.pose.x = self.phase * 10
+                self.chassis.pose.y = self.phase * 20
+                self.chassis.pose.z = self.phase * 30
 
         floating = Floating()
-        floating.render()
-
-        published = serialized(floating.chassis)
+        with symbolic_drivers(floating):
+            published = serialized(floating.chassis)
+            document = serialize_node(floating, lambda rigid: rigid.name)
         self.assertEqual([operation[0] for operation in published],
                          ['r', 'r', 'r', 't'])
         for operation in published[:3]:
             with self.subTest(operation=operation):
-                self.assertIn('$t', operation[1])
+                self.assertIn('phase', operation[1])
         for component in published[3][1]:
             with self.subTest(component=component):
-                self.assertIn('$t', component)
+                self.assertIn('phase', component)
 
-        document = serialize_node(floating, lambda rigid: rigid.name)
         keys = set(document)
         for child in document.get('children', ()):
             keys.update(child)
@@ -3225,48 +3229,50 @@ class FreeJointTest(BaseNodeTest):
             keys, {'name', 'type', 'color', 'mtime', 'operations', 'model',
                    'children', 'flexible', 'piece'})
 
-        floating.set_keyframe(0.5)
+        floating.set_state(phase=0.5)
         numeric = serialized(floating.chassis)
         self.assertEqual(numeric[0][1], '45.0')
         self.assertEqual([float(component) for component in numeric[3][1]],
                          [5.0, 10.0, 15.0])
 
-        floating.clear_keyframe()
-        self.assertIn('$t', serialized(floating.chassis)[0][1])
+        with symbolic_drivers(floating):
+            self.assertIn('phase', serialized(floating.chassis)[0][1])
 
 
 ##############################################
 # 1.7 Symbolic values
 
 class Spinner(AssemblyNode):
-    """The joint bound from an expression in the animation time."""
+    """The joint bound from an expression in a driver."""
 
+    phase = Driver(default=0.0)
     hinge = Hinge()
 
     def render(self):
         self.hinge.translate([0, 0, 5])
 
     def simulate(self):
-        self.hinge.swing = self.time * 90
+        self.hinge.swing = self.phase * 90
 
 
 class SymbolicJointTest(BaseNodeTest):
 
     def test_an_expression_reaches_the_document_as_the_angle(self):
         spinner = Spinner()
-        spinner.render()
+        with symbolic_drivers(spinner):
+            angle = spinner.hinge.operations[1].serialized[1]
+        self.assertIn('phase', angle)
 
-        angle = spinner.hinge.operations[1].serialized[1]
-        self.assertIn('$t', angle)
-
-    def test_a_keyframe_makes_it_numeric_and_clearing_restores_it(self):
+    def test_a_binding_makes_it_numeric_and_the_symbol_returns(self):
         spinner = Spinner()
 
-        spinner.set_keyframe(0.5)
+        spinner.set_state(phase=0.5)
         self.assertEqual(spinner.hinge.operations[1].serialized[1], '45.0')
 
-        spinner.clear_keyframe()
-        self.assertIn('$t', spinner.hinge.operations[1].serialized[1])
+        with symbolic_drivers(spinner):
+            self.assertIn('phase',
+                          spinner.hinge.operations[1].serialized[1])
+        self.assertEqual(spinner.hinge.operations[1].serialized[1], '45.0')
 
     def test_a_driver_read_publishes_the_driver_token(self):
         from machinome.core.serializer import symbolic_drivers
@@ -3330,9 +3336,9 @@ class RangeTest(BaseNodeTest):
     def test_a_symbolic_binding_is_not_checked(self):
         spinner = Spinner()
 
-        spinner.render()  # $t * 90 passes outside (-90, 90)
-
-        self.assertIn('$t', spinner.hinge.operations[1].serialized[1])
+        with symbolic_drivers(spinner):  # phase * 90 passes outside it
+            self.assertIn('phase',
+                          spinner.hinge.operations[1].serialized[1])
 
     def test_a_joint_with_no_range_accepts_anything(self):
         class Free(Solid2Node):
@@ -3773,13 +3779,14 @@ class JointDocumentTest(BaseNodeTest):
             {'name', 'type', 'color', 'mtime', 'operations', 'model',
              'children', 'flexible', 'piece'})
 
-    def test_the_document_is_symbolic_until_keyframed(self):
+    def test_the_document_is_symbolic_until_bound(self):
         spinner = Spinner()
 
-        symbolic = self.document(spinner)
-        self.assertIn('$t', symbolic['children'][0]['operations'][1][1])
+        with symbolic_drivers(spinner):
+            symbolic = self.document(spinner)
+        self.assertIn('phase', symbolic['children'][0]['operations'][1][1])
 
-        spinner.set_keyframe(0.25)
+        spinner.set_state(phase=0.25)
         numeric = self.document(spinner)
         self.assertEqual(numeric['children'][0]['operations'][1][1], '22.5')
 
@@ -4747,6 +4754,7 @@ class UntaggedPlacementLifetimeTest(BaseNodeTest):
 
     def test_an_untagged_placement_does_not_outlive_the_enumeration(self):
         node = Conditional()
+        bind_declared_defaults(node)
         node.set_keyframe(0)                      # the guard binds: TAGGED
 
         # What a checkpoint restore's re-place does: place the joint

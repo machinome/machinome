@@ -5,8 +5,8 @@
 """A model's own app, shown by the viewer in a real browser (OpenSpec
 `show-a-models-own-app`, design Decision 15, B1 to B6).
 
-The model is `tests/fixtures/calculator/`, the framework's clocked
-`Calculator` published as a version 8 build, reused verbatim; the app is
+The model is `tests/fixtures/calculator/`, the framework's
+`Calculator` published as a version 17 build, reused verbatim; the app is
 `tests/fixtures/calculator-app/`'s, bundled into a temporary copy of that
 build with the provider's own `bundle_app`, its record written into the
 copy's `viewer.json` as `app`, as the framework's build does. Nothing here
@@ -17,8 +17,8 @@ development `Session`, on a port bound free, and tells the open page that a
 document naming the app's new files was published, as `machinome develop`
 does.
 
-B8 (OpenSpec `give-an-app-hooks-for-any-model`, design Decision 9) shows a
-posed model's app: `tests/fixtures/posed-app/`'s, bundled into a temporary
+B8 (OpenSpec `give-an-app-hooks-for-any-model`, design Decision 9) shows the
+app of a machine with no `State`: `tests/fixtures/posed-app/`'s, bundled into a temporary
 copy of `tests/fixtures/marked/`, whose document the test gives an
 instruction and two layers.
 """
@@ -172,8 +172,8 @@ class _Browser(TestCase):
           '.calculator-app-key')].map((key) => key.disabled)""")
 
     def press_stroke(self, page):
-        """B2: Stroke disables both keys until the drawing lands, then the
-        digits read the committed bank."""
+        """B2: Stroke disables both keys until its signal ends, then the
+        digits read the bank."""
         page.click('.calculator-app-key[data-instruction="Set four"]')
         page.wait_for_function("""() => [...document.querySelectorAll(
           '.calculator-app-key')].every((key) => !key.disabled)""")
@@ -182,7 +182,7 @@ class _Browser(TestCase):
         started = time.monotonic()
         page.wait_for_function("""() => [...document.querySelectorAll(
           '.calculator-app-key')].every((key) => !key.disabled)""")
-        # The instruction is drawn over its declared two seconds.
+        # The instruction plays over its declared two seconds.
         self.assertGreater(time.monotonic() - started, 1.0)
         return self.digits(page)
 
@@ -197,10 +197,9 @@ class ExportPageTest(_Browser):
         with self.browsing() as page:
             page.goto(f'{base}/index.html')
             self.wait_for_app(page)
-            # B1: the app is drawn; no panel, no animation bar of the viewer's.
+            # B1: the app is drawn; no panel of the viewer's.
             self.assertEqual(page.locator('.calculator-app-key').count(), 2)
-            self.assertEqual(page.locator('.clocked-controls').count(), 0)
-            self.assertEqual(page.locator('.animation-controls').count(), 0)
+            self.assertEqual(page.locator('.panel-controls').count(), 0)
             # The inspector's sidebar stands beside the app.
             self.assertEqual(page.locator('.machinome-inspector-sidebar').count(), 1)
             self.assertEqual(
@@ -279,7 +278,7 @@ class HarnessTest(_Browser):
                 "This model's app is not shown: "
                 "CalculatorApp.app = App('app/index.tsx') names a file that "
                 "does not exist")
-            self.assertEqual(page.locator('.clocked-controls').count(), 0)
+            self.assertEqual(page.locator('.panel-controls').count(), 0)
             self.assertEqual(page.locator('.calculator-app').count(), 0)
             page.wait_for_timeout(500)
             self.assertTrue(drawn(page.locator('canvas').screenshot()))
@@ -349,10 +348,10 @@ class HarnessTest(_Browser):
                 document.getElementById('host'), 'viewer.json',
                 { driverControls: 'none' });
               const machine = viewer.machine();
-              machine.move('operand', { to: 4 });
-              machine.move('crank', { by: 360 });
+              await machine.signal('operand', { to: 4, duration: 0.5 });
+              await machine.signal('crank', { by: 360 });
               return { app: document.querySelector('.calculator-app') !== null,
-                       panel: document.querySelector('.clocked-controls') !== null,
+                       panel: document.querySelector('.panel-controls') !== null,
                        bank: machine.state() };
             }""")
             page.wait_for_timeout(500)
@@ -365,9 +364,9 @@ class HarnessTest(_Browser):
 
 @needs_bundle
 @needs_playwright
-class PosedAppTest(_Browser):
-    """B8: a posed model's app reads its pose, plays an instruction and
-    shows a layer through the helper's hooks."""
+class NoStateAppTest(_Browser):
+    """B8: the app of a machine with no `State` reads its bank, plays an
+    instruction and shows a layer through the helper's hooks."""
 
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
@@ -394,7 +393,7 @@ class PosedAppTest(_Browser):
           [...document.querySelectorAll('.posed-app-layer')].map(
             (one) => [one.dataset.layer, one.getAttribute('aria-pressed')]))""")
 
-    def test_b8_a_posed_models_app_reads_its_pose_plays_and_shows_a_layer(self):
+    def test_b8_an_app_reads_the_bank_plays_and_shows_a_layer(self):
         self.harness()
         base = self.serve_static()
         with self.browsing() as page:
@@ -406,14 +405,14 @@ class PosedAppTest(_Browser):
             page.wait_for_selector('.posed-app .posed-app-turn')
             angle = page.locator('.posed-app-angle')
             self.assertEqual(angle.text_content(), '0')
-            # Turn waits while it plays; the readout follows the ramp.
+            # Turn waits while it plays; the readout follows the bank.
             page.click('.posed-app-turn')
             self.assertTrue(page.locator('.posed-app-turn').is_disabled())
             page.wait_for_function("""() => !document.querySelector(
               '.posed-app-turn').disabled""")
             self.assertEqual(angle.text_content(), '90')
-            # A page script's setDriver reaches the readout.
-            page.evaluate("() => window.viewer.setDriver('angle', 30)")
+            # A page script's signal reaches the readout.
+            page.evaluate("() => { void window.viewer.machine().signal('angle', {to: 30, duration: 0.2}); }")
             page.wait_for_function("""() => document.querySelector(
               '.posed-app-angle').textContent === '30'""")
             # The shown layer's button is pressed, whoever showed it.
@@ -450,8 +449,7 @@ class DevelopmentPageTest(_Browser):
         with self.browsing() as page:
             page.goto(self.url)
             self.wait_for_app(page)
-            self.assertEqual(page.locator('.clocked-controls').count(), 0)
-            self.assertEqual(page.locator('.animation-controls').count(), 0)
+            self.assertEqual(page.locator('.panel-controls').count(), 0)
             self.assertEqual(page.locator('.machinome-inspector-sidebar').count(), 1)
             digits = self.press_stroke(page)
             self.assertEqual(digits['w0.digit'], 4)
@@ -491,7 +489,7 @@ class DevelopmentPageTest(_Browser):
               sheets: [...document.querySelectorAll(
                 'link[rel="stylesheet"][href*="app-"]')].length,
               apps: document.querySelectorAll('.calculator-app').length,
-              panel: document.querySelector('.clocked-controls') !== null,
+              panel: document.querySelector('.panel-controls') !== null,
             })""")
             self.assertEqual(after['marker'], 'the same page')
             self.assertTrue(after['sameCanvas'])

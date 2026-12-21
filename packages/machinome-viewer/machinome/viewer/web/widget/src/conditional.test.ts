@@ -16,9 +16,8 @@
 // through `bindings`, through the walk and through a pose the flat pass
 // serves, and a conditional nested in a side and in a condition. The
 // walk evaluates only the chosen side and the flat pass covers no
-// conditional; this file holds both to it. Then the reader (design
-// Decisions 1 and 2): a version 15 document is executed by its payload,
-// and a conditional in a document declaring less than 15 is refused.
+// conditional; this file holds both to it. Then the reader: a conditional
+// is read in a document of the one form.
 
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -38,16 +37,6 @@ import { bindingTable } from './bindings';
 import { WidgetTree } from './tree';
 import { assertRenderable } from './viewer';
 import type { Manifest, ManifestNode } from './types';
-import posedFixture from '../../../../../tests/fixtures/state-color/posed/manifest.json';
-import clockedFixture from '../../../../../tests/fixtures/state-color/clocked/manifest.json';
-import runningFixture from '../../../../../tests/fixtures/state-color/running/manifest.json';
-import runningCorpus from './running-corpus.json';
-import clockedCorpus from './clocked-corpus.json';
-import profileFixture from './run/profile-overlap-v13.json';
-import followFixture from './run/follow-wrapped-v12.json';
-import timeCorpus from './time-drive-corpus.json';
-import { loadProgram } from './run/program';
-import type { RunDocument } from './run/program';
 
 const DEFAULT_MINIMUM = 1_000;
 
@@ -153,135 +142,32 @@ describe('a side not chosen, through a pose the flat pass serves', () => {
 });
 
 // ---------------------------------------------------------------------
-// The reader (design Decisions 1 and 2).
+// The reader.
 // ---------------------------------------------------------------------
 
-type Corpus = { machines: { name: string; document: Record<string, unknown> }[] };
-const corpusDocument = (corpus: unknown, name: string): Record<string, unknown> =>
-  structuredClone((corpus as Corpus).machines.find((one) => one.name === name)!.document);
-
-/** A corpus machine's document as a mountable one: the corpora carry no
- * tree, so one part is given, posed by nothing. */
-const mountable = (body: Record<string, unknown>, version: number): Manifest => ({
-  ...body, version, animation: { fps: 30, frames: 360 },
-  root: root([leaf([])]),
-} as unknown as Manifest);
-
-describe('a version 15 document is executed by its payload', () => {
-  it.each([
-    ['posed', posedFixture, false, false],
-    ['clocked', clockedFixture, true, false],
-    ['running', runningFixture, false, true],
-  ])('a standard-produced %s document, declared 15, runs as its own kind', (_name, raw, clocked, running) => {
-    const loaded = assertRenderable({ ...(raw as unknown as Manifest), version: 15 } as Manifest,
-                                    '/fifteen.json');
-    expect(loaded.machine !== null).toBe(clocked);
-    expect(loaded.program !== null).toBe(running);
-  });
-
-  it('the producer\'s own version 15 machines load as their kinds', () => {
-    for (const name of ['Feed', 'LatchedSeat']) {
-      const body = corpusDocument(runningCorpus, name);
-      expect(body.version, name).toBe(15);
-      const loaded = assertRenderable(mountable(body, 15), `/${name}.json`);
-      expect(loaded.program, name).not.toBeNull();
-      expect(loaded.machine, name).toBeNull();
-    }
-    const bench = corpusDocument(clockedCorpus, 'Bench');
-    expect(bench.version).toBe(15);
-    const loaded = assertRenderable(mountable(bench, 15), '/Bench.json');
-    expect(loaded.machine).not.toBeNull();
-    expect(loaded.program).toBeNull();
-  });
-
-  it('admits profile, Follow and time-drive programs in version fifteen, as in fourteen', () => {
-    // A running machine with a finite profile, a Follow or a time drive
-    // that also chooses with `when` is published at 15: every content
-    // version 14 admits, 15 admits.
-    for (const [name, source] of [['profile', profileFixture], ['Follow', followFixture],
-                                  ['time drive', timeCorpus.machines[0].document]] as const) {
-      const body = { ...(source as object), version: 15 } as unknown as RunDocument;
-      expect(() => loadProgram(body, '/v15.json'), name).not.toThrow();
-    }
-  });
-
-  it('refuses both execution payloads together in version fifteen', () => {
-    const both = { ...clockedFixture, program: runningFixture.program, version: 15 };
-    expect(() => assertRenderable(both as unknown as Manifest, '/both.json')).toThrow(/both/i);
-  });
-});
-
-/** A posed document over one driver, `x`, with what the test gives it. */
+const MACHINE = { identity: 'conditional', clock: 'time', own: '_own', commits: [], bounds: [],
+                  limits: { crossing_tolerance: 1e-12, max_crossings: 1000 }, rates: [], plays: [] };
+/** A document over one driver, `x`, with what the test gives it. */
 const posed = (version: number, operation: string,
                bindings: { name: string; expression: string }[] = []): Manifest => ({
-  format: 'machinome-export', version, animation: { fps: 30, frames: 360 },
+  format: 'machinome-export', version,
   drivers: { x: { default: 0, range: [-10, 10], unit: null, scale: null, dtype: null } },
+  states: {}, instructions: {}, machine: MACHINE,
   ...(bindings.length > 0 ? { bindings } : {}),
   root: root([leaf([['t', [operation, '0', '0']]])]),
 } as unknown as Manifest);
 
-describe('a conditional in a document declaring less than 15 is refused', () => {
-  it('in an operation, naming the version and the expression', () => {
-    expect(() => assertRenderable(posed(14, '((x > 0) ? 1 : 0)'), '/fourteen.json'))
-      .toThrow(/\/fourteen\.json declares document version 14.*\(\(x > 0\) \? 1 : 0\).*15/);
-    expect(() => assertRenderable(posed(15, '((x > 0) ? 1 : 0)'), '/fifteen.json'))
-      .not.toThrow();
-  });
-
-  it('in a bindings entry an operation names', () => {
+// Only the one form is read: a conditional stands in any of its
+// expressions, and a document declaring an earlier version is refused for
+// its version before any expression is read (`document.test.ts`).
+describe('a conditional is read in a document of the one form', () => {
+  it('in an operation, a bindings entry an operation names, and a colour condition', () => {
+    expect(() => assertRenderable(posed(17, '((x > 0) ? 1 : 0)'), '/m.json')).not.toThrow();
     const shared = [{ name: '_c', expression: '((x > 0) ? 1 : 0)' }];
-    // Version 4 is the first to carry `bindings`; 5 to 13 are running.
-    expect(() => assertRenderable(posed(4, '(_c + 1)', shared), '/four.json'))
-      .toThrow(/version 4.*conditional/);
-    expect(() => assertRenderable(posed(15, '(_c + 1)', shared), '/fifteen.json'))
-      .not.toThrow();
-  });
-
-  it('in a colour condition', () => {
-    const lamp = posed(14, 'x');
+    expect(() => assertRenderable(posed(17, '(_c + 1)', shared), '/m.json')).not.toThrow();
+    const lamp = posed(17, 'x');
     lamp.root.children![0].color = { when: '((x > 0) ? 1 : 0)', on: '#ffe684', off: '#b4b1a4' } as never;
-    expect(() => assertRenderable(lamp, '/lamp.json')).toThrow(/version 14.*conditional/);
-  });
-
-  it('in a running program\'s and a clocked machine\'s expressions', () => {
-    for (const name of ['Feed', 'LatchedSeat']) {
-      const body = corpusDocument(runningCorpus, name);
-      expect(() => assertRenderable(mountable(body, 14), `/${name}.json`), name)
-        .toThrow(/version 14.*conditional/);
-    }
-    const bench = corpusDocument(clockedCorpus, 'Bench');
-    expect(() => assertRenderable(mountable(bench, 14), '/Bench.json'))
-      .toThrow(/version 14.*conditional/);
-  });
-
-  it('a document with no conditional is read below 15 as before', () => {
-    expect(() => assertRenderable(posed(14, '(x + 1)'), '/fourteen.json')).not.toThrow();
-    expect(() => assertRenderable(posed(4, '(_s * 2)', [{ name: '_s', expression: '(x + 1)' }]),
-                                  '/four.json')).not.toThrow();
-  });
-
-  it('in a flexible part\'s parameter', () => {
-    // The valve spring of the framework's flexible fixture, its height
-    // chosen by the driver.
-    const spring = (version: number, height: string): Manifest => ({
-      format: 'machinome-export', version, animation: { fps: 30, frames: 360 },
-      drivers: { x: { default: 0, range: [-10, 10], unit: null, scale: null, dtype: null } },
-      root: root([{
-        name: 'spring', type: 'LeafNode', color: null, operations: [],
-        flexible: {
-          tech: 'molejo',
-          spec: { molejo: '0.1', profile: { type: 'circle', radius: 2.0 },
-                  path: [{ type: 'helix', radius: 14.0, turns: 6.5, height: { param: 'height' } }],
-                  loop: false, tessellation: { path: 240, profile: 16 } },
-          params: { height },
-        },
-      } as ManifestNode]),
-    } as unknown as Manifest);
-    expect(() => assertRenderable(spring(14, '((x > 0) ? 46.8 : 40.0)'), '/spring.json'))
-      .toThrow(/version 14.*\(\(x > 0\) \? 46\.8 : 40\.0\).*conditional/);
-    expect(() => assertRenderable(spring(15, '((x > 0) ? 46.8 : 40.0)'), '/spring.json'))
-      .not.toThrow();
-    expect(() => assertRenderable(spring(14, '(46.8 - x)'), '/spring.json')).not.toThrow();
+    expect(() => assertRenderable(lamp, '/lamp.json')).not.toThrow();
   });
 
   it('a text holding ? that does not parse is refused by its own reading, not as a conditional', () => {
@@ -291,7 +177,7 @@ describe('a conditional in a document declaring less than 15 is refused', () => 
     const broken = '((x > 0) ? 1)';
     let refusal: unknown = null;
     try {
-      assertRenderable(posed(14, broken), '/fourteen.json');
+      assertRenderable(posed(17, broken), '/m.json');
     } catch (error) {
       refusal = error;
     }

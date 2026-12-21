@@ -53,13 +53,12 @@ BASEDIR = os.path.dirname(os.path.abspath(__file__))
 EXPECTED_EXPORTS = {
     'Driver': 'machinome.simulation.driver',
     'Play': 'machinome.simulation.play',
-    'Follow': 'machinome.simulation.follow',
-    'RampProgram': 'machinome.simulation.driver',
+    'Follow': 'machinome.simulation.refusals',
     # The state declaration and its two enumeration faces, added with
-    # the clocked discipline (OpenSpec change ``declare-the-state``).
+    # the discipline of a `State` (OpenSpec change ``declare-the-state``).
     # Lazy like the rest, and for the reason that makes "a stateless
     # model pays nothing" structural: a project that names no `State`
-    # imports neither the declaration nor the clocked executor.
+    # imports neither the declaration nor the executor.
     'State': 'machinome.simulation.state',
     'declared_states': 'machinome.simulation.state',
     'qualified_states': 'machinome.simulation.enumeration',
@@ -76,18 +75,11 @@ EXPECTED_EXPORTS = {
     'Turn': 'machinome.simulation.control',
     'ScenarioTest': 'machinome.simulation.scenario',
     'Sim': 'machinome.simulation.sim',
-    # The running mode's error kinds, added with the running time base
-    # (OpenSpec change ``run-owns-the-coordinates``), the entry its
-    # crossing record is made of, added with ``integrate-jumps``, and the
-    # entry its STOP record is made of, added with ``ranges-are-stops``.
-    # Lazy like the rest, and for one more reason: naming any of them
-    # imports the running engine, which a model declaring no running time
-    # never pays for.
-    'RunConflict': 'machinome.simulation.run',
-    'UnsupportedLaw': 'machinome.simulation.program',
-    'TooManyCrossings': 'machinome.simulation.program',
-    'Crossing': 'machinome.simulation.program',
-    'Stop': 'machinome.simulation.program',
+    # What a model the simulation cannot take raises, and the value a
+    # snapshot is, each at this one module (OpenSpec change
+    # ``unify-the-simulation-model``, ruling 2).
+    'MachineError': 'machinome.simulation.solving',
+    'MachineSnapshot': 'machinome.simulation.executor',
 }
 
 # Refuse `cadquery` the way an interpreter without the wheel does: a

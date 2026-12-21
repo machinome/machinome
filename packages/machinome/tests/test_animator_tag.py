@@ -13,8 +13,36 @@ old name any more. These assertions pin the attribute the sweep reads,
 which behavioral keyframe tests cannot distinguish from a rename.
 """
 
+from machinome.node.assembly import AssemblyNode
+from machinome.simulation import Driver
+
 from .base import BaseNodeTest
-from .meta_project.nested import Nested
+from .meta_project.parts import Cube
+
+
+class Inner(AssemblyNode):
+    """Translates its cube by ten times a driver it declares."""
+
+    phase = Driver(default=0.5)
+
+    def __init__(self):
+        self.cube = Cube()
+        super().__init__()
+
+    def render(self):
+        self.cube.translate([10 * self.phase, 0, 0])
+        return [self.cube]
+
+
+class Nested(AssemblyNode):
+    """The animating assembly one level down."""
+
+    def __init__(self):
+        self.inner = Inner()
+        super().__init__()
+
+    def render(self):
+        return [self.inner]
 
 
 class AnimatorTagTest(BaseNodeTest):
@@ -23,7 +51,7 @@ class AnimatorTagTest(BaseNodeTest):
         """A rendered Nested: the inner assembly translates the cube, so
         the cube carries exactly one animator-tagged operation."""
         node = Nested()
-        node.render()
+        node.set_state(phase=0.5)
         node.inner.render()
         return node
 
@@ -45,10 +73,10 @@ class AnimatorTagTest(BaseNodeTest):
         node = Nested()
         # Applied outside any render: untagged, and never swept.
         node.inner.cube.translate([0, 7, 0])
-        node.render()
+        node.set_state(phase=0.5)
         node.inner.render()
         node.inner.render()
 
         serialized = [op.serialized for op in node.inner.cube.operations]
         self.assertEqual(serialized, [['t', ['0', '7', '0']],
-                                      ['t', ['(10 * $t)', '0', '0']]])
+                                      ['t', ['5.0', '0', '0']]])

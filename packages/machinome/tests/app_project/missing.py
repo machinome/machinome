@@ -5,7 +5,7 @@
 """A model whose declared app does not exist."""
 
 from machinome.app import App
-from tests.clocked_project.calculator import Calculator
+from tests.machine_project.calculator import Calculator
 
 
 class Missing(Calculator):

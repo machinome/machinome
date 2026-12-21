@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 8,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "crank": {
       "default": 0.0,
@@ -113,9 +109,9 @@
       "expression": "(_own / 36.0)"
     }
   ],
-  "clocked": {
-    "identity": "d46d4f1ee76199bce9aa9924e34a97020fd28bd3073939a2a85ec0eceb1111d6",
-    "clock": null,
+  "machine": {
+    "identity": "20e4eb1370ba07c53773d5d233176fc903f86e464bf9b58f1d2d1b3f8ab02abf",
+    "clock": "time",
     "own": "_own",
     "commits": [
       {
@@ -177,20 +173,22 @@
     "limits": {
       "crossing_tolerance": 1e-12,
       "max_crossings": 1000
-    }
+    },
+    "rates": [],
+    "plays": []
   },
   "root": {
     "name": "Counter",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1791814637.516499,
+    "mtime": 1797892786.370681,
     "operations": [],
     "children": [
       {
         "name": "base",
         "type": "LeafNode",
         "color": "#5b6770",
-        "mtime": 1791814637.516499,
+        "mtime": 1797892786.370681,
         "operations": [],
         "model": "models/models/counter-Base,bore=8.2,post_height=36.0,post_offset=28.0-8ba03b76c773.stl",
         "piece": "d1cc134a4a7c"
@@ -199,7 +197,7 @@
         "name": "handle",
         "type": "LeafNode",
         "color": "#c8553d",
-        "mtime": 1791814637.516499,
+        "mtime": 1797892786.370681,
         "operations": [
           [
             "r",
@@ -218,7 +216,7 @@
         "name": "units_drum",
         "type": "LeafNode",
         "color": "#2b2d42",
-        "mtime": 1791814637.516499,
+        "mtime": 1797892786.370681,
         "operations": [
           [
             "r",
@@ -245,7 +243,7 @@
             "name": "digits",
             "model": "models/models/counter-Drum,bore=8.2-ed1a79eec5ec.marking-digits.stl",
             "color": "#ffffff",
-            "mtime": 1791814637.516499
+            "mtime": 1797892786.370681
           }
         ]
       },
@@ -253,7 +251,7 @@
         "name": "tens_drum",
         "type": "LeafNode",
         "color": "#2b2d42",
-        "mtime": 1791814637.516499,
+        "mtime": 1797892786.370681,
         "operations": [
           [
             "r",
@@ -280,7 +278,7 @@
             "name": "digits",
             "model": "models/models/counter-Drum,bore=8.2-ed1a79eec5ec.marking-digits.stl",
             "color": "#ffffff",
-            "mtime": 1791814637.516499
+            "mtime": 1797892786.370681
           }
         ]
       }
@@ -343,7 +341,7 @@
     }
   ],
   "source": {
-    "revision": "55ad41bf95652c3491ba14501372f2f3a5a08365",
+    "revision": "7baddaed7fa7759c9f08bb684c4b919c938acc40",
     "dirty": false
   }
 }

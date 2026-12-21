@@ -8,11 +8,12 @@ mark, the camera.
 
 import pytest
 
-from machinome.movie import (Action, Camera, Chapter, Cue, Element, Format, Frame, Loop,
+from machinome.movie import (Action, Camera, Chapter, Cue, Element, Format, Frame, Mark,
                              Movie, MovieError, Narration, Narrator, Picture, Reframe, Reveal,
-                             Set, Shot, Slot, Source, Split, Style, Title, View)
+                             Set, Shot, Slot, Source, Split, Style, Take, Title, Trigger, View)
 from machinome.movie.text import excerpt_line, count_token, count_words
 
+from models.counter import Counter
 from models.seesaw import Seesaw
 from videos.takes import Playground
 
@@ -336,11 +337,11 @@ def test_model_keys_without_the_shots_end():
                          model=Playground.keys({0: "rise", lines.end(): "top"}))
 
 
-class Elsewhere(Loop):
-    model = Seesaw
-    export = "../export/seesaw"
-    marks = {}
+class Elsewhere(Take):
+    model = Counter
+    export = "../export/counter"
     readiness = "A second take, for the refusals."
+    steps = [Trigger("Turn once")]
     faraway = Camera(position=(1, 2, 3), target=(0, 0, 0), fov=30)
 
 
@@ -363,11 +364,11 @@ def test_move_to_a_camera_of_another_take():
 
 def test_a_mark_name_is_an_identifier():
     with refused('Marked', 'pull-start'):
-        class Marked(Loop):
-            model = Seesaw
-            export = "../export/seesaw"
-            marks = {"pull-start": 1}
+        class Marked(Take):
+            model = Counter
+            export = "../export/counter"
             readiness = "Marks with hyphens."
+            steps = [Trigger("Turn once"), Mark("pull-start")]
 
 
 ##############################################

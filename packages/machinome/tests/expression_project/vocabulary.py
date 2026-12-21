@@ -24,7 +24,7 @@ every case already pinned, and a regeneration nobody can review is a
 regeneration nobody checks.
 
 Every call takes an argument that is symbolic under the document's
-symbolic mode -- the driver or `$t` -- because a call on constants
+symbolic mode -- one of the two drivers -- because a call on constants
 alone would fold to a number and put no name on the wire at all.
 """
 
@@ -56,10 +56,11 @@ class Marker(Solid2Node):
 
 
 class Vocabulary(AssemblyNode):
-    """One driver, three markers, and one operation slot per function."""
+    """Two drivers, three markers, and one operation slot per function."""
 
     drive = Driver(default=0, range=(0, 100), unit=Label('step'), dtype=int,
                    scale=SCALE)
+    phase = Driver(default=0.0)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -72,7 +73,7 @@ class Vocabulary(AssemblyNode):
 
     def simulate(self):
         u = self.drive * SCALE
-        t = self.time
+        t = self.phase
 
         # -- the six direct builtins, including on negative arguments,
         #    which is where a runtime's floor, sign, min or max could

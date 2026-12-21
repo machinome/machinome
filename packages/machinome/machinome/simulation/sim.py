@@ -2,45 +2,39 @@
 # Copyright (C) 2023-2026 Luis Henrique Cassis Fagundes
 # SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
 
-"""The fixed-dt stepping loop.
+"""A simulation over one assembly: signals sent, time let pass.
 
-One assembly, one step size, one integer tick counter. Everything a
-scenario says in seconds is converted to a whole number of ticks the
-moment it is said, and rejected there if it is not one: an instant
-carried as an accumulating float would drift off the tick it names,
-and no assertion scheduled on it would be reproducible. That is
-ADR-050's integer-arithmetic reasoning applied to simulation time, and
-it is what lets two runs of one scenario be compared with `==`.
+Every machine is simulated the same way. An input changes by a signal
+over a duration of machine time; `run(seconds)` lets that time pass,
+every event on the way found and committed in the order it happens, and
+the tree is posed where the run ends. There is no step: an instant is a
+number of seconds, exact wherever it falls, and positions are exact at
+any instant.
 
 Scheduled actions are deferred callables. The ADR sketched
 `sim.at(2.5).assertEqual(sim.state['x'], 0)`, which cannot work --
 Python evaluates the arguments when the line is registered, so the
 assertion would read the state at t=0 and pass or fail for the wrong
 instant (spike/FINDINGS.md seam 3). `at(t).run(fn)` hands `fn` the
-simulation instead, at the tick it was scheduled for.
+simulation instead, at the instant it was scheduled for.
 
-Cadence exists because of the cost asymmetry the spike measured: a
-bare tick is microseconds while one mesh assertion is milliseconds, so
-continuous checking is dominated entirely by the assertions. Ticks are
-free; cadence budgets assertion cost. Each slot accounts its own calls
-and seconds so a scenario report can say that separately from the cost
-of stepping.
+Cadence exists because of the cost asymmetry the spike measured: a run
+with nothing to solve costs a pose, while one mesh assertion is
+milliseconds, so continuous checking is dominated entirely by the
+assertions. Cadence budgets assertion cost. Each slot accounts its own
+calls and seconds so a scenario report can say that separately from the
+cost of the runs.
 """
 
 import time
 from collections import namedtuple
 
-from machinome.motion.ports import declared_time
-
-from .driver import DriverState
-from .enumeration import (qualified_declarations, qualified_drivers,
-                          tree_declares_states)
+from . import refusals
+from .enumeration import qualified_declarations, qualified_drivers
 from .timebase import finite_seconds
 
 
-#: "No dt was given", which `None` cannot say: a clocked root takes no
-#: dt at all, and every other root must still be refused for omitting
-#: one (OpenSpec change ``declare-the-state``).
+#: "No step was given": a step given at all is refused, `None` included.
 _NO_DT = object()
 
 
@@ -48,7 +42,8 @@ CadenceCost = namedtuple('CadenceCost', 'period_ticks calls seconds')
 
 
 class _Cadence:
-    """One `every()` slot and the cost it has run up so far."""
+    """One `every()` slot and the cost it has run up so far. Its
+    period is in seconds."""
 
     __slots__ = ('period_ticks', 'fn', 'args', 'calls', 'seconds')
 
@@ -58,6 +53,20 @@ class _Cadence:
         self.args = args
         self.calls = 0
         self.seconds = 0.0
+
+    def next_after(self, instant):
+        """The first whole multiple of this slot's period, in seconds,
+        after `instant`: computed as `k * period`, never accumulated."""
+        k = int(instant // self.period_ticks) + 1
+        while k * self.period_ticks <= instant:
+            k += 1
+        return k * self.period_ticks
+
+    def due(self, instant):
+        """Whether `instant` is a whole multiple of the period, as
+        `next_after` computes one."""
+        k = round(instant / self.period_ticks)
+        return k > 0 and k * self.period_ticks == instant
 
     def run(self):
         started = time.perf_counter()
@@ -72,434 +81,178 @@ class _Cadence:
 
 
 class _At:
-    """The registrar `at(t)` returns: what to do at one tick.
+    """The registrar `at(t)` returns: what to do at one instant, in
+    seconds.
 
     A separate object rather than `at(t, action)` so the scenario reads
     as the instant first and the intent second, and so the intent is
     always something to CALL later.
     """
 
-    def __init__(self, sim, tick):
+    def __init__(self, sim, instant):
         self._sim = sim
-        self._tick = tick
+        self._instant = instant
 
-    def trigger(self, name):
-        """Trigger the named instruction at this instant."""
-        self._add(lambda sim: sim.trigger(name))
+    def __getattr__(self, name):
+        """A word this registrar no longer has, refused where it is
+        written with what to write instead."""
+        refused = refusals.instant_member(self._instant, name)
+        if refused is None:
+            raise AttributeError(
+                f'{type(self).__name__!r} object has no attribute {name!r}')
+        return refused
+
+    def signal(self, name, to=None, by=None, duration=None):
+        """Send a signal at this instant, with the words of
+        `sim.signal`: it starts at this instant. What `sim.signal`
+        refuses of the name and the words is refused here, and nothing
+        is registered."""
+        self._sim._machine.checked(name, to=to, by=by, duration=duration)
+
+        def send(sim):
+            sim.signal(name, to=to, by=by, duration=duration)
+
+        send.sends = True
+        self._add(send)
 
     def run(self, fn):
-        """Call `fn(sim)` at this instant, after the tick has bound its
-        snapshot."""
+        """Call `fn(sim)` at this instant, after the machine has been
+        posed there."""
         self._add(fn)
 
     def _add(self, action):
-        self._sim._at.setdefault(self._tick, []).append(action)
+        self._sim._at.setdefault(self._instant, []).append(action)
 
 
 class Sim:
-    """A stepped simulation over one assembly at a fixed `dt`.
+    """A simulation over one assembly.
 
-    Construction enumerates every driver in the node's LINKED TREE and
-    binds each one's default through `set_state` by qualified id, so an
+    Construction enumerates every driver and every state in the node's
+    LINKED TREE and binds each one's default by qualified id, so an
     assembly whose render() reads a driver -- including one whose
     drivers live only on its children -- is rendered under a complete
     snapshot from the very first render rather than failing on an
-    unbound entry. That is the resolution stage 1 deferred to this
-    layer: the framework invents no defaults, the declarations state
-    them.
+    unbound entry. The framework invents no defaults, the declarations
+    state them.
 
-    The bank, the trajectory, the programs and instruction targets all
-    key by that same qualified id, so two instances of one mechanism
-    step independently and the id a scenario writes is the id the
-    serialized document publishes.
+    The bank, the instructions and the signals all key by that same
+    qualified id, so two instances of one mechanism move independently
+    and the id a scenario writes is the id the serialized document
+    publishes.
 
-    `meshes=True` additionally prepares the node and builds its STLs,
-    which is what a scenario asserting on geometry needs and what a
-    scenario asserting on state should not pay for. Per-tick re-renders
-    never touch the artifact path, so this happens once, here.
+    `meshes=True` additionally builds the node's STLs, which is what a
+    scenario asserting on geometry needs and what a scenario asserting
+    on state should not pay for. Poses never touch the artifact path, so
+    this happens once, here.
     """
 
     def __init__(self, node, dt=_NO_DT, meshes=False, state=None,
                  record=None):
-        # A CLOCKED root -- one whose tree declares a `State` -- takes no
-        # `dt`: there is no cadence, and a state moves on requests. The
-        # question is answered STRUCTURALLY, before anything is bound,
-        # exactly as `tree_declares_drivers` answers its own without
-        # rendering, so a `dt` over a clocked root is refused before the
-        # tree receives any simulation state binding.
-        clocked = tree_declares_states(node)
-        if clocked:
-            if dt is not _NO_DT:
-                raise TypeError(
-                    f'Sim({type(node).__name__}, dt={dt!r}) gives a dt '
-                    f'over a CLOCKED root: its tree declares a State, so '
-                    f'it has no clock and no cadence -- a state moves on '
-                    f'requests, and every event on a request path is '
-                    f'solved exactly rather than met at a tick. '
-                    f'Construct it as Sim(model) and move it with '
-                    f'sim.move(input, by=...).')
-            dt = None
-        else:
-            if dt is _NO_DT:
-                raise TypeError(
-                    f'Sim({type(node).__name__}) gives no dt. A stepped '
-                    f'simulation is constructed over one assembly and a '
-                    f'fixed dt in seconds; only a CLOCKED root -- one '
-                    f'whose tree declares a State -- takes none.')
-            dt = finite_seconds(dt, 'dt')
-            if dt <= 0:
-                raise ValueError(f'dt must be greater than zero, not {dt!r}')
+        if dt is not _NO_DT:
+            raise refusals.step_given(type(node).__name__, dt)
         self.node = node
-        self.dt = dt
-        self._tick = 0
-        self._run = None
-        self._clocked = None
-        base = declared_time(type(node))
-        if base is not None and base.mode == 'running':
-            # ONE simulation owns a tree at a time, and the NEWEST takes
-            # it. A previous run's claim is released BEFORE the FIRST
-            # enumeration of this construction, so every walk below finds
-            # a tree no run owns and poses it exactly as it would a tree
-            # no run ever touched -- which is what makes
-            # `ScenarioTest.simulation()`'s "fresh per call" true over a
-            # node built once per class. The released run then refuses to
-            # advance rather than binding over this one.
-            #
-            # The BLOCK PRE-PASS follows it, and must: the driver walk
-            # below is itself an enumeration, and a dependency cycle
-            # every selection breaks is refused THERE -- `DoublyBound`
-            # where its driven ends carry rest guards and
-            # `UnreachedCoordinate` where they do not -- long before any
-            # compile is reached (OpenSpec change ``select-the-source``,
-            # design.md section 5).
-            from .program import _block_members, release_tree
+        # A previous simulation over this tree posed the followers of its
+        # plays itself: they are released before the first walk below, so
+        # the rest render poses them as no simulation had.
+        from .executor import Machine, release_followers
 
-            release_tree(node)
-            _block_members(node)
+        release_followers(node)
         # Enumerated across the WHOLE linked tree, not off the root
         # class: a machine's drivers live on its mechanisms, and a
         # machine whose root declares none would otherwise get an empty
         # bank and fail on its own first render. The bank is keyed by
         # the same qualified ids the serialized document publishes,
         # because both come from this one authority.
-        self.drivers = {identifier: DriverState(identifier, declaration)
-                        for identifier, declaration
-                        in qualified_drivers(node).items()}
-        # After the declaration walk, not before: `qualified_declarations`
-        # is another `drive_tree`, and it rebinds every declared default
-        # as it descends. The rest render below has to be the LAST thing
-        # that poses the tree before the run reads its coordinates off it.
-        # ONE walk returns both tables, because this is the caller that
-        # needs both and `drive_tree`'s `visit` exists to save the second
-        # descent.
+        self.drivers = qualified_drivers(node)
+        # ONE walk returns the three other tables, because this is the
+        # caller that needs them all and `drive_tree`'s `visit` exists to
+        # save the second descent.
         self.instructions, self.controls, self.states = \
             qualified_declarations(node)
-        self._trajectory = []
         self._at = {}
         self._every = []
-        if self.controls and not (base is not None
-                                  and base.mode == 'running'):
-            _refuse_control_without_a_run(node, self.controls)
-        if clocked:
-            # The clocked executor is imported HERE, and nowhere else: a
-            # model that declares no State never loads it, exactly as a
-            # model that declares no running time never loads the run.
-            from .clocked import Clocked
-
-            self._clocked = Clocked(
-                self, node,
-                {identifier: driver.declaration
-                 for identifier, driver in self.drivers.items()},
-                self.states, self.instructions, state=state, record=record)
-            if meshes:
-                node.build_stls()
-            return
-        self._bind_initial(state)
-        if base is not None and base.mode == 'running':
-            # The running engine and the compile step are imported HERE,
-            # and nowhere else: a model that declares no running time
-            # never loads either (capability `cli-startup-cost`). The
-            # construction that follows is design.md section 4 -- the
-            # untimed rest render above, the bank read off the tree, the
-            # program compiled from what that render solved, the initial
-            # snapshot, and then the run's own binding of the whole bank.
-            from .run import Run
-
-            self._run = Run(self, record)
+        self._machine = Machine(
+            self, node, self.drivers, self.states, self.instructions,
+            state=state, record=record, controls=self.controls)
         if meshes:
             node.build_stls()
 
-    def _bind_initial(self, state):
-        """Bind the declared defaults, overridden by `state=`, and render
-        once: the untimed rest pose every simulation starts from.
-
-        A name in `state` that is not a declared driver id is refused
-        here rather than delivered: a joint coordinate id among them is
-        refused too, because under a running root the initial
-        coordinates come from the rest pose and nowhere else.
-        """
-        for identifier, value in (state or {}).items():
-            try:
-                self.drivers[identifier].value = value
-            except KeyError:
-                known = ', '.join(sorted(self.drivers)) or 'none'
-                raise ValueError(
-                    f"state={{'{identifier}': ...}} names no declared "
-                    f'driver of {type(self.node).__name__}. An initial '
-                    f'state names a driver by its qualified id -- a joint '
-                    f"coordinate's initial value comes from the rest pose "
-                    f'the declared drivers produce, never from here; '
-                    f'declared: {known}.') from None
-        self.node.set_state(**self._binding())
-
-    @property
-    def running(self):
-        """Whether this simulation's root declares `Time.running()`, and
-        the run therefore owns its coordinates."""
-        return self._run is not None
-
-    @property
-    def clocked(self):
-        """Whether this simulation's tree declares a `State`, and a
-        request therefore solves its own events."""
-        return self._clocked is not None
-
     @property
     def identity(self):
-        """The clocked machine's identity, the string every document
-        producer publishes as `clocked.identity` for the same model.
+        """The machine's identity, the string every document producer
+        publishes for the same model.
 
-        A consumer recording requests through this simulation compares it
-        with an export's `clocked.identity`, and so refuses a recording
-        made over a machine that differs from the one the export carries.
-        It describes the MACHINE and not the bank: `state=`, a request,
+        A consumer recording runs through this simulation compares it
+        with an export's identity, and so refuses a recording made over
+        a machine that differs from the one the export carries. It
+        describes the MACHINE and not the bank: `state=`, a run,
         `restore` and `reset` leave it as it was. The producers compile
         their machine by constructing a simulation, so the two strings are
         one value by construction.
-
-        Refused by name over a root that is not clocked.
         """
-        return self._clocked_only('identity').identity
-
-    @property
-    def tick(self):
-        """The integer tick this simulation stands at.
-
-        Refused over a CLOCKED root: there is no cadence to count, and a
-        state moves on requests.
-        """
-        self._not_clocked('tick')
-        return self._tick
-
-    @tick.setter
-    def tick(self, value):
-        self._tick = value
-
-    def _not_clocked(self, what):
-        """Refuse `what` over a clocked root, by name."""
-        if self._clocked is None:
-            return
-        raise TypeError(
-            f'{what} belongs to a simulation with a CLOCK, and '
-            f'{type(self.node).__name__} is CLOCKED: its tree declares a '
-            f'State, it declares no time base, and it has no cadence. A '
-            f'clocked model moves on requests -- sim.move(input, by=...), '
-            f'and sim.trigger(name) for the one an instruction states -- '
-            f'and every event on a request path is solved exactly. '
-            f'Read sim.state, sim.commits and the request they return.')
-
-    def _clocked_only(self, what):
-        """The clocked machine, or `what` refused by name over a root that
-        is not clocked."""
-        if self._clocked is not None:
-            return self._clocked
-        message = (
-            f'{what} belongs to a CLOCKED simulation, and '
-            f'{type(self.node).__name__} is not clocked: nothing in its '
-            f'tree declares a State, so it compiles no clocked machine and '
-            f'its document carries no clocked.identity.')
-        if self._run is not None:
-            message += (
-                ' Under Time.running() the compiled program carries its '
-                'own identity: sim.program.identity.')
-        raise TypeError(message)
-
-    def _running(self, what):
-        self._not_clocked(what)
-        if self._run is None:
-            raise TypeError(
-                f'{what} belongs to a RUNNING simulation, and '
-                f'{type(self.node).__name__} declares no time base or a '
-                f'looping one. Declare time = Time.running() on the root '
-                f'to have the simulation own its coordinates, retain their '
-                f'history and take commands.')
-        return self._run
+        return self._machine.identity
 
     ##############################################
-    # The running surface
+    # Signals and runs
 
-    def move(self, input_id, by=None, to=None, duration=None):
-        """Move a declared input BY a travel or TO a value.
+    def signal(self, name, to=None, by=None, duration=None):
+        """Send a signal: the declared input `name` carried straight from
+        where it stands to `to`, or by `by`, both in design units, over
+        `duration` seconds of machine time -- one second unless told.
 
-        Under a RUNNING root the move takes `duration` seconds and
-        returns the handle reporting what the run admits. Under a
-        CLOCKED root it is a REQUEST: a straight path from where the
-        input stands to where it is asked for, with every rising event
-        on it solved and committed in path order, and no duration at all
-        -- a state moves on requests, not on a clock.
+        Returns nothing and moves nothing: the signal starts at the
+        instant the clock stands at, and `run(seconds)` lets its time
+        pass. A new signal on an input replaces the one on its way.
+        `name` may be a declared instruction, which sends the signals it
+        states over its declared duration and takes no words of its own.
         """
-        if self._clocked is not None:
-            if duration is not None:
-                raise TypeError(
-                    f"move('{input_id}', duration={duration!r}) gives a "
-                    f'duration over a CLOCKED root, which has no clock '
-                    f'to spend it on. A request is a straight path from '
-                    f'where the input stands to where it is asked for; '
-                    f'drop the duration.')
-            return self._clocked.move(input_id, by=by, to=to)
-        return self._running('move()').move(input_id, by=by, to=to,
-                                            duration=duration)
+        self._machine.signal(name, to=to, by=by, duration=duration)
 
     @property
     def commits(self):
         """The bounded ring of committed events `record=` asked for, and
-        `()` when it asked for none. A request's own result is complete
+        `()` when it asked for none. A run's own result is complete
         either way."""
-        if self._clocked is not None:
-            return self._clocked.commits
-        return self._running('commits').commits
-
-    def rate(self, input_id, rate):
-        """Run a declared input at `rate` design units per simulated
-        second until released with `rate(input, 0)`."""
-        return self._running('rate()').rate(input_id, rate)
-
-    @property
-    def commands(self):
-        """The handles of the commands currently owning an input."""
-        return self._running('commands').commands
-
-    @property
-    def program(self):
-        """The compiled program the run integrates."""
-        return self._running('program').program
+        return self._machine.commits
 
     @property
     def initial(self):
         """The snapshot taken at construction, which is the rest pose."""
-        if self._clocked is not None:
-            return self._clocked.initial
-        return self._running('initial').initial
+        return self._machine.initial
 
     def snapshot(self):
         """This simulation's whole state as a value object."""
-        if self._clocked is not None:
-            return self._clocked.snapshot()
-        return self._running('snapshot()').snapshot()
+        return self._machine.snapshot()
 
     def restore(self, snapshot):
         """Put this simulation back to `snapshot`, refusing one taken
         over a different model before touching anything."""
-        if self._clocked is not None:
-            return self._clocked.restore(snapshot)
-        return self._running('restore()').restore(snapshot)
+        return self._machine.restore(snapshot)
 
     def reset(self):
         """Restore the initial snapshot."""
-        if self._clocked is not None:
-            return self._clocked.reset()
-        return self._running('reset()').reset()
+        return self._machine.reset()
 
     @property
     def state(self):
         """The current snapshot by qualified id, as a fresh dict, so a
-        caller holding one holds a value and not a view of the running
-        simulation.
-
-        Under a RUNNING root that is the run's whole bank -- every driver
-        AND every joint coordinate of the linked tree -- because under
-        that base the coordinates are the state. Under a CLOCKED root it
-        is every driver AND every state, and `time` is deliberately not
-        in it: a clocked root declares no time base. Under any other
-        root it is the driver bank, exactly as it always was."""
-        if self._clocked is not None:
-            return self._clocked.state
-        if self._run is not None:
-            return self._run.state
-        return {name: driver.value
-                for name, driver in sorted(self.drivers.items())}
-
-    @property
-    def trajectory(self):
-        """What was recorded, oldest first.
-
-        Under a running root that is the bounded ring `record=` asked
-        for, and `[]` when it asked for none; under any other root the
-        list every tick is appended to, as before."""
-        if self._run is not None:
-            return self._run.trajectory
-        return self._trajectory
-
-    @property
-    def crossings(self):
-        """Every jump surface met inside a tick, oldest first.
-
-        The bounded ring `record=` asked for, and `[]` when it asked for
-        none: each entry names the tick, the relation as written, the
-        driven coordinate, the primitive that jumped, the surface it
-        reached and the fraction of the tick at which it did.
-        """
-        return self._running('crossings').crossings
+        caller holding one holds a value and not a view of the
+        simulation: every driver, every state and the clock, `time`."""
+        return self._machine.state
 
     @property
     def stops(self):
-        """Every declared bound reached, oldest first.
-
-        The bounded ring `record=` asked for, and `[]` when it asked for
-        none. Under a RUNNING root each entry names the tick, the
-        coordinate that stopped, which bound it reached and that bound's
-        evaluated value, the fraction of the tick at which it was
-        reached, and the inputs the stop blocked.
-
-        Under a CLOCKED root it is the bounds requests stopped at, beside
-        `sim.commits`: a clocked model has no clock, but it does have
-        STOPS, and a reader counting strokes must not have to filter out
-        interlocks (OpenSpec change ``a-bound-stops-the-request``, design
-        section 11).
-        """
-        if self._clocked is not None:
-            return self._clocked.stops
-        return self._running('stops').stops
+        """Every declared bound reached, oldest first: the bounded ring
+        `record=` asked for, and `()` when it asked for none. Kept beside
+        `sim.commits`, so a reader counting strokes need not filter out
+        interlocks."""
+        return self._machine.stops
 
     @property
     def time(self):
-        """The exact instant this simulation stands at, in seconds.
-
-        Computed from the integer tick count on every access, never
-        accumulated: `k*dt` is a fixed point, and a float advanced by
-        `+= dt` drifts off the instant a scenario names (ADR-050's
-        reasoning applied to simulation time).
-
-        Under a CLOCKED root it is the BANKED clock of a root declaring
-        `Time.elapsed()`, and refused by name under one declaring no
-        time base (OpenSpec change ``time-without-running``, design
-        section 3).
-        """
-        if self._clocked is not None:
-            return self._clocked.time
-        return self._tick * self.dt
-
-    def _binding(self):
-        """The full snapshot as `set_state` takes it: every driver by
-        qualified id, plus the one global entry.
-
-        `time` is a driver like the rest, and under a simulation it is
-        this clock in SECONDS -- a machine executing instructions has no
-        period to normalize against, so the 0..1 `$t` timeline ADR-008
-        provides is the wrong thing to bind here. Outside a simulation
-        that path is untouched.
-        """
-        return dict(self.state, time=self.time)
+        """The exact instant this simulation stands at, in seconds: the
+        banked clock, which only a run moves."""
+        return self._machine.time
 
     @property
     def cadence_costs(self):
@@ -516,174 +269,116 @@ class Sim:
         return calls, (seconds / calls if calls else 0.0)
 
     def at(self, t):
-        """The registrar for instant `t`, in seconds."""
-        self._not_clocked('at()')
-        tick = self._ticks(t, 'instant')
-        if tick < self._tick:
+        """The registrar for instant `t`, in seconds: an absolute instant,
+        not before the one the machine stands at, whose actions run in
+        the run that reaches it, or in the next run when it is now."""
+        t = finite_seconds(t, 'instant')
+        if t < self.time:
             raise ValueError(
-                f'instant {t} is before current simulation time '
-                f'{self.time} (tick {self._tick})')
-        return _At(self, tick)
+                f'instant {t!r} is before current simulation time '
+                f'{self.time!r}')
+        return _At(self, t)
 
     def every(self, period, fn, *args):
-        """Call `fn(*args)` every `period` seconds of simulated time.
+        """Call `fn(*args)` at every whole multiple of `period` seconds
+        of machine time a run passes, the machine posed there.
 
         The arguments are bound now and the call deferred, which is
         exactly right for an assertion whose subject is a node: the
-        node is the same object at every tick, and what changes is the
-        snapshot bound into it.
+        node is the same object at every instant, and what changes is
+        the snapshot bound into it.
         """
-        self._not_clocked('every()')
-        ticks = self._ticks(period, 'period')
-        if ticks < 1:
-            # A cadence of no ticks is the one thing this cannot mean:
-            # "every tick" is period == dt, and the loop would divide
-            # by zero rather than say so.
+        period = finite_seconds(period, 'period')
+        if period <= 0:
             raise ValueError(
-                f'period {period} is shorter than one dt={self.dt} tick')
-        self._every.append(_Cadence(ticks, fn, args))
+                f'period must be a positive number of seconds, not '
+                f'{period!r}')
+        self._every.append(_Cadence(period, fn, args))
 
-    def trigger(self, name):
-        """Start the named instruction's ramps at the current tick.
+    def run(self, seconds):
+        """Let `seconds` of machine time pass, as ONE run: the clock and
+        every input with a signal on its way move together, every event
+        on the way is found and committed in the order it happens, and
+        the `Run` returned says what happened and where every signal got
+        to.
 
-        `name` is qualified the same way a driver id is: an instruction
-        declared on a child is `x_axis.Home`, one declared on the root
-        keeps its bare name. Its targets are class-local, so they
-        resolve against the declaring node's own path -- which is what
-        makes "home the X axis" home only the X axis.
+        The run is split at every instant an action or a cadence is due
+        inside it, the machine posed at each before what is due there is
+        called -- actions first, then cadences -- and the consecutive
+        runs reported as one. Splitting a run at an instant is the same
+        as two runs, so it changes no event.
 
-        Under a CLOCKED root the instruction is ONE REQUEST and this
-        RETURNS it: `by=` a `move` BY that travel, `targets=` a `move`
-        TO that value, both in design units, so a caller that pressed a
-        button holds exactly what a caller that moved the input holds.
-        The declared `duration` is not read -- a request is a path and
-        not an interval, and the duration says how long a CONSUMER draws
-        the transition (OpenSpec change ``play-the-instruction``, design
-        sections 1, 3, 4 and 6).
-        """
-        path, instruction = self._instruction(name)
-        if self._clocked is not None:
-            # ONE driver, because the machine's compile refused every
-            # other arity before this simulation existed. The resolution
-            # is the SAME `_instruction` and `_driver` the running and
-            # untimed paths use, so the unknown-name message is theirs
-            # by construction and not by imitation.
-            named = (instruction.by if instruction.relative
-                     else instruction.targets)
-            driver_name, amount = next(iter(named.items()))
-            input_id = '.'.join(path + (driver_name,))
-            self._driver(input_id, name)
-            if instruction.relative:
-                return self._clocked.move(input_id, by=amount)
-            return self._clocked.move(input_id, to=amount)
-        if self._run is not None:
-            # Under a running root an instruction is the run's own
-            # command: `targets=` a move TO each target, `by=` a move BY
-            # each travel, every input claimed before any of them starts.
-            return self._run.trigger(path, instruction, name)
-        ticks = self._ticks(instruction.duration,
-                            f"duration of instruction '{name}'")
-        for driver_name, amount in (instruction.targets
-                                    or instruction.by).items():
-            driver = self._driver('.'.join(path + (driver_name,)), name)
-            native = driver.declaration.native(amount)
-            if instruction.relative:
-                # A relative instruction ramps from where the driver
-                # stands, which is well defined over a driver bank under
-                # every time base.
-                native = driver.value + native
-            driver.ramp_to(native, ticks, self._tick)
-        if ticks == 0:
-            # A zero-tick ramp is complete at the trigger instant. Rebind
-            # once after every target has settled so the node sees one
-            # complete, internally consistent snapshot.
-            self.node.set_state(**self._binding())
+        It is still ONE run: a relation firing again and again with no
+        time passing between is judged over all of it, and where the machine refuses any of it -- a
+        piece, or a signal sent at an instant inside it -- the bank, the
+        signals on their way, the records, the pose and the actions
+        still to come are put back as they stood before the call, so
+        the same run can be made again. What a called function did
+        outside the machine is its own; an exception it raises leaves
+        the machine at the instant it was called."""
+        machine = self._machine
+        machine.checked_seconds(seconds)
+        asked = f'the run sim.run({seconds!r})'
+        start = machine.time
+        end = start + seconds
+        kept = machine.kept()
+        scheduled = {due: list(actions) for due, actions in self._at.items()}
+        fired = {}
+        refusing = []
+        try:
+            self._fire(start, refusing)
+            runs = []
+            instant = start
+            while True:
+                boundary = min(
+                    [due for due in self._at if instant < due < end]
+                    + [due for due in (slot.next_after(instant)
+                                       for slot in self._every)
+                       if due < end] + [end])
+                refusing.append(True)
+                runs.append(machine.run_to(boundary, asked, fired))
+                refusing.pop()
+                instant = machine.time
+                self._fire(instant, refusing)
+                if instant > start:
+                    # A cadence is called at the instants a run passes,
+                    # so a run of zero seconds calls none.
+                    for slot in self._every:
+                        if slot.due(instant):
+                            slot.run()
+                if instant >= end:
+                    break
+        except BaseException:
+            if refusing:
+                machine.put_back(kept)
+                self._at = scheduled
+            raise
+        from .executor import _merged
 
-    def run(self, duration):
-        """Step for `duration` seconds of simulated time.
+        return _merged(runs)
 
-        Actions already due at the current tick run first, so a
-        scenario opening with `at(0.0).trigger(...)` takes effect on
-        the first tick rather than one tick late. Then each tick
-        advances every program, binds the whole snapshot, records it,
-        and only then runs what was scheduled -- an action must see the
-        state its tick produced, never the one before it.
-        """
-        self._not_clocked('run()')
-        duration = finite_seconds(duration, 'duration')
-        if duration < 0:
-            raise ValueError(
-                f'duration must be non-negative, not {duration!r}')
-        end = self._tick + self._ticks(duration, 'duration')
-        self._fire(self._tick)
-        while self._tick < end:
-            if self._run is not None:
-                # One tick of design.md section 7: the increments the
-                # active commands admit, propagated over the compiled
-                # program, committed only once nothing refused them, and
-                # bound as the run.
-                self._run.advance()
-            else:
-                self._tick += 1
-                states = {name: driver.advance(self._tick)
-                          for name, driver in sorted(self.drivers.items())}
-                self.node.set_state(**dict(states, time=self.time))
-                self._trajectory.append((self._tick, states))
-            self._fire(self._tick)
-            for slot in self._every:
-                if self._tick % slot.period_ticks == 0:
-                    slot.run()
-
-    def _fire(self, tick):
-        for action in self._at.pop(tick, []):
+    def _fire(self, instant, refusing=None):
+        """Call the actions due at `instant`. A signal an action of
+        `at(t).signal` sends is the machine's own: while it is being
+        sent, `refusing` says so, and its refusal is the run's."""
+        for action in self._at.pop(instant, []):
+            sends = refusing is not None and getattr(action, 'sends', False)
+            if sends:
+                refusing.append(True)
             action(self)
+            if sends:
+                refusing.pop()
 
-    def _ticks(self, value, what):
-        value = finite_seconds(value, what)
-        count = round(value / self.dt)
-        if abs(count * self.dt - value) > 1e-9:
-            raise ValueError(
-                f'{what} {value} is not a whole number of dt={self.dt} ticks')
-        return count
+    ##############################################
+    # Removed words, each refused with what to write
 
-    def _instruction(self, name):
-        try:
-            _, path, instruction = self.instructions[name]
-        except KeyError:
-            known = ', '.join(sorted(self.instructions)) or 'none'
-            raise KeyError(f"no instruction '{name}' declared anywhere in "
-                           f'{type(self.node).__name__}; declared: '
-                           f'{known}') from None
-        return path, instruction
-
-    def _driver(self, name, instruction_name):
-        try:
-            return self.drivers[name]
-        except KeyError:
-            known = ', '.join(sorted(self.drivers)) or 'none'
-            raise KeyError(f"instruction '{instruction_name}' targets driver "
-                           f"'{name}', which nothing in "
-                           f'{type(self.node).__name__} declares; declared: '
-                           f'{known}') from None
-
-
-def _refuse_control_without_a_run(node, controls):
-    """A control belongs to a RUNNING root, refused by name.
-
-    A control issues a movement request, and `trigger`, `move` and
-    `rate` -- the three the run accepts -- exist only under
-    `Time.running()`. An untimed root's `trigger` exists too, but posing
-    the pressed part from a target ramp is a different chrome and is out
-    of scope in this release, so the declaration is refused rather than
-    published as something a consumer cannot act on. The other place
-    this is refused is `serializer.symbolic_document`'s own walk, which
-    every publication passes through.
-    """
-    name = sorted(controls)[0]
-    declaring, _path, _control = controls[name]
-    raise TypeError(
-        f"{type(declaring).__name__} declares the control '{name}', and "
-        f"{type(node).__name__} declares no running time base. A control "
-        f"is how a person issues a movement request, and only a running "
-        f"simulation takes one: declare time = Time.running() on the root, "
-        f"or drop the control.")
+    def __getattr__(self, name):
+        """A word this simulation no longer has, refused where it is
+        written with what to write instead: at once where it is read as
+        a value, and where it is called, with the words it was called
+        with."""
+        refused = refusals.simulation_member(name)
+        if refused is None:
+            raise AttributeError(
+                f'{type(self).__name__!r} object has no attribute {name!r}')
+        return refused

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
-// The clocked machine's change notification (OpenSpec
+// The machine's change notification (OpenSpec
 // `show-a-models-own-app`, design Decision 6): subscribe, notify, dispose,
 // on the shape of `AssemblyChangeNotifier` (`assembly.ts`, ADR-049). The
 // notification carries no value: it means that what a page last read of

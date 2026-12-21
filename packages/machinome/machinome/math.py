@@ -5,15 +5,15 @@
 """The expression vocabulary of machinome's expression language: one
 semantics, three faces.
 
-Everything here computes under BOTH of AssemblyNode.time's two faces,
-and under the declarative parameter algebra as well:
+Everything here computes under BOTH faces of a driver's value, and
+under the declarative parameter algebra as well:
 
-- numeric, under set_keyframe() (tests, keyframe renders): self.time
+- numeric, under set_keyframe() (tests, keyframe renders): a driver
   is a plain float, and these functions compute with Python's stdlib
   math -- in DEGREES, matching the expression language (sin(90) == 1.0,
   asin(0.5) == 30.0, atan2 returns degrees).
 
-- symbolic, in the viewer/build path: time and drivers carry native
+- symbolic, in the viewer/build path: drivers carry native
   shared graphs, the core's own type
   (`machinome.expression_graph.GraphValue`). These functions return call
   nodes over operand references, never expanded text. A value a modelling
@@ -28,7 +28,7 @@ and under the declarative parameter algebra as well:
   the numeric face above -- when the node is constructed.
 
 Only used for genuinely non-linear kinematics; a linear expression in
-self.time (e.g. `720.0 * self.time`) already survives symbolically
+a driver (e.g. `720.0 * self.crank`) already survives symbolically
 through the graph facade's operator overloads and needs none of this.
 
 Two layers, and the distinction between them matters:
@@ -626,8 +626,8 @@ def when(condition, something, otherwise, /):
     Published, the choice is the language's own conditional, ``(C ? A :
     B)``, with ``C`` always a comparison (``(c != 0)`` for a condition that
     is not one), in a document of format 15. Wherever a symbolic value is
-    evaluated -- by the framework, by the running and clocked engines,
-    by the browser viewer and by the language's native evaluators -- only
+    evaluated -- by the framework, by its simulation, by the browser
+    viewer and by the language's native evaluators -- only
     the chosen side counts: a side not chosen that divides by zero or takes
     the root of a negative raises nothing and puts no NaN in the result.
     Called with plain numbers, Python computes both arguments before
@@ -639,11 +639,9 @@ def when(condition, something, otherwise, /):
     is built.
 
     It chooses between values. It does not choose which parts exist or
-    what shape they have. In a running law, a ``Follow`` envelope or a
-    clocked bound, a side that itself jumps (a comparison, ``floor``,
-    ``ceil``, ``sign``, ``%`` or another ``when``) is refused when the
-    machine is built; a running machine's declared range bound admits one,
-    as it admits any jump.
+    what shape they have. In a bound the simulation follows, a side that
+    itself jumps (a comparison, ``floor``, ``ceil``, ``sign``, ``%`` or
+    another ``when``) is refused when the machine is built.
     """
     choose = _chooser(something, otherwise)
     decided = _decided(condition)

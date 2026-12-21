@@ -10,7 +10,7 @@ stated as `x + (-TRAVEL - x) * (h >= 1)` and `x + (TRAVEL - x) * (h >=
 their colour by state with `color_when` (`simulation/common/optics.py`,
 `simulation/interior/furnishings.py`).
 
-`Bench` is that seat written with `when`, under an event-driven root as
+`Bench` is that seat written with `when`, under a root with a `State` as
 the car's is; `IdiomBench` is the same seat written as the car writes it.
 `Lamp` is a posed root whose glass chooses the car's dome lamp colours
 with `when`, and whose marker turns by a conditional over animation time;
@@ -110,7 +110,7 @@ class Glass(Solid2Node):
 
 
 class Marker(Solid2Node):
-    """A pointer whose turn is chosen over animation time."""
+    """A pointer whose turn is chosen over a phase driver."""
 
     def render(self):
         return cube([2, 10, 2], center=True)
@@ -120,12 +120,13 @@ class Lamp(AssemblyNode):
     """The dome lamp, its colour chosen with `when`."""
 
     switch = Driver(default=0.0, range=(0.0, 1.0))
+    phase = Driver(default=0.0, range=(0.0, 1.0))
     glass = Glass()
     marker = Marker()
 
     def simulate(self):
         self.glass.color = when(self.switch > 0.5, LIT, DARK)
-        self.marker.rotate(when(self.time < 0.5, 90 * self.time, 45),
+        self.marker.rotate(when(self.phase < 0.5, 90 * self.phase, 45),
                            [0, 0, 1])
         self.marker.translate([20, 0, 0])
 
@@ -134,11 +135,12 @@ class IdiomLamp(AssemblyNode):
     """The same lamp with `color_when` and the multiplication idiom."""
 
     switch = Driver(default=0.0, range=(0.0, 1.0))
+    phase = Driver(default=0.0, range=(0.0, 1.0))
     glass = Glass()
     marker = Marker()
 
     def simulate(self):
         self.glass.color = color_when(self.switch > 0.5, on=LIT, off=DARK)
-        self.marker.rotate(90 * self.time * (self.time < 0.5)
-                           + 45 * (self.time >= 0.5), [0, 0, 1])
+        self.marker.rotate(90 * self.phase * (self.phase < 0.5)
+                           + 45 * (self.phase >= 0.5), [0, 0, 1])
         self.marker.translate([20, 0, 0])

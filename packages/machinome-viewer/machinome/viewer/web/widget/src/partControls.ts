@@ -116,6 +116,54 @@ function requireVector(refuse: (why: string) => never,
   return [value[0], value[1], value[2]];
 }
 
+/** What a document of the one form says of the coordinates its controls
+ * move: each coordinate's declared `unit` and `domain`, read off the
+ * controls that name it, as the program of an earlier version published
+ * them. A control whose `unit` or `domain` cannot be read, or two that
+ * disagree on one coordinate, are refused by name. */
+export function controlCoordinates(document: Manifest,
+                                   sourceUrl: string): ControlProgramView {
+  const coordinates: Record<string, { unit: string | null;
+                                      domain: string }> = {};
+  const table = document.controls;
+  if (table === undefined || table === null || typeof table !== 'object'
+      || Array.isArray(table)) {
+    return { coordinates };
+  }
+  for (const [name, entry] of Object.entries(table as Record<string, unknown>)) {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+      continue;
+    }
+    const control = entry as Record<string, unknown>;
+    const refuse = (why: string): never => {
+      throw new Error(
+        `${sourceUrl} declares the control "${name}" ${why}. Refusing the `
+        + 'document rather than presenting a control the viewer cannot '
+        + 'resolve.');
+    };
+    if (control.unit !== null && typeof control.unit !== 'string') {
+      refuse(`whose "unit" is ${shown(control.unit)}, which is neither a `
+             + 'unit nor null');
+    }
+    if (control.domain !== 'rotational' && control.domain !== 'translational') {
+      refuse(`whose "domain" is ${shown(control.domain)}, which is neither `
+             + '"rotational" nor "translational"');
+    }
+    if (typeof control.coordinate !== 'string') continue;
+    const unit = control.unit as string | null;
+    const domain = control.domain as string;
+    const known = coordinates[control.coordinate];
+    if (known !== undefined && (known.unit !== unit || known.domain !== domain)) {
+      refuse(`naming the coordinate ${shown(control.coordinate)} with the `
+             + `unit ${shown(unit)} and the domain ${shown(domain)}, where `
+             + `another control names it with ${shown(known.unit)} and `
+             + `${shown(known.domain)}`);
+    }
+    coordinates[control.coordinate] = { unit, domain };
+  }
+  return { coordinates };
+}
+
 /** Read, validate and order a document's `controls` table (design D1).
  *
  * Every refusal names the document, the control's key and the offending
@@ -249,12 +297,16 @@ export function readControls(
 
     // D6's one condition, corrected at review: the joint's placement
     // must be the LEADING RUN of its node's operations -- zero or more
-    // translations and then the rotation naming this coordinate -- so
-    // that `axis` and `origin`, which the framework publishes in the
-    // node's OWN frame, really are in the frame `matrixWorld` maps from.
-    // Both shapes the producer publishes qualify: `r` alone for a joint
-    // through its node's placed origin, and `t(-a), r, t(a)` for a
-    // `Revolute(at=a)`, whose entry publishes `origin = a`.
+    // translations and then the rotation of this freedom -- so that
+    // `axis` and `origin`, which the framework publishes in the node's OWN
+    // frame, really are in the frame `matrixWorld` maps from. Both shapes
+    // the producer publishes qualify: `r` alone for a joint through its
+    // node's placed origin, and `t(-a), r, t(a)` for a `Revolute(at=a)`,
+    // whose entry publishes `origin = a`. A coordinate is named by its
+    // part's path, which no expression reads: the placement is posed by
+    // an INPUT: a turn's or a slide's own input through its published
+    // `per_unit`; a button, which states no ratio, any one input of the
+    // document's.
     let operationSpan: readonly [number, number] | undefined;
     if (control.operation_span !== undefined) {
       const span = control.operation_span;
@@ -267,38 +319,55 @@ export function readControls(
       const block = jointNode.operations.slice(span[0], span[1]);
       const roots = bindingTable(document, sourceUrl).roots();
       const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
-      const scalar = (expression: string, slope: number, offset: number): boolean => {
-        const affine = affineCoordinate(expression, control.coordinate, roots);
-        return affine !== null && near(affine[0], slope) && near(affine[1], offset);
-      };
       const direction = normalize3(axis);
-      const isTranslation = block.length === 1 && block[0][0] === 't'
-        && block[0][1].every((expression, i) => scalar(expression, direction[i], 0));
-      const r = block.length === 3 ? block[1] : block[0];
-      const isRotation = r[0] === 'r' && scalar(r[1], 1, 0)
-        && r[2].every((value, i) => near(value, direction[i]))
-        && (block.length === 1 && origin.every(value => near(value, 0))
-          || block.length === 3 && block[0][0] === 't' && block[2][0] === 't'
-            && block[0][1].every((expression, i) => scalar(expression, 0, -origin[i]))
-            && block[2][1].every((expression, i) => scalar(expression, 0, origin[i])));
+      const posing = input !== null ? [input] : drivers;
+      const placedBy = (name: string, ratio: number | null): boolean => {
+        // `ratio` null: any slope but none, as a button states no ratio.
+        const scalar = (expression: string, slope: number | null,
+                        offset: number): boolean => {
+          const affine = affineCoordinate(expression, name, roots);
+          return affine !== null && near(affine[1], offset)
+            && (slope === null ? affine[0] !== 0 : near(affine[0], slope));
+        };
+        const moving = (component: number): number | null =>
+          ratio === null ? (near(component, 0) ? 0 : null) : component * ratio;
+        const isTranslation = block.length === 1 && block[0][0] === 't'
+          && block[0][1].every((expression, i) => {
+            const slope = moving(direction[i]);
+            return slope === 0 ? scalar(expression, 0, 0)
+              : scalar(expression, slope, 0);
+          });
+        const r = block.length === 3 ? block[1] : block[0];
+        const isRotation = r[0] === 'r' && scalar(r[1], ratio, 0)
+          && r[2].every((value, i) => near(value, direction[i]))
+          && (block.length === 1 && origin.every(value => near(value, 0))
+            || block.length === 3 && block[0][0] === 't' && block[2][0] === 't'
+              && block[0][1].every((expression, i) => scalar(expression, 0, -origin[i]))
+              && block[2][1].every((expression, i) => scalar(expression, 0, origin[i])));
+        return isTranslation || isRotation;
+      };
       const domain = (program.coordinates[control.coordinate] as { domain?: string }).domain;
       if (kind === 'slide' && domain !== 'translational'
           || kind === 'turn' && domain !== 'rotational') {
         refuse(`whose ${kind} requires a ${kind === 'slide' ? 'translational' : 'rotational'} placement, not ${shown(domain)}`);
       }
-      if (!(isTranslation && domain === 'translational'
-            || isRotation && domain === 'rotational')) {
-        refuse(`whose operation span ${shown(span)} is not the complete placement of ${shown(control.coordinate)}`);
+      const r = block.length === 3 ? block[1] : block[0];
+      const shaped = domain === 'translational'
+        ? block.length === 1 && block[0][0] === 't'
+        : r[0] === 'r';
+      if (!shaped || !posing.some((name) => placedBy(name, perUnit))) {
+        refuse(`whose operation span ${shown(span)} is not the complete `
+               + `placement of ${shown(control.coordinate)}, posed by `
+               + `${input !== null ? shown(input) : 'any one input'}`
+               + `${perUnit === null ? '' : ` at ${perUnit} a unit`}`);
       }
     } else if (kind === 'slide') {
       refuse('whose sliding placement requires an operation span');
-    } else if (leadingRotation(jointNode) !== control.coordinate) {
-      const placement = leadingRotation(jointNode);
-      refuse(`whose joint ${pathOf(joint)} is not posed by `
-             + `${shown(control.coordinate)} as the leading run of its own `
-             + 'operations -- zero or more translations and then one '
-             + `rotation over that coordinate; it is posed by `
-             + `${placement === null ? 'no leading rotation' : shown(placement)}`);
+    } else if (leadingRotation(jointNode) === null) {
+      refuse(`whose joint ${pathOf(joint)} is not posed by a rotation as the `
+             + 'leading run of its own operations -- zero or more '
+             + 'translations and then one rotation; it is posed by no '
+             + 'leading rotation');
     }
 
     // JSON preserves path boundaries even if a node name contains a

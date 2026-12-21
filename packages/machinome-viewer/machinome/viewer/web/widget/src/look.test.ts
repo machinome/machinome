@@ -33,11 +33,10 @@ import * as flexibleModule from './flexible';
 import { MaterialPresentation, drawOrderSort, placeOf } from './presentation';
 import { assertRenderable } from './viewer';
 import { bindingTable } from './bindings';
-import { clockedScope } from './run/pose';
+import { bankScope } from './runtime/pose';
 import type { Manifest, ManifestNode } from './types';
 import posedFixture from '../../../../../tests/fixtures/materials/posed/manifest.json';
-import runningFixture from '../../../../../tests/fixtures/materials/running/manifest.json';
-import clockedFixture from '../../../../../tests/fixtures/materials/clocked/manifest.json';
+import countingFixture from '../../../../../tests/fixtures/materials/counting/manifest.json';
 import receipt from '../../../../../tests/fixtures/materials/receipt.json';
 
 const C = colorModule as any;
@@ -102,7 +101,7 @@ async function mounted(document: Manifest = posed()) {
   const owner = new MaterialPresentation();
   const tree = new T.WidgetTree(document.root, '/', null, table, undefined, owner);
   await tree.loaded;
-  const scope = (bank: Record<string, number>) => clockedScope(bank, 0, table);
+  const scope = (bank: Record<string, number>) => bankScope(bank, 0, table);
   tree.update(scope({ switch: 0 }));
   return { tree, owner, table, scope };
 }
@@ -246,34 +245,22 @@ describe('a part that lets light through (Decision 2)', () => {
 // ---------------------------------------------------------------------
 // Design Decision 5: admission, the chosen look and inheritance.
 
-describe('a document of version 16 (Decision 5)', () => {
+describe('a document of the one form (Decision 5)', () => {
   it.each([
-    ['posed', posedFixture, false, false],
-    ['running', runningFixture, false, true],
-    ['clocked', clockedFixture, true, false],
-  ])('reads the standard-produced %s document as its own kind', (_name, raw, clocked, running) => {
-    const loaded = assertRenderable(structuredClone(raw) as unknown as Manifest, '/cabin.json');
-    expect(loaded.machine !== null).toBe(clocked);
-    expect(loaded.program !== null).toBe(running);
+    ['posed', posedFixture],
+    ['counting', countingFixture],
+  ])('reads the standard-produced %s document with its machine', (_name, raw) => {
+    const document = structuredClone(raw) as unknown as Manifest;
+    expect(document.version).toBe(17);
+    const loaded = assertRenderable(document, '/cabin.json');
+    expect(loaded.machine).not.toBeNull();
   });
 
-  it('refuses a look object in a document declaring version 15, naming the version and the node', () => {
-    const document = { ...posed(), version: 15 };
-    expect(() => assertRenderable(document, '/cabin.json')).toThrow(/node floor.*version 16.*15|node floor.*15.*version 16/);
-  });
-
-  it('refuses a choice with a look-object side below version 16, naming the version and the node', () => {
-    const document = posed();
-    for (const name of ['floor', 'seat', 'knob', 'front', 'rear', 'filmed', 'trim']) {
-      nodeAt(document, [name]).color = name === 'trim' ? null : '#112233';
+  it('refuses a document of a version before 17 by its version, before its looks are read', () => {
+    for (const version of [14, 15, 16]) {
+      expect(() => assertRenderable({ ...posed(), version } as never, '/cabin.json'),
+        `version ${version}`).toThrow(new RegExp(`version ${version}.*17`));
     }
-    nodeAt(document, ['trim', 'glass']).color = '#112233';
-    for (const version of [14, 15]) {
-      expect(() => assertRenderable({ ...document, version }, '/cabin.json'),
-        `version ${version}`).toThrow(new RegExp(`node lens.*(version 16.*${version}|${version}.*version 16)`));
-    }
-    // The same document at 16 is read.
-    expect(() => assertRenderable({ ...document, version: 16 }, '/cabin.json')).not.toThrow();
   });
 
   it.each([
@@ -437,7 +424,7 @@ describe('the look a part shows (Decision 5)', () => {
     const NONE = { coat: 0, coatRoughness: 0.03, sheen: 0, sheenRoughness: 0.5, sheenColor: '#ffffff' };
     const choice = { when: 'switch', on: CHROME, off: GLASS };
     const table = bindingTable({ drivers: {}, bindings: [] } as unknown as Manifest, '/m.json');
-    const scope = (value: number) => clockedScope({ switch: value }, 0, table);
+    const scope = (value: number) => bankScope({ switch: value }, 0, table);
     expect(C.resolveLook(choice, scope(0), 'knob')).toEqual({ color: '#eef3f2', metalness: 0, roughness: 0.5, transmission: 1, ...NONE });
     expect(C.resolveLook(choice, scope(-2), 'knob')).toEqual({ color: '#e1e5de', metalness: 1, roughness: 0.05, transmission: 0, ...NONE });
     expect(C.initialLook(choice)).toEqual({ color: '#eef3f2', metalness: 0, roughness: 0.5, transmission: 1, ...NONE });
@@ -459,8 +446,14 @@ describe('the look a part shows (Decision 5)', () => {
 
   it('a flexible part switches between see-through and opaque on the same body', async () => {
     const document: Manifest = {
-      format: 'machinome-export', version: 16, animation: { fps: 30, frames: 360 },
+      format: 'machinome-export', version: 17,
       drivers: { powered: { default: 0, range: null, unit: null, scale: null, dtype: null } },
+      states: {},
+      machine: {
+        identity: 'spring', clock: 'time', own: '_own', commits: [], bounds: [],
+        limits: { crossing_tolerance: 1e-12, max_crossings: 1000 },
+        rates: [], plays: [],
+      },
       root: { name: 'root', type: 'assembly', operations: [],
         color: { when: 'powered', on: CHROME, off: GLASS },
         children: [{ name: 'spring', type: 'part', color: null, operations: [], flexible: {
@@ -475,7 +468,7 @@ describe('the look a part shows (Decision 5)', () => {
     const table = bindingTable(document, '/spring.json');
     const tree = new T.WidgetTree(document.root, '/', null, table, undefined, new MaterialPresentation());
     await tree.loaded;
-    const scope = (powered: number) => clockedScope({ powered }, 0, table);
+    const scope = (powered: number) => bankScope({ powered }, 0, table);
     tree.update(scope(0));
     const spring = meshOf(tree.children[0]), place = placeOf(spring);
     expect(drawnValues(spring.material as THREE.Material)).toMatchObject({ color: 'eef3f2', transparent: true, depthWrite: false });

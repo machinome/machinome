@@ -413,21 +413,6 @@ describe('the flat pass', () => {
       ids.forEach((id, i) => same(valueOf(id, scope), expected[i]));
     });
 
-    it('E12 profileOverlap in an entry, with profiles in the scope, stays with the walk', () => {
-      const square = {
-        points: [[0, 0], [1, 0], [1, 1], [0, 1]] as const,
-        polygons: [[0, 1, 2, 3]],
-      };
-      const d = doc([['_x12', '(a * 2)'], ['_p12', 'profileOverlap(0, 0, 0, 0, 0, 0, a, 0)']]);
-      const scope: EvalScope = { ...scopeOf({ a: 0.5 }, d.map), profiles: [square] };
-      const ids = ['_x12', '_p12'].map((name) => d.name(name));
-      const expected = reference(ids, scope);
-      prepareFlatPass(scope);
-      expect(flatPassServes(d.name('_x12'))).toBe(true);
-      expect(flatPassServes(d.root('_p12'))).toBe(false);
-      ids.forEach((id, i) => same(valueOf(id, scope), expected[i]));
-    });
-
     it('E13 random() in an entry stays with the walk: a new value each pass', () => {
       const d = doc([['_x13', '(a * 2)'], ['_r13', 'random()']]);
       const seen = new Set<unknown>();

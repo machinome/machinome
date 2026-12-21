@@ -53,8 +53,8 @@ ACTIONS = {
 }
 #: Actions that end on their own; every other action spans its cue.
 UNSPANNED = ('move', 'type', 'emphasize')
-#: How a document's model time runs: a posed loop, or a clocked take.
-TIME_MODES = ('normalized-loop', 'take')
+#: The machine's clock, by its id in a bank.
+CLOCK = 'time'
 #: Seconds within which a model time the reader adds itself, a mark plus its
 #: `plus`, is still inside the take. The take's own sums (each step's at, the
 #: length, the marks) are exact and held with no tolerance (ADR-016).
@@ -72,11 +72,27 @@ def check_document(document, manifest=None, sources=None):
     if declared != FORMAT:
         raise MovieError(f'Unsupported movie format: {declared}; this package writes and checks '
                          f'{FORMAT}')
+    _refuse_time_mode(document)
     error = best_match(_VALIDATOR.iter_errors(document))
     if error is not None:
         raise MovieError(f'The movie document is invalid at {_where(document, error.absolute_path)}: '
                          f'{error.message}')
     _Semantics(document, manifest, sources or {}).check()
+
+
+def _refuse_time_mode(document):
+    """A document of this format that writes `model.timeMode` was written
+    before this build, which writes none: refused before its schema is
+    read, a loop's naming `Take`."""
+    model = document.get('model')
+    if not isinstance(model, dict) or 'timeMode' not in model:
+        return
+    if model['timeMode'] == 'normalized-loop':
+        raise MovieError('model.timeMode is normalized-loop: the document films a loop, which this '
+                         'build does not read; a film of a machine is a Python movie declaring a '
+                         'Take, evaluated again')
+    raise MovieError(f"model.timeMode is {json.dumps(model['timeMode'])}: the document was written "
+                     f"before this build, which writes no time mode; evaluate the movie again")
 
 
 def _where(document, path):
@@ -106,7 +122,7 @@ class _Semantics:
         self.document, self.sources, self.manifest = document, sources, manifest
         self.paths = None if manifest is None else _paths(manifest.get('root') or {})
         self.stage = document['stage']
-        #: The take's length in take seconds, for a take document.
+        #: The take's length in take seconds.
         self.length = None
 
     def check(self):
@@ -206,36 +222,26 @@ class _Semantics:
             raise MovieError(f'{where}: its module {module} is not listed in stage.modules')
 
     ##########################################
-    # A clocked take (docs/movie-document.md, "The take")
+    # The take (docs/movie-document.md, "The take")
 
     def check_take(self):
         document = self.document
-        mode, take = document['model']['timeMode'], document.get('take')
-        if mode not in TIME_MODES:
-            raise MovieError(f"model.timeMode '{mode}' is not a time mode; a document films a "
-                             f"normalized-loop or a take")
-        if mode == 'normalized-loop':
-            if take is not None:
-                raise MovieError('take: a normalized-loop document carries no take block; a take '
-                                 'block belongs to a document whose model.timeMode is take')
-            return
-        if take is None:
-            raise MovieError('model.timeMode is take, and the take block is missing; a take '
-                             'document carries the steps it films and what the machine did')
+        take = document['take']
         drivers = known = None
         if self.manifest is not None:
-            clocked = self.manifest.get('clocked')
-            if not isinstance(clocked, dict):
-                raise MovieError('model.timeMode is take, and the export publishes no clocked '
-                                 'machine (its manifest has no clocked block)')
-            if take['identity'] != clocked.get('identity'):
+            machine = self.manifest.get('machine')
+            if 'program' in self.manifest or not isinstance(machine, dict):
+                held = 'a program block' if 'program' in self.manifest else 'no machine block'
+                raise MovieError(f'take: the export publishes no machine (its manifest has {held}): '
+                                 f'it was made before every model was exported as one machine; '
+                                 f'export the model again with machinome export')
+            if take['identity'] != machine.get('identity'):
                 raise MovieError(f"take.identity {take['identity']} differs from the machine the "
-                                 f"export publishes, clocked.identity {clocked.get('identity')}; "
+                                 f"export publishes, machine.identity {machine.get('identity')}; "
                                  f"the document was recorded against another machine")
             drivers = set(self.manifest.get('drivers') or {})
-            if clocked.get('clock'):
-                drivers.add(clocked['clock'])
-            known = drivers | set(self.manifest.get('states') or {})
+            known = (drivers | set(self.manifest.get('states') or {})
+                     | {machine.get('clock') or CLOCK} | _memory(machine))
         # Take time is the exact sum of the written durations (ADR-016): each
         # step's at, the length and every mark are held to it with no
         # tolerance.
@@ -262,18 +268,22 @@ class _Semantics:
             raise MovieError(f"model.expectedDurationSeconds is {declared} s, and the take's steps "
                              f"end at {end} s; a take document lasts its take")
         initial = take['initial']
+        if CLOCK not in initial:
+            raise MovieError(f"take.initial lacks '{CLOCK}', the machine's clock; a take's bank "
+                             f"holds the clock beside every driver and state of its machine")
         if known is not None:
-            # The identity is checked above, so a bank that is not the
-            # machine's drivers and states is a damaged record, not another
-            # machine's (ADR-011, amended).
+            # The identity is checked above, so a bank that is not the ids
+            # the machine banks is a damaged record, not another machine's
+            # (ADR-011, amended).
             for name in sorted(known - set(initial)):
-                raise MovieError(f"take.initial lacks '{name}', a driver or state of the machine "
-                                 f"the export publishes; a take's bank holds every driver and state "
-                                 f"of its machine and nothing else")
+                raise MovieError(f"take.initial lacks '{name}', which the machine the export "
+                                 f"publishes banks; a take's bank holds every driver and state of "
+                                 f"its machine, its clock and what it keeps, and nothing else")
             for name in sorted(set(initial) - known):
-                raise MovieError(f"take.initial holds '{name}', which is not a driver or state of "
-                                 f"the machine the export publishes; a take's bank holds every "
-                                 f"driver and state of its machine and nothing else")
+                raise MovieError(f"take.initial holds '{name}', which the machine the export "
+                                 f"publishes does not bank; a take's bank holds every driver and "
+                                 f"state of its machine, its clock and what it keeps, and nothing "
+                                 f"else")
         # The step each mark follows: -1 for the initial bank, at 0.
         follows = {}
         for name, seconds in document.get('marks', {}).items():
@@ -295,13 +305,15 @@ class _Semantics:
                 raise MovieError(f"take.banks: {name} is not one of the marks "
                                  f"({', '.join(follows) or 'none'})")
         # The replay: the bank before a step is the one the step before it
-        # ended with; a step ends with its input at `end` and every commit's
-        # targets written.
+        # ended with; a step ends with its input at `end`, every commit's
+        # targets written and the clock at the time it started with plus its
+        # duration, added in floats as the machine adds it.
         bank, replayed = dict(initial), {-1: dict(initial)}
         for index, step in enumerate(take['steps']):
             bank[step['input']] = step['end']
             for commit in step['commits']:
                 bank.update(commit['targets'])
+            bank[CLOCK] = bank[CLOCK] + step['duration']
             replayed[index] = dict(bank)
         missing = object()
         for name, index in follows.items():
@@ -678,6 +690,17 @@ class _Semantics:
         else:
             yield 'model.from', model['from']
             yield 'model.to', model['to']
+
+
+def _memory(machine):
+    """The ids the machine banks for what it keeps of a `rate=` relation
+    and of a `Play`, as its `rates` and `plays` publish them."""
+    ids = set()
+    for rate in machine.get('rates') or []:
+        memory = rate.get('memory') or {}
+        ids |= {memory[key] for key in ('carried', 'since', 'rate') if key in memory}
+        ids |= set(memory.get('branches') or [])
+    return ids | {play['held'] for play in machine.get('plays') or [] if 'held' in play}
 
 
 def _paths(root):

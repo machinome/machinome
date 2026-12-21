@@ -1,11 +1,12 @@
-"""Layer 1: a clocked take, declared and recorded.
+"""Layer 1: a take, declared and recorded.
 
-A `Take` names the steps a clocked machine is asked to make and the marks
-its shots cut on; its class refuses by name what it cannot film; evaluation
-records the take once through the framework's simulation, twice
-identically, and the document check holds a take document to its export
-and to the replay of its steps. The fixture is the framework tutorial's
-clocked counter (`models/counter.py`), its take `Turns` and the movie
+A `Take` names the steps a machine is asked to make and the marks its shots
+cut on; its class refuses by name what it cannot film; evaluation records
+the take once through the framework's simulation, sending each step's
+signal and letting its duration pass, twice identically, and the document
+check holds a take document to its export and to the replay of its steps,
+the clock included. The fixture is the framework tutorial's counter
+(`models/counter.py`), its take `Turns` (`videos/turns.py`) and the movie
 `count`.
 """
 
@@ -30,15 +31,15 @@ from machinome.movie import (Camera, Chapter, Format, Frame, Loop, Mark, Move, M
                              evaluate)
 
 from models.counter import Counter
-from models.seesaw import Seesaw
+from models.two_cranks import TwoCranks
 from videos.count.movie import Count
-from videos.takes import Turns
+from videos.turns import Turns
 
 from conftest import PROJECT
 
 EXPORT = PROJECT / 'export' / 'counter'
 MANIFEST = json.loads((EXPORT / 'manifest.json').read_text())
-IDENTITY = MANIFEST['clocked']['identity']
+IDENTITY = MANIFEST['machine']['identity']
 RELATION = '(crank, units, tens) commits (units, tens)'
 
 
@@ -210,6 +211,17 @@ def test_steps_are_a_list():
                                 'steps': Trigger('Turn once')})
 
 
+def test_a_class_declared_on_loop_is_refused_naming_take():
+    # A machine's performance in a movie is written as a Take.
+    with refused('Playground', 'Loop', 'Take'):
+        class Playground(Loop):
+            model = Counter
+            export = 'fixtures/project/export/counter'
+            marks = {'rise': 5}
+            readiness = 'A loop of the counter.'
+            front = camera()
+
+
 def one_shot(model):
     class Only(Chapter):
         lines = Narration("The counter turns.")
@@ -256,21 +268,20 @@ def count():
     return evaluate(Count, name='count')
 
 
-def test_the_model_block_and_the_marks(count):
+def test_the_model_block_and_the_marks_name_no_time_mode(count):
     assert count['model'] == {
         'manifest': '../../export/counter/manifest.json',
         'expectedDurationSeconds': 8,
-        'timeMode': 'take',
         'sourceRevision': json.loads((EXPORT / 'manifest.json').read_text())['source']['revision'],
         'readiness': "Exported by machinome export; the drums count the crank's turns and carry."}
     assert count['marks'] == {'one': 2, 'nine': 6, 'ten': 8}
 
 
-def test_the_take_is_the_frameworks_requests_verbatim(count):
+def test_the_take_is_what_each_run_did_and_its_banks_hold_the_clock(count):
     recorded = count['take']
-    assert recorded['kind'] == 'clocked'
+    assert 'kind' not in recorded
     assert recorded['identity'] == IDENTITY
-    assert recorded['initial'] == {'crank': 0, 'tens': 0, 'units': 0}
+    assert recorded['initial'] == {'crank': 0, 'tens': 0, 'time': 0, 'units': 0}
     first, move, carry = recorded['steps']
     assert first == {'id': 'step-1', 'at': 0, 'duration': 2, 'input': 'crank', 'by': 360,
                      'origin': 0, 'end': 360, 'admitted': 360,
@@ -287,9 +298,9 @@ def test_the_take_is_the_frameworks_requests_verbatim(count):
     assert [c['targets'] for c in move['commits']] == [{'tens': 0, 'units': u} for u in range(2, 10)]
     assert carry['commits'] == [{'fraction': 1, 'value': 3600, 'targets': {'tens': 1, 'units': 0},
                                  'relations': [RELATION]}]
-    assert recorded['banks'] == {'one': {'crank': 360, 'tens': 0, 'units': 1},
-                                 'nine': {'crank': 3240, 'tens': 0, 'units': 9},
-                                 'ten': {'crank': 3600, 'tens': 1, 'units': 0}}
+    assert recorded['banks'] == {'one': {'crank': 360, 'tens': 0, 'time': 2, 'units': 1},
+                                 'nine': {'crank': 3240, 'tens': 0, 'time': 6, 'units': 9},
+                                 'ten': {'crank': 3600, 'tens': 1, 'time': 8, 'units': 0}}
 
 
 def test_the_shots_run_take_time_between_marks(count):
@@ -359,17 +370,44 @@ def camera():
     return Camera(position=(160, -260, 140), target=(0, 0, 20), fov=37)
 
 
-def test_a_request_the_framework_refuses():
+def test_a_signal_the_framework_refuses():
     trial = take(Trigger('Turn once'), Move('cranky', by=360, over=1), front=camera())
-    with refused('Take Trial', 'step-2', "Move('cranky', by=360, over=1)", 'cranky',
-                 'names no declared driver', 'declared: crank'):
+    with refused('Take Trial', 'step-2', "Move('cranky', by=360, over=1)", 'cranky', 'crank'):
         evaluate(movie_of(trial), name='trial')
+
+
+def test_the_clock_in_a_bank_is_the_machines_own_sum():
+    # Three steps of 1.2 s: the marks are the exact sums, and the clock the
+    # bank at the last mark holds is the one the machine added to.
+    document = evaluate(movie_of(decimal_steps()), name='trial')
+    written = json.loads(dumps(document))
+    assert written['marks'] == {'first': 1.2, 'second': 2.4, 'third': 3.6}
+    banks = written['take']['banks']
+    assert [banks[mark]['time'] for mark in ('first', 'second', 'third')] == [
+        1.2, 2.4, 3.5999999999999996]
+    assert repr(banks['third']['time']) == '3.5999999999999996'
+
+
+def test_a_step_to_where_its_input_stands_is_recorded():
+    # A film of a machine that only runs writes a Move to where its input
+    # stands: nothing travels, nothing halts it, and nothing is refused.
+    trial = take(Move(Counter.crank, to=0, over=3), front=camera())
+    assert trial.length == 3
+    step, = evaluate(movie_of(trial), name='trial')['take']['steps']
+    assert (step['origin'], step['end'], step['admitted'], step['stops']) == (0, 0, 0, [])
 
 
 def test_a_step_the_machine_stops_before_it_travels():
     trial = take(Trigger('Turn once'), Move(Counter.crank, by=-100, over=1), front=camera())
     with refused('Take Trial', 'step-2', 'Move(Counter.crank, by=-100, over=1)', 'handle.turn',
-                 'stop'):
+                 'blocked', 'stop'):
+        evaluate(movie_of(trial), name='trial')
+
+
+def test_an_instruction_that_moves_two_inputs_is_refused():
+    trial = take(Trigger('Turn once'), Trigger('Turn both'), model=TwoCranks,
+                 export='fixtures/project/export/two_cranks', front=camera())
+    with refused('Take Trial', 'step-2', "Trigger('Turn both')", 'crank', 'winder'):
         evaluate(movie_of(trial), name='trial')
 
 
@@ -389,44 +427,24 @@ def test_the_document_carries_the_exact_sums():
     assert [step['duration'] for step in written['take']['steps']] == [1.2, 1.2, 1.2]
     assert written['marks'] == {'first': 1.2, 'second': 2.4, 'third': 3.6}
     assert written['model']['expectedDurationSeconds'] == 3.6
-    assert '3.5999999999999996' not in dumps(document)
+    # The one float sum the document holds is the machine's clock at the
+    # last mark (finding 7 of the Curta film, kept for every take time).
+    assert dumps(document).count('3.5999999999999996') == 1
     check_document(document, manifest=MANIFEST)
 
 
-def test_a_take_on_an_export_with_no_clocked_machine():
-    trial = take(Trigger('Turn once'), export='fixtures/project/export/seesaw', front=camera())
-    with refused('Take Trial', 'clocked', 'export'):
+def manifest_without(*fields, **added):
+    """The counter's manifest with `fields` taken out and `added` put in."""
+    return {**{key: value for key, value in MANIFEST.items() if key not in fields}, **added}
+
+
+def test_a_take_on_an_export_made_before_the_one_form(tmp_path):
+    export = tmp_path / 'export'
+    export.mkdir()
+    (export / 'manifest.json').write_text(json.dumps(manifest_without('machine')))
+    trial = take(Trigger('Turn once'), export=str(export), front=camera())
+    with refused('Take Trial', 'export', 'machine', 'export the model again'):
         evaluate(movie_of(trial), name='trial')
-
-
-def test_a_take_on_a_model_the_framework_does_not_clock():
-    trial = take(Move('crank', by=1, over=1), model=Seesaw, front=camera())
-    with refused('Take Trial', 'Seesaw', 'clocked'):
-        evaluate(movie_of(trial), name='trial')
-
-
-def test_a_loop_on_a_clocked_export_is_refused():
-    class Wrong(Loop):
-        model = Counter
-        export = 'fixtures/project/export/counter'
-        readiness = 'A loop that is not one.'
-        front = camera()
-
-    class Only(Chapter):
-        lines = Narration("The counter turns.")
-        view = View(Wrong, camera=Wrong.front)
-        whole = Shot(Frame, {Frame.stage: view}, until=lines.end(), model=Wrong.run(0, 1))
-
-    class Trial(Movie):
-        title = "Trial"
-        status = "rehearsal"
-        learning_goal = "None."
-        format = Format(640, 360, fps=10)
-        narrator = Narrator(provider="elevenlabs", model="eleven_v3", voice="v")
-        only = Only()
-
-    with refused('animation.loop', 'Take'):
-        evaluate(Trial, name='trial')
 
 
 #: Two edits of the counter made after its export: a law changed with the
@@ -496,13 +514,14 @@ def test_the_evaluated_take_document_is_accepted(count):
 
 
 @pytest.mark.parametrize('change, names', [
-    (lambda d: d['model'].update(timeMode='clocked'), ['model.timeMode', "'clocked'"]),
-    (lambda d: d.pop('take'), ['model.timeMode', 'take', 'missing']),
-    (lambda d: d['take'].update(identity='0' * 64), ['take.identity', 'clocked.identity']),
+    (lambda d: d.pop('take'), ['take', 'required']),
+    (lambda d: d['take'].update(kind='clocked'), ['take', 'kind']),
+    (lambda d: d['take'].update(identity='0' * 64), ['take.identity', 'machine.identity']),
     (lambda d: d['take']['steps'][0].update(input='cranky'),
      ['take.steps[0]', 'step-1', 'input', 'cranky']),
     (lambda d: d['take']['initial'].pop('tens'), ['take.initial', 'tens']),
-    (lambda d: d['take']['initial'].update(time=0), ['take.initial', 'time']),
+    (lambda d: d['take']['initial'].pop('time'), ['take.initial', 'time']),
+    (lambda d: d['take']['banks']['ten'].update(time=9), ['take.banks.ten', 'ten', 'time']),
     (lambda d: d['take']['steps'][1].update(at=2.5), ['take.steps[1]', 'step-2', 'at']),
     (lambda d: d['take']['steps'][0].update(at=1), ['take.steps[0]', 'step-1', 'at']),
     (lambda d: d['take']['steps'][1].update(by=1), ['take.steps[1]', 'step-2', 'to', 'by']),
@@ -533,15 +552,53 @@ def test_a_take_document_is_refused_naming_its_fault(count, change, names):
         checked(mutated(count, change))
 
 
-def test_a_take_block_on_a_loop_document(count):
-    document = json.loads((Path(__file__).resolve().parents[1] / 'machinome' / 'movie' / 'js'
-                           / 'fixtures' / 'documents' / 'minimal.json').read_text())
-    document['take'] = copy.deepcopy(count['take'])
-    with refused('take', 'normalized-loop'):
-        check_document(document)
+def test_a_take_document_on_an_export_made_before_the_one_form(count):
+    with refused('export', 'machine', 'export the model again'):
+        checked(count, manifest=manifest_without('machine'))
+    with refused('export', 'program', 'export the model again'):
+        checked(count, manifest=manifest_without(program={}))
 
 
-def test_a_take_document_on_an_export_with_no_clocked_machine(count):
-    seesaw = json.loads((PROJECT / 'export' / 'seesaw' / 'manifest.json').read_text())
-    with refused('clocked', 'export'):
-        checked(count, manifest=seesaw)
+@pytest.mark.parametrize('mode, names', [
+    ('normalized-loop', ['model.timeMode', 'normalized-loop', 'Take']),
+    ('take', ['model.timeMode', 'evaluate the movie again']),
+])
+def test_a_document_that_writes_a_time_mode_is_refused_before_its_schema(count, mode, names):
+    # Written before this build: the schema would refuse it for its take
+    # block's kind, or for having none; the time mode is named first.
+    older = mutated(count, lambda d: d['model'].update(timeMode=mode))
+    if mode == 'take':
+        older['take']['kind'] = 'clocked'
+    else:
+        del older['take']
+    with refused(*names) as refusal:
+        checked(older)
+    assert 'kind' not in str(refusal.value) and 'required' not in str(refusal.value)
+
+
+def test_the_replay_adds_each_steps_duration_to_the_clock_as_the_machine_does():
+    document = evaluate(movie_of(decimal_steps()), name='trial')
+    assert document['take']['banks']['third']['time'] == 1.2 + 1.2 + 1.2
+    checked(document)
+    forged = mutated(document, lambda d: d['take']['banks']['third'].update(time=3.6))
+    with refused('take.banks.third', 'third', 'time'):
+        checked(forged)
+
+
+##############################################
+# The seesaw's take, which the fixture movies tour and minimal film
+
+def test_the_tour_films_the_seesaws_take_through_its_marks():
+    # Imported here: the seesaw's take is the tour's and the minimal
+    # movie's, and the counter's tests above do not need it.
+    from videos.tour.movie import Tour
+
+    document = evaluate(Tour, name='tour')
+    assert document['marks'] == {'rise': 5, 'top': 10, 'fall': 15}
+    assert document['model']['expectedDurationSeconds'] == 20
+    take = document['take']
+    assert [(step['id'], step['at'], step['duration']) for step in take['steps']] == [
+        ('step-1', 0, 5), ('step-2', 5, 5), ('step-3', 10, 5), ('step-4', 15, 5)]
+    assert take['initial'] == {'rock': 0, 'time': 0}
+    assert take['banks'] == {'rise': {'rock': 5, 'time': 5}, 'top': {'rock': 10, 'time': 10},
+                             'fall': {'rock': 15, 'time': 15}}

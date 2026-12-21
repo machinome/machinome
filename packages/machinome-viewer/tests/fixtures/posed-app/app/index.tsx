@@ -4,16 +4,16 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
-// A posed model's app: the picture above a bar holding the dial's angle,
-// a button playing the declared instruction `Turn`, disabled while it
-// plays, and a button per layer and one for the whole machine, the shown
-// one pressed.
+// An app of a machine with no state: the picture above a bar holding the
+// dial's angle, a button playing the declared instruction `Turn`, disabled
+// while it plays, and a button per layer and one for the whole machine,
+// the shown one pressed.
 
-import { Viewport, useLayers, usePlayer, usePose } from '@machinome/viewer/app';
+import { Viewport, useLayers, useMachine, usePlayer } from '@machinome/viewer/app';
 import './app.css';
 
 export default function PosedApp() {
-  const { angle } = usePose();
+  const { angle } = useMachine().bank;
   const { playing, play } = usePlayer();
   const { layers, shown, show } = useLayers();
   return (

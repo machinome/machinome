@@ -1,16 +1,22 @@
 {
   "format": "machinome-export",
-  "version": 8,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "engaged": {
       "default": 1,
       "range": null,
       "unit": null,
       "dtype": "int",
+      "scale": null
+    },
+    "gravity": {
+      "default": 1.0,
+      "range": [
+        0,
+        1
+      ],
+      "unit": null,
+      "dtype": null,
       "scale": null
     }
   },
@@ -24,14 +30,40 @@
     }
   },
   "instructions": {},
-  "clocked": {
-    "identity": "281dfdc2e4e32c0c86f195c2896faed54c6ea534e9557027890f61f132505814",
+  "bindings": [
+    {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+    },
+    {
+      "name": "_b1",
+      "expression": "(1 * gravity)"
+    },
+    {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+    },
+    {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+    },
+    {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+    },
+    {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+    }
+  ],
+  "machine": {
+    "identity": "b626dbd9024d3b470f7dee84a68cf344032d6741f3fb744190465eecd42d921c",
     "clock": "time",
     "own": "_own",
     "commits": [
       {
         "sources": [
-          "time",
+          "wheel.turn",
           "engaged",
           "count"
         ],
@@ -40,15 +72,16 @@
         ],
         "at": {
           "primitive": "floor",
-          "level": "((time + 0.5) / 1.0)"
+          "level": "((_b5 + 0.5) / 1.0)"
         },
         "law": [
           "(count + engaged)"
         ],
         "shapes": {
+          "gravity": "affine",
           "time": "affine"
         },
-        "description": "(time, engaged, count) commits count",
+        "description": "(wheel.turn, engaged, count) commits count",
         "stated_by": "Regulator"
       }
     ],
@@ -56,24 +89,75 @@
     "limits": {
       "crossing_tolerance": 1e-12,
       "max_crossings": 1000
-    }
+    },
+    "rates": [
+      {
+        "sources": [
+          "gravity"
+        ],
+        "coordinate": "wheel.turn",
+        "position": null,
+        "rate": "_b1",
+        "memory": {
+          "carried": "_rate0_carried",
+          "since": "_rate0_since",
+          "rate": "_rate0_rate",
+          "branches": []
+        },
+        "travel": "_b5",
+        "switches": [],
+        "shapes": {
+          "gravity": "affine"
+        },
+        "description": "gravity drives wheel.turn",
+        "stated_by": "Regulator"
+      }
+    ],
+    "plays": []
   },
   "root": {
     "name": "Regulator",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1789648716.0,
+    "mtime": 1797843812.4346728,
     "operations": [],
     "children": [
+      {
+        "name": "wheel",
+        "type": "LeafNode",
+        "color": null,
+        "mtime": 1797843812.4346728,
+        "operations": [
+          [
+            "r",
+            "_b5",
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          [
+            "t",
+            [
+              "0.0",
+              "0.0",
+              "30.0"
+            ]
+          ]
+        ],
+        "model": "models/machine_project/pendulum-Weight-81d27ef6d503.stl",
+        "piece": "7ec9c6713592"
+      },
       {
         "name": "bob",
         "type": "LeafNode",
         "color": null,
-        "mtime": 1789648716.0,
+        "mtime": 1797843812.4346728,
         "operations": [
           [
             "r",
-            "(12.0 * sin(((360.0 * time) / 2.0)))",
+            "(12.0 * sin(((360.0 * _b5) / 2.0)))",
             [
               0,
               0,
@@ -81,20 +165,38 @@
             ]
           ]
         ],
-        "model": "models/clocked_project/pendulum-Bob-cd9fb1e148cc.stl",
-        "piece": "c5332a20677b"
+        "model": "models/machine_project/pendulum-Bob-cd9fb1e148cc.stl",
+        "piece": "bee8d582dc78"
       }
     ]
   },
   "pieces": [
     {
-      "id": "c5332a20677b",
-      "name": "Bob",
+      "id": "7ec9c6713592",
+      "name": "Weight",
       "sources": [
-        "clocked_project/pendulum.py"
+        "machine_project/pendulum.py"
       ],
       "models": [
-        "models/clocked_project/pendulum-Bob-cd9fb1e148cc.stl"
+        "models/machine_project/pendulum-Weight-81d27ef6d503.stl"
+      ],
+      "count": 1,
+      "size": [
+        11.91816759109497,
+        11.959013938903809,
+        2.0
+      ],
+      "volume": 222.09443230551503,
+      "watertight": true
+    },
+    {
+      "id": "bee8d582dc78",
+      "name": "Bob",
+      "sources": [
+        "machine_project/pendulum.py"
+      ],
+      "models": [
+        "models/machine_project/pendulum-Bob-cd9fb1e148cc.stl"
       ],
       "count": 1,
       "size": [

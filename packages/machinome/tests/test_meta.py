@@ -792,7 +792,7 @@ class DriverDefaultsMetaTest(TestCase):
 
         self.assertEqual(run.results, {
             'test_homing_stays_clear_of_the_stop': 'passed',
-            'test_a_crash_is_caught_at_the_tick_it_appears': 'passed',
+            'test_a_crash_is_caught_at_the_instant_it_appears': 'passed',
             'test_each_scenario_starts_from_the_declared_defaults': 'passed',
         })
         self.assertEqual(run.returncode, 0)
