@@ -410,3 +410,74 @@ moved, and the whole suite after.
   - production's records of a `Material` show its four look fields;
   - chrome reads as dark polished metal under the first cycle's lighting.
 - **4, the car:** not started; the merge it waited for is made.
+
+## Materials read from a Blender file
+
+Asked by the pilot on 21 December 2026: "We have deferred supporting
+materials from blender, right? I'd like to work on that now. What do we
+need for that?" Nothing in this section is decided. It records what was
+measured to answer him, and what he was told.
+
+**What the car's master holds.** `pobeda-car-1955/coachwork/pobeda-body.blend`
+of `engines-reconstruction` at `1fb509f`, read without writing by
+`materials-probes/blender_materials.py` under Blender 4.0.2
+(`blender --background --factory-startup --disable-autoexec --python
+blender_materials.py -- <file> <output.json>`).
+
+- 358 mesh objects, 227 of which render. Each of the 227 has exactly one
+  material slot. Eleven of them carry faces whose material index points
+  past that slot, which Blender draws with the one slot: a reader goes by
+  the slots, never by the faces' indices.
+- 15 materials; no image and no texture in the file. Twelve are one
+  Principled BSDF whose inputs are all plain numbers. Three have no node
+  tree, only a display colour, metallic and roughness.
+- No object has a colour attribute.
+
+| Material | Colour as `#rrggbb` | Metallic | Roughness | Transmission | Coat | Rendered parts |
+| --- | --- | --- | --- | --- | --- | --- |
+| Baltic blue | `#5288a4` | 0.15 | 0.27 | 0 | 0.5 | 25 |
+| Binding | `#7c4f35` | 0 | 0.62 | 0 | 0 | 8 |
+| Chrome | `#e0e5e6` | 1 | 0.14 | 0 | 0 | 84 |
+| Enamel | `#be221b` | 0.08 | 0.25 | 0 | 0.5 | 9 |
+| Floor felt | `#88654d` | 0 | 0.95 | 0 | 0 | 8 |
+| Glass | `#a3c4cc` | 0 | 0.09 | 0.91 | 0 | 11 |
+| Ivory plastic | `#e9ce92` | 0 | 0.32 | 0 | 0.18 | 7 |
+| Machinome (no nodes) | `#869093` | 0 | 0.4 | 0 | none | 0 |
+| Outgoing body (no nodes) | `#b87642` | 0 | 0.4 | 0 | none | 0 |
+| Return (no nodes) | `#3c5963` | 0 | 0.4 | 0 | none | 16 |
+| Rubber | `#26282b` | 0 | 0.65 | 0 | 0 | 8 |
+| Shadow | `#2e3333` | 0.18 | 0.53 | 0 | 0 | 3 |
+| Silvered mirror | `#e7edeb` | 1 | 0.035 | 0 | 0 | 1 |
+| Textovinite | `#af764b` | 0 | 0.49 | 0 | 0 | 34 |
+| Woven cloth | `#e1caa4` | 0 | 0.88 | 0 | 0 | 13 |
+
+The colours are Blender's linear values converted to sRGB and rounded to
+eight bits. Every input the look carries is there as a plain number. What
+the look does not carry and the file uses is the coat: 0.5 on the two
+paints and 0.18 on the ivory plastic.
+
+**The model says it again in Python.** `simulation/body/forms.py` writes
+`PAINT = "#5288a4"`, which is `Baltic blue` exactly; `GLASS = "#5c7b89"`,
+which is not the file's glass; and `BRIGHT = "#e1e5de"`, near `Chrome` and
+not equal to it. `Panel` in `simulation/body/skins.py` is one class whose
+instances each name their object (`self.blend_object = key`) and are
+passed a colour, so the file's material belongs to an instance, where a
+declared material belongs to a class.
+
+**What reading them needs**, as the orchestrating agent told the pilot,
+none of it ruled:
+
+- the worker reads each object's material in the run of Blender that reads
+  its mesh, and converts the colour;
+- the look is kept beside the built mesh, because Blender runs only when
+  the file has changed and a build that runs nothing must still know it;
+- the look enters where a part's look is resolved, and is published as the
+  look object of document version 16. The document, the browser viewer and
+  the OpenSCAD route need nothing new;
+- a rule for what a file can hold and a part cannot show: an input fed by
+  a texture or another node, a surface that is not the Principled BSDF, an
+  object with several materials. The car has none of the three.
+
+Open with the pilot: whether a part shows its file's material with nothing
+written in Python; whether what is read is the part's `Material` or its
+`SurfaceMaterial`; the coat.
