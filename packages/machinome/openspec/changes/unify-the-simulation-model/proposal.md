@@ -390,6 +390,11 @@ given; `inventory.md` and `design.md` cite them as "ruling n".
     memory at its defaults disagrees with (a crank two turns in and a
     turn counter at zero); the plan shows that case before any project
     depends on it (known point 7).
+    Shown on 21 December 2026 (`DisagreeingStartTest`) and put to him:
+    the counter stays at zero, starting there being no event, and one
+    more turn counts one. Kept as it is; a test that wants the machine
+    as if turned there sends the signal and runs it, or opens the
+    simulation on a full bank. "accept".
 18. **A range on a part a motor moves is judged, not refused** (ruled on
     21 December 2026). A range on a part a `rate=` relation moves,
     directly or through the relations after it, is treated as ruling 13
