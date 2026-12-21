@@ -1240,6 +1240,14 @@ ruling 15, keeps its counts in item 2.
    `sim.run` split a run wherever the cap would be met; the alternative is
    the refusal as it stands. Not a word a developer writes; brought to the
    pilot with phase 1's evidence.
+   **Settled by ruling 20 (21 December 2026):** neither. A run is never
+   refused for being long; the count guards against a machine that never
+   settles (events of one relation with no time passing between), which
+   stays refused by name. Splitting at the cap was not taken: the limit
+   would never bind and a runaway would hang. The engine's way of telling
+   the two apart is a task of its own, red first: a minute of a fast engine
+   passes, a relation that fires again as soon as it has fired and the
+   motor against a slower stop are refused.
 4. **What the OpenSCAD text writes for the clock** (`openscad-node`,
    rulings 9 and 14). OpenSCAD's own `$t` runs 0..1; after the change a
    model reads no time and the clock appears only in a motor's position.

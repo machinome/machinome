@@ -420,6 +420,17 @@ given; `inventory.md` and `design.md` cite them as "ruling n".
     (ten), Poleni's `setting` (two copies), the Enigma's two switches,
     which nothing's position reads and which change in zero time; the
     Curta's setting inputs are plain numbers. "accept".
+20. **A run is never refused for being long** (ruled on 21 December
+    2026). The limit of a thousand events of one relation in one run was
+    written for requests; with time running an engine idling for a minute
+    reaches it honestly, and a test at a late instant or a film's long step
+    cannot split its run. The count stays as a guard against a machine that
+    never settles, one relation firing again and again with no time passing
+    between: a relation that fires again as soon as it has fired, and a
+    motor against a stop that retreats more slowly than it advances, each
+    still refused by name. Nothing a developer writes changes. How the
+    engine tells a long run from a runaway is shown failing first; if no
+    clean way exists it returns to him. "accept".
 
 ## Known and not solved
 
