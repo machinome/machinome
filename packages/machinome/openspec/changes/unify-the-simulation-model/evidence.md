@@ -1357,3 +1357,199 @@ By the session that ordered the work, before the commit.
   further probe on the scratch copy states that freeze in the motor's
   rate law, which is what the refusal's message says to write; its result
   is recorded below when it is in, and the treatment is the pilot's.
+
+## 2.9, continued: the car's brake freeze stated in the motor's rate law
+
+A third scratch copy, `.../scratchpad/car_rate_law_copy`, copied whole
+from `car_rate_copy` (its `_build` with it). Only
+`pobeda-car-1955/simulation/car.py` changed; the diff against
+`car_rate_copy` is `.../scratchpad/machines/car_rate_law.diff`. Every
+script run with this bench's venv at `725a0c14`, the copy as working
+directory, one process at a time (`env -C <copy>
+.../WTs/unified-model/.venv/bin/python <script>`); scripts and outputs
+in `.../scratchpad/machines/` (`car_law1.py`, `car_law_compare.py`,
+`car_law_freeze.py`, `car_law_60.py`, each with its `*_law.txt` and
+`*_hand.txt`; `hand` is the same script on `car_copy`, the hand-made
+motor, unchanged). Nothing framework-side changed.
+
+**The model.** The range on the crank is removed:
+
+    powertrain.engine.shaft.spin.constrain(
+        range=drum_stop((brake, hand, detached, slope, on_road), crank_free)
+    )
+
+and the starter's motor becomes a relation of six sources whose rate law
+is the car's own `crank_free`:
+
+    (closed & brake & hand & detached & slope & on_road).drives(
+        powertrain.starter.motor.shaft.spin,
+        rate=lambda *_: lambda c, p, h, d, k, r: -STARTER
+        * c
+        * crank_free(p, h, d, k, r),
+    )
+
+The five declarations it reads (`brake`, `hand`, `on_road`, `detached`,
+`slope`) are moved, unchanged, above it: a committing relation names
+the motor's part only where the motor is stated earlier in the same
+class body (the clutch's two commits and the gear's two read the
+starter shaft), and the rate law must name the five. No other line
+changed; every other range of the car stays.
+
+Constructed (`car_law_probe.txt`): 94 drivers, 11 states, 10 committing
+relations, **32 bound levels** (the two refused sides gone), one motor,
+its memory `_rate0_carried`, `_since`, `_rate` and three branches: the
+rate law's switches `(brake < 59.9999999)`, `(hand < 23.9999999)` and
+`(abs(slope) > 0)`; its rate reads `closed`, `detached` and `on_road`
+outside a switch. Construction 15.9 s here against 15.1 s for the
+hand-made car in the same session (9.0 s in 1.20; the VM's load, not the
+model).
+
+**What else turned the crank.** In `car_copy` one relation moves the
+crank, `(battery & pickup & motor_base & extra_base & closed &
+running_turn).drives(powertrain.engine.shaft.spin, law=crank_angle)`,
+`(m + b * c) * 9 / 129 + x + e * c + running`: the starter through
+`battery` (an input), the hand pickup `pickup` (an input, while the
+switch is closed), `running_turn` (an input, always), and the states
+`motor_base`, `extra_base`, `closed`, which the switch's commits write
+continuously. Nothing else in the tree drives the crank. With the range
+each of the three inputs was halted by the freeze: on `car_copy` with
+first gear engaged, the clutch closed, the brake seated and the switch
+closed, `pickup` by 360 over 1 s and `running_turn` by 360 over 1 s each
+stop at once, `STOP coordinate=Powertrain.Engine.Crank.spin side=high
+signals={'pickup': 0.0}` (`{'running_turn': 0.0}`), status `blocked`,
+crank 0 (`car_law_freeze_hand.txt`, D). On the law copy the same two
+signals complete: crank +360.0, gearbox output +115.57669441141498,
+starter shaft 0 (`car_law_freeze_law.txt`, D). **Nothing holds them
+now.** No coordinate they reach stands before the motor: `pickup`
+reaches only the crank and `powertrain.starter.drive.hub.spin`, whose
+relation reads `starter.drive.clutch.spin`, which the starter shaft
+drives (`powertrain/assembly.py`, line 24); `running_turn` reaches only
+the crank. A range on either would read a part the motor moves and be
+refused as this one was; a `Driver`'s range is numbers. The ratified
+words have no way to state the freeze on those two inputs; the model is
+not changed for them. On the page, `useStarter.tsx` lines 55 to 57 stop
+its own `pickup` animation where `brakeState(bank).coupled && rearHeld`.
+
+**The script of 1.20, motion mode** (`car_law1.py`: the phases of
+1.20's motion column, each input signalled over its frames,
+`sim.run(1/60)` a frame; `battery` signalled once on the hand-made car,
+none on the law copy). Both: 9 events, 0 stops, 260 runs, 5 frames
+beyond 255. The hand-made car's counters equal 1.20's motion column
+(2730 / 1969 / 6239 / 99 / 1120 / 2240). Event by event
+(`car_law_compare.txt`): the relations, the instants (bit for bit), the
+inputs where they fired and every value written are identical, except:
+
+| event | state | hand-made | rate law | |
+|---|---|---|---|---|
+| clutch detach, t=1.4000000000000006 | `phase` | 51.87500000000003 | 51.875000000000036 | 1 ulp |
+| gear approach, t=2.0749999999999975 | `alignment` | -4.240487514863267 | -4.24048751486327 | 4 ulps |
+| gear entry, t=2.1999999999999975 | `phase` | 51.87500000000003 | 51.875000000000036 | 1 ulp |
+| clutch seat, t=2.899999999999996 | `phase` | -112.49999999999969 | -112.49999999999963 | 4 ulps |
+
+and `motor_base` (-761.4583333333334 at the make, 3117.4999999999914 at
+the break) exists only in the hand-made car. Final states: identical but
+`phase` (4 ulps above). Frame by frame over 260 frames: the clock
+identical in all; the starter shaft identical in 120, the crank in 126;
+the largest difference 4.55e-13 on the shaft (23 ulps) and 5.68e-14 on
+the crank (26 ulps). Against `-STARTER * (t - t_make)` between the make
+and the break, rounded once from the floats of the frame's clock and the
+make: the law copy's shaft equal in 191 of 260 frames, never more than
+1 ulp off; the hand-made shaft (`-(motor_base + battery)`) in 112, up to
+23 ulps. Final crank 217.49999999999943 against 217.4999999999994,
+shaft -3117.499999999992 against -3117.4999999999914 (`motor_base`).
+The today and single columns of 1.20 advance `battery` in requests
+between the inputs' and are not this script; their phase at the detach,
+52.50000000000011, is 1.20's by-design difference.
+
+Counters, the same script (hand-made / rate law): requests 260 / 260,
+relations examined 2730 / 2484, `next_event` calls 1969 / 745, solves
+1969 / 745, level evaluations 6239 / 2567, kink cuts 99 / 99, bound clips
+1120 / 588, bound evaluations 2240 / 1176, quadratic solves 0 / 0,
+events 9 / 9, commits 9 / 9, poses 260 / 260. The four commits that read
+the starter shaft are no longer examined on every piece: their levels
+read `clutch_pedal` and `shift`, and only `battery` moved on every piece.
+Script time with counters on 9.6 s / 9.8 s (the pose dominates, as in
+1.20).
+
+**The freeze** (`car_law_freeze.py`): from rest, `clutch_pedal` to 140
+(0.5 s), `select` to 12 (0.25 s), `shift` to -24 (0.5 s), `clutch_pedal`
+to 0 (0.5 s), `brake` to 60 (0.5 s; halted at 59.99999999999999 by the
+service rod's stop, `Chassis.Brakes.Service.rod.slide`, which
+`SEATED = 60 - 1e-7` admits), `press` to 36 (0.75 s; `closed` 1 at
+t=2.958333333333333). States: `closed` 1, `detached` 0, `slope`
+0.3210463733650416. Then 2 s with the switch closed: on the law copy the
+shaft, the crank and the output stand at 0.0 at every half second; on
+the hand-made car the `battery` signal is halted at once
+(`STOP t=3.0 coordinate=Powertrain.Engine.Crank.spin side=high bound=0.0
+value=0.0 signals={'battery': 0.0}`). From that snapshot (t=5.0):
+
+- **A, the brake released** (to 0 over 1 s): the rate switches where
+  `brake < 59.9999999`, at 5.000000001666667, 2.37e-16 s after the exact
+  crossing (`(b0 - SEATED) / b0` of 1 s); from that landed instant,
+  rounded once, the shaft is bit-identical at every quarter second to
+  t=7.0 (-2149.999998208333, crank 149.999999875); against the exact
+  crossing 5 ulps at the first quarter, then 2, 2, 1, 1, 1, 1, 1. On the
+  hand-made car the range halts BOTH the brake's signal and a new
+  `battery` signal at 0 admitted (its level reads `brake`, section 11):
+  the brake cannot be released while the starter pushes, and nothing
+  moves.
+- **B, the clutch opened** (to 140 over 1 s): the detach event at
+  t=5.3 (`clutch_pedal` 42.00000000000001) captures the motor; the shaft
+  is `-STARTER * (t - 5.3)` bit for bit at all seven checks to t=7.0
+  (-1827.5000000000002; crank 127.50000000000003, 1 ulp off its own
+  closed form at the last), the output still. Hand-made: `battery`
+  halted at t=5.0 before the detach, and a halted signal does not
+  resume: nothing moves until the page sends another.
+- **C, the lever withdrawn to neutral** (to 0 over 0.5 s): the
+  withdrawal commit at t=5.458333333333333 writes `slope` 0; the shaft is
+  `-STARTER * (t - 5.458333333333333)` bit for bit at all three checks.
+  Hand-made: as B.
+
+**What a page loses.** With the range a run halted by the freeze
+reports a `Stop` (coordinate `Powertrain.Engine.Crank.spin`, side, bound,
+value, and in `signals` the halted `battery` or `pickup` where it
+stood) and the signal's status `blocked`. The app reads it in
+`useInstallation.tsx` (`write`, lines 118 to 147): where
+`machine().move(input, {to})` ends short of `to` on `battery` or
+`pickup` it shows "Rear drums held. Release both brakes or open the
+clutch to crank." Its "Drive held by brakes" (`useStarter.tsx` line 86)
+does not read the stop: it is `locked = brakes.coupled && rearHeld`
+(`useInstallation.tsx` line 57) from `brakeState(bank)` in
+`readings.ts`, which reads `brake`, `hand`, `detached` and `slope`. With
+the freeze in the rate law no stop and no blocked signal is reported:
+the starter's switch is closed and the motor stands. What says so is the
+rate law itself over `sim.state`: `closed == 1` and `crank_free(brake,
+hand, detached, slope, on_road) == 0`, every one of them in
+`sim.state`; the app's `locked` is that condition less `on_road` and
+less `closed`. What the page loses besides is the crank's angle:
+`readings.ts` computes `crank(b)` from `motor_base` and `battery` (five
+panels read it), and `sim.state` holds neither the starter shaft's
+position nor the motor's memory (its 106 keys are the inputs, the
+states and `time`); the angle is the part's position, which only the
+pose gives. Nothing in the app was changed.
+
+**From rest to 60 s** (`car_law_60.py`; counted once, timed once with
+the counters off):
+
+| | events | busiest relation | rate-law switches | wall (counters off) | relations examined | `next_event` | solves | level evals | bound clips | bound evals | kink | quadratic | requests / poses |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| (i) law: the switch pressed at rest (`press` to 36 over 0.75 s), one run of 60 s | 3 | 1 | 0 | 37.8 ms | 36 | 15 | 15 | 209 | 2 | 4 | 0 | 0 | 1 / 1 |
+| (i) hand-made: the same, `battery` signalled over the 60 s | 3 | 1 | - | 38.3 ms | 40 | 33 | 33 | 263 | 6 | 12 | 0 | 0 | 1 / 1 |
+| (ii) law: `Sim(node, state={'closed': 1})`, one run of 60 s | 0 | 0 | 0 | 38.7 ms | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 / 1 |
+| (iii) law: frozen (gear, clutch closed, brake seated), the switch pressed, `sim.at(+10).signal('brake', to=0, duration=20)`, one run of 60 s | 3 | 1 | 1 | 74.9 ms | 60 | 19 | 19 | 225 | 10 | 32 | 0 | 0 | 2 / 2 |
+
+Every count against the maximum of 1000 a run: 1 event of the busiest
+relation, at most 1 switch. End positions: (i) both cars shaft
+-63738.541666666664, crank 4446.875, equal to `-STARTER * (60 -
+0.7083333333333334)` rounded once; (ii) shaft -64500.0, crank 4500.0
+exactly; (iii) shaft -53749.999964166665, equal to the closed form from
+the brake leaving the seat at 12.25000003333333. The scheduled instant
+of (iii) splits the run in two requests and two poses (section 12).
+
+**Found.** The framework as built constructs and runs the car with the
+freeze in the rate law, and refuses nothing of it. The freeze no longer
+holds the hand pickup and the crank's own travel after firing, which no
+ratified word can hold now that every coordinate they reach is after the
+motor. The design's "Open Questions", item 1, stands: this records one
+model's treatment by the refusal's own message, not the count of task
+3.4. Task 2.9 is not ticked.
