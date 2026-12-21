@@ -29,7 +29,7 @@ import { evalExpr } from './evaluator';
 import { FLAT_PASS, flatPassMetrics } from './expressions';
 import { bindingTable, EMPTY_BINDINGS } from './bindings';
 import { controlPlan } from './options';
-import { clockedScope } from './run/pose';
+import { clockedScope } from './clocked/pose';
 import {
   assemblyPathKey, liftAlongNormals, liftDecal, MARKING_LIFT, materialForColor,
   WidgetTree,

@@ -28,8 +28,7 @@
 // came back.
 
 import {
-  clip, clipJoint, levelReading, boundAt, movesWith, tooManyStopsAtOnce,
-  valueAt,
+  clip, clipJoint, levelReading, movesWith, tooManyStopsAtOnce,
 } from './bounds';
 import type { ClockedStop, JointPlan, LevelReading } from './bounds';
 import { degreeOf } from './degree';
@@ -48,9 +47,9 @@ import {
   admittedOf, atInstant, derived, samePoint, signalAt, sooner,
 } from './path';
 import type { Located, Point, Signal, SignalStatus } from './path';
-import { nextAfter } from '../run/jumps';
+import { nextAfter } from './primitives';
 import type { ManifestDriver, ManifestInstruction } from '../types';
-import { evaluateExpression } from '../run/program';
+import { evaluateExpression } from './primitives';
 import { retainedKinkLevels, withExpressions } from '../expressions';
 
 /** ONE EVENT: where on the path it happened, what the input stood at,
@@ -172,24 +171,9 @@ export interface ClockedMachine {
   state(): Record<string, number>;
   drivers(): Record<string, ManifestDriver>;
   states(): Record<string, ManifestDriver>;
-  /** One request on ONE input -- a declared driver, or the machine's
-   * CLOCK where it declares one -- BY a travel or TO a value, in DESIGN
-   * units. */
-  move(input: string, request: { by?: number; to?: number }): ClockedRequest;
   snapshot(): ClockedSnapshot;
   restore(state: ClockedSnapshot): void;
   reset(): void;
-  /** PLAY a declared instruction: the ONE request it states, made
-   * through the same executor every other request goes through, and
-   * RETURNED. `by` is a `move(id, {by})`, `targets` a `move(id, {to})`,
-   * both in design units. The declared `duration` is not read here -- a
-   * request is a path and not an interval, and the duration says how
-   * long a CONSUMER draws the transition (`src/clocked/drawing.ts`). */
-  trigger(name: string): ClockedRequest;
-  /** Refused by name: a clocked machine has no cadence to run, step or
-   * speed (design §4). */
-  step(): never;
-  rate(input: string, rate: number): never;
 }
 
 /** A machine's signals and its runs, as the runtime answers them. A
@@ -285,147 +269,6 @@ ClockedMachine & SignalsAndRuns {
     if (COUNTING.counts !== null) count('poses');
     if (options.pose !== undefined) options.pose(next);
     bank = next;
-  };
-
-  /** The declaration of the ONE input a request may name: a declared
-   * driver, or -- under the elapsed base -- the clock
-   * (`Clocked._input`). */
-  const declarationOf = (inputId: string): ManifestDriver => {
-    if (machine.clock !== null && inputId === machine.clock) {
-      // A clock has no scale and no dtype: elapsed seconds are what
-      // they are, so `native()` is the identity and `by`, `to` and
-      // `admitted` are all plain seconds. No conversion happens
-      // anywhere, and that is a decision (`run-the-clock`, design §1).
-      return { default: 0, range: null, unit: 's', dtype: null, scale: null };
-    }
-    const driver = machine.drivers[inputId];
-    if (driver !== undefined) return driver;
-    if (machine.states[inputId] !== undefined) {
-      throw new ClockedRequestError(
-        `move('${inputId}', ...) names a State. A state is written by the ` +
-        'machine at an event, through the committing relation that names ' +
-        'it as a target, and a request moves a DRIVER: name the input ' +
-        'whose motion the event is located on.');
-    }
-    const known = Object.keys(machine.drivers).sort().join(', ') || 'none';
-    throw new ClockedRequestError(
-      `move('${inputId}', ...) names no declared driver of this machine. A ` +
-      'request moves ONE declared driver by its qualified id -- a joint ' +
-      'coordinate\'s value comes from the pose the drivers and the states ' +
-      `produce, never from a request; declared: ${known}.`);
-  };
-
-  /** The next event on the remaining path: the landing that comes first
-   * along it, and every relation that fires there
-   * (`Clocked._next_event`).
-   *
-   * Two relations are ONE event exactly when their far-side landings are
-   * the SAME float. No tolerance decides it: a tolerance stated as a
-   * fraction of the request's travel would make one long request merge
-   * events that several short requests keep apart. */
-  const eventOn = (values: Record<string, number>, inputId: string,
-                   current: number, delta: number):
-  { landing: number; firing: LoadedCommit[] } | null => {
-    let earliest: { where: number; landing: number } | null = null;
-    const landings = new Map<LoadedCommit, number>();
-    const direction = delta < 0 ? -1 : 1;
-    for (const relation of machine.commits) {
-      if (COUNTING.counts !== null) count('relations_examined');
-      if (!relation.jumps.has(inputId)) continue;
-      const found = nextEvent(machine, relation, values, inputId, current,
-                              delta);
-      if (found === null) continue;
-      landings.set(relation, found.landing);
-      // The event that comes first is the one whose LANDING comes first
-      // along the path, never the one solved at the smaller fraction: two
-      // relations' fractions are rounded apart, and their landings are
-      // what the machine passes through.
-      if (earliest === null
-          || direction * (found.landing - earliest.landing) < 0) {
-        earliest = found;
-      }
-    }
-    if (earliest === null) return null;
-    const { landing } = earliest;
-    const firing = machine.commits.filter(
-      (relation) => landings.get(relation) === landing);
-    return { landing, firing };
-  };
-
-  /** `target` truncated to where the machine's declared stops allow, and
-   * the stops met there (`Clocked._clipped`).
-   *
-   * A request stopped at ZERO travel is ADMITTED: it moves nothing,
-   * fires nothing, poses nothing new and reports its stop. That is what
-   * an interlock does, and it is what makes a clocked machine
-   * operable. */
-  const clipped = (levels: LevelReading[], inputId: string, origin: number,
-                   target: number): { target: number; stops: ClockedStop[] } => {
-    const requested = target - origin;
-    if (levels.length === 0 || requested === 0) return { target, stops: [] };
-    const found: { fraction: number; landing: number;
-                   level: LevelReading; }[] = [];
-    for (const level of levels) {
-      const reached = clip(machine, level, inputId, origin, requested);
-      if (reached !== null) {
-        found.push({ ...reached, level });
-      }
-    }
-    if (found.length === 0) return { target, stops: [] };
-    // The EARLIEST fraction wins -- the first of them where two are
-    // equal, as `min` takes it.
-    let earliest = found[0];
-    for (const entry of found) {
-      if (entry.fraction < earliest.fraction) earliest = entry;
-    }
-    const landing = earliest.landing;
-    const stops = found
-      .filter((entry) => entry.landing === landing)
-      .map((entry) => ({
-        coordinate: entry.level.bound.coordinate,
-        side: entry.level.bound.side,
-        bound: boundAt(machine, entry.level, inputId, landing),
-        value: valueAt(machine, entry.level, inputId, landing),
-        input: landing,
-        // The fraction's SIGN is part of the contract: the producer
-        // computes it exactly here, and normalises nothing, so a stop at
-        // zero travel on a NEGATIVE request carries `-0`.
-        fraction: (landing - origin) / requested,
-      }));
-    return { target: landing, stops };
-  };
-
-  /** Every compiled constraint, over the bank the request ends at
-   * (`Clocked._judged`).
-   *
-   * With the clip in front of the events the only thing that can still
-   * carry a coordinate out of range is a COMMIT -- a state an event
-   * wrote, which the clip read at its pre-request value. Made BEFORE the
-   * tree is posed, so a refused request never poses at all. */
-  const judged = (levels: LevelReading[], next: Record<string, number>,
-                  inputId: string, by: number | null,
-                  to: number | null): void => {
-    for (const level of levels) {
-      const { bound } = level;
-      const values: Record<string, number> = {};
-      for (const name of bound.names) values[name] = next[name];
-      values[machine.own] = level.values[machine.own];
-      if (evaluateExpression(machine, bound.level, values) > level.threshold) {
-        const asked = to === null ? `by=${by}` : `to=${to}`;
-        throw new ClockedRangeError(
-          `${bound.node}: joint '${bound.joint}' -- the coordinate ` +
-          `'${bound.coordinate}' -- declares a ${bound.side} bound of ` +
-          `${evaluateExpression(machine, bound.bound, values)} ` +
-          `${bound.unit ?? 'units'}, and the request ` +
-          `move('${inputId}', ${asked}) ends with it at ` +
-          `${evaluateExpression(machine, bound.chain, values)}, which is ` +
-          'outside it. The clip read that bound over the bank the request ' +
-          'STARTED from; an event inside the request committed a state ' +
-          'that moved it. The request committed nothing: the bank, the ' +
-          'tree and the record stand as they were. Split the request at ' +
-          'that event.');
-      }
-    }
   };
 
   // -------------------------------------------------------------------
@@ -837,7 +680,7 @@ ClockedMachine & SignalsAndRuns {
     }
     const [name] = names;
     const found = nextEvent(machine, relation, values, name, point[name],
-                            end[name] - point[name], end[name], true);
+                            end[name] - point[name], end[name]);
     if (found === null) return null;
     return [name, found.landing, derived(first, end, name, found.landing)];
   };
@@ -1293,111 +1136,6 @@ ClockedMachine & SignalsAndRuns {
     drivers: () => ({ ...machine.drivers }),
     states: () => ({ ...machine.states }),
 
-    move(inputId: string, request: { by?: number; to?: number }):
-    ClockedRequest {
-      return withExpressions(() => {
-        if (COUNTING.counts !== null) count('requests');
-        const by = request.by === undefined ? null : request.by;
-        const to = request.to === undefined ? null : request.to;
-        const declaration = declarationOf(inputId);
-        if ((by === null) === (to === null)) {
-          throw new ClockedRequestError(
-            `move('${inputId}', ...) states exactly one of by= (how far to ` +
-            'travel) and to= (where to land), both in design units; got ' +
-            `by=${by} and to=${to}.`);
-        }
-        const origin = bank[inputId];
-        const target = to !== null
-          ? native(declaration, to) : origin + native(declaration, by as number);
-        if (machine.clock !== null && inputId === machine.clock
-            && target < origin) {
-          // TIME NEVER REVERSES (`Clocked.move`, `clocked.py:2064-2082`),
-          // checked exactly where the producer checks it: AFTER the by/to
-          // exclusivity refusal and after `target` is computed, BEFORE the
-          // clip. The order is observable -- a request stating both `by`
-          // and `to` on a backwards clock gets the exclusivity message --
-          // so it is mirrored rather than re-derived.
-          //
-          // A REFUSAL and not a stop: a stop reports a bound the machine
-          // MET, and no bound was met. ZERO is admitted and falls straight
-          // through: `target === origin` makes the clip return at once and
-          // the event loop breaks on `delta === 0`.
-          const asked = to === null ? `by=${by}` : `to=${to}`;
-          throw new ClockedRequestError(
-            `move('${inputId}', ${asked}) asks this machine's clock to run ` +
-            `BACKWARDS: it stands at ${origin} seconds and the request ends ` +
-            `at ${target}. Elapsed seconds never wrap and never reverse -- no ` +
-            'bound was met and nothing stopped, the request has no meaning. ' +
-            'Restore a snapshot taken at the earlier instant, or reset the ' +
-            'machine, to stand before it again.');
-        }
-
-        // STEP 0: the request's travel is CLIPPED to the largest fraction
-        // at which every compiled constraint is still satisfied, ONCE,
-        // over the bank as it stands here, BEFORE the first event is
-        // located.
-        const levels = machine.bounds.map(
-          (bound) => levelReading(machine, bound, bank));
-        const { target: clippedTarget, stops } = clipped(levels, inputId, origin,
-                                                         target);
-        const working = { ...bank };
-        const commits: ClockedCommit[] = [];
-        let current = origin;
-        const span = clippedTarget - origin;
-        for (;;) {
-          const delta = clippedTarget - current;
-          if (delta === 0) break;
-          const event = eventOn(working, inputId, current, delta);
-          if (event === null) break;
-          const { landing, firing } = event;
-          // SYNCHRONOUS reads: every relation firing here reads the bank
-          // as it stood BEFORE the event, including a state this same
-          // event writes and a state another relation writes at it.
-          // Declaration order is therefore not observable.
-          const staged: Record<string, number> = {};
-          const writers = new Map<string, LoadedCommit>();
-          for (const relation of firing) {
-            const written = committed(machine, relation, working, inputId,
-                                      landing);
-            for (const identifier of Object.keys(written)) {
-              const first = writers.get(identifier);
-              if (first !== undefined) {
-                throw twoAnswers(identifier, first, relation, inputId, landing);
-              }
-              writers.set(identifier, relation);
-              staged[identifier] = written[identifier];
-            }
-          }
-          Object.assign(working, staged);
-          working[inputId] = landing;
-          commits.push({
-            relations: firing.map((relation) => relation.description),
-            fraction: span === 0 ? 1 : (landing - origin) / span,
-            value: landing,
-            targets: { ...staged },
-          });
-          if (COUNTING.counts !== null) count('events');
-          current = landing;
-        }
-        working[inputId] = clippedTarget;
-        judged(levels, working, inputId, by, to);
-        // Nothing above touched the bank: a request refused anywhere
-        // between here and its first event committed NOTHING.
-        posed(working);
-        const scale = declaration.scale;
-        return {
-          input: inputId,
-          by,
-          to,
-          origin,
-          end: clippedTarget,
-          commits,
-          admitted: (clippedTarget - origin) * (scale === null ? 1 : scale),
-          stops,
-        };
-      });
-    },
-
     snapshot: () => ({ identity: machine.identity, bank: { ...bank } }),
 
     restore(state: ClockedSnapshot): void {
@@ -1437,39 +1175,6 @@ ClockedMachine & SignalsAndRuns {
       endSignals(standing);
     },
 
-    trigger(name: string): ClockedRequest {
-      // The producer's own verb, mirrored where the producer put it
-      // (`Sim.trigger` under a clocked root): resolve the instruction,
-      // take its ONE entry, and delegate to `move`. Nothing converts,
-      // rounds or clamps on the way -- `move` performs the one
-      // `native()` conversion -- so the half-to-even agreement is
-      // inherited rather than re-stated.
-      const instruction = machine.instructions[name];
-      if (instruction === undefined) {
-        const declared = Object.keys(machine.instructions).sort()
-          .map((one) => `'${one}'`).join(', ') || 'none';
-        throw new ClockedRequestError(
-          `trigger('${name}') names no declared instruction of this ` +
-          `machine; declared: ${declared}.`);
-      }
-      // A request moves ONE input: an instruction naming several is sent
-      // as the signals it states, together, and never as a request over
-      // the first of them.
-      const relative = instruction.by !== undefined;
-      const stated = (relative ? instruction.by : instruction.targets) as
-        Record<string, number>;
-      const named = Object.keys(stated);
-      if (named.length !== 1) {
-        throw new ClockedRequestError(
-          `trigger('${name}') makes the ONE request an instruction states, ` +
-          `and '${name}' names ${named.length} drivers (${named.join(', ')}), ` +
-          'which one request cannot move together: their signals are sent ' +
-          'together by signalling the instruction.');
-      }
-      const [inputId, amount] = Object.entries(stated)[0];
-      return this.move(inputId, relative ? { by: amount } : { to: amount });
-    },
-
     signal(name: string, words: SignalWords = {}): void {
       withExpressions(() => {
         const given = (words ?? {}) as Record<string, unknown>;
@@ -1501,22 +1206,6 @@ ClockedMachine & SignalsAndRuns {
         checkedSeconds(seconds);
         return runTo(bank[CLOCK] + seconds, `the run machine.run(${seconds})`);
       });
-    },
-
-    step(): never {
-      throw new ClockedRequestError(
-        'step() asks this machine to integrate a tick. A clocked machine ' +
-        'has no cadence: it has a few retained values, closed-form ' +
-        'positions between events, and a commit at each event. Move a ' +
-        'driver instead.');
-    },
-
-    rate(inputId: string): never {
-      throw new ClockedRequestError(
-        `rate('${inputId}', ...) asks this machine for a continuing ` +
-        'velocity. A clocked machine has no cadence for one to run in: ' +
-        'every gesture is ONE request on a straight path. Move a driver ' +
-        'instead.');
     },
   };
 }

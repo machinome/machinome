@@ -33,7 +33,7 @@ import * as flexibleModule from './flexible';
 import { MaterialPresentation, drawOrderSort, placeOf } from './presentation';
 import { assertRenderable } from './viewer';
 import { bindingTable } from './bindings';
-import { clockedScope } from './run/pose';
+import { clockedScope } from './clocked/pose';
 import type { Manifest, ManifestNode } from './types';
 import posedFixture from '../../../../../tests/fixtures/materials/posed/manifest.json';
 import runningFixture from '../../../../../tests/fixtures/materials/running/manifest.json';

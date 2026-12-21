@@ -34,11 +34,11 @@ import { freeVariables } from '../evaluator';
 import { retainedKinkLevels, NodeId, prepare, withExpressions } from
   '../expressions';
 import type { KinkLevel, PathShape } from '../expressions';
-import { branchOf } from '../run/jumps';
-import { evaluateExpression, JUMP_PRIMITIVES } from '../run/program';
+import { branchOf } from './primitives';
+import { evaluateExpression, JUMP_PRIMITIVES } from './primitives';
 import type {
   JumpPrimitive, PathHost, ProgramJump, ProgramLimits, ProgramPlan,
-} from '../run/program';
+} from './primitives';
 import type {
   Manifest, ManifestDriver, ManifestInstruction, ManifestNode,
 } from '../types';
@@ -313,10 +313,6 @@ export interface ClockedDocument extends Omit<Partial<Manifest>, 'version'> {
   program?: unknown;
 }
 
-/** The document version from which every machine publishes its block as
- * `machine`, with `rates` and `plays`: the one form. */
-export const ONE_FORM_VERSION = 17;
-
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -361,25 +357,18 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
       'part of a machine it does not understand.');
   };
 
-  // From version 17 every machine publishes its block as `machine`, with
-  // `rates` and `plays`; before it, a root with a `State` published it as
-  // `clocked`. Both are read here, field for field the same.
-  const oneForm = Number(document.version) >= ONE_FORM_VERSION;
-  const block = oneForm ? 'machine' : 'clocked';
+  // Every machine publishes its block as `machine`, with `rates` and
+  // `plays`: the one form.
+  const block = 'machine';
   if (document.program !== undefined) {
-    refuse(`it carries a \`program\` object as well as a \`${block}\` one, ` +
-           'which is two machines. A root publishes one or the other: ' +
-           'version 8 is a property of the ROOT\'S DECLARATION, and it ' +
-           'dominates');
+    refuse('it carries a `program` object as well as a `machine` one, ' +
+           'which is two machines; no document of the one form carries a ' +
+           '`program`');
   }
-  const raw = oneForm ? document.machine : document.clocked;
+  const raw = document.machine;
   if (raw === undefined) {
-    refuse(oneForm
-      ? `it declares version ${document.version} and carries no \`machine\` ` +
-        'object, which every machine of the one form carries'
-      : 'it declares version 8 and carries no `clocked` object. A ' +
-        'clocked document carries its compiled machine, exactly as a ' +
-        'version 5 document carries its `program`');
+    refuse(`it declares version ${document.version} and carries no \`machine\` ` +
+           'object, which every machine of the one form carries');
   }
   if (!isObject(raw)) {
     refuse(`its \`${block}\` is ${quoted(raw)}, not an object`);
@@ -398,7 +387,7 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
     refuse(`its \`${block}.own\` is ${quoted(clocked.own)}, not the reserved ` +
            'name a bound reads its own coordinate under');
   }
-  if ((clocked.clock !== null || oneForm) && clocked.clock !== CLOCK) {
+  if (clocked.clock !== CLOCK) {
     refuse(`its \`${block}.clock\` is ${quoted(clocked.clock)}; a machine's ` +
            `clock is banked as "${CLOCK}"`);
   }
@@ -440,11 +429,11 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   initial[CLOCK] = 0;
 
   // --- the motors and the plays, and the memory they keep -------------
-  const rawRates = oneForm ? clocked.rates : [];
+  const rawRates = clocked.rates;
   if (!Array.isArray(rawRates)) {
     refuse(`its \`${block}.rates\` is ${quoted(rawRates)}, not a list`);
   }
-  const rawPlays = oneForm ? clocked.plays : [];
+  const rawPlays = clocked.plays;
   if (!Array.isArray(rawPlays)) {
     refuse(`its \`${block}.plays\` is ${quoted(rawPlays)}, not a list`);
   }
@@ -639,10 +628,8 @@ function loadClockedScoped(document: ClockedDocument, sourceUrl: string,
   Object.assign(initial, capturedAt(
     { bindings, limits, nodeOf }, rates, initial, initial, initial[CLOCK]));
 
-  // A machine whose time a page can run: before the one form, the clock
-  // the document declared; in it, the clock wherever a motor reads it.
-  const clock = oneForm ? (rates.length > 0 ? CLOCK : null)
-    : clocked.clock as string | null;
+  // The clock wherever a motor reads it.
+  const clock = rates.length > 0 ? CLOCK : null;
 
   return {
     identity,

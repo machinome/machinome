@@ -62,18 +62,107 @@ const lift = {
   dtype: 'float', scale: null,
 };
 
-const document = (overrides: Partial<Manifest>): Manifest => ({
+// Every document below is of the one form, its machine declaring no
+// relation: what each test names is the tree, the tables or the markings.
+const document = (overrides: Partial<Manifest> = {}): Manifest => ({
   format: 'machinome-export',
-  version: 2,
-  animation: { fps: 30, frames: 360 },
+  version: 17,
+  drivers: {},
+  states: {},
+  instructions: {},
+  machine: {
+    identity: 'a-document', clock: 'time', own: '_own', commits: [],
+    bounds: [], limits: { crossing_tolerance: 1e-12, max_crossings: 1000 },
+    rates: [], plays: [],
+  },
   root: node('root', []),
   ...overrides,
-});
+} as Manifest);
 
 const motor = {
   default: 8000, range: [0, 8000], unit: 'ustep',
   dtype: 'int', scale: 0.0125,
 };
+
+// The one form (OpenSpec `unify-the-simulation-model`, "The viewer reads
+// only the one document form"): version 17 alone, with its `machine` block,
+// and every other version refused by name, saying to export the model again.
+const MACHINE = {
+  identity: 'one-form', clock: 'time', own: '_own', commits: [], bounds: [],
+  limits: { crossing_tolerance: 1e-12, max_crossings: 1000 },
+  rates: [], plays: [],
+};
+
+const oneForm = (overrides: Record<string, unknown> = {}): Manifest => ({
+  format: 'machinome-export',
+  version: 17,
+  drivers: { crank: { default: 0, range: null, unit: 'deg', dtype: null, scale: null } },
+  states: {},
+  instructions: {},
+  machine: MACHINE,
+  root: node('root', [['r', 'crank', [0, 0, 1]]]),
+  ...overrides,
+} as unknown as Manifest);
+
+describe('assertRenderable reads only the one form', () => {
+  it('reads a version 17 document with its machine block', () => {
+    const { machine } = assertRenderable(oneForm(), '/m.json');
+    expect(machine?.identity).toBe('one-form');
+  });
+
+  it.each([16, 8, 2, 1])(
+    'refuses a document of version %i, naming it and 17 and saying to export again',
+    (version) => {
+      const refused = (): unknown => assertRenderable(
+        oneForm({ version }), '/m.json');
+      expect(refused).toThrow(new RegExp(`version ${version}\\b`));
+      expect(refused).toThrow(/\b17\b/);
+      expect(refused).toThrow(/export the model again/);
+      expect(refused).toThrow(/m\.json/);
+    });
+
+  it('refuses a version beyond the one it reads, naming it and 17', () => {
+    const refused = (): unknown => assertRenderable(
+      oneForm({ version: 18 }), '/m.json');
+    expect(refused).toThrow(/version 18\b/);
+    expect(refused).toThrow(/\b17\b/);
+  });
+
+  it('refuses a version 17 document carrying no machine block', () => {
+    const refused = (): unknown => assertRenderable(
+      oneForm({ machine: undefined }), '/m.json');
+    expect(refused).toThrow(/carries no machine/);
+  });
+
+  it.each(['program', 'clocked', 'animation'])(
+    'refuses a version 17 document carrying `%s`, naming it', (key) => {
+      const refused = (): unknown => assertRenderable(
+        oneForm({ [key]: key === 'animation' ? { fps: 30, frames: 360 } : {} }),
+        '/m.json');
+      expect(refused).toThrow(new RegExp(`\`${key}\``));
+      expect(refused).toThrow(/m\.json/);
+    });
+
+  it('refuses an expression naming `$t`, naming it and the expression', () => {
+    const refused = (): unknown => assertRenderable(oneForm({
+      root: node('root', [['r', '(crank + (360.0 * $t))', [0, 0, 1]]]),
+    }), '/m.json');
+    expect(refused).toThrow(/\$t/);
+    expect(refused).toThrow(/\(crank \+ \(360\.0 \* \$t\)\)/);
+    expect(refused).toThrow(/export the model again/);
+  });
+
+  it('refuses `$t` in a binding entry and a flexible parameter alike', () => {
+    expect(() => assertRenderable(oneForm({
+      bindings: [{ name: '_b0', expression: '(2.0 * $t)' }],
+      root: node('root', [['r', '_b0', [0, 0, 1]]]),
+    }), '/m.json')).toThrow(/\$t/);
+    expect(() => assertRenderable(oneForm({
+      root: node('engine', [], [
+        spring({ params: { height: '(46.8 - (12.0 * $t))' } })]),
+    }), '/m.json')).toThrow(/\$t/);
+  });
+});
 
 describe('assertRenderable', () => {
   it('accepts Machinome and legacy solid-node document formats', () => {
@@ -89,25 +178,10 @@ describe('assertRenderable', () => {
     )).toThrow(/other-export/);
   });
 
-  it('accepts a version 1 document, which carries no table at all', () => {
-    expect(() =>
-      assertRenderable(document({ version: 1, drivers: undefined }), '/m.json'),
-    ).not.toThrow();
-  });
-
-  it('accepts a version 2 document with an empty driver table', () => {
+  it('accepts an empty driver table', () => {
     expect(() =>
       assertRenderable(document({ drivers: {} }), '/m.json'),
     ).not.toThrow();
-  });
-
-  it('leaves a $t document alone: animation time is not a driver', () => {
-    const manifest = document({
-      drivers: {},
-      root: node('root', [['r', '(360.0 * $t)', [0, 0, 1]]]),
-    });
-
-    expect(() => assertRenderable(manifest, '/m.json')).not.toThrow();
   });
 
   it('accepts a non-empty table whose ids its expressions declare', () => {
@@ -166,9 +240,8 @@ describe('assertRenderable', () => {
 // takes toward a `tech` it cannot evaluate, and for the same reason:
 // a schema this build cannot read is not a document to guess at.
 describe('assertRenderable on a flexible document', () => {
-  it('accepts a version 3 document carrying a flexible node', () => {
+  it('accepts a document carrying a flexible node', () => {
     const manifest = document({
-      version: 3,
       drivers: { 'valvetrain.lift': lift },
       root: node('engine', [], [node('valvetrain', [], [spring()])]),
     });
@@ -178,7 +251,6 @@ describe('assertRenderable on a flexible document', () => {
 
   it('refuses a technology it cannot evaluate, naming node and tech', () => {
     const manifest = document({
-      version: 3,
       drivers: { 'valvetrain.lift': lift },
       root: node('engine', [], [spring({ tech: 'wibble' })]),
     });
@@ -195,7 +267,6 @@ describe('assertRenderable on a flexible document', () => {
   // than loading a tree that throws on a later frame.
   it('refuses a spec its evaluator cannot read, naming node and reason', () => {
     const manifest = document({
-      version: 3,
       drivers: { 'valvetrain.lift': lift },
       root: node('engine', [], [
         spring({ spec: { ...SPRING_SPEC, molejo: 1 } }),
@@ -230,8 +301,7 @@ describe('assertRenderable on a flexible document', () => {
     });
 
     expect(() => assertRenderable(manifest, '/m.json')).toThrow(/\b18\b/);
-    expect(() => assertRenderable(manifest, '/m.json'))
-      .toThrow(/1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17/);
+    expect(() => assertRenderable(manifest, '/m.json')).toThrow(/version 17\b/);
     expect(() => assertRenderable(manifest, '/m.json')).toThrow(/m\.json/);
   });
 
@@ -241,7 +311,6 @@ describe('assertRenderable on a flexible document', () => {
     // -- there is no value to bind, and evaluating it anyway would show
     // a wrong SHAPE instead of a wrong pose.
     const manifest = document({
-      version: 3,
       drivers: {},
       root: node('engine', [], [spring()]),
     });
@@ -250,17 +319,6 @@ describe('assertRenderable on a flexible document', () => {
       .toThrow(/valvetrain\.lift/);
   });
 
-  it('leaves a `$t` parameter alone: animation time is not a driver', () => {
-    const manifest = document({
-      version: 3,
-      drivers: {},
-      root: node('engine', [], [
-        spring({ params: { height: '(46.8 - (12.0 * $t))' } }),
-      ]),
-    });
-
-    expect(() => assertRenderable(manifest, '/m.json')).not.toThrow();
-  });
 });
 
 // OpenSpec `read-expression-bindings` (design D7). Version 4's `bindings`
@@ -272,10 +330,10 @@ describe('assertRenderable on a flexible document', () => {
 // grasshopper document's exact shape, an empty `drivers` table whose
 // every operation names an entry.
 describe('assertRenderable on a document carrying bindings', () => {
-  it('accepts a version 4 document carrying a table', () => {
+  it('accepts a document carrying a table', () => {
     const manifest = document({
-      version: 4 as unknown as Manifest['version'],
-      bindings: [{ name: '_b0', expression: '(360.0 * $t)' }],
+      drivers: { 'x_axis.motor': motor },
+      bindings: [{ name: '_b0', expression: '(360.0 * x_axis.motor)' }],
       root: node('root', [['r', '_b0', [0, 0, 1]]]),
     });
 
@@ -284,10 +342,9 @@ describe('assertRenderable on a document carrying bindings', () => {
 
   it('is a binding name, not an undeclared driver -- the grasshopper document\'s own shape', () => {
     const manifest = document({
-      version: 4 as unknown as Manifest['version'],
-      drivers: {},
+      drivers: { 'x_axis.motor': motor },
       bindings: [
-        { name: '_b0', expression: '($t * 43200.0)' },
+        { name: '_b0', expression: '(x_axis.motor * 43200.0)' },
         { name: '_b1', expression: 'floor(_b0)' },
       ],
       root: node('escapement', [['r', '_b1', [0, 0, 1]]]),
@@ -298,8 +355,8 @@ describe('assertRenderable on a document carrying bindings', () => {
 
   it('refuses an operation naming an entry the table does not carry', () => {
     const manifest = document({
-      version: 4 as unknown as Manifest['version'],
-      bindings: [{ name: '_b0', expression: '$t' }],
+      drivers: { 'x_axis.motor': motor },
+      bindings: [{ name: '_b0', expression: 'x_axis.motor' }],
       root: node('root', [['r', '_b99', [0, 0, 1]]]),
     });
 
@@ -313,10 +370,9 @@ describe('assertRenderable on a document carrying bindings', () => {
     // calls it before walking a single expression -- does not catch or
     // reword it.
     const manifest = document({
-      version: 4 as unknown as Manifest['version'],
       bindings: [
-        { name: '_b0', expression: '$t' },
-        { name: '_b0', expression: '(2.0 * $t)' },
+        { name: '_b0', expression: 'x_axis.motor' },
+        { name: '_b0', expression: '(2.0 * x_axis.motor)' },
       ],
       root: node('root', []),
     });
@@ -327,7 +383,6 @@ describe('assertRenderable on a document carrying bindings', () => {
 
   it('refuses an undeclared driver id named from an ENTRY\'s own expression', () => {
     const manifest = document({
-      version: 4 as unknown as Manifest['version'],
       drivers: { 'x_axis.motor': motor },
       bindings: [{ name: '_b0', expression: '(y_axis.motor * 2.0)' }],
       root: node('root', [['r', '_b0', [0, 0, 1]]]),
@@ -338,9 +393,8 @@ describe('assertRenderable on a document carrying bindings', () => {
 
   it('refuses a flexible leaf\'s `params` naming a dangling entry', () => {
     const manifest = document({
-      version: 4 as unknown as Manifest['version'],
-      drivers: {},
-      bindings: [{ name: '_b0', expression: '$t' }],
+      drivers: { 'x_axis.motor': motor },
+      bindings: [{ name: '_b0', expression: 'x_axis.motor' }],
       root: node('engine', [], [spring({ params: { height: '_b99' } })]),
     });
 
@@ -349,10 +403,9 @@ describe('assertRenderable on a document carrying bindings', () => {
 
   it('resolves a chain of entries reached from an operation', () => {
     const manifest = document({
-      version: 4 as unknown as Manifest['version'],
       drivers: { 'x_axis.motor': motor },
       bindings: [
-        { name: '_b0', expression: '($t * 2.0)' },
+        { name: '_b0', expression: '(x_axis.motor * 2.0)' },
         { name: '_b1', expression: '(_b0 + x_axis.motor)' },
       ],
       root: node('root', [['r', '_b1', [0, 0, 1]]]),
@@ -382,7 +435,6 @@ describe('assertRenderable refuses an inline function (D10)', () => {
 
   it('names the form and quotes the expression, for a flexible `params` entry', () => {
     const manifest = document({
-      version: 3,
       drivers: {},
       root: node('engine', [], [
         spring({ params: { height: '(x => x + 1)' } }),
@@ -452,362 +504,6 @@ describe('mountRetained holds the shared table only for a mount that succeeded (
   });
 });
 
-// ---------------------------------------------------------------------
-// OpenSpec `run-in-the-worker` (design §4, §10). A version 5 document is
-// a version 4 one plus the compiled mechanical program, and the names
-// its expressions may read widen with it: the program's clock, its bank
-// coordinates, the values it publishes as computed, and -- inside a jump
-// plan's own expressions -- that plan's branch placeholders.
-// ---------------------------------------------------------------------
-
-const PROGRAM = {
-  identity: 'a-program',
-  clock: 'time',
-  coordinates: {
-    crank: { kind: 'input', initial: 0, domain: null },
-    'units.drum.turn': {
-      kind: 'coordinate', initial: 0, unit: 'deg', domain: 'rotational',
-    },
-  },
-  intermediates: [],
-  edges: [{
-    kind: 'law',
-    needs: ['crank'],
-    gives: ['units.drum.turn'],
-    description: 'crank drives units.drum.turn',
-    stated_by: 'Bench',
-    expressions: ['(36.0 * crank)'],
-    affine: [true],
-    plans: [null],
-  }],
-  spans: {},
-  sources: { crank: ['crank'], 'units.drum.turn': ['crank'] },
-  limits: {
-    crossing_tolerance: 1e-12, subdivisions: 64, bisection_rounds: 64,
-    max_crossings: 1000, agreement: 1e-9,
-  },
-};
-
-const entry = {
-  default: 0, range: null, unit: 'digit', dtype: null, scale: null,
-};
-
-const running = (overrides: Record<string, unknown> = {},
-                 program: Record<string, unknown> = {}): Manifest =>
-  document({
-    version: 5 as unknown as Manifest['version'],
-    drivers: { crank: entry },
-    // The pose names the joint COORDINATE, not the driver: under a run
-    // it is the bank that poses the geometry.
-    root: node('root', [['r', 'units.drum.turn', [0, 0, 1]]]),
-    ...overrides,
-  } as Partial<Manifest>) as Manifest & { program?: unknown };
-
-function withProgram(overrides: Record<string, unknown> = {},
-                     program: Record<string, unknown> = {}): Manifest {
-  const manifest = running(overrides) as Manifest & { program?: unknown };
-  manifest.program = { ...PROGRAM, ...program };
-  return manifest;
-}
-
-describe('assertRenderable on a document carrying a program', () => {
-  it('renders versions 1 through 17 and says so in its list', () => {
-    expect(RENDERED_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
-  });
-
-  it('accepts a version 6 document -- one whose program carries a law '
-     + 'that reads the coordinate it drives -- and hands back its loaded '
-     + 'program', () => {
-    const manifest = withProgram(
-      { version: 6 as unknown as Manifest['version'] });
-    const { program } = assertRenderable(manifest, '/m.json');
-    expect(program).not.toBeNull();
-    expect(program!.identity).toBe('a-program');
-  });
-
-  it('refuses a version 6 document with NO program at all -- the second '
-     + 'clause of the gate must not let it through as a treeful document '
-     + 'with nothing to run', () => {
-    const manifest = running({ version: 6 as unknown as Manifest['version'] });
-    expect(() => assertRenderable(manifest, '/m.json'))
-      .toThrow(/"program"/);
-  });
-
-  it('accepts a version 7 document -- one whose program carries a BLOCK, '
-     + 'a cycle every selection breaks -- and hands back its loaded '
-     + 'program', () => {
-    const manifest = withProgram(
-      { version: 7 as unknown as Manifest['version'] });
-    const { program } = assertRenderable(manifest, '/m.json');
-    expect(program).not.toBeNull();
-    expect(program!.identity).toBe('a-program');
-  });
-
-  it('accepts a version 12 document carrying an executable program', () => {
-    const manifest = withProgram(
-      { version: 12 as unknown as Manifest['version'] });
-    expect(assertRenderable(manifest, '/m.json').program).not.toBeNull();
-  });
-
-  it('refuses a version 13 profile call in pose operations outside a running Bound', () => {
-    const manifest = withProgram(
-      { version: 13 as Manifest['version'],
-        root: node('root', [['r', 'profileOverlap(0, 0, 0, 0, 0, 0, 0, 0)', [0, 0, 1]]]) },
-      { profiles: [{ points: [[0, 0], [1, 0], [0, 1]], polygons: [[0, 1, 2]] }] });
-    expect(() => assertRenderable(manifest, '/m.json')).toThrow(/outside a numeric Bound/i);
-  });
-
-  it('refuses a document carrying BOTH a program and a clocked machine',
-     () => {
-    // Two machines: a root publishes one or the other, and version 8 is
-    // a property of the ROOT'S DECLARATION (OpenSpec
-    // `execute-the-commit`, design §1).
-    const manifest = withProgram(
-      { version: 8 as unknown as Manifest['version'] });
-    (manifest as unknown as { clocked: unknown }).clocked = {};
-    expect(() => assertRenderable(manifest, '/m.json'))
-      .toThrow(/two machines/);
-  });
-
-  it('11.5 the PROGRAM gate is a FLOOR and does not move: a version 7 '
-     + 'document with no program at all still meets the program '
-     + 'refusal, not the treeful path', () => {
-    const manifest = running({ version: 7 as unknown as Manifest['version'] });
-    expect(() => assertRenderable(manifest, '/m.json'))
-      .toThrow(/"program"/);
-  });
-
-  it('accepts a version 5 document and hands back its loaded program', () => {
-    const { program } = assertRenderable(withProgram(), '/m.json');
-    expect(program).not.toBeNull();
-    expect(program!.identity).toBe('a-program');
-    expect(program!.order).toEqual(['crank', 'units.drum.turn']);
-  });
-
-  it('hands back no program for a document that carries none', () => {
-    const { program } = assertRenderable(
-      document({ version: 4 as unknown as Manifest['version'] }), '/m.json');
-    expect(program).toBeNull();
-  });
-
-  it('refuses a version 5 document with no program at all', () => {
-    const manifest = running();
-    expect(() => assertRenderable(manifest, '/m.json'))
-      .toThrow(/"program"/);
-  });
-
-  it('refuses a malformed program by the loader\'s own messages', () => {
-    expect(() => assertRenderable(
-      withProgram({}, { limits: { subdivisions: 64 } }), '/m.json'))
-      .toThrow(/crossing_tolerance/);
-    expect(() => assertRenderable(
-      withProgram({}, {
-        edges: [{ ...PROGRAM.edges[0], kind: 'coupling' }],
-      }), '/m.json')).toThrow(/coupling/);
-  });
-
-  it('admits the clock, a coordinate and a computed value as names', () => {
-    expect(() => assertRenderable(withProgram({
-      root: node('root', [
-        ['r', 'units.drum.turn', [0, 0, 1]],
-        ['t', ['time', 'crank', '0']],
-      ]),
-    }), '/m.json')).not.toThrow();
-  });
-
-  it('admits a plan\'s placeholder inside that plan, and nowhere else', () => {
-    const planned = {
-      edges: [{
-        kind: 'law',
-        needs: ['crank'],
-        gives: ['units.drum.turn'],
-        description: 'crank drives units.drum.turn',
-        stated_by: 'Bench',
-        expressions: ['(crank - floor(crank))'],
-        affine: [true],
-        plans: [{
-          skeleton: '(crank - _j0)',
-          jumps: [{ name: '_j0', primitive: 'floor', level: 'crank',
-                    affine: true }],
-        }],
-      }],
-    };
-    expect(() => assertRenderable(withProgram({}, planned), '/m.json'))
-      .not.toThrow();
-    // The same placeholder in a POSE expression is not a declared name.
-    expect(() => assertRenderable(withProgram({
-      root: node('root', [['r', '_j0', [0, 0, 1]]]),
-    }, planned), '/m.json')).toThrow(/_j0/);
-  });
-
-  it('admits a bindings entry that names a placeholder, which a version 5 '
-     + 'document publishes', () => {
-    // Design §15 finding 2: a plan's skeleton shares subexpressions into
-    // the same table, so the table carries entries only the plan can
-    // evaluate. This viewer never evaluates the table forward, so they
-    // cost it nothing -- and a placeholder reached from an OPERATION is
-    // still refused, by the case above.
-    const planned = {
-      edges: [{
-        kind: 'law',
-        needs: ['crank'],
-        gives: ['units.drum.turn'],
-        description: 'crank drives units.drum.turn',
-        stated_by: 'Bench',
-        expressions: ['(crank - floor(crank))'],
-        affine: [true],
-        plans: [{
-          skeleton: '(crank - _b1)',
-          jumps: [{ name: '_j0', primitive: 'floor', level: 'crank',
-                    affine: true }],
-        }],
-      }],
-    };
-    const manifest = withProgram({
-      bindings: [{ name: '_b1', expression: '(1.0 * _j0)' }],
-    } as Record<string, unknown>, planned);
-    expect(() => assertRenderable(manifest, '/m.json')).not.toThrow();
-  });
-
-  it('still refuses a name that is none of those', () => {
-    expect(() => assertRenderable(withProgram({
-      root: node('root', [['r', 'nowhere.at.all', [0, 0, 1]]]),
-    }), '/m.json')).toThrow(/nowhere\.at\.all/);
-  });
-
-  it('refuses a pose that reads a computed value no edge determines', () => {
-    // Design §15 finding 1: a published computed value nothing computes
-    // is admitted as a NAME and refused the moment something reads it.
-    expect(() => assertRenderable(withProgram({
-      root: node('root', [['r', 'units.wheel', [0, 0, 1]]]),
-    }, { intermediates: ['units.wheel'],
-         sources: { ...PROGRAM.sources, 'units.wheel': [] } }), '/m.json'))
-      .toThrow(/units\.wheel/);
-  });
-});
-
-// ---------------------------------------------------------------------
-// OpenSpec `drive-the-run-by-touch` (design D1, D2). A version 5
-// document MAY carry a `controls` table beside `instructions`; it joins
-// this same refusal surface, after the program its entries reference
-// and before the tree walk, so a table this viewer cannot resolve is
-// refused BEFORE a single thing is rendered. A document carrying no key
-// reaches exactly the code it reached before.
-// ---------------------------------------------------------------------
-
-const dial = node('dial', []);
-const joint = node('input', [['r', 'units.drum.turn', [1, 0, 0]]], [dial]);
-const column = node('units', [], [joint, node('lid', [])]);
-
-const TURN_CONTROL = {
-  kind: 'turn',
-  part: ['units', 'input', 'dial'],
-  input: 'crank',
-  per_unit: -36.0,
-  joint: ['units', 'input'],
-  coordinate: 'units.drum.turn',
-  axis: [1, 0, 0],
-  origin: [0, 0, 0],
-};
-
-const BUTTON_CONTROL = {
-  kind: 'button',
-  part: ['units', 'input', 'dial'],
-  instruction: 'Add one',
-  joint: ['units', 'input'],
-  coordinate: 'units.drum.turn',
-  axis: [1, 0, 0],
-  origin: [0, 0, 0],
-};
-
-function touchable(controls: unknown,
-                   root: ManifestNode = node('root', [], [column])): Manifest {
-  const manifest = withProgram({
-    root,
-    instructions: { 'Add one': { targets: { crank: 1 }, duration: 1 } },
-  } as Record<string, unknown>);
-  (manifest as { controls?: unknown }).controls = controls;
-  return manifest;
-}
-
-describe('assertRenderable on a document carrying controls', () => {
-  it('hands back the parsed controls, in the document\'s own key order', () => {
-    const { controls } = assertRenderable(
-      touchable({ 'units dial': BUTTON_CONTROL, 'turn units': TURN_CONTROL }),
-      '/m.json');
-    expect(controls.map((one) => one.name))
-      .toEqual(['units dial', 'turn units']);
-    expect(controls[1].perUnit).toBe(-36);
-    expect(controls[1].joint).toEqual(['units', 'input']);
-  });
-
-  it('hands back [] for a document carrying no controls key', () => {
-    expect(assertRenderable(withProgram(), '/m.json').controls).toEqual([]);
-    expect(assertRenderable(
-      document({ version: 4 as unknown as Manifest['version'] }),
-      '/m.json').controls).toEqual([]);
-  });
-
-  it('refuses a part its own tree does not contain, naming it', () => {
-    expect(() => assertRenderable(
-      touchable({ 'turn units': { ...TURN_CONTROL, part: ['units', 'knob'] } }),
-      '/m.json')).toThrow(/Unknown assembly path: units\/knob/);
-  });
-
-  it('refuses an instruction the document does not declare', () => {
-    expect(() => assertRenderable(
-      touchable({ 'units dial': { ...BUTTON_CONTROL,
-                                  instruction: 'Add two' } }),
-      '/m.json')).toThrow(/Add two.*Add one/s);
-  });
-
-  it('refuses a ratio of zero, saying the gesture has no quantum', () => {
-    expect(() => assertRenderable(
-      touchable({ 'turn units': { ...TURN_CONTROL, per_unit: 0 } }),
-      '/m.json')).toThrow(/quantum/);
-  });
-
-  it('refuses a joint whose leading operations are not the placement', () => {
-    const wrong = node('root', [], [node('units', [], [
-      node('input', [['r', 'crank', [1, 0, 0]]], [node('dial', [])]),
-    ])]);
-    expect(() => assertRenderable(
-      touchable({ 'turn units': TURN_CONTROL }, wrong), '/m.json'))
-      .toThrow(/units\/input/);
-  });
-
-  it('accepts a joint placed off its node\'s origin', () => {
-    const offset = node('root', [], [node('units', [], [
-      node('input', [['t', ['0', '-3', '0']],
-                     ['r', 'units.drum.turn', [1, 0, 0]],
-                     ['t', ['0', '3', '0']]], [node('dial', [])]),
-    ])]);
-    const { controls } = assertRenderable(
-      touchable({ 'turn units': { ...TURN_CONTROL, origin: [0, 3, 0] } },
-                offset), '/m.json');
-    expect(controls[0].origin).toEqual([0, 3, 0]);
-  });
-
-  it('refuses a controls table on a document that carries no program', () => {
-    const posed = document({
-      version: 4 as unknown as Manifest['version'],
-      root: node('root', [], [column]),
-    }) as Manifest & { controls?: unknown };
-    posed.controls = { 'turn units': TURN_CONTROL };
-    expect(() => assertRenderable(posed, '/m.json'))
-      .toThrow(/controls.*no program/s);
-  });
-
-  it('refuses the table before the tree is walked for driver ids', () => {
-    // A document that is wrong in BOTH ways: the controls refusal is
-    // the one that fires, because the table is read before the walk.
-    const bad = touchable(
-      { 'turn units': { ...TURN_CONTROL, per_unit: 0 } },
-      node('root', [['r', 'nowhere.at.all', [0, 0, 1]]], [column]));
-    expect(() => assertRenderable(bad, '/m.json')).toThrow(/quantum/);
-  });
-});
-
 // OpenSpec `draw-what-a-part-carries`, design D6: a `markings` list this
 // viewer cannot read is refused BY NAME -- the document, the node and
 // the marking -- before anything is rendered, on the surface an
@@ -827,9 +523,15 @@ describe('assertRenderable on a document carrying markings', () => {
   const digits = { name: 'digits', model: 'dial.marking-digits.stl',
                    color: '#FFFFFF', mtime: 2 };
 
+  // The framework's marked bench is published at version 2 and no script
+  // here regenerates it: its tree and drivers are read into the one form.
+  const markedBench = (): Manifest => document({
+    drivers: (markedFixture as unknown as Manifest).drivers,
+    root: (markedFixture as unknown as Manifest).root,
+  });
+
   it('accepts the marked bench the framework publishes', () => {
-    expect(() => assertRenderable(
-      markedFixture as unknown as Manifest, '/marked.json')).not.toThrow();
+    expect(() => assertRenderable(markedBench(), '/marked.json')).not.toThrow();
   });
 
   it('accepts a marking whose optional mtime is absent', () => {
@@ -891,7 +593,7 @@ describe('assertRenderable on a document carrying markings', () => {
       & { markings?: unknown };
     flexible.markings = [digits];
     expect(() => assertRenderable(
-      document({ version: 3, drivers: { 'valvetrain.lift': lift },
+      document({ drivers: { 'valvetrain.lift': lift },
                  root: node('root', [], [flexible as ManifestNode]) }),
       '/m.json')).toThrow(/\/m\.json.*"spring".*rigid/s);
   });
@@ -909,7 +611,7 @@ describe('assertRenderable on a document carrying markings', () => {
     // The stripped twin of the committed fixture: the same document,
     // one `del` away, reaching exactly the validation it reached before
     // this viewer could read a markings list.
-    const twin = JSON.parse(JSON.stringify(markedFixture)) as Manifest;
+    const twin = markedBench();
     const strip = (one: ManifestNode) => {
       delete (one as { markings?: unknown }).markings;
       (one.children ?? []).forEach(strip);
@@ -918,6 +620,6 @@ describe('assertRenderable on a document carrying markings', () => {
     expect(() => assertRenderable(twin, '/twin.json')).not.toThrow();
     expect(JSON.stringify(assertRenderable(twin, '/twin.json')))
       .toEqual(JSON.stringify(
-        assertRenderable(markedFixture as unknown as Manifest, '/marked.json')));
+        assertRenderable(markedBench(), '/marked.json')));
   });
 });

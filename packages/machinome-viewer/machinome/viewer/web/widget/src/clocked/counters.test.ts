@@ -25,7 +25,7 @@ import { bindingTable } from '../bindings';
 import type { Manifest } from '../types';
 import { COUNTERS, counting } from './counters';
 import type { Counter, Counts } from './counters';
-import { evaluateExpression } from '../run/program';
+import { evaluateExpression } from './primitives';
 import { loadClocked } from './document';
 import { clockedMachine } from './machine';
 import type { ClockedMachine, SignalsAndRuns } from './machine';
@@ -107,17 +107,6 @@ function inputsAndStates(machine: ClockedMachine): Record<string, number> {
   const bank = machine.state();
   delete bank.time;
   return bank;
-}
-
-function requested(machine: ClockedMachine, steps: Step[]): Recorded[] {
-  return steps.map(([input, how, value]) => {
-    const request = machine.move(input, { [how]: value });
-    return [
-      request.commits.map((commit) => [commit.value, { ...commit.targets }]),
-      request.stops.map((stop) => [stop.coordinate, stop.side]),
-      inputsAndStates(machine),
-    ];
-  });
 }
 
 /** What the script cost today, per fixture. */
@@ -266,7 +255,8 @@ const RECORDS: Record<string, Recorded[]> = {
 describe('the counting seam', () => {
   it('counts every counter, each from zero, while a context is open', () => {
     const machine = machineOf('Counter');
-    const counts = counting(() => machine.move('crank', { by: 540 }));
+    machine.signal('crank', { by: 540 });
+    const counts = counting(() => machine.run(1));
     expect(Object.keys(counts).sort()).toEqual([...COUNTERS].sort());
     expect(counts.requests).toBe(1);
     expect(counts.events).toBe(1);
@@ -279,24 +269,10 @@ describe('the counting seam', () => {
   it('counts nothing outside a context', () => {
     const machine = machineOf('Counter');
     const counts = counting(() => undefined);
-    machine.move('crank', { by: 540 });
+    machine.signal('crank', { by: 540 });
+    machine.run(1);
     expect(new Set(Object.values(counts))).toEqual(new Set([0]));
   });
-});
-
-describe('today\'s numbers', () => {
-  for (const [name, fixture] of Object.entries(SCRIPT)) {
-    it(`are what today's requests cost on ${name}`, () => {
-      const machine = started(fixture);
-      const counts = counting(() => requested(machine, fixture.steps));
-      expect(counts).toEqual(TODAY[name]);
-    });
-
-    it(`are what today's requests did on ${name}`, () => {
-      const machine = started(fixture);
-      expect(requested(machine, fixture.steps)).toEqual(RECORDS[name]);
-    });
-  }
 });
 
 /** The same script as signals of the same travel, each followed by a run

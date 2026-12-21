@@ -47,7 +47,7 @@ vi.mock('three/examples/jsm/loaders/STLLoader.js', async (importOriginal) => {
 import { EMPTY_BINDINGS } from './bindings';
 import { GeometryBatch } from './geometry-admission';
 import { MaterialPresentation } from './presentation';
-import { clockedScope } from './run/pose';
+import { clockedScope } from './clocked/pose';
 import { liftDecal, WidgetTree } from './tree';
 import type { ManifestMarking, ManifestNode } from './types';
 

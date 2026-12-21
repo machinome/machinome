@@ -59,7 +59,7 @@ import { GeometryBatch } from './geometry-admission';
 import { EMPTY_BINDINGS } from './bindings';
 import { frameBounds } from './camera';
 import { MaterialPresentation } from './presentation';
-import { clockedScope } from './run/pose';
+import { clockedScope } from './clocked/pose';
 import { worldBounds } from './screen';
 import { assemblyPathKey, WidgetTree } from './tree';
 import type { ManifestMarking, ManifestNode } from './types';

@@ -76,7 +76,7 @@ export async function mountDevelopmentWith(
   const url = sourceUrl ?? DEFAULT_SOURCE_URL;
 
   const inspector = await mountInspectorFn(target, url, {
-    animation: 'inline', autoplay: true, sidebar: 'open', ...inspectorOptions,
+    sidebar: 'open', ...inspectorOptions,
   });
 
   const doc = typeof target === 'string' ? document : target.ownerDocument;

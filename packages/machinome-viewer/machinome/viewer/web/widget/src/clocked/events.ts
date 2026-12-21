@@ -22,11 +22,11 @@
 import {
   along, branchOf, copySign, deduplicated, farSideOf, kinkBreaks, nextAfter,
   noLevel, onSurface, surfacesOf,
-} from '../run/jumps';
+} from './primitives';
 import {
   evaluateExpression, kinkLevel, LandingInvariantError,
-} from '../run/program';
-import type { PathHost, ProgramJump } from '../run/program';
+} from './primitives';
+import type { PathHost, ProgramJump } from './primitives';
 import { COUNTING, count } from './counters';
 import { CLOCK, TooManyEvents } from './document';
 import type { LoadedCommit, LoadedMachine } from './document';
@@ -206,7 +206,7 @@ function solved(host: PathHost, machine: LoadedMachine, commit: LoadedCommit,
 /** The crossings of this relation's level on the path, in path order,
  * and whether every crossing of the path is among them
  * (`Committing._located`): the first ones, at least `first` of them where
- * there are, or every one where `first` is `null`.
+ * there are.
  *
  * BOTH ends are taken: a request that ends exactly ON a surface has
  * reached it -- `floor(crank / 360)` carried by 360 IS one stroke -- and
@@ -218,7 +218,7 @@ function located(host: PathHost, machine: LoadedMachine,
                  standing: Record<string, number>,
                  steps: Record<string, number>, inputId: string,
                  delta: number, final: Record<string, number>,
-                 first: number | null = null):
+                 first: number):
 { found: Crossing[]; complete: boolean } {
   const described = commit.description;
   const coordinate = commit.targets.join(', ');
@@ -260,18 +260,13 @@ function located(host: PathHost, machine: LoadedMachine,
     };
     ({ found, complete } = quadraticCrossings(
       host, jump as ProgramJump, jump.level, standing, steps, refuse,
-      first === null ? null
-        : (low, high, many) => firstSurfaces(jump, low, high, true, many,
-                                             () => refuse(null)),
+      (low, high, many) => firstSurfaces(jump, low, high, true, many,
+                                         () => refuse(null)),
       first));
   } else {
     ({ found, complete } = solved(host, machine, commit, jump, standing,
                                   steps, 0, 1, true, inputId, delta, final,
                                   first));
-  }
-  if (first === null && found.length > machine.limits.maxCrossings) {
-    throw tooManyEvents(commit, inputId, delta, found.length,
-                        machine.limits.maxCrossings);
   }
   found = [...found].sort((a, b) => a[0] - b[0]);
   // `solved` excludes a piece's left end, which is right for an interior
@@ -289,19 +284,16 @@ function located(host: PathHost, machine: LoadedMachine,
 }
 
 /** The earliest RISING crossing of `commit`'s level on the straight path
- * from `start` to the admitted `endpoint`, `start + delta` unless given,
- * or `null` (`Committing.next_event`).
+ * from `start` to the admitted `endpoint`, or `null`
+ * (`Committing.next_event`).
  *
- * `first` true is a run's: the event is looked for among the first
- * crossings the path meets and, only where none of them is the event and
- * more lie beyond, among eight times as many, with no count of them. A
- * `move` takes every crossing of its path, refused past the machine's
- * `max_crossings`, as it always has. */
+ * The event is looked for among the first crossings the path meets and,
+ * only where none of them is the event and more lie beyond, among eight
+ * times as many, with no count of them. */
 export function nextEvent(machine: LoadedMachine, commit: LoadedCommit,
                           bank: Record<string, number>, inputId: string,
                           start: number, delta: number,
-                          endpoint = start + delta,
-                          first = false): LocatedEvent | null {
+                          endpoint: number): LocatedEvent | null {
   if (COUNTING.counts !== null) count('next_event_calls');
   const jump = commit.jumps.get(inputId);
   if (jump === undefined || delta === 0) return null;
@@ -384,10 +376,6 @@ export function nextEvent(machine: LoadedMachine, commit: LoadedCommit,
     }
     return null;
   };
-  if (!first) {
-    return firstRising(located(host, machine, commit, jump, standing, steps,
-                               inputId, delta, final).found);
-  }
   for (let many = FIRST; ; many *= FIRST) {
     const { found, complete } = located(host, machine, commit, jump,
                                         standing, steps, inputId, delta,

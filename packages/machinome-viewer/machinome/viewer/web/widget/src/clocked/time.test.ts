@@ -57,11 +57,4 @@ describe('the clock in every bank', () => {
     machine.reset();
     expect(machine.state().time).toBe(0);
   });
-
-  it('is not moved by a request on a driver', () => {
-    const machine = counter();
-    machine.move('crank', { by: 400 });
-    expect(machine.state()).toEqual(
-      { crank: 400, tens: 0, units: 1, time: 0 });
-  });
 });

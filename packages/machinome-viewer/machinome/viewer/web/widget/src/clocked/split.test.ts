@@ -4,20 +4,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
-// A DRAG is a SERIES of requests, and that is correct (OpenSpec
-// `execute-the-commit`, design §13, task 7.4).
-//
-// Because the executor is synchronous a pointer move cannot interleave
-// with another: request N+1 starts from the bank request N left. ADR-128
-// closure 1 is what makes this safe -- a request resuming from its own
-// landing fires nothing, and a surface reached exactly at an endpoint
-// belongs to the request that BEGINS on it -- so no event is skipped and
-// none fires twice.
-//
-// THE EQUIVALENCE IS CLAIMED ONLY WHERE NO CONSTRAINT BINDS, and
-// ADR-126 says why: the clip is read ONCE per request. `Gate` is the
-// fixture for the difference, and it is asserted here rather than left
-// as prose.
+// A RUN SPLIT INTO SEVERAL is the same run (the framework's design
+// section 3): a frame is one run, so however the frames cut the machine's
+// time, the events fire at the same instants and landings and the bank
+// ends the same. Claimed here where no constraint, motor or play is
+// declared, on the corpus's own scripts; what a stop does piece by piece
+// is below.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -26,10 +18,11 @@ import type { Manifest } from '../types';
 import { loadClocked } from './document';
 import type { ClockedDocument } from './document';
 import { clockedMachine } from './machine';
-import type { ClockedMachine } from './machine';
+import type { SignalWords } from './machine';
 
 interface Step {
-  move?: { input: string; by?: number; to?: number };
+  signal?: { name: string } & SignalWords;
+  run?: number;
   snapshot?: string;
   restore?: string;
   reset?: boolean;
@@ -41,134 +34,95 @@ interface Machine {
   script: Step[];
 }
 
-const fixture = JSON.parse(readFileSync(
-  new URL('./request-corpus.json', import.meta.url), 'utf8')) as {
+const signalled = JSON.parse(readFileSync(
+  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
     machines: Machine[];
   };
 
-function machineOf(entry: Machine): ClockedMachine {
+function machineOf(entry: Machine) {
   const document = JSON.parse(JSON.stringify(entry.document));
-  const url = `request-corpus.json#${entry.name}`;
+  const url = `clocked-corpus.json#${entry.name}`;
   return clockedMachine(loadClocked(
     document as ClockedDocument, url,
     bindingTable(document as Manifest, url)));
 }
 
-/** Replay one script, splitting each `move` into `parts` consecutive
- * sub-requests over the SAME PATH. `parts === 1` is the script as
- * recorded.
+/** Replay one script, each run of one second made as `parts` runs of
+ * `1 / parts` seconds (a power of two, so the parts sum to the second
+ * exactly), and answer what every run found -- its events, each by the
+ * relations that fired, what they wrote and where every signalled input
+ * stood, or the kind of its refusal -- and, where nothing was refused, the
+ * bank it ends at.
  *
- * Every sub-request is stated as a `to`, and the LAST one is stated as
- * the whole request's own target, so the split covers exactly the path
- * the whole request covers: a sum of `by=travel/parts` would land a
- * float or two short of it, and on an INTEGER driver would re-round at
- * every part -- neither of which is a statement about the solver.
- *
- * A step the whole request REFUSES is skipped in both runs, so the two
- * are compared over the same prefix. */
-function replay(entry: Machine, parts: number): Record<string, number> {
+ * An event's INSTANT is left out: it is derived from where its landing
+ * lies on the piece the run began, and a run begun half way along may
+ * derive it one representable value apart -- the framework's engine does
+ * exactly the same (Clearer's event at 0.8333333333333334 in one run,
+ * 0.8333333333333333 in two). */
+function replay(entry: Machine, parts: number): unknown[] {
   const machine = machineOf(entry);
-  const snapshots = new Map<string, ReturnType<ClockedMachine['snapshot']>>();
+  const snapshots = new Map<string, ReturnType<typeof machine.snapshot>>();
+  const done: unknown[] = [];
+  let refused = false;
   for (const step of entry.script) {
-    if (step.move !== undefined) {
-      const { input } = step.move;
-      const declaration = machine.drivers()[input];
-      const scale = declaration.scale ?? 1;
-      const from = machine.state()[input] * scale;
-      const target = step.move.to !== undefined
-        ? step.move.to : from + (step.move.by as number);
-      // A refusal is not a travel to split: both runs skip it, and the
-      // rehearsal is made on a machine of its own so nothing is banked.
-      const rehearsal = machineOf(entry);
-      rehearsal.restore({
-        identity: machine.identity(), bank: machine.state(),
-      });
-      try {
-        rehearsal.move(input, { to: target });
-      } catch {
-        continue;
+    try {
+      if (step.signal !== undefined) {
+        const { name, ...words } = step.signal;
+        machine.signal(name, words);
+      } else if (step.run !== undefined) {
+        const found: unknown[] = [];
+        const pieces = step.run === 1 ? parts : 1;
+        for (let at = 0; at < pieces; at += 1) {
+          for (const { relations, targets, signals } of
+            machine.run(step.run / pieces).commits) {
+            found.push({ relations, targets, signals });
+          }
+        }
+        done.push(found);
+      } else if (step.snapshot !== undefined) {
+        snapshots.set(step.snapshot, machine.snapshot());
+      } else if (step.restore !== undefined) {
+        machine.restore(snapshots.get(step.restore)!);
+      } else if (step.reset === true) {
+        machine.reset();
       }
-      for (let at = 1; at <= parts; at += 1) {
-        machine.move(input, {
-          to: at === parts ? target : from + (target - from) * (at / parts),
-        });
-      }
-    } else if (step.snapshot !== undefined) {
-      snapshots.set(step.snapshot, machine.snapshot());
-    } else if (step.restore !== undefined) {
-      machine.restore(snapshots.get(
-        step.restore) as ReturnType<ClockedMachine['snapshot']>);
-    } else if (step.reset === true) {
-      machine.reset();
+    } catch (error) {
+      refused = true;
+      done.push((error as { kind?: string }).kind ?? 'refused');
     }
   }
-  return machine.state();
+  if (!refused) done.push(machine.snapshot());
+  return done;
 }
 
-/** The machines that declare NO constraint and NO clock: the ones the
- * equivalence is claimed over. Derived from the file. */
-const unbounded = fixture.machines.filter((entry) => {
-  const clocked = entry.document.clocked as {
-    bounds: unknown[]; clock: string | null;
+/** The machines that declare no constraint, no motor and no play. */
+const unbounded = signalled.machines.filter((entry) => {
+  const block = entry.document.machine as {
+    bounds: unknown[]; rates: unknown[]; plays: unknown[];
   };
-  return clocked.bounds.length === 0 && clocked.clock === null;
+  return block.bounds.length === 0 && block.rates.length === 0
+    && block.plays.length === 0;
 });
 
-describe('splitting a request where NO constraint binds', () => {
-  it('covers the unbounded machines, named -- the 17 that declare no '
-     + 'bound, less the two whose only requests move a clock', () => {
-    expect(fixture.machines.filter((one) => ((one.document.clocked as {
-      bounds: unknown[];
-    }).bounds).length === 0)).toHaveLength(17);
+describe('a run split into several where NO constraint binds', () => {
+  it('covers the corpus machines that declare no bound, motor or play', () => {
     expect(unbounded.map((one) => one.name)).toEqual([
-      'Counter', 'KinkedCounter', 'Register', 'Clearer', 'SamePair',
-      'SwappedPair', 'UlpPair', 'Strict', 'NonStrict', 'Scaled', 'Rounded',
-      'JumpsOnly', 'Ceiling', 'Signed', 'Conflict',
+      'EndpointRelease', 'Counter', 'KinkedCounter', 'Register', 'Clearer',
+      'SamePair', 'SwappedPair', 'UlpPair', 'Strict', 'NonStrict', 'Scaled',
+      'Rounded', 'JumpsOnly', 'Ceiling', 'Signed', 'Conflict', 'Teeth',
+      'LandingOrder',
     ]);
   });
 
   for (const entry of unbounded) {
-    it(`leaves the same bank on ${entry.name}`, () => {
+    it(`fires the same events and leaves the same bank on ${entry.name}`, () => {
       const whole = replay(entry, 1);
-      for (const parts of [2, 3, 5]) {
+      for (const parts of [2, 4, 8]) {
         expect(replay(entry, parts), `${entry.name} in ${parts}`)
           .toEqual(whole);
       }
     });
   }
-
-  it('holds for the machines whose laws read what an earlier event wrote',
-     () => {
-    // `Counter`, `Register` and `Clearer` are the cases that could go
-    // wrong: the events fire at the same landings in the same order, so
-    // the bank is the same however the path is cut.
-    for (const name of ['Counter', 'Register', 'Clearer']) {
-      const entry = fixture.machines.find(
-        (one) => one.name === name) as Machine;
-      expect(replay(entry, 4), name).toEqual(replay(entry, 1));
-    }
-  });
-});
-
-describe('splitting a request where a constraint DOES bind', () => {
-  it('is NOT equivalent, and `Gate` is the recorded difference', () => {
-    const entry = fixture.machines.find(
-      (one) => one.name === 'Gate') as Machine;
-    // ONE request, clipped against the CLOSED gate: 300 admitted.
-    const once = machineOf(entry);
-    expect(once.move('crank', { by: 1000 }).admitted).toBe(300);
-    // TWO requests over the same path: the first commits the opening,
-    // and the second is clipped against the bank that opening left.
-    const twice = machineOf(entry);
-    expect(twice.move('crank', { by: 200 }).admitted).toBe(200);
-    expect(twice.move('crank', { by: 800 }).admitted).toBe(800);
-    expect(twice.state().crank).toBe(1000);
-    expect(once.state().crank).toBe(300);
-    // The clip is read ONCE per request: that is the clocked quantum
-    // (ADR-126's own rejected alternative), and it is behaviour rather
-    // than a rounding difference.
-    expect(once.state()).not.toEqual(twice.state());
-  });
 });
 
 // ---------------------------------------------------------------------
@@ -177,11 +131,6 @@ describe('splitting a request where a constraint DOES bind', () => {
 // and a later stop may halt another signal in the same run. On the
 // corpus's documents of signals and runs.
 // ---------------------------------------------------------------------
-
-const signalled = JSON.parse(readFileSync(
-  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
-    machines: Machine[];
-  };
 
 function signalledMachine(name: string,
                           edit: (document: Record<string, unknown>) => void
@@ -310,117 +259,158 @@ describe('a surface reached exactly where a signal arrives or a run ends',
 // ---------------------------------------------------------------------
 
 const CHATTERING = {
-  "format": "machinome-export",
-  "version": 8,
-  "drivers": {
-    "crank": {
-      "default": 0.0,
-      "range": null,
-      "unit": "deg",
-      "dtype": null,
-      "scale": null
-    },
-    "feed": {
-      "default": 0.0,
-      "range": null,
-      "unit": "mm",
-      "dtype": null,
-      "scale": null
-    }
+ "format": "machinome-export",
+ "version": 17,
+ "drivers": {
+  "crank": {
+   "default": 0.0,
+   "range": null,
+   "unit": "deg",
+   "dtype": null,
+   "scale": null
   },
-  "states": {
-    "count": {
-      "default": 0,
-      "range": null,
-      "unit": null,
-      "dtype": "int",
-      "scale": null
-    }
-  },
-  "instructions": {},
-  "bindings": [
-    {
-      "name": "_b0",
-      "expression": "(crank / 6)"
-    }
-  ],
-  "clocked": {
-    "identity": "a165bed2f876120ce5ed6a1d4e5c979827fd416ba5e60e536b4c24e2e19fc87b",
-    "clock": null,
-    "own": "_own",
-    "commits": [
-      {
-        "sources": [
-          "crank",
-          "count"
-        ],
-        "targets": [
-          "count"
-        ],
-        "at": {
-          "primitive": "floor",
-          "level": "(crank / 360)"
-        },
-        "law": [
-          "(count + 1)"
-        ],
-        "shapes": {
-          "crank": "affine"
-        },
-        "description": "(crank, count) commits count",
-        "stated_by": "Chattering"
-      }
-    ],
-    "bounds": [
-      {
-        "coordinate": "slide.travel",
-        "side": "high",
-        "unit": "mm",
-        "value": "feed",
-        "bound": "(54 * ((crank - (6 * floor(_b0))) < 1))",
-        "plan": {
-          "skeleton": "(feed - (54 * _j1))",
-          "jumps": [
-            {
-              "name": "_j0",
-              "primitive": "floor",
-              "level": "_b0",
-              "affine": true
-            },
-            {
-              "name": "_j1",
-              "primitive": "<",
-              "level": "((crank - (6 * _j0)) - 1)",
-              "affine": true
-            }
-          ]
-        },
-        "shapes": {
-          "crank": {
-            "level": "constant",
-            "jumps": [
-              "affine",
-              "affine"
-            ]
-          },
-          "feed": {
-            "level": "affine",
-            "jumps": [
-              "constant",
-              "constant"
-            ]
-          }
-        },
-        "node": "Slide",
-        "joint": "travel",
-        "description": "the high bound of 'slide.travel'"
-      }
-    ],
-    "limits": {
-      "crossing_tolerance": 1e-12,
-      "max_crossings": 1000
-    }
+  "feed": {
+   "default": 0.0,
+   "range": null,
+   "unit": "mm",
+   "dtype": null,
+   "scale": null
   }
+ },
+ "states": {
+  "count": {
+   "default": 0,
+   "range": null,
+   "unit": null,
+   "dtype": "int",
+   "scale": null
+  }
+ },
+ "instructions": {},
+ "bindings": [
+  {
+   "name": "_b0",
+   "expression": "(crank / 6)"
+  }
+ ],
+ "machine": {
+  "identity": "078326342781b038a0cae65f24c8f2c82e48a2215b81539c4af5f98202831629",
+  "clock": "time",
+  "own": "_own",
+  "commits": [
+   {
+    "sources": [
+     "crank",
+     "count"
+    ],
+    "targets": [
+     "count"
+    ],
+    "at": {
+     "primitive": "floor",
+     "level": "(crank / 360)"
+    },
+    "law": [
+     "(count + 1)"
+    ],
+    "shapes": {
+     "crank": "affine"
+    },
+    "description": "(crank, count) commits count",
+    "stated_by": "Chattering"
+   }
+  ],
+  "bounds": [
+   {
+    "coordinate": "slide.travel",
+    "side": "high",
+    "unit": "mm",
+    "value": "feed",
+    "bound": "(54 * ((crank - (6 * floor(_b0))) < 1))",
+    "plan": {
+     "skeleton": "(feed - (54 * _j1))",
+     "jumps": [
+      {
+       "name": "_j0",
+       "primitive": "floor",
+       "level": "_b0",
+       "affine": true
+      },
+      {
+       "name": "_j1",
+       "primitive": "<",
+       "level": "((crank - (6 * _j0)) - 1)",
+       "affine": true
+      }
+     ]
+    },
+    "shapes": {
+     "crank": {
+      "level": "constant",
+      "jumps": [
+       "affine",
+       "affine"
+      ]
+     },
+     "feed": {
+      "level": "affine",
+      "jumps": [
+       "constant",
+       "constant"
+      ]
+     }
+    },
+    "node": "Slide",
+    "joint": "travel",
+    "description": "the high bound of 'slide.travel'"
+   }
+  ],
+  "limits": {
+   "crossing_tolerance": 1e-12,
+   "max_crossings": 1000
+  },
+  "rates": [],
+  "plays": []
+ },
+ "root": {
+  "name": "Chattering",
+  "type": "AssemblyNode",
+  "color": null,
+  "operations": [],
+  "children": [
+   {
+    "name": "dial",
+    "type": "LeafNode",
+    "color": null,
+    "operations": [
+     [
+      "r",
+      "crank",
+      [
+       0,
+       0,
+       1
+      ]
+     ]
+    ]
+   },
+   {
+    "name": "slide",
+    "type": "LeafNode",
+    "color": null,
+    "operations": [
+     [
+      "t",
+      [
+       "feed",
+       "0",
+       "0"
+      ]
+     ]
+    ]
+   }
+  ]
+ }
 };
 
 describe('a bound\'s level crossed more often than the maximum', () => {

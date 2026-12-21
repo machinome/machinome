@@ -30,8 +30,11 @@ afterEach(() => {
 function document(size = 80, readers = 30): Manifest {
   const expressions = Array.from({ length: readers }, (_, i) => `_b${size - 1} + ${i + 1000}`);
   return {
-    format: 'machinome-export', version: 4,
+    format: 'machinome-export', version: 17,
     drivers: { x: { default: 2, range: null, unit: 'mm', dtype: null, scale: null } },
+    states: {}, instructions: {},
+    machine: { identity: 'pressure', clock: 'time', own: '_own', commits: [], bounds: [],
+             limits: { crossing_tolerance: 1e-12, max_crossings: 1000 }, rates: [], plays: [] },
     bindings: Array.from({ length: size }, (_, i) => ({ name: `_b${i}`,
       expression: i === 0 ? 'x * 2' : `_b${i - 1} + ${i}` })),
     root: { name: 'root', type: 'assembly', color: null,
@@ -100,10 +103,7 @@ it.each([
   ['profileOverlap(0, 0, 0, 0, 0, 0, 0, 0)', /outside a numeric Bound/],
 ] as const)('refuses %s after a shared clear prefix, including a dead branch and flexible parameter', (bad, error) => {
   for (const flexible of [false, true]) {
-    // A conditional is read from version 15 on (OpenSpec
-    // `read-a-conditional`); below it, the dead branch is refused as a
-    // conditional before anything else is read.
-    const doc = { ...document(), version: 15 } as Manifest;
+    const doc = document();
     doc.bindings!.push({ name: '_bad', expression: bad });
     const expression = 'false ? _bad : _b79';
     if (flexible) doc.root.children![0].flexible!.params.height = expression;

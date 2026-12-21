@@ -18,22 +18,16 @@ import {
 
 describe('resolveOptions', () => {
   it('allows on-demand rendering only for an externally controlled capture', () => {
-    const options = {renderMode: 'on-demand' as const, animation: 'external' as const,
-      autoplay: false, driverControls: 'none' as const, partControls: 'none' as const};
+    const options = {renderMode: 'on-demand' as const,
+      driverControls: 'none' as const, partControls: 'none' as const};
     expect(resolveOptions(options).renderMode).toBe('on-demand');
-    expect(() => resolveOptions({...options, autoplay: true})).toThrow(/on-demand/);
-    expect(() => resolveOptions({...options, animation: 'inline'})).toThrow(/on-demand/);
-    // OpenSpec `on-demand-clocked`: a film mounting a clocked machine
-    // uses exactly these four, and each of them is still required.
+    // A film mounting a machine on demand suppresses both.
     expect(() => resolveOptions({...options, driverControls: 'inline'})).toThrow(/on-demand/);
     expect(() => resolveOptions({...options, partControls: 'inline'})).toThrow(/on-demand/);
   });
   it('reproduces the published export behavior when given nothing', () => {
     const resolved = resolveOptions();
 
-    expect(resolved.animation).toBe('inline');
-    expect(resolved.time).toBe(0);
-    expect(resolved.autoplay).toBe(true);
     expect(resolved.view).toBeNull();
     expect(resolved.up.toArray()).toEqual([0, 0, 1]);
     expect(resolved.fov).toBe(50);
@@ -67,9 +61,6 @@ describe('resolveOptions', () => {
 
   it('keeps what the host asked for', () => {
     const resolved = resolveOptions({
-      animation: 'toggle',
-      time: 0.25,
-      autoplay: false,
       className: 'functional-model',
       role: 'img',
       ariaLabel: 'Functional model',
@@ -78,9 +69,6 @@ describe('resolveOptions', () => {
       view: { camera: [10, 20, 30], target: [1, 2, 3] },
     });
 
-    expect(resolved.animation).toBe('toggle');
-    expect(resolved.time).toBe(0.25);
-    expect(resolved.autoplay).toBe(false);
     expect(resolved.className).toBe('functional-model');
     expect(resolved.role).toBe('img');
     expect(resolved.ariaLabel).toBe('Functional model');
@@ -88,12 +76,6 @@ describe('resolveOptions', () => {
     expect(resolved.fov).toBe(22.5);
     expect(resolved.view!.camera.toArray()).toEqual([10, 20, 30]);
     expect(resolved.view!.target.toArray()).toEqual([1, 2, 3]);
-  });
-
-  it('clamps time into the animation cycle', () => {
-    expect(resolveOptions({ time: 1.5 }).time).toBe(1);
-    expect(resolveOptions({ time: -1 }).time).toBe(0);
-    expect(resolveOptions({ time: Number.NaN }).time).toBe(0);
   });
 });
 
@@ -198,75 +180,9 @@ describe('showsDriverChrome', () => {
 });
 
 // ---------------------------------------------------------------------
-// OpenSpec `run-in-the-worker` (design D6, D13): the run's mount option.
+// OpenSpec `drive-the-run-on-screen`: the one switch that suppresses both
+// chromes.
 // ---------------------------------------------------------------------
-
-describe('resolveOptions: the run', () => {
-  it('defaults to 1/240 s, a 600-tick record, and NOT started', () => {
-    expect(resolveOptions({}).run).toEqual({
-      dt: 1 / 240, record: 600, autostart: false,
-      // OpenSpec `drive-the-run-on-screen`, design D3/D4: what a nudge
-      // and a jog ASK for, never a coordinate anything writes.
-      nudge: { amount: 1, seconds: 0.2 },
-      jog: { rate: 1 },
-    });
-  });
-
-  it('takes a step size the host chooses, once', () => {
-    expect(resolveOptions({ run: { dt: 1 / 120 } }).run.dt).toBe(1 / 120);
-  });
-
-  it('refuses a non-finite or non-positive step size, naming the value', () => {
-    expect(() => resolveOptions({ run: { dt: 0 } })).toThrow(/0/);
-    expect(() => resolveOptions({ run: { dt: -1 / 240 } })).toThrow(/-0\.0041|-/);
-    expect(() => resolveOptions({ run: { dt: Number.NaN } })).toThrow(/NaN/);
-    expect(() => resolveOptions({ run: { dt: Infinity } })).toThrow(/Infinity/);
-  });
-
-  it('takes a record length, and none at all', () => {
-    expect(resolveOptions({ run: { record: 60 } }).run.record).toBe(60);
-    expect(resolveOptions({ run: { record: null } }).run.record).toBeNull();
-  });
-
-  it('takes autostart, for a host that wants a machine running on arrival',
-     () => {
-       expect(resolveOptions({ run: { autostart: true } }).run.autostart)
-         .toBe(true);
-     });
-});
-
-// ---------------------------------------------------------------------
-// OpenSpec `drive-the-run-on-screen`: what a nudge and a jog ask for,
-// and the one switch that suppresses both chromes.
-// ---------------------------------------------------------------------
-
-describe('resolveOptions: the running controls', () => {
-  it('takes a nudge amount and duration the host chooses', () => {
-    expect(resolveOptions({ run: { nudge: { amount: 5, seconds: 1 } } })
-      .run.nudge).toEqual({ amount: 5, seconds: 1 });
-  });
-
-  it('takes either half of a nudge on its own', () => {
-    expect(resolveOptions({ run: { nudge: { amount: 36 } } }).run.nudge)
-      .toEqual({ amount: 36, seconds: 0.2 });
-    expect(resolveOptions({ run: { nudge: { seconds: 0.5 } } }).run.nudge)
-      .toEqual({ amount: 1, seconds: 0.5 });
-  });
-
-  it('takes a jog rate in design units per simulated second', () => {
-    expect(resolveOptions({ run: { jog: { rate: 0.25 } } }).run.jog)
-      .toEqual({ rate: 0.25 });
-  });
-
-  it('refuses a request it could never issue, naming the value', () => {
-    expect(() => resolveOptions({ run: { nudge: { amount: Number.NaN } } }))
-      .toThrow(/NaN/);
-    expect(() => resolveOptions({ run: { nudge: { seconds: -1 } } }))
-      .toThrow(/-1/);
-    expect(() => resolveOptions({ run: { jog: { rate: Infinity } } }))
-      .toThrow(/Infinity/);
-  });
-});
 
 describe('showsRunControls', () => {
   it('shows the running chrome for a document that carries a program', () => {
@@ -339,12 +255,12 @@ describe('showsPartControls', () => {
 // `on-demand-clocked`, design D1). The options cannot answer it: they
 // are resolved before the document is loaded.
 describe('assertOnDemandDocument', () => {
-  const clocked = { identity: 'x', commits: [], bounds: [] };
+  const machine = { identity: 'x', commits: [], bounds: [] };
   const instructions = { 'Turn crank': { by: { crank: 360 }, duration: 6 } };
 
-  it('accepts a clocked machine, with or without instructions', () => {
-    expect(() => assertOnDemandDocument('on-demand', { clocked })).not.toThrow();
-    expect(() => assertOnDemandDocument('on-demand', { clocked, instructions }))
+  it('accepts a machine, with or without instructions', () => {
+    expect(() => assertOnDemandDocument('on-demand', { machine })).not.toThrow();
+    expect(() => assertOnDemandDocument('on-demand', { machine, instructions }))
       .not.toThrow();
   });
 
@@ -363,12 +279,12 @@ describe('assertOnDemandDocument', () => {
     expect(() => assertOnDemandDocument('on-demand', { program: {} }))
       .toThrow(/on-demand rendering cannot run a program.*renderMode 'continuous'/);
     // A program is checked first: a document claiming both is a program.
-    expect(() => assertOnDemandDocument('on-demand', { program: {}, clocked }))
+    expect(() => assertOnDemandDocument('on-demand', { program: {}, machine }))
       .toThrow(/cannot run a program/);
   });
 
   it('accepts everything in continuous mode', () => {
-    for (const document of [{ program: {} }, { clocked, instructions },
+    for (const document of [{ program: {} }, { machine, instructions },
                             { instructions }, {}]) {
       expect(() => assertOnDemandDocument('continuous', document)).not.toThrow();
     }
@@ -389,5 +305,41 @@ describe('assertFrameLoop', () => {
       .toThrow("machine().trigger('Stroke') needs the frame loop, which a "
         + "renderMode 'on-demand' viewer does not run. Pose the transition "
         + 'with machine().restore().');
+  });
+});
+
+// OpenSpec `unify-the-simulation-model` (design Decision 4, page item 3):
+// the options that paced the timeline or the stepped run are refused at
+// mount, before anything is loaded; `speed` stays; an on-demand mount asks
+// only that the chrome and the part controls be suppressed.
+describe('resolveOptions: the one machine', () => {
+  it.each([
+    [{ animation: 'external' }, /animation/],
+    [{ autoplay: false }, /autoplay/],
+    [{ time: 0.5 }, /time/],
+    [{ run: { dt: 0.01 } }, /run: \{dt\}/],
+    [{ run: { record: 600 } }, /run: \{record\}/],
+    [{ run: { autostart: true } }, /run: \{autostart\}/],
+    [{ run: { nudge: { amount: 5 } } }, /run: \{nudge\}/],
+    [{ run: { jog: { rate: 2 } } }, /run: \{jog\}/],
+  ] as [ViewerOptions, RegExp][])('refuses %j at mount', (options, named) => {
+    expect(() => resolveOptions(options)).toThrow(named);
+  });
+
+  it('keeps speed', () => {
+    expect(resolveOptions({ speed: 60 }).speed).toBe(60);
+  });
+
+  it('accepts an on-demand mount given no animation and no autoplay', () => {
+    expect(resolveOptions({
+      renderMode: 'on-demand', driverControls: 'none', partControls: 'none',
+    }).renderMode).toBe('on-demand');
+  });
+
+  it('still refuses an on-demand mount that presents the chrome or the parts', () => {
+    expect(() => resolveOptions({ renderMode: 'on-demand', partControls: 'none' }))
+      .toThrow(/on-demand/);
+    expect(() => resolveOptions({ renderMode: 'on-demand', driverControls: 'none' }))
+      .toThrow(/on-demand/);
   });
 });

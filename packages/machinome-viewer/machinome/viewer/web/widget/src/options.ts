@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
+import { refuseMountOptions } from './refusals';
 import * as THREE from 'three';
 import type {
   ViewerOptions, AnimationMode, DriverControlsMode, PartControlsMode,
@@ -105,7 +106,7 @@ export interface ControlPlan {
  * refuse themselves (`assertFrameLoop`). */
 export function assertOnDemandDocument(
   renderMode: 'continuous' | 'on-demand',
-  document: { program?: unknown; clocked?: unknown;
+  document: { program?: unknown; machine?: unknown;
               instructions?: Record<string, unknown> },
 ): void {
   if (renderMode !== 'on-demand') return;
@@ -115,7 +116,9 @@ export function assertOnDemandDocument(
       + 'advances in ticks the frame loop drives; mount it with '
       + "renderMode 'continuous'");
   }
-  if ('clocked' in document) return;
+  // Every document of the one form carries its machine, which an
+  // on-demand mount runs by `machine().run(seconds)`.
+  if ('machine' in document) return;
   if (Object.keys(document.instructions ?? {}).length > 0) {
     throw new Error('on-demand rendering requires a posed document without instructions');
   }
@@ -139,13 +142,17 @@ export function assertFrameLoop(
 export function resolveOptions(
   options: ViewerOptions = {},
 ): ResolvedViewerOptions {
+  // The options that paced the timeline or the stepped run are refused
+  // first, before anything is resolved or loaded.
+  refuseMountOptions(options as Record<string, unknown>);
   const renderMode = options.renderMode ?? 'continuous';
   if (!['continuous', 'on-demand'].includes(renderMode)) throw new Error('Unknown renderMode');
-  if (renderMode === 'on-demand' && (options.animation !== 'external' || options.autoplay !== false
-      || options.driverControls !== 'none' || options.partControls !== 'none')) {
-    throw new Error('on-demand rendering requires external animation, autoplay false and no interactive controls');
+  if (renderMode === 'on-demand' && (options.driverControls !== 'none'
+      || options.partControls !== 'none')) {
+    throw new Error('on-demand rendering requires no interactive controls: '
+      + "driverControls 'none' and partControls 'none'");
   }
-  const time = Number.isFinite(options.time) ? options.time! : 0;
+  const time = 0;
   return {
     renderMode,
     baseUrl: options.baseUrl ?? null,

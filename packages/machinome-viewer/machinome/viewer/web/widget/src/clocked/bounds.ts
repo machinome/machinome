@@ -23,11 +23,11 @@
 import {
   along, branchOf, copySign, deduplicated, farSideOf, kinkBreaks, merged,
   noLevel,
-} from '../run/jumps';
+} from './primitives';
 import {
   evaluateExpression, kinkLevel, LandingInvariantError,
-} from '../run/program';
-import type { ProgramJump } from '../run/program';
+} from './primitives';
+import type { ProgramJump } from './primitives';
 import { COUNTING, count } from './counters';
 import { coefficientsOf, firstExceeding } from './degree';
 import { CLOCK, TooManyEvents } from './document';
@@ -36,7 +36,7 @@ import { alongTo } from './events';
 import { atInstant } from './path';
 import type { Point } from './path';
 import type { KinkLevel, PathShape } from '../expressions';
-import type { ProgramPlan } from '../run/program';
+import type { ProgramPlan } from './primitives';
 
 /** ONE bound met on a request path (`Stop`): what stopped, which side of
  * its range, what that bound evaluated to at the landing, what the
@@ -94,21 +94,6 @@ function held(reading: LevelReading, inputId: string,
 export function levelAt(machine: LoadedMachine, reading: LevelReading,
                         inputId: string, value: number): number {
   return evaluateExpression(machine, reading.bound.level,
-                            held(reading, inputId, value));
-}
-
-/** The declared BOUND with the input at one value (`Bounded.bound_at`). */
-export function boundAt(machine: LoadedMachine, reading: LevelReading,
-                        inputId: string, value: number): number {
-  return evaluateExpression(machine, reading.bound.bound,
-                            held(reading, inputId, value));
-}
-
-/** The bounded COORDINATE with the input at one value
- * (`Bounded.value_at`). */
-export function valueAt(machine: LoadedMachine, reading: LevelReading,
-                        inputId: string, value: number): number {
-  return evaluateExpression(machine, reading.bound.chain,
                             held(reading, inputId, value));
 }
 

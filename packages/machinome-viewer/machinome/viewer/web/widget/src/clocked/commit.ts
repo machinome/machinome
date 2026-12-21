@@ -14,7 +14,7 @@
 // pose uses. Nothing is integrated and nothing is scaled: a commit is
 // evaluated at ONE POINT, so `floor` means `floor` and `%` means `%`.
 
-import { evaluateExpression } from '../run/program';
+import { evaluateExpression } from './primitives';
 import { COUNTING, count } from './counters';
 import { ClockedConflict } from './document';
 import type { LoadedCommit, LoadedMachine } from './document';

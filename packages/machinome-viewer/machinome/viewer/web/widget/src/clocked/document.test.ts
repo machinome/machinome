@@ -24,7 +24,7 @@ interface CorpusMachine {
 }
 
 const fixture = JSON.parse(readFileSync(
-  new URL('./request-corpus.json', import.meta.url), 'utf8')) as {
+  new URL('../clocked-corpus.json', import.meta.url), 'utf8')) as {
     machines: CorpusMachine[];
   };
 
@@ -53,7 +53,7 @@ describe('a version 8 document is read field by field', () => {
   it('reads the machine\'s identity, clock and reserved own-name', () => {
     const machine = load(documentOf('Calculator'));
     expect(machine.identity).toBe(
-      '6eb8e57724cde8a15bc10a2966d02e039ba6fa4aee8c3392bb02c951064eb4a7');
+      (documentOf('Calculator').machine as { identity: string }).identity);
     expect(machine.clock).toBe(null);
     expect(machine.own).toBe('_own');
     expect(load(documentOf('Regulator')).clock).toBe('time');
@@ -69,7 +69,7 @@ describe('a version 8 document is read field by field', () => {
          'halved', 'w0.digit', 'w1.digit', 'w2.digit', 'w3.digit', 'time',
        ]);
        expect(load(documentOf('Regulator')).order)
-         .toEqual(['engaged', 'count', 'time']);
+         .toEqual(['engaged', 'gravity', 'count', 'time']);
      });
 
   it('banks every declaration at its default, and the clock at zero', () => {
@@ -210,14 +210,14 @@ describe('a version 8 document is read field by field', () => {
 
 describe('a clocked machine this viewer cannot execute is refused by name',
          () => {
-           it('when the document carries no `clocked` object', () => {
+           it('when the document carries no `machine` object', () => {
              const document = documentOf('Counter');
-             delete document.clocked;
+             delete document.machine;
              expect(refusal(document))
-               .toContain('carries no `clocked` object');
+               .toContain('carries no `machine` object');
            });
 
-           it('when it carries BOTH a program and a clocked object', () => {
+           it('when it carries BOTH a program and a machine object', () => {
              const document = documentOf('Counter');
              document.program = {};
              expect(refusal(document)).toContain('which is two machines');
@@ -225,12 +225,12 @@ describe('a clocked machine this viewer cannot execute is refused by name',
 
            it('when the identity, clock or own-name is mistyped', () => {
              for (const [key, value, said] of [
-               ['identity', 7, '`clocked.identity`'],
-               ['clock', 7, '`clocked.clock`'],
-               ['own', null, '`clocked.own`'],
+               ['identity', 7, '`machine.identity`'],
+               ['clock', 7, '`machine.clock`'],
+               ['own', null, '`machine.own`'],
              ] as [string, unknown, string][]) {
                const document = documentOf('Counter');
-               (document.clocked as Record<string, unknown>)[key] = value;
+               (document.machine as Record<string, unknown>)[key] = value;
                expect(refusal(document)).toContain(said);
              }
            });
@@ -238,7 +238,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
            it('when an `at.primitive` is outside the kinds an event may be '
               + 'stated with', () => {
                 const document = documentOf('Counter');
-                const commits = (document.clocked as { commits: unknown[] })
+                const commits = (document.machine as { commits: unknown[] })
                   .commits;
                 ((commits[0] as { at: Record<string, unknown> }).at)
                   .primitive = '%';
@@ -250,7 +250,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
            it('when a commit `shapes` value is neither affine nor kinked',
               () => {
                 const document = documentOf('Counter');
-                const commits = (document.clocked as { commits: unknown[] })
+                const commits = (document.machine as { commits: unknown[] })
                   .commits;
                 (commits[0] as { shapes: Record<string, unknown> })
                   .shapes.crank = 'constant';
@@ -260,7 +260,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
 
            it('when `law` is not aligned with `targets`', () => {
              const document = documentOf('Counter');
-             const commits = (document.clocked as { commits: unknown[] })
+             const commits = (document.machine as { commits: unknown[] })
                .commits;
              (commits[0] as { law: string[] }).law = ['(units + 1)'];
              expect(refusal(document))
@@ -269,7 +269,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
 
            it('when a commit target is not a declared state', () => {
              const document = documentOf('Counter');
-             const commits = (document.clocked as { commits: unknown[] })
+             const commits = (document.machine as { commits: unknown[] })
                .commits;
              (commits[0] as { targets: string[] }).targets = ['crank', 'tens'];
              expect(refusal(document))
@@ -279,7 +279,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
            it('when a bound is missing a key, or its side is neither low '
               + 'nor high', () => {
                 const document = documentOf('Pawl');
-                const bounds = (document.clocked as { bounds: unknown[] })
+                const bounds = (document.machine as { bounds: unknown[] })
                   .bounds;
                 const kept = JSON.parse(JSON.stringify(bounds[0]));
                 delete (bounds[0] as Record<string, unknown>).coordinate;
@@ -291,7 +291,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
 
            it('when a bound\'s plan is malformed', () => {
              const document = documentOf('Pawl');
-             const bounds = (document.clocked as { bounds: unknown[] }).bounds;
+             const bounds = (document.machine as { bounds: unknown[] }).bounds;
              const plan = (bounds[0] as { plan: { jumps: unknown[] } }).plan;
              (plan.jumps[0] as Record<string, unknown>).primitive = 'wobble';
              expect(refusal(document))
@@ -300,7 +300,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
 
            it('when a bound\'s per-input shape is outside the three', () => {
              const document = documentOf('Pawl');
-             const bounds = (document.clocked as { bounds: unknown[] }).bounds;
+             const bounds = (document.machine as { bounds: unknown[] }).bounds;
              const shapes = (bounds[0] as { shapes: Record<string, unknown> })
                .shapes;
              (shapes.crank as Record<string, unknown>).level = 'curved';
@@ -311,7 +311,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
            it('when a bound\'s per-input jump shapes are not one per jump',
               () => {
                 const document = documentOf('Pawl');
-                const bounds = (document.clocked as { bounds: unknown[] })
+                const bounds = (document.machine as { bounds: unknown[] })
                   .bounds;
                 const entry = bounds[0] as {
                   shapes: Record<string, unknown>;
@@ -357,7 +357,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
 
            it('when the document declares a clock other than `time`', () => {
              const document = documentOf('Counter');
-             (document.clocked as Record<string, unknown>).clock = 'crank';
+             (document.machine as Record<string, unknown>).clock = 'crank';
              expect(refusal(document))
                .toContain('a machine\'s clock is banked as "time"');
            });
@@ -365,7 +365,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
            it('when an expression names an identifier nothing declares',
               () => {
                 const document = documentOf('Counter');
-                const commits = (document.clocked as { commits: unknown[] })
+                const commits = (document.machine as { commits: unknown[] })
                   .commits;
                 ((commits[0] as { at: Record<string, unknown> }).at).level =
                   '(handle / 360)';
@@ -382,7 +382,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
              // (`clocked.py:1368-1377, 1448-1487`). The consumer must not
              // be silently wider than the producer.
              const document = documentOf('Lift');
-             const bounds = (document.clocked as { bounds: unknown[] }).bounds;
+             const bounds = (document.machine as { bounds: unknown[] }).bounds;
              (bounds[0] as Record<string, unknown>).value = '(lift + time)';
              const said = refusal(document);
              expect(said).toContain('bounds[0]');
@@ -394,7 +394,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
 
            it('when a constraint\'s BOUND follows the clock', () => {
              const document = documentOf('Lift');
-             const bounds = (document.clocked as { bounds: unknown[] }).bounds;
+             const bounds = (document.machine as { bounds: unknown[] }).bounds;
              (bounds[1] as Record<string, unknown>).bound = '(9.0 + time)';
              const said = refusal(document);
              expect(said).toContain('bounds[1]');
@@ -406,7 +406,7 @@ describe('a clocked machine this viewer cannot execute is refused by name',
            it('when a constraint\'s SHAPES name the clock as an input that '
               + 'can move it', () => {
                 const document = documentOf('Lift');
-                const bounds = (document.clocked as { bounds: unknown[] })
+                const bounds = (document.machine as { bounds: unknown[] })
                   .bounds;
                 const shapes = (bounds[0] as {
                   shapes: Record<string, unknown>;
@@ -426,15 +426,15 @@ describe('a clocked machine this viewer cannot execute is refused by name',
                 // the fact is -- a CONSTRAINT's chain.
                 const machine = load(documentOf('Regulator'));
                 expect(machine.declaredNames.has('time')).toBe(true);
-                expect(machine.commits[0].level).toContain('time');
+                expect(machine.commits[0].reads).toContain('time');
               });
 
            it('when a limit is missing or not finite', () => {
              const document = documentOf('Counter');
-             (document.clocked as { limits: Record<string, unknown> })
+             (document.machine as { limits: Record<string, unknown> })
                .limits.max_crossings = null;
              expect(refusal(document))
-               .toContain('`clocked.limits.max_crossings` is null');
+               .toContain('`machine.limits.max_crossings` is null');
            });
          });
 
@@ -443,11 +443,11 @@ describe('a clocked machine this viewer cannot execute is refused by name',
 // ---------------------------------------------------------------------
 
 describe('the producer\'s own corpus passes the clock guard', () => {
-  it('publishes no `bounds` entry naming a clock, anywhere, in any of the '
-     + 'thirty machines', () => {
+  it('publishes no `bounds` entry naming the clock, anywhere, in any of '
+     + 'the corpus\'s machines', () => {
     let bounded = 0;
     for (const entry of fixture.machines) {
-      const clocked = entry.document.clocked as {
+      const clocked = entry.document.machine as {
         clock: string | null;
         bounds: Record<string, unknown>[];
       };
@@ -465,9 +465,9 @@ describe('the producer\'s own corpus passes the clock guard', () => {
       expect(() => load(JSON.parse(JSON.stringify(entry.document))))
         .not.toThrow();
     }
-    // `Lift` is the one clocked machine of the corpus that declares
-    // bounds at all, and it declares two.
-    expect(bounded).toBe(2);
+    // Every machine banks the clock, so every bound of the corpus is
+    // checked: thirty-seven of them.
+    expect(bounded).toBe(37);
   });
 });
 

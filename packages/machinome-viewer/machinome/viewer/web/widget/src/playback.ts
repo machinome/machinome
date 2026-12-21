@@ -15,6 +15,7 @@
 // multiplication. Speed is the viewer's decision: the maker chooses how
 // fast to watch, and the default is real time.
 
+import { refuseSpeedZero } from './refusals';
 import type { Manifest } from './types';
 
 export type Animation = Manifest['animation'];
@@ -69,6 +70,7 @@ export function ladderFor(speed: number): number[] {
 
 /** A positive finite multiplier, or a loud refusal naming the value. */
 export function assertSpeed(speed: number): number {
+  refuseSpeedZero(speed);
   if (typeof speed !== 'number' || !Number.isFinite(speed) || speed <= 0) {
     throw new Error(
       `Playback speed must be a positive finite multiplier, not ${speed}`);

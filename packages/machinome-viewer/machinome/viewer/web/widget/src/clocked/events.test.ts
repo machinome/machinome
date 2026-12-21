@@ -14,7 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bindingTable } from '../bindings';
-import { nextAfter } from '../run/jumps';
+import { nextAfter } from './primitives';
 import type { Manifest } from '../types';
 import { loadClocked } from './document';
 import type { ClockedDocument, LoadedMachine } from './document';
@@ -26,17 +26,19 @@ function machineOf(clocked: Record<string, unknown>,
                    states: Record<string, unknown>): LoadedMachine {
   const document = {
     format: 'machinome-export',
-    version: 8,
+    version: 17,
     drivers,
     states,
     instructions: {},
     bindings: [],
-    clocked: {
+    machine: {
       identity: 'hand-written',
-      clock: null,
+      clock: 'time',
       own: '_own',
       bounds: [],
       limits: { crossing_tolerance: 1e-12, max_crossings: 1000 },
+      rates: [],
+      plays: [],
       ...clocked,
     },
   };
@@ -71,7 +73,7 @@ describe('where a committing relation fires on one path', () => {
     const machine = stepper('floor', '(x / 360.0)');
     // `move('x', by=360)` with `at = floor(x / 360)` IS one stroke.
     const found = nextEvent(machine, machine.commits[0], { x: 0, n: 0 }, 'x',
-                            0, 360);
+                            0, 360, 0 + 360);
     expect(found).not.toBeNull();
     expect((found as { landing: number }).landing).toBe(360);
     expect((found as { where: number }).where).toBe(1);
@@ -81,7 +83,7 @@ describe('where a committing relation fires on one path', () => {
      + 'representable value', () => {
     const machine = stepper('>', '(x - 1.0)');
     const found = nextEvent(machine, machine.commits[0], { x: 0, n: 0 }, 'x',
-                            0, 2);
+                            0, 2, 0 + 2);
     // `x > 1` is false AT 1 and true one representable value beyond it.
     expect((found as { landing: number }).landing)
       .toBe(nextAfter(1, Infinity));
@@ -92,11 +94,11 @@ describe('where a committing relation fires on one path', () => {
     const machine = stepper('>', '(x - 1.0)');
     // The landing lies BEYOND this request's endpoint, so the crossing
     // belongs to the request whose PATH CONTAINS its landing.
-    expect(nextEvent(machine, machine.commits[0], { x: 0, n: 0 }, 'x', 0, 1))
+    expect(nextEvent(machine, machine.commits[0], { x: 0, n: 0 }, 'x', 0, 1, 0 + 1))
       .toBeNull();
     // ... and the request that BEGINS on it takes it at fraction zero.
     const next = nextEvent(machine, machine.commits[0], { x: 1, n: 0 }, 'x',
-                           1, 1);
+                           1, 1, 1 + 1);
     expect((next as { where: number }).where).toBe(0);
     expect((next as { landing: number }).landing)
       .toBe(nextAfter(1, Infinity));
@@ -107,9 +109,9 @@ describe('where a committing relation fires on one path', () => {
     // The path begins ON the surface and the next representable value
     // reads the SAME branch: the machine already stands on the far side.
     expect(nextEvent(machine, machine.commits[0], { x: 360, n: 1 }, 'x', 360,
-                     360)).not.toBeNull();
+                     360, 360 + 360)).not.toBeNull();
     const resumed = nextEvent(machine, machine.commits[0], { x: 360, n: 1 },
-                              'x', 360, 10);
+                              'x', 360, 10, 360 + 10);
     expect(resumed).toBeNull();
   });
 
@@ -118,11 +120,11 @@ describe('where a committing relation fires on one path', () => {
     // Dragging backwards crosses the same surfaces the other way, and
     // `floor` FALLS there: nothing fires.
     expect(nextEvent(machine, machine.commits[0], { x: 720, n: 2 }, 'x', 720,
-                     -400)).toBeNull();
+                     -400, 720 + -400)).toBeNull();
     // A mechanism that commits on the other edge negates its own level.
     const other = stepper('floor', '((0.0 - x) / 360.0)');
     expect(nextEvent(other, other.commits[0], { x: 720, n: 2 }, 'x', 720,
-                     -400)).not.toBeNull();
+                     -400, 720 + -400)).not.toBeNull();
   });
 
   it('adds the path\'s OWN opening surface when the level starts on one',
@@ -130,12 +132,12 @@ describe('where a committing relation fires on one path', () => {
     const machine = stepper('>=', '(x - 0.0)');
     // `x >= 0` is already 1 at x = 0, so the level starts ON its one
     // surface and the request resuming from it takes nothing...
-    expect(nextEvent(machine, machine.commits[0], { x: 0, n: 0 }, 'x', 0, 5))
+    expect(nextEvent(machine, machine.commits[0], { x: 0, n: 0 }, 'x', 0, 5, 0 + 5))
       .toBeNull();
     // ... while a request arriving from below fires at the surface
     // itself, a NON-STRICT comparison landing on the threshold.
     const arriving = nextEvent(machine, machine.commits[0], { x: -5, n: 0 },
-                               'x', -5, 5);
+                               'x', -5, 5, -5 + 5);
     expect((arriving as { landing: number }).landing).toBe(0);
   });
 
@@ -145,7 +147,7 @@ describe('where a committing relation fires on one path', () => {
     // caller resumes from its landing, which is what makes a crank
     // passing three windows commit three strokes rather than one.
     const found = nextEvent(machine, machine.commits[0], { x: 0, n: 0 }, 'x',
-                            0, 1100);
+                            0, 1100, 0 + 1100);
     expect((found as { landing: number }).landing).toBe(360);
   });
 
@@ -158,7 +160,7 @@ describe('where a committing relation fires on one path', () => {
     // breakpoint is inside the path, and the piece after it carries its
     // own surfaces.
     const found = nextEvent(machine, machine.commits[0], { x: 0, n: 0 }, 'x',
-                            0, 12);
+                            0, 12, 0 + 12);
     expect(found).not.toBeNull();
     // Rising on the way DOWN to the kink is impossible -- |x-5| falls --
     // so the first rising step is on the far side of it, at x = 6.
@@ -169,12 +171,12 @@ describe('where a committing relation fires on one path', () => {
     const machine = stepper('floor', '(x / 360.0)');
     expect(machine.commits[0].jumps.has('y')).toBe(false);
     expect(nextEvent(machine, machine.commits[0], { x: 0, n: 0 }, 'y', 0,
-                     1000)).toBeNull();
+                     1000, 0 + 1000)).toBeNull();
   });
 
   it('locates nothing on a zero-length path', () => {
     const machine = stepper('floor', '(x / 360.0)');
-    expect(nextEvent(machine, machine.commits[0], { x: 0, n: 0 }, 'x', 0, 0))
+    expect(nextEvent(machine, machine.commits[0], { x: 0, n: 0 }, 'x', 0, 0, 0 + 0))
       .toBeNull();
   });
 });
@@ -206,10 +208,12 @@ describe('the branch before a crossing is read where the path resumed', () => {
     // crossing, the branch before was already the far one and the tooth
     // was lost (6 teeth where 251 then 255 gives 7).
     const machine = corpusMachine('Teeth');
-    machine.move('crank', { to: 251.99999999999997 });
+    machine.signal('crank', { to: 251.99999999999997 });
+    machine.run(1);
     expect(machine.state().teeth).toBe(6);
-    const request = machine.move('crank', { to: 254.99999999999997 });
-    expect(request.commits.map((one) => one.value)).toEqual([252]);
+    machine.signal('crank', { to: 254.99999999999997 });
+    const ran = machine.run(1);
+    expect(ran.commits.map((one) => one.signals.crank)).toEqual([252]);
     expect(machine.state().teeth).toBe(7);
   });
 });
@@ -223,8 +227,9 @@ describe('the next event is the one whose landing comes first', () => {
     // Chosen by fraction the floor fires first, the comparison's surface
     // is left behind and lost.
     const machine = corpusMachine('LandingOrder');
-    const request = machine.move('crank', { to: 14 });
-    expect(request.commits.map((one) => one.value))
+    machine.signal('crank', { to: 14 });
+    const ran = machine.run(1);
+    expect(ran.commits.map((one) => one.signals.crank))
       .toEqual([12.999999999999998, 13]);
     expect(machine.state().a).toBe(1);
     expect(machine.state().b).toBe(11);
@@ -240,117 +245,169 @@ describe('the next event is the one whose landing comes first', () => {
 // ---------------------------------------------------------------------
 
 const ENDLESS = {
-  "format": "machinome-export",
-  "version": 8,
-  "drivers": {
-    "crank": {
-      "default": 0.0,
-      "range": null,
-      "unit": "deg",
-      "dtype": null,
-      "scale": null
-    }
-  },
-  "states": {
-    "value": {
-      "default": 0,
-      "range": null,
-      "unit": null,
-      "dtype": "int",
-      "scale": null
-    }
-  },
-  "instructions": {},
-  "clocked": {
-    "identity": "dd393a4647474a1e8d42372d4172955418366c32d37b6de2962b41d2256aed9d",
-    "clock": null,
-    "own": "_own",
-    "commits": [
-      {
-        "sources": [
-          "crank",
-          "value"
-        ],
-        "targets": [
-          "value"
-        ],
-        "at": {
-          "primitive": "floor",
-          "level": "(crank / 360)"
-        },
-        "law": [
-          "(value + 1)"
-        ],
-        "shapes": {
-          "crank": "affine"
-        },
-        "description": "(crank, value) commits value",
-        "stated_by": "Endless"
-      }
-    ],
-    "bounds": [],
-    "limits": {
-      "crossing_tolerance": 1e-12,
-      "max_crossings": 1000
-    }
+ "format": "machinome-export",
+ "version": 17,
+ "drivers": {
+  "crank": {
+   "default": 0.0,
+   "range": null,
+   "unit": "deg",
+   "dtype": null,
+   "scale": null
   }
+ },
+ "states": {
+  "value": {
+   "default": 0,
+   "range": null,
+   "unit": null,
+   "dtype": "int",
+   "scale": null
+  }
+ },
+ "instructions": {},
+ "machine": {
+  "identity": "d94ca240acee6e4fbc280aadccb310fe0d14f13800f68ff0850eb3ab24cd4157",
+  "clock": "time",
+  "own": "_own",
+  "commits": [
+   {
+    "sources": [
+     "crank",
+     "value"
+    ],
+    "targets": [
+     "value"
+    ],
+    "at": {
+     "primitive": "floor",
+     "level": "(crank / 360)"
+    },
+    "law": [
+     "(value + 1)"
+    ],
+    "shapes": {
+     "crank": "affine"
+    },
+    "description": "(crank, value) commits value",
+    "stated_by": "Endless"
+   }
+  ],
+  "bounds": [],
+  "limits": {
+   "crossing_tolerance": 1e-12,
+   "max_crossings": 1000
+  },
+  "rates": [],
+  "plays": []
+ },
+ "root": {
+  "name": "Endless",
+  "type": "AssemblyNode",
+  "color": null,
+  "operations": [],
+  "children": [
+   {
+    "name": "face",
+    "type": "LeafNode",
+    "color": null,
+    "operations": [
+     [
+      "r",
+      "value",
+      [
+       0,
+       0,
+       1
+      ]
+     ]
+    ]
+   }
+  ]
+ }
 };
 
 const REFIRING = {
-  "format": "machinome-export",
-  "version": 8,
-  "drivers": {
-    "crank": {
-      "default": 0.0,
-      "range": null,
-      "unit": "deg",
-      "dtype": null,
-      "scale": null
-    }
-  },
-  "states": {
-    "mark": {
-      "default": 0.0,
-      "range": null,
-      "unit": null,
-      "dtype": null,
-      "scale": null
-    }
-  },
-  "instructions": {},
-  "clocked": {
-    "identity": "f7f2e9e8014432228f914ed05566dc23c1a6b6c480b776e54180ce455aace964",
-    "clock": null,
-    "own": "_own",
-    "commits": [
-      {
-        "sources": [
-          "crank",
-          "mark"
-        ],
-        "targets": [
-          "mark"
-        ],
-        "at": {
-          "primitive": ">",
-          "level": "(crank - mark)"
-        },
-        "law": [
-          "crank"
-        ],
-        "shapes": {
-          "crank": "affine"
-        },
-        "description": "(crank, mark) commits mark",
-        "stated_by": "Refiring"
-      }
-    ],
-    "bounds": [],
-    "limits": {
-      "crossing_tolerance": 1e-12,
-      "max_crossings": 1000
-    }
+ "format": "machinome-export",
+ "version": 17,
+ "drivers": {
+  "crank": {
+   "default": 0.0,
+   "range": null,
+   "unit": "deg",
+   "dtype": null,
+   "scale": null
   }
+ },
+ "states": {
+  "mark": {
+   "default": 0.0,
+   "range": null,
+   "unit": null,
+   "dtype": null,
+   "scale": null
+  }
+ },
+ "instructions": {},
+ "machine": {
+  "identity": "33484b97d51815875f84fef3d3f1fd17746331262f30ff7858b6fa448943da0f",
+  "clock": "time",
+  "own": "_own",
+  "commits": [
+   {
+    "sources": [
+     "crank",
+     "mark"
+    ],
+    "targets": [
+     "mark"
+    ],
+    "at": {
+     "primitive": ">",
+     "level": "(crank - mark)"
+    },
+    "law": [
+     "crank"
+    ],
+    "shapes": {
+     "crank": "affine"
+    },
+    "description": "(crank, mark) commits mark",
+    "stated_by": "Refiring"
+   }
+  ],
+  "bounds": [],
+  "limits": {
+   "crossing_tolerance": 1e-12,
+   "max_crossings": 1000
+  },
+  "rates": [],
+  "plays": []
+ },
+ "root": {
+  "name": "Refiring",
+  "type": "AssemblyNode",
+  "color": null,
+  "operations": [],
+  "children": [
+   {
+    "name": "dial",
+    "type": "LeafNode",
+    "color": null,
+    "operations": [
+     [
+      "r",
+      "mark",
+      [
+       0,
+       0,
+       1
+      ]
+     ]
+    ]
+   }
+  ]
+ }
 };
 
 function published(document: Record<string, unknown>, url: string) {

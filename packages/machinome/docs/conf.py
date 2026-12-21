@@ -45,7 +45,7 @@ viewer_api = '29'               # a clocked machine captured on demand
 document_versions = '1 to 13'    # supported by the released paired viewer
 # Source capabilities after that release; publication state lives in status.
 source_viewer_api = '35'
-source_document_versions = '1 to 16'
+source_document_versions = '17 to 17'
 framework_licence = 'GPL-2.0-or-later or CERN-OHL-S-2.0-or-later'
 # The studio's, held to its source by the studio's documentation test
 # (packages/machinome-studio/tests/test_documentation.py, change

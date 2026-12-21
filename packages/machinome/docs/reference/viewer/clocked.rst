@@ -50,6 +50,21 @@ Read the machine
 Request and inspect motion
 ==============================
 
+.. js:method:: MachineHandle.signal(name, words)
+
+   Send a signal on an input, ``{to}`` or ``{by}`` over ``duration`` seconds
+   of the machine's time, or the signals a named instruction states, and
+   answer a promise of one ``{input, status, admitted}`` per input it moved.
+
+.. js:method:: MachineHandle.stop()
+
+   Stop the machine's time where it stands.
+
+.. js:method:: MachineHandle.run(seconds)
+
+   With no argument, let the machine's time run again; on a stopped machine,
+   let ``seconds`` pass as one run and answer its record.
+
 .. js:method:: MachineHandle.move(input, request)
 
    Make ``{by: travel}`` or ``{to: target}``, in **design units**, and return a

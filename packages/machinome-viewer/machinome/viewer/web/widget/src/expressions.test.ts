@@ -30,12 +30,6 @@ import { evalExpr } from './evaluator';
 import {
   ExpressionPath, PathValue, UnsupportedPathNode, kinkLevels, movingNames, shapeOf,
 } from './expressions';
-import { evaluateExpression, loadProgram } from './run/program';
-import type { LoadedProgram, RunDocument } from './run/program';
-import corpus from './running-corpus.json';
-import clearingDoc from '../../../../../tests/fixtures/clearing/viewer.json';
-import carriageDoc from '../../../../../tests/fixtures/carriage/viewer.json';
-import lockDoc from '../../../../../tests/fixtures/lock/viewer.json';
 
 describe('prepare', () => {
   it('returns a node id', () => {
@@ -954,78 +948,6 @@ describe('PathValue (D1-D9)', () => {
   it('1.7 movingNames: exactly the names whose delta is non-zero', () => {
     expect([...movingNames({ a: 1, b: 0, c: -0.0001, d: -0 })].sort())
       .toEqual(['a', 'c']);
-  });
-
-  it('1.8 differential: over every followed quantity of the corpus and '
-     + 'the committed fixtures, PathValue and valueOf agree at every '
-     + 'point of a piece, Object.is exact', () => {
-    const sources: RunDocument[] = [
-      ...(corpus as unknown as { machines: { document: unknown }[] })
-        .machines.map((m) => m.document as RunDocument),
-      clearingDoc as unknown as RunDocument,
-      carriageDoc as unknown as RunDocument,
-      lockDoc as unknown as RunDocument,
-    ];
-    let checked = 0;
-    for (const [index, document] of sources.entries()) {
-      let program: LoadedProgram;
-      try {
-        program = loadProgram(document, `corpus://${index}`);
-      } catch {
-        continue; // a malformed bench fixture, not this document's concern
-      }
-      const bank: Record<string, number> = { ...program.initial };
-      const perturbed = program.order.slice(0, 6);
-      const pointA: Record<string, number> = { ...bank };
-      const pointB: Record<string, number> = { ...bank };
-      const delta: Record<string, number> = {};
-      for (const name of program.order) delta[name] = 0;
-      for (const [i, name] of perturbed.entries()) {
-        delta[name] = (i + 1) * 0.37;
-        pointB[name] = pointA[name] + delta[name];
-      }
-      const moving = movingNames(delta);
-      const bindings = program.bindings.roots();
-      const expressions = new Set<string>();
-      for (const edge of program.edges) {
-        for (const plan of edge.plans) {
-          if (plan === null) continue;
-          expressions.add(plan.skeleton);
-          for (const jump of plan.jumps) expressions.add(jump.level);
-        }
-        if (edge.block !== null) {
-          for (const member of edge.block.members) {
-            if (member.plan !== null) {
-              expressions.add(member.plan.skeleton);
-              for (const jump of member.plan.jumps) expressions.add(jump.level);
-            }
-            if (member.selectorPlan !== null) {
-              for (const jump of member.selectorPlan.jumps) {
-                expressions.add(jump.level);
-              }
-            }
-          }
-        }
-      }
-      for (const expression of expressions) {
-        const nodeId = program.nodeOf(expression);
-        const path = new PathValue(nodeId, moving, bindings);
-        let boundValue: unknown;
-        try {
-          boundValue = path.bind(pointA);
-        } catch (error) {
-          if (error instanceof UnsupportedPathNode) continue;
-          throw error;
-        }
-        const wholeA = evaluateExpression(program, expression, pointA);
-        expect(Object.is(Number(boundValue), wholeA)).toBe(true);
-        const atValue = path.at(pointB);
-        const wholeB = evaluateExpression(program, expression, pointB);
-        expect(Object.is(Number(atValue), wholeB)).toBe(true);
-        checked += 1;
-      }
-    }
-    expect(checked).toBeGreaterThan(0);
   });
 });
 

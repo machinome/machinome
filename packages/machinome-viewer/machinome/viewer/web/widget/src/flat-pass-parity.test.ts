@@ -16,12 +16,10 @@
 // is counted as served in full, served in part (an input it reads absent,
 // its cone left to the walk) or not served.
 //
-// What each document poses: a clocked one by `clockedMachine` with a
-// `pose` hook posing every bank it commits by `clockedScope`, over the
-// corpus script or every declared instruction and a move of every driver;
-// a running one by `Engine` tick by tick, posing `poseScope` of each state;
-// the source-timing exports at the banks their rows record; the parity
-// fixture's cases at their own scopes through its table.
+// What each document poses: every machine of the corpus with a bindings
+// table, by `clockedMachine` with a `pose` hook posing every bank a run
+// commits by `clockedScope`, over the corpus's own script of signals and
+// runs; the parity fixture's cases at their own scopes through its table.
 //
 // Every document is read from its bytes: a JSON import drops `-0`.
 
@@ -46,18 +44,14 @@ import { evalExpr } from './evaluator';
 import { bindingTable } from './bindings';
 import type { BindingTable } from './bindings';
 import { WidgetTree } from './tree';
-import { assertRenderable } from './viewer';
 import { loadClocked } from './clocked/document';
 import { clockedMachine } from './clocked/machine';
-import type { ClockedMachine, ClockedSnapshot } from './clocked/machine';
-import { Engine } from './run/engine';
-import type { RunDocument } from './run/program';
-import { clockedScope, poseScope } from './run/pose';
-import type { Manifest, ManifestDriver, ManifestNode } from './types';
+import type { ClockedSnapshot, SignalWords } from './clocked/machine';
+import { clockedScope } from './clocked/pose';
+import type { Manifest, ManifestNode } from './types';
 
 const read = (path: string): any => JSON.parse(
   readFileSync(new URL(path, import.meta.url)).toString('utf8'));
-const fixture = (path: string): any => read(`../../../../../tests/fixtures/${path}`);
 
 // ---------------------------------------------------------------------
 // The prover: one document, its poses, and the comparison at each.
@@ -252,31 +246,6 @@ function conclude(prover: Prover): void {
   expect(figures.compared, figures.document).toBeGreaterThan(0);
 }
 
-// A seeded sweep: the same values on every run.
-function seeded(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Targets for one input: its range ends and a seeded sweep inside it, or
- * travels either way where it declares no range. */
-function targets(declaration: ManifestDriver | undefined, random: () => number):
-    { to?: number; by?: number }[] {
-  const range = declaration?.range as [number, number] | null | undefined;
-  if (range !== null && range !== undefined) {
-    const [low, high] = range;
-    return [{ to: low }, { to: high },
-      ...[0, 1, 2].map(() => ({ to: low + (high - low) * random() }))];
-  }
-  return [{ by: 1 }, { by: -1 }, ...[0, 1].map(() => ({ by: 4 * random() - 2 }))];
-}
-
 const namesOf = (document: { bindings?: { name: string }[] }): string[] =>
   (document.bindings ?? []).map((entry) => entry.name);
 
@@ -284,34 +253,32 @@ const namesOf = (document: { bindings?: { name: string }[] }): string[] =>
 // The drivers of a pose, by kind of document.
 // ---------------------------------------------------------------------
 
-interface ClockedStep {
-  move?: { input: string; by?: number; to?: number };
-  trigger?: string;
+interface Step {
+  signal?: { name: string } & SignalWords;
+  run?: number;
   snapshot?: string;
   restore?: string;
   reset?: boolean;
 }
 
-function driveClocked(prover: Prover, machineOf: (pose: (bank: Record<string, number>) => void) =>
-  ClockedMachine, steps: ClockedStep[] | null, instructions: readonly string[],
-  random: () => number): void {
+/** A machine driven through a script of signals and runs, posed through
+ * its own hook at every run and, after each step, at the bank it stands
+ * at -- its memory included, which a motor's part reads. */
+function driveMachine(prover: Prover,
+                      machineOf: (pose: (bank: Record<string, number>) => void) =>
+                        ReturnType<typeof clockedMachine>,
+                      script: Step[]): void {
   const table = prover.table;
   const machine = machineOf((bank) => prover.pose(clockedScope(bank, 0, table)));
-  prover.attempt(() => prover.pose(clockedScope(machine.state(), 0, table)));
+  prover.attempt(() => prover.pose(clockedScope(machine.snapshot().bank, 0, table)));
   const snapshots = new Map<string, ClockedSnapshot>();
-  const script: ClockedStep[] = steps ?? instructions.map((trigger) => ({ trigger }));
-  if (steps === null) {
-    for (const [id, declaration] of Object.entries(machine.drivers())) {
-      for (const request of targets(declaration, random)) script.push({ move: { input: id, ...request } });
-    }
-  }
   for (const step of script) {
     prover.attempt(() => {
-      if (step.move !== undefined) {
-        const { input, ...request } = step.move;
-        machine.move(input, request);
-      } else if (step.trigger !== undefined) {
-        machine.trigger(step.trigger);
+      if (step.signal !== undefined) {
+        const { name, ...words } = step.signal;
+        machine.signal(name, words);
+      } else if (step.run !== undefined) {
+        machine.run(step.run);
       } else if (step.snapshot !== undefined) {
         snapshots.set(step.snapshot, machine.snapshot());
       } else if (step.restore !== undefined) {
@@ -320,69 +287,9 @@ function driveClocked(prover: Prover, machineOf: (pose: (bank: Record<string, nu
         machine.reset();
       }
     });
-    // The bank standing after the request, at a second animation time.
-    prover.attempt(() => prover.pose(clockedScope(machine.state(), 0.37, table)));
+    // The bank standing after the step, at a second evaluator time.
+    prover.attempt(() => prover.pose(clockedScope(machine.snapshot().bank, 0.37, table)));
   }
-}
-
-interface RunningAction {
-  tick?: number;
-  move?: { input: string; by?: number; to?: number; duration?: number };
-  rate?: { input: string; rate: number };
-  trigger?: string;
-  snapshot?: string;
-  restore?: string;
-  reset?: boolean;
-}
-
-function driveRunning(prover: Prover, engine: Engine, steps: number,
-                      script: RunningAction[]): void {
-  const table = prover.table;
-  const pose = (): void => prover.attempt(() =>
-    prover.pose(poseScope(engine.state(), engine.clockName(), engine.clock(), table)));
-  const snapshots = new Map<string, unknown>();
-  pose();
-  for (let step = 1; step <= steps; step += 1) {
-    for (const action of script) {
-      if (action.tick !== step) continue;
-      prover.attempt(() => {
-        if (action.move !== undefined) {
-          const { input, ...request } = action.move;
-          engine.move(input, request);
-        } else if (action.rate !== undefined) {
-          engine.rate(action.rate.input, action.rate.rate);
-        } else if (action.trigger !== undefined) {
-          engine.trigger(action.trigger);
-        } else if (action.snapshot !== undefined) {
-          snapshots.set(action.snapshot, engine.snapshot());
-        } else if (action.restore !== undefined) {
-          engine.restore(snapshots.get(action.restore) as never);
-        } else if (action.reset) {
-          engine.reset();
-        }
-      });
-    }
-    prover.attempt(() => engine.advance(1));
-    pose();
-  }
-}
-
-/** A running fixture has no script: every declared instruction, then
- * every input to its targets, each followed by twenty ticks. */
-function fixtureScript(document: any, random: () => number): { steps: number; script: RunningAction[] } {
-  const script: RunningAction[] = [];
-  let tick = 1;
-  for (const trigger of Object.keys(document.instructions ?? {})) {
-    script.push({ tick, trigger });
-    tick += 20;
-  }
-  for (const [input, declaration] of Object.entries(document.drivers ?? {})) {
-    for (const request of targets(declaration as ManifestDriver, random)) {
-      script.push({ tick, move: { input, ...request } });
-      tick += 20;
-    }
-  }
-  return { steps: tick, script };
 }
 
 // ---------------------------------------------------------------------
@@ -408,123 +315,20 @@ describe('the flat pass agrees with the walk on every committed document with a 
       + '| inputs | covered | comparisons | refusals', ...lines].join('\n'));
   });
 
-  const FIXTURES: { name: string; path: string }[] = [
-    { name: 'calculator', path: 'calculator/viewer.json' },
-    { name: 'lock', path: 'lock/viewer.json' },
-    { name: 'touched', path: 'touched/viewer.json' },
-    { name: 'pascaline', path: 'pascaline/viewer.json' },
-    { name: 'carriage', path: 'carriage/viewer.json' },
-    { name: 'clearing', path: 'clearing/viewer.json' },
-    { name: 'astrarium', path: 'astrarium/viewer.json' },
-    { name: 'pose-admission', path: 'pose-admission/manifest.json' },
-    { name: 'direct-motion/columns', path: 'direct-motion/columns/manifest.json' },
-  ];
-
-  for (const { name, path } of FIXTURES) {
-    it(`tests/fixtures/${name}`, async () => {
-      const document = fixture(path) as Manifest;
-      resetExpressionMetrics();
-      const loaded = assertRenderable(document, `/${path}`);
-      loaded.settlement.installed();
-      const prover = await new Prover(`fixtures/${name}`, loaded.table,
-        namesOf(document), document.root).mount();
-      const random = seeded(0x5eed + name.length);
-      if (loaded.machine !== null) {
-        const machine = loaded.machine;
-        driveClocked(prover, (pose) => clockedMachine(machine, { pose }), null,
-          Object.keys(document.instructions ?? {}), random);
-      } else if (loaded.program !== null) {
-        const { steps, script } = fixtureScript(document, random);
-        driveRunning(prover, new Engine(loaded.program, 1 / 30), steps, script);
-      } else {
-        throw new Error(`${name} is neither clocked nor running`);
-      }
-      conclude(prover);
-    }, 120_000);
-  }
-
-  for (const name of ['curta-6', 'curta-7', 'curta-11', 'curta-11-constrained']) {
-    it(`tests/fixtures/source-timing/${name}`, async () => {
-      const entry = fixture(`source-timing/${name}.json`).cases[0];
-      const document = entry.document as Manifest;
-      resetExpressionMetrics();
-      const loaded = assertRenderable(document, `/${name}.json`);
-      loaded.settlement.installed();
-      const program = loaded.program!;
-      const prover = await new Prover(`source-timing/${name}`, loaded.table,
-        namesOf(document), document.root).mount();
-      // The banks the export records: the source-timed moves that reach
-      // them take tens of seconds each, and parity needs only the banks.
-      const banks: Record<string, number>[] = [
-        { ...program.initial },
-        ...entry.rows.map((row: { bank: Record<string, number> }) => row.bank),
-        ...entry.partitioned.map((row: { bank: Record<string, number> }) => row.bank),
-      ];
-      for (const bank of banks) {
-        prover.attempt(() => prover.pose(poseScope(bank, program.clock, 0, loaded.table)));
-      }
-      conclude(prover);
-    }, 240_000);
-  }
-
-  const clockedCorpus = read('./clocked/request-corpus.json');
-  for (const entry of clockedCorpus.machines.filter((one: any) => namesOf(one.document).length > 0)) {
-    it(`clocked corpus ${entry.name}`, async () => {
-      const url = `request-corpus.json#${entry.name}`;
+  const corpus = read('./clocked-corpus.json');
+  for (const entry of corpus.machines.filter((one: any) => namesOf(one.document).length > 0)) {
+    it(`corpus ${entry.name}`, async () => {
+      const url = `clocked-corpus.json#${entry.name}`;
       const document = entry.document as Manifest;
       resetExpressionMetrics();
       const table = bindingTable(document, url);
-      const prover = await new Prover(`clocked/${entry.name}`, table, namesOf(document),
+      const prover = await new Prover(`corpus/${entry.name}`, table, namesOf(document),
         document.root).mount();
-      driveClocked(prover, (pose) => clockedMachine(
-        loadClocked(document as never, url, table), { pose }), entry.script, [], seeded(1));
+      driveMachine(prover, (pose) => clockedMachine(
+        loadClocked(document as never, url, table), { pose }), entry.script);
       conclude(prover);
     }, 120_000);
   }
-
-  const runningCorpus = read('./running-corpus.json');
-  runningCorpus.machines.forEach((entry: any, index: number) => {
-    if (namesOf(entry.document).length === 0) return;
-    it(`running corpus ${entry.name} #${index}`, async () => {
-      const url = `running-corpus.json#${entry.name}`;
-      resetExpressionMetrics();
-      const table = bindingTable(entry.document as Manifest, url);
-      const prover = await new Prover(`running/${entry.name}#${index}`, table,
-        namesOf(entry.document), entry.document.root).mount();
-      const engine = Engine.load(entry.document as RunDocument, { dt: entry.dt, sourceUrl: url });
-      driveRunning(prover, engine, entry.steps, entry.script);
-      conclude(prover);
-    }, 120_000);
-  });
-
-  const timeCorpus = read('./time-drive-corpus.json');
-  for (const entry of timeCorpus.machines.filter((one: any) => namesOf(one.document).length > 0)) {
-    it(`time-drive corpus ${entry.name}`, async () => {
-      const url = `time-drive-corpus.json#${entry.name}`;
-      resetExpressionMetrics();
-      const table = bindingTable(entry.document as Manifest, url);
-      const prover = await new Prover(`time-drive/${entry.name}`, table,
-        namesOf(entry.document), entry.document.root).mount();
-      const engine = Engine.load(entry.document as RunDocument, { dt: entry.dt, sourceUrl: url });
-      driveRunning(prover, engine, entry.steps, entry.script);
-      conclude(prover);
-    }, 120_000);
-  }
-
-  it('run/follow-wrapped-v12.json', async () => {
-    const document = read('./run/follow-wrapped-v12.json');
-    const commands = read('./run/follow-wrapped-commands-v12.json');
-    const url = 'follow-wrapped-v12.json';
-    resetExpressionMetrics();
-    const table = bindingTable(document as Manifest, url);
-    const prover = await new Prover('run/follow-wrapped-v12', table, namesOf(document),
-      document.root).mount();
-    const engine = Engine.load(document as RunDocument, { dt: commands.dt, sourceUrl: url });
-    const script: RunningAction[] = commands.steps.map(
-      (step: { move: RunningAction['move'] }, index: number) => ({ tick: 1 + 5 * index, move: step.move }));
-    driveRunning(prover, engine, 5 * commands.steps.length, script);
-    conclude(prover);
-  }, 120_000);
 
   it('parity-fixture.json, case by case through its table', async () => {
     const parity = read('./parity-fixture.json');

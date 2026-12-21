@@ -27,10 +27,7 @@ import { WidgetTree } from './tree';
 import type { Manifest } from './types';
 import { loadClocked } from './clocked/document';
 import { clockedMachine } from './clocked/machine';
-import type { ClockedSnapshot } from './clocked/machine';
-import { Engine } from './run/engine';
-import type { RunDocument } from './run/program';
-import runningCorpus from './running-corpus.json';
+import type { ClockedSnapshot, SignalWords } from './clocked/machine';
 
 const limit = { ...EXPRESSION_LIMITS };
 beforeEach(() => {
@@ -50,8 +47,12 @@ afterEach(() => {
 function wide(size: number, scale = 2, offset = 0, shift = 0): Manifest {
   const first = offset === 0 ? `x * ${scale}` : `x * ${scale} + ${offset}`;
   return {
-    format: 'machinome-export', version: 4,
+    format: 'machinome-export', version: 17,
     drivers: { x: { default: 2, range: null, unit: 'mm', dtype: null, scale: null } },
+    states: {}, instructions: {},
+    machine: { identity: `wide-${size}-${scale}-${offset}-${shift}`, clock: 'time', own: '_own',
+      commits: [], bounds: [], limits: { crossing_tolerance: 1e-12, max_crossings: 1000 },
+      rates: [], plays: [] },
     bindings: Array.from({ length: size }, (_, i) => ({ name: `_b${i}`,
       expression: i === 0 ? first : `_b0 + ${i + shift}` })),
     root: { name: 'root', type: 'assembly', color: null,
@@ -159,28 +160,28 @@ describe('a loaded graph is reused across operations at the default headroom', (
 });
 
 describe('repeated operation adds no expression state', () => {
-  it('C: a second pass of every corpus script, tick and pose prepares nothing new', async () => {
+  it('C: a second pass of every corpus script and pose prepares nothing new', async () => {
     const generation = expressionGeneration();
     let machines = 0;
-    const clocked = JSON.parse(readFileSync(new URL('./clocked/request-corpus.json', import.meta.url), 'utf8'));
+    const clocked = JSON.parse(readFileSync(new URL('./clocked-corpus.json', import.meta.url), 'utf8'));
     for (const entry of clocked.machines) {
       const doc = entry.document as Manifest;
       const machine = clockedMachine(loadClocked(doc, entry.name, bindingTable(doc, entry.name)));
       const pass = () => {
         const saved = new Map<string, ClockedSnapshot>();
-        for (const step of entry.script as { move?: { input: string; by?: number; to?: number };
-          trigger?: string; snapshot?: string; restore?: string; reset?: boolean }[]) {
+        for (const step of entry.script as { signal?: { name: string } & SignalWords;
+          run?: number; snapshot?: string; restore?: string; reset?: boolean }[]) {
           try {
-            if (step.move) {
-              const { input, ...request } = step.move;
-              machine.move(input, request);
+            if (step.signal) {
+              const { name, ...words } = step.signal;
+              machine.signal(name, words);
             }
-            if (step.trigger) machine.trigger(step.trigger);
+            if (step.run !== undefined) machine.run(step.run);
             if (step.snapshot) saved.set(step.snapshot, machine.snapshot());
             if (step.restore) machine.restore(saved.get(step.restore)!);
             if (step.reset) machine.reset();
           } catch {
-            // A refused request is an outcome, not a failure of this test.
+            // A refused step is an outcome, not a failure of this test.
           }
         }
         machine.reset();
@@ -189,43 +190,6 @@ describe('repeated operation adds no expression state', () => {
       const first = expressionMetrics().nodes;
       pass();
       expect(expressionMetrics().nodes, `clocked ${entry.name}`).toBe(first);
-      machines += 1;
-    }
-
-    for (const entry of (runningCorpus as unknown as { machines: { name: string; dt: number;
-      steps: number; document: unknown; script: { tick: number; handle?: string;
-        move?: { input: string; by?: number; to?: number; duration?: number };
-        rate?: { input: string; rate: number }; trigger?: string; snapshot?: string;
-        restore?: string }[] }[] }).machines) {
-      const engine = Engine.load(entry.document as RunDocument, {
-        dt: entry.dt, record: entry.steps + 1, sourceUrl: `running-corpus.json#${entry.name}`,
-      });
-      const start = engine.snapshot();
-      const pass = () => {
-        engine.restore(start);
-        const saved = new Map<string, unknown>();
-        for (let tick = 1; tick <= entry.steps; tick += 1) {
-          for (const action of entry.script.filter(one => one.tick === tick)) {
-            if (action.move !== undefined) {
-              const { input, ...request } = action.move;
-              engine.move(input, request);
-            } else if (action.rate !== undefined) {
-              engine.rate(action.rate.input, action.rate.rate);
-            } else if (action.trigger !== undefined) {
-              engine.trigger(action.trigger);
-            } else if (action.snapshot !== undefined) {
-              saved.set(action.snapshot, engine.snapshot());
-            } else if (action.restore !== undefined) {
-              engine.restore(saved.get(action.restore) as never);
-            }
-          }
-          engine.advance(1);
-        }
-      };
-      pass();
-      const first = expressionMetrics().nodes;
-      pass();
-      expect(expressionMetrics().nodes, `running ${entry.name}`).toBe(first);
       machines += 1;
     }
 

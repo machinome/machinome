@@ -140,8 +140,10 @@ const leaf = (name: string, color: string | null, extra: Record<string, unknown>
 /** Every kind of part: coloured and colourless rigid parts, a flexible
  * part and markings. */
 const KINDS = {
-  format: 'machinome-export', version: 3, animation: { fps: 30, frames: 360 },
-  drivers: {}, instructions: {},
+  format: 'machinome-export', version: 17,
+  drivers: {}, states: {}, instructions: {},
+  machine: { identity: 'kinds', clock: 'time', own: '_own', commits: [], bounds: [],
+             limits: { crossing_tolerance: 1e-12, max_crossings: 1000 }, rates: [], plays: [] },
   root: {
     name: 'root', type: 'AssemblyNode', color: null, mtime: 1, operations: [],
     children: [
@@ -173,7 +175,7 @@ const DOCUMENTS: Record<string, unknown> = {
 
 const MODES: Array<[string, ViewerOptions]> = [
   ['continuous', {}],
-  ['on demand', { renderMode: 'on-demand', animation: 'external', autoplay: false,
+  ['on demand', { renderMode: 'on-demand',
                   driverControls: 'none', partControls: 'none' }],
 ];
 

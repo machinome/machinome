@@ -17,7 +17,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bindingTable } from '../bindings';
-import { nextAfter } from '../run/jumps';
+import { nextAfter } from './primitives';
 import type { Manifest } from '../types';
 import { loadClocked } from './document';
 import type { ClockedDocument } from './document';
@@ -533,19 +533,5 @@ describe('an instruction naming several drivers', () => {
       Both: { targets: { a: 30, count: 1 }, duration: 1 },
     };
     expect(() => machineOf(document)).toThrow(/"count".*declared state/);
-  });
-
-  it('is refused by the request path, which moves one input', () => {
-    const document = documentOf('Product');
-    document.instructions = {
-      Both: { targets: { a: 30, b: 30 }, duration: 1 },
-    };
-    const machine = machineOf(document);
-    const before = machine.snapshot().bank;
-    const { kind, message } = refusal(() => machine.trigger('Both'));
-    expect(kind).toBe('ValueError');
-    expect(message).toContain("trigger('Both')");
-    expect(message).toContain('a, b');
-    expect(machine.snapshot().bank).toEqual(before);
   });
 });

@@ -45,7 +45,7 @@ import * as treeModule from './tree';
 import * as flexibleModule from './flexible';
 import { WidgetTree } from './tree';
 import { bindingTable } from './bindings';
-import { clockedScope } from './run/pose';
+import { clockedScope } from './clocked/pose';
 import type { Manifest, ManifestNode } from './types';
 
 // ---------------------------------------------------------------------

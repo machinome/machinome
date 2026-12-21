@@ -63,10 +63,9 @@ export type { Layer };
 const NOT_CLOCKED = 'this model is not a clocked machine; ';
 const NOT_POSED = 'this model is not posed; ';
 
-/** A model is posed when it carries neither a clocked machine nor a
- * running program. */
+/** A model is posed when it carries no machine. */
 function posed(viewer: ViewerHandle): boolean {
-  return viewer.machine() === null && viewer.run() === null;
+  return viewer.machine() === null;
 }
 
 /** One store per host: one subscription to the handle's
@@ -175,7 +174,8 @@ export function usePlay(): (name: string) => ClockedRequest {
       throw new AppRefusal(`${NOT_CLOCKED}usePlay() plays a clocked `
                            + 'machine\'s instructions');
     }
-    return machine.trigger(name);
+    throw new AppRefusal(`usePlay() plays trigger('${name}'), a request the `
+                         + 'machine no longer answers');
   }, [viewer]);
 }
 
@@ -298,7 +298,7 @@ class PoseStore extends ReadingStore<Pose> {
   protected listen(changed: () => void): () => void {
     // A republish reconciles the drivers and announces no driver change;
     // only the assembly notification that follows it says so.
-    const drivers = this.viewer.onDriverChange(changed);
+    const drivers: () => void = this.viewer.onDriverChange(changed);
     const assembly = this.viewer.onAssemblyChange(changed);
     return () => { drivers(); assembly(); };
   }
@@ -392,7 +392,7 @@ export function usePlayer(): Player {
     if (!posed(viewer)) throw new AppRefusal(NOT_PLAYER);
     // A refused name throws the handle's own error here, before anything
     // that plays is stopped.
-    const handle = viewer.trigger(name);
+    const handle: TriggerHandle = viewer.trigger(name);
     const started: Started = { handle, stopped: false };
     const previous = current.current;
     current.current = started;

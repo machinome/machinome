@@ -208,7 +208,7 @@ Waits on framework tasks 4.1 to 4.3 (version 17, the `machine` block on
 every machine, controls on every machine, the corpus regenerated as
 version 17). This is the framework's task 4.6.
 
-- [ ] 4.1 Red, `src/version.test.ts`, `src/clocked/document.test.ts`,
+- [x] 4.1 Red, `src/version.test.ts`, `src/clocked/document.test.ts`,
   `tests/test_version.py` and `tests/test_bundle.py`: a version 17 document
   with its `machine` block (`rates`, `plays`) loads on a machine with and
   without a `State`; every version from 1 to 16 is refused by name, saying
@@ -218,7 +218,7 @@ version 17). This is the framework's task 4.6.
   handle report it. Implement the loader of the one form.
 - [x] 4.2 The corpus regenerated as version 17 copied byte for byte; its
   test pins the bytes and replays it green.
-- [ ] 4.3 Move what the runtime imports from `widget/src/run` (`nextAfter`,
+- [x] 4.3 Move what the runtime imports from `widget/src/run` (`nextAfter`,
   the jump walk, `evaluateExpression`, `JUMP_PRIMITIVES`, `PathHost`,
   `ProgramJump`) into a module the runtime owns, confirmed against the
   import graph, with no behaviour changed; then delete `widget/src/run`, its
@@ -230,7 +230,7 @@ version 17). This is the framework's task 4.6.
   `tests/test_profile_document.py`). Name each deleted test file in
   `evidence.md` with the requirement it proved and what replaces it. The
   suite passes.
-- [ ] 4.4 Red, `src/draw-on-change.test.ts` and
+- [x] 4.4 Red, `src/draw-on-change.test.ts` and
   `src/machine-change.test.ts`: on a continuous mount every frame runs the
   machine by the frame's wall seconds times `speed()`, capped as
   `clockAdvance` caps it; a frame at rest adds to `time`, examines nothing
@@ -238,7 +238,7 @@ version 17). This is the framework's task 4.6.
   motor moved poses and draws once; the page is told of a frame in which a
   bank value other than `time` moved and of no frame in which only `time`
   moved. Implement the frame on every machine; delete the clock transport.
-- [ ] 4.5 Red, new `src/machine-handle.test.ts`: `viewer.machine()` exists
+- [x] 4.5 Red, new `src/machine-handle.test.ts`: `viewer.machine()` exists
   on a document whose machine declares no `State`; `signal(name, {to, by,
   duration})` and `signal(name)` answer a promise of a list of `{input,
   status, admitted}`, a list of one for a single input, resolved when every
@@ -253,7 +253,7 @@ version 17). This is the framework's task 4.6.
   that calls `stop()` as soon as the mount answers gets the machine at rest
   at time zero, no frame having moved it; `state()` holds `time`.
   Implement the handle.
-- [ ] 4.5a Red, `src/machine-handle.test.ts` (framework task 3.16): on a
+- [x] 4.5a Red, `src/machine-handle.test.ts` (framework task 3.16): on a
   stopped machine, a signal replaced by another before time runs has its
   promise answered `cancelled` when it is replaced; on a running machine,
   two signals sent on one input between two frames leave the first
@@ -261,7 +261,7 @@ version 17). This is the framework's task 4.6.
   replaced is answered `cancelled`, the next run listing it once. Fails:
   today's runtime has no signals, and a promise no run lists would never
   settle. Implement.
-- [ ] 4.6 Red, new `src/refusals.test.ts`: one test per row of the
+- [x] 4.6 Red, new `src/refusals.test.ts`: one test per row of the
   proposal's table "What is removed", asserting that the member throws and
   that the message names what was called and what to write;
   `setSpeed(0)` refused naming `machine().stop()`, a positive speed

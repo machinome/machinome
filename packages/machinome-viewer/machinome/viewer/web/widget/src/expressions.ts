@@ -51,7 +51,6 @@ import type {
   MemberExpression, ObjectExpression, TernaryExpression, UnaryExpression,
   VariableExpression,
 } from 'jokenizer';
-import { ConvexProfile, profileOverlap } from './run/profiles';
 
 // ---------------------------------------------------------------------
 // Parsing: the exponent-literal rewrite (moved here from evaluator.ts,
@@ -123,8 +122,6 @@ export interface EvalScope {
    * name is one node id for the whole page, so two documents' tables
    * must never be allowed to share its memoized value. */
   bindings?: ReadonlyMap<string, NodeId>;
-  /** Loaded-program-owned finite profiles, never a page-global registry. */
-  profiles?: readonly ConvexProfile[];
 }
 
 // ---------------------------------------------------------------------
@@ -705,9 +702,6 @@ function resolveName(parts: readonly string[], scope: EvalScope): unknown {
   let value: unknown;
   if (first === TIME_ID) {
     value = scope.time;
-  } else if (first === 'profileOverlap' && scope.profiles !== undefined) {
-    value = (...args: number[]) => profileOverlap(scope.profiles!, ...args as [number, number,
-      number, number, number, number, number, number]);
   } else if (scope.bindings !== undefined && scope.bindings.has(first)) {
     // A binding resolves BEFORE a driver id (D1, the framework's own
     // rule): a name that is both is a binding, never reported as an
@@ -835,7 +829,6 @@ export function bindingRootsEqual(a?: ReadonlyMap<string, NodeId>,
 
 function scopesEqual(a: EvalScope, b: EvalScope): boolean {
   return Object.is(a.time, b.time)
-    && a.profiles === b.profiles
     && mapsEqual(a.drivers ?? {}, b.drivers ?? {})
     && bindingRootsEqual(a.bindings, b.bindings);
 }

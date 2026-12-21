@@ -1470,3 +1470,589 @@ engine.
 With this the runtime does what the Python engine does on every machine of
 the corpus. What stands around it (the page's handle, the hooks, the
 controls, the panel) still speaks the old way: group 4.
+
+## The page, first part: the one loader, the frame, the handle, the refusals
+
+Bench at `7c5d2fdf`, the tree clean. The widget's suite at the start: 91
+files, 2553 tests passed, 1 file skipped.
+
+### The waiting list
+
+`widget/waiting.ts` holds the one list of test files that wait for a later
+task, each with the task and why; `vitest.config.ts` excludes them and
+nothing else (`test.exclude`, after vitest's own defaults). Every test file
+not on it must pass. Its entries as each task below leaves it are given at
+the task; the list as this part leaves it is at its end.
+
+### 4.1 The viewer reads only the one form
+
+**Red**, new in `src/document.test.ts`, "assertRenderable reads only the
+one form" (13 tests: a version 17 document with its `machine` block read;
+versions 16, 8, 2 and 1 refused naming the version and 17 and saying to
+export the model again; 18 refused naming it and 17; a version 17 document
+with no `machine` refused saying it carries no machine; `program`,
+`clocked` and `animation` each refused by name; `$t` in an operation, a
+binding entry and a flexible parameter refused naming it and the
+expression), `src/version.test.ts` (`machinomeDocumentVersions` `[17]`) and
+`tests/test_bundle.py` (`document_versions()` and `describe()` `[17]`):
+
+    npx --no-install vitest run src/document.test.ts src/version.test.ts
+    × DOCUMENT_VERSIONS > is declared in package.json ... → expected [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, …(7) ] to deeply equal [ 17 ]
+    × ... refuses a document of version 16 ... → expected [Function refused] to throw an error
+    × ... refuses a document of version 8 ... → expected [Function refused] to throw error matching /\b17\b/ but got '/m.json carries a clocked machine thi…'
+    × ... refuses a version 17 document carrying no machine block → ... but got '/m.json carries a clocked machine thi…'
+    × ... carrying `clocked` / `animation` → expected [Function refused] to throw an error
+    × ... refuses an expression naming `$t` ... → expected [Function refused] to throw an error
+
+    pytest tests/test_bundle.py tests/test_version.py
+    FAILED test_declares_the_document_versions_this_build_reads
+    FAILED test_describe_reports_the_packages_own_document_versions   (BundleMissing: no bundle on the bench)
+
+(`program` and 18 were refused already, by the program loader and the
+version list.)
+
+**Built** (`src/viewer.ts`, `assertRenderableScoped`): a version outside
+`RENDERED_VERSIONS` is refused naming it and 17, an older one saying to
+export the model again; a version 17 document carrying `program`,
+`clocked` or `animation`, or no `machine`, is refused by name before
+anything is read; every document is loaded by `loadClocked` and none by
+`loadProgram` (`LoadedDocument.program` is `null` until 4.3 removes it);
+the controls are read against `controlCoordinates`; the names an
+expression may read are the drivers and the machine's `declaredNames`, a
+binding entry also its placeholders and its own-name; `$t` reached from an
+operation, a colour condition, a flexible parameter or a binding entry is
+refused naming the expression. The conditional's version gate
+(`assertNoConditional`, below 15) is deleted: no version below 17 is read.
+`package.json`: `machinomeDocumentVersions` `[17]`. `loadClocked` still
+reads a `clocked` block below 17: only the request path's tests give it
+one, and both go in 4.3.
+
+The bundle built once with `node build.mjs` (a build, not an install) for
+`describe()`: `tests/test_bundle.py tests/test_version.py` 14 passed.
+Neither the handle nor the browser global carries the document versions,
+and none is added (no new member); `describe()` and the bundle's define
+report `[17]`; the banner names the API version only, as before.
+
+The framework's manual: `packages/machinome/docs/conf.py`
+`source_document_versions` set to `'17 to 17'`, which is what
+`test_the_viewer_facts_are_the_widget_s` builds from `[17]`
+(`f'{versions[0]} to {versions[-1]}'`); `tests/test_docs_structure.py`: 49
+passed. It reads "17 to 17" on the manual's pages; the manual's own
+wording is the framework's phase 6.
+
+**Tests rewritten to the new rule** (each one's subject the loader's
+version gate, which the one form removes):
+
+- `src/document.test.ts`: the document helper is the one form (version 17,
+  a `machine` block with no relation, no `animation`); deleted "accepts a
+  version 1 document", "leaves a $t document alone", "leaves a `$t`
+  parameter alone" (each now refused, by the new block); "accepts a
+  version 2/3/4 document ..." read as the one form; the version-18 test
+  names 17; the bindings tests whose entries read `$t` read a declared
+  driver instead; the framework's `marked` bench (version 2, no generator
+  in the repository) is read into the one form by its `drivers` and
+  `root`, the file untouched. **Deleted**, the section "assertRenderable
+  on a document carrying a program" (18 tests: versions 5 to 13, the
+  program's names, placeholders and computed values, a version 13 profile
+  call), its subject the program the one form removes ("The viewer
+  executes a document's published program", "A program the viewer cannot
+  execute is refused by name", both removed by the delta); nothing
+  replaces them. **Moved unchanged** to new `src/document-controls.test.ts`,
+  with the helpers it reads, the section "assertRenderable on a document
+  carrying controls" (9 tests), which waits for 4.8.
+- `src/color.test.ts`: the lamp document is the one form; "loads a posed
+  choice without inventing a missing running program" reads a machine on
+  it; "selects the standard-produced %s runtime by payload" loads the
+  `posed` and `stated` fixtures as machines (the `running` row and the
+  fixture, a version 14 program, gone); deleted "refuses both execution
+  payloads together in version fourteen" and "admits existing profile,
+  Follow and time-drive payloads in version fourteen" (a program); "refuses
+  old-version choices" keeps its second half, an undeclared binding input.
+- `src/conditional.test.ts`: deleted the sections "a version 15 document
+  is executed by its payload" (4 tests) and "a conditional in a document
+  declaring less than 15 is refused" (6 tests) but its last test, their
+  subject the versions before 17; in their place "a conditional is read in
+  a document of the one form" (in an operation, a binding entry, a colour
+  condition); "a text holding ? that does not parse" reads a version 17
+  document.
+- `src/validation-pressure.test.ts`, `src/surroundings-viewer.test.ts`,
+  `src/share-one-geometry-viewer.test.ts`: the hand-written document
+  declared version 17 with a `machine` block and no `animation`, nothing
+  else (their subjects are the expression table, the lighting and shared
+  geometry, which the plan does not touch).
+
+**The waiting list after 4.1**: `src/app.test.ts` (4.9),
+`src/document-controls.test.ts` (4.8), `src/layers.test.ts` (4.9),
+`src/look.test.ts` (no task of 4.7 to 4.16 names it: its
+`tests/fixtures/materials/` regenerated at 17), `src/follow-the-slider.test.ts`
+(4.11), `src/draw-on-change.test.ts` and `src/machine-change.test.ts` (4.4,
+this part), `src/expression-reuse.test.ts`, `src/flat-pass-parity.test.ts`,
+`src/run/source-timing-version.test.ts`, `src/run/time-drives.test.ts`
+(4.3, this part). Without the list the suite failed in 16 files.
+
+**Green**: the widget's whole suite, the list in force: **81 files passed,
+1 skipped; 2165 tests passed, 2 skipped**. Both type checks clean.
+
+### 4.3 What the runtime imported from `src/run`, moved; `src/run` and the request path deleted
+
+**The move, confirmed against the import graph.** What the runtime
+(`src/clocked/*.ts`) imported from `src/run` before any change, read from
+its import statements: `run/jumps` -- `along`, `branchOf`, `copySign`,
+`deduplicated`, `farSideOf`, `kinkBreaks`, `merged`, `nextAfter`,
+`noLevel`, `onSurface`, `surfacesOf`; `run/program` -- `evaluateExpression`,
+`kinkLevel`, `LandingInvariantError`, `JUMP_PRIMITIVES` and the types
+`JumpPrimitive`, `PathHost`, `ProgramJump`, `ProgramLimits`, `ProgramPlan`;
+`run/scope` -- `nest` (`degree.ts`), which the design's list did not name.
+Outside the runtime the page imported `run/pose` (`clockedScope`, `posed`)
+and `drivers.ts` `run/scope` (`nest`); `expressions.ts` imported
+`run/profiles` (`profileOverlap`), a removed capability.
+
+Moved, the code verbatim but for comments that named the deleted
+runtime, into modules the runtime owns: `src/clocked/primitives.ts` (the
+above and what they call: `whole`, the comparisons, `ordinalOf`,
+`fromOrdinal`, `ulpOf`, `halved`, `WALK_STRIDES`; `UnsupportedLaw`,
+`TooManyCrossings`), `src/clocked/scope.ts` (`nest`, `assertNestable`) and
+`src/clocked/pose.ts` (`clockedScope`, `posed`). Two things are not
+verbatim: `along` reads `start + delta * t` itself, the run's registry of
+curved source paths (`motion.ts`) having nothing registered by the
+runtime; and `PathHost` and the evaluation scope lose `profiles`, which
+no machine set. With only the imports re-pointed and before anything was
+deleted, the runtime's tests: **15 files, 376 passed**, `tsc` clean.
+
+**Deleted** with `rm`: `widget/src/run/` whole (its worker, engine,
+program, jumps, contacts, profiles, Follow and the rest: 20,030 lines with
+its tests, among them the fixtures `follow-wrapped-v12.json`,
+`follow-wrapped-commands-v12.json`, `profile-overlap-v13.json`,
+`profile-overlap-v13-outcome.json`, `profile-overlap-numeric-corpus.json`),
+`src/running-corpus.json`, `src/time-drive-corpus.json`,
+`src/clocked/request-corpus.json`, `widget/tools/expression-pressure.ts`
+(a census tool over `loadProgram` and `Run`), `tests/fixtures/source-timing/`
+and `tests/fixtures/nonfinite-running-law-v11.json` (read only by deleted
+tests). `build.mjs` builds no worker and defines no `__WORKER_SOURCE__`,
+nor does `vitest.config.ts`.
+
+**The request path** (`move`, `trigger`, `step`, `rate` on the runtime's
+machine, and what only they used): `machine.ts`'s `move`, `trigger`,
+`step`, `rate`, `declarationOf`, `eventOn`, `clipped`, `judged`;
+`bounds.ts`'s `boundAt`, `valueAt`; `events.ts`'s every-crossing mode of
+`nextEvent` (its `first` flag and default endpoint) and `located`'s count
+refusal; `document.ts`'s reading of a `clocked` block below version 17
+(`ONE_FORM_VERSION`). The types `ClockedRequest`, `ClockedCommit` and
+`ClockedStop` stay: the panel and `clocked/drawing.ts` (4.9's) name them.
+
+**`viewer.ts`, the program path**: `RunHandle`, `viewer.run()`, the run's
+state, `startRuntime`, `request`, `refreshTransport`, the run chrome
+(`rebuildRunChrome`, `runLayerInput`, `buildRunChrome`,
+`buildInstructionControl`, `buildRunInputRow`, `buildTransportBar`,
+`summarise`) and `LoadedDocument.program` deleted; the part surface's press
+and turn answer nothing (they were requests of the run; 4.8). The
+machine's old verbs on the page: `machine().move` and `machine().trigger`
+gone from the handle (4.6 refuses them); the panel's requests, its drawn
+presses and its followed slider call `noRequest`, which throws naming the
+request and `machine().signal(...)` -- compiled, refused when pressed,
+nothing called at import or mount. `app/index.tsx`: `posed()` reads
+`machine()` alone and `usePlay`'s callback throws an `AppRefusal` (4.7).
+`runControls.ts` and its test are untouched (4.9). `expressions.ts` loses
+`profileOverlap` and `EvalScope.profiles`; the loader's inspector still
+refuses a `profileOverlap` call by name.
+
+**Deleted test files**, each with what it proved and what replaces it:
+
+| file | proved | replaced by |
+|---|---|---|
+| `src/run/acceptance.test.ts`, `program.test.ts`, `run.test.ts`, `jumps.test.ts`, `edges.test.ts`, `motion.test.ts`, `commands.test.ts`, `protocol.test.ts`, `runtime.test.ts`, `republish.test.ts`, `running-corpus.test.ts`, `cost.test.ts` | the mechanistic program executed in the worker, its corpus, its cost, its republish ("The viewer executes a document's published program", "The step reproduces the producer's own integration", "A program the viewer cannot execute is refused by name", "The two runtimes agree on a conformance corpus", "The worker executes a law that reads the coordinate it drives", "The worker orders a block per piece", "Only what moves along a step's path is walked", all removed) | the one runtime's corpus replay, counters and signal tests |
+| `src/run/constant-block-motion-reuse.test.ts`, `contact-proof.test.ts`, `kink-probe-cache.test.ts`, `periodic-constraints.test.ts`, `profile-cache.test.ts`, `profile-contact.test.ts`, `profile-installed-benchmark.test.ts` | the removed capabilities `constant-block-motion-reuse`, `running-two-envelope-follow`, `kink-probe-throughput`, `standing-bound-bind-cache`, `finite-convex-profile-contact` | nothing: removed with their capabilities |
+| `src/run/time-drives.test.ts`, `source-timing.test.ts`, `source-timing-curta.test.ts`, `source-timing-version.test.ts` | time drives and source timing ("A maker operates an autonomously powered running machine", "Time-drive compatibility is checked before execution", "Source-timed running programs are compatible by declaration", "Curta source timing is pinned by producer evidence", removed) | `rate.test.ts` and the corpus's motors |
+| `src/run/pose.test.ts`, `src/run/scope.test.ts` | the bank's pose scope; `nest` | moved to `src/clocked/pose.test.ts` (the `poseScope` cases, a program's clock name, gone; `clockedScope` and `posed` kept) and `src/clocked/scope.test.ts` unchanged |
+| `src/clocked/cost.test.ts` | milliseconds of `move` and `trigger` and of the clock transport's frames | `counters.test.ts` (1.11, 2.4) |
+| `tests/test_running_document.py`, `tests/test_time_drive_document.py`, `tests/test_source_timing_browser.py`, `tests/test_profile_document.py` | the Pascaline, the astrarium's time drive, the Curta's source timing and the version 13 Bound in a browser through `run()` | nothing yet: the browser checks of the one machine are 4.18's |
+
+**Tests of the request path deleted or written again on signals**, in the
+eight files that read `request-corpus.json` and the runtime's others:
+
+- `clocked/machine.test.ts` (48 tests to 14): the commit's three cases
+  (pre-event bank, a comparison coerced, a non-finite commit refused) and
+  atomicity (a refused run never posed, a refused pose standing) written
+  again on signals and runs, on a hand-written document of the one form
+  and the corpus's `Shut`; the session on signals; deleted "one request"'s
+  conversion, resumption, same-float and conflict cases (the corpus replay
+  of `ScaledStroke`, `Calculator`, `Counter`, `SamePair`, `UlpPair`,
+  `Conflict` proves them on runs), its crossing-count refusal (ruling 20
+  removes it), "a request this machine has no meaning for", "a request
+  that moves the CLOCK", "a request reports both ends", "a declared
+  instruction is ONE request" (no request, no moving the clock; the
+  signal refusals are `signals.test.ts`'s);
+- `clocked/clock.test.ts`: "what the cap is FOR" deleted (its case, a
+  stalled frame refused for its crossings, is gone by ruling 20); the
+  advance's four tests kept;
+- `clocked/split.test.ts`: "splitting a request where NO constraint binds"
+  written again as **a run split into several** on the 18 corpus machines
+  with no bound, motor or play (each run of one second made as 2, 4 and 8
+  runs: the same events, by relations, targets and signalled positions,
+  the same refusals, the same final snapshot); "where a constraint DOES
+  bind" (`Gate`, the clip read once per request) deleted; the
+  `CHATTERING` document regenerated at version 17 (below);
+- `clocked/document.test.ts`: re-pointed to the corpus of the one form
+  (the same 44 machine names), `document.clocked` read as
+  `document.machine`; rewritten to it: Calculator's identity read from its
+  document, Regulator's order (it gained `gravity`), "carries no `machine`
+  object", the block named `machine.*` in three refusals, the clock read
+  through a binding by `reads`, the clock guard over all 37 bounds of the
+  corpus (every machine banks the clock);
+- `clocked/events.test.ts`: the two corrections (`Teeth`, `LandingOrder`)
+  written again on signals and runs; `nextEvent`'s direct tests pass the
+  endpoint; the hand-written helper and the `ENDLESS` and `REFIRING`
+  documents of the one form;
+- `clocked/counters.test.ts`: "today's numbers" (the script as `move`
+  requests) deleted -- `TODAY` and `RECORDS` are held by 1.11's tests of
+  the same script as signals and runs, unchanged; the counting seam's two
+  tests on a signal and a run;
+- `clocked/time.test.ts`: "is not moved by a request on a driver" deleted;
+- `clocked/signals.test.ts`: "is refused by the request path, which moves
+  one input" (`trigger`) deleted;
+- `expression-lifetime.test.ts`: its document the one form, loaded by
+  `loadClocked`; "replays all clocked corpus operations unchanged under
+  pressure" on the corpus of the one form with signals and runs (every
+  machine, `KinkedCounter`'s kinked level among them); deleted "keeps a
+  running bank stable while traversing a kink", "reconstructs a held path"
+  (`Run`, `LevelPaths`), "classifies root plus bindings above the
+  threshold" and "reconstructs retained kink operands" (the program's
+  derived shapes and kinks; the runtime's kinked levels across
+  reclamations are the corpus replay under pressure);
+- `expression-reuse.test.ts`: C's corpus pass on signals and runs, its
+  running-corpus pass deleted; `wide` the one form;
+- `flat-pass-parity.test.ts`: every corpus machine with a bindings table
+  driven through its own script of signals and runs (32 tests); deleted
+  the nine `tests/fixtures/` documents of versions 5 to 10 (seven of them
+  programs), the source-timing, running-corpus, time-drive and Follow
+  cases;
+- `expressions.test.ts`: "1.8 differential" over the running corpus and
+  three program fixtures deleted (`PathValue` over a program's followed
+  quantities, the removed `incremental-path-piece-evaluation`);
+- `flat-pass.test.ts`: E12 (`profileOverlap` with profiles in the scope)
+  deleted, the profile capability removed;
+- `color.test.ts`: two assertions on `loaded.program`, a field no more;
+- `tests/test_bundle.py`: "the bundle carries the worker and is one file"
+  is "the bundle is one file".
+
+**Regenerated**: `Endless`, `Refiring` and `Chattering`, embedded in
+`events.test.ts` and `split.test.ts`, by the earlier builder's script
+(`.../scratchpad/p19a/documents.py`, the framework's corpus generator's
+`document_of`, read-only), now publishing version 17.
+
+**Found: a split run derives an event's instant one representable value
+apart.** `Clearer`'s ring signalled by 60 over a second fires at
+0.8333333333333334 in one run of 1 s and at 0.8333333333333333 in two of
+0.5 s; the landing, the targets and the bank are the same. The
+framework's engine does exactly the same (`Sim` on `Clearer`, run 1.0
+against 0.5 twice, from a scratch script on the bench's venv:
+`[[0.8333333333333334]]` against `[[], [0.8333333333333333]]`). So the
+split test compares events without their instants. A page's frames cut
+every run, so an event's reported instant depends on the frame it falls
+in, by an ulp; nothing else does.
+
+**The waiting list after 4.3**: `app/app.test.tsx` (4.7, new: `usePlay`
+played `machine().trigger`, P6 and Q6 read `viewer.run()`),
+`src/clocked/drawing.test.ts` (4.9, new: drawn transitions of requests),
+and those after 4.1 less the four of 4.3 (`expression-reuse`,
+`flat-pass-parity` taken up; `run/source-timing-version`,
+`run/time-drives` deleted).
+
+**Green**: the runtime's tests **15 files, 314 passed** (the corpus: all
+44 machines, `cmp` equal to the framework's; `counters.test.ts` with
+`TODAY`, `RECORDS`, 1.11's and 2.4's numbers unchanged). The widget's whole
+suite, the list in force: **60 files, 1548 tests passed**. Both type
+checks clean. No source imports `src/run` (`grep`), but
+`src/draw-on-change.test.ts`, on the list. The bundle rebuilt with
+`node build.mjs`; `tests/test_bundle.py tests/test_version.py` 14 passed;
+the package's Python tests collect (343).
+
+### 4.4 Every frame runs the machine; the clock transport deleted
+
+**Where the red went.** `src/draw-on-change.test.ts` and
+`src/machine-change.test.ts`, which the task names, are written against
+documents of versions before 17 and against the timeline, the ramps, the
+clock transport, the run, drawn presses and part presses; neither could
+hold a running test of the frame without rewriting what belongs to later
+tasks. The frame's tests are in the new `src/machine-handle.test.ts`
+(which 4.5 names), on the bench of `machine-change.test.ts` (the real
+`mount()` in jsdom, a counting renderer, the animation loop driven frame
+by frame) over the corpus's own documents of the one form, `Counter` (at
+rest: no motor, nothing on its way) and `Regulator` (a motor on from rest,
+its wheel placed by its travel, a release counted once a second). The two
+named files stay on the waiting list, for 4.9 and 4.7 (below).
+
+**Red**, 8 tests:
+
+    npx --no-install vitest run src/machine-handle.test.ts
+    × advances the clock of a machine at rest, frame by frame  → expected +0 to be 0.4800000000000003
+    × multiplies the wall seconds by the speed                 → expected +0 to be 9.600000000000001
+    × caps a stalled frame at what clockAdvance allows         → expected +0 to be 0.06666666666666667
+    × runs nothing on an on-demand mount                       → on-demand rendering requires external animation, autoplay false and no interactive controls
+    × a frame at rest ... poses nothing and draws nothing      → expected 0 to be greater than 0   (time did not move)
+    × poses and draws once a frame while the motor turns       → Cannot pose wheel operation 0 (r, "_b5"): expression "_b5" evaluated to NaN
+    ✓ is not told of frames that move only time                 (nothing moved at all)
+    × is told once in each frame an event changes the bank     → Cannot pose wheel operation 0 (r, "_b5") ...
+    Tests  7 failed | 1 passed (8)
+
+The on-demand case is 4.6's (the mount options) and was taken out of this
+file; it is written there.
+
+**Found: a page could not mount a machine with a motor.** The page posed
+the tree from `machine.state()`, which leaves out the memory a motor keeps
+(`_rate0_carried`, `_rate0_since`, `_rate0_rate`), and the published
+placement of a motor's part reads it: `Regulator` failed to mount. The
+page now poses from the whole bank (`machine.snapshot().bank`) at load, on
+a republish and in the pose hook.
+
+**Built** (`src/viewer.ts`):
+
+- `runFrame`: while the machine's time runs (`timeRuns`, true from every
+  load), every animation frame makes one `machine.run(clockAdvance(wall
+  seconds, speed()))`; a run the machine refuses stops time and is kept in
+  `clockRefusal` for the panel, the machine standing where the previous
+  frame left it.
+- The pose hook, during a frame's run (`framing`), updates the tree only
+  where it reads what moved (`WidgetTree.reads(changes)`, new in
+  `tree.ts`: an operation, a colour condition or a flexible parameter) and
+  draws nothing, the frame loop drawing a picture that changed (ADR-080);
+  a host's operation poses and draws as before. The page is told of a
+  change (`onMachineChange`) where a bank value other than `time` moved --
+  the motor's memory is not a value the page reads -- and of nothing else.
+- Deleted: the clock transport's frame (`clockFrame`, one `move(clock)` a
+  frame), its door (`setClockPlaying`) and its state (`clockPlaying`), and
+  with them `machine().clockPlaying()` and `machine().setClockPlaying()`
+  from the handle (4.6 refuses both by name). The panel's transport DOM is
+  4.9's: its play button does nothing and its step is a request
+  (`noRequest`).
+
+**Green**: `machine-handle.test.ts` 7 passed. A frame at rest on `Counter`,
+thirty frames: no relation examined, no `nextEvent` call, no level, no
+bound evaluation, no solve, no event, no tree update and no draw; the
+clock alone advanced. The runtime's own `requests` and `poses` counters
+read one each per frame: a run with nothing on its way calls the pose hook
+once (1.11 pins it), and the page poses nothing there. On `Regulator`
+every frame poses (one tree update) and draws once; the page is told once
+in each frame the count moved and in no other.
+
+**Where the viewer's text and the counters differ**: the delta's scenario
+"A frame at rest does nothing but add time" says the work counters record
+no pose; the runtime's `poses` counter counts the pose hook, which a run
+calls once whatever moved (the corpus's and 1.11's pinned numbers), and
+the page's pose -- the tree update -- is what a frame at rest does not
+make. Not changed: the runtime's counters stay equal.
+
+**The waiting list after 4.4**: `src/draw-on-change.test.ts` now waits for
+4.9 (its documents and its moving cases: the timeline, ramps, transport,
+run, drawn press and part press) and `src/machine-change.test.ts` for 4.7
+(the notifications of requests, drawings, the transport and the slider,
+which `useMachine` reads); the rest as after 4.3.
+
+The widget's whole suite, the list in force: **61 files, 1553 tests
+passed**. Both type checks clean.
+
+### 4.5 and 4.5a The page's handle
+
+**Red**, new in `src/machine-handle.test.ts` (11 tests on the corpus's
+`Soroban`, `Counter`, `Product` and `Regulator`): `machine()` on a machine
+with no `State`, its clock `time` in its bank; a signal answering a
+promise of `[{input, status, admitted}]` once it has ended, pending before;
+a named signal of two drivers (`Product` given `Both`, as in 3.1) answering
+two entries; a refused signal thrown when sent, nothing changed; `stop()`
+holding the clock, the bank and a signal on its way over thirty frames,
+`run()` letting it go on; `run(1)` on a stopped machine drawing once and
+answering, not a promise, a record equal field for field to the corpus's
+record of the same run (`Counter`'s step 1), time staying stopped;
+`run(1)` while time runs refused naming `machine().stop()`, nothing
+changed; a page stopping `Regulator` as soon as the mount answers getting
+it at its defaults at time zero after thirty frames; and 4.5a's three --
+on a stopped machine a signal replaced before time runs answered
+`cancelled` at 0 at once; on a running machine the first of two signals
+sent between two frames answered `cancelled` at once and the second
+`completed`; a signal a frame's run listed, replaced, answered `cancelled`
+with the travel it made, `run(0)` then listing it once (`cancelled`, then
+the new one `active`) and the next `run(0)` not again.
+
+    npx --no-install vitest run src/machine-handle.test.ts
+    ✓ viewer.machine() answers on every document > on a machine whose model declares no State ...
+    × ... resolves when the signal has ended → viewer.machine(...).signal is not a function
+    × ... answers a named signal of two drivers → viewer.machine(...).stop is not a function
+    × ... throws a refused signal when it is sent → ... but got 'machine.signal is not a function'
+    × (the seven others)                       → machine.signal / machine.stop is not a function
+    Tests  10 failed | 8 passed (18)
+
+(The first passed already: every document carries its machine since 4.1.)
+
+**Built** (`src/viewer.ts`): `MachineHandle` gains `signal(name, words)`
+(a `Promise<Outcome[]>`), `stop()`, `run()` and `run(seconds)` (a `Run`),
+the runtime's own `SignalsAndRuns` no longer kept off the handle. The page
+keeps, per input, the answer it owes the signal on its way (its group --
+one promise per call -- its place, where its input stood when sent and the
+input's scale): a signal sent replaces the answer owed on each of its
+inputs, answered `cancelled` at once with the travel its input made, as
+the runtime computes it (`admittedOf`); every run a frame or
+`run(seconds)` makes answers the owed signals it lists `completed` or
+`blocked` with their travel (a `cancelled` entry is a replaced signal,
+answered already); a restore, a reset and a new machine loaded answer
+every owed signal `cancelled`. A group resolves when every input it moved
+has its entry. `stop()` stops the frames' runs; `run()` lets them go on
+(refused on demand by `assertFrameLoop`, naming `run(seconds)`);
+`run(seconds)` is refused while time runs, naming `machine().stop()`, and
+otherwise makes one run, posed and drawn once by the pose hook, and
+answers a plain copy of the run's record (`structuredClone`). No frame
+runs the machine until the mount has answered its handle (`handed`). A
+signal answered `cancelled` at once includes a signal a frame's run
+listed: the runtime still lists it once in the next run, which the page
+reads and leaves alone.
+
+**The manual's entries** (`documentation.test.ts` wants one for every
+member of `MachineHandle`): the viewer's reference pages are the
+framework's, `packages/machinome/docs/reference/viewer/clocked.rst`, so
+three entries were written there, the smallest form, before
+`MachineHandle.move`: `MachineHandle.signal(name, words)` (one sentence:
+what it sends and the promise it answers), `MachineHandle.stop()` (one
+line) and `MachineHandle.run(seconds)` (one sentence: both forms). This is
+a second file outside the viewer's package beside `conf.py`; the
+assignment asks for these entries and the manual lives there. The page's
+text around them still describes the old handle (task 5.1).
+`documentation.test.ts` 94 passed; the framework's
+`tests/test_docs_structure.py` 49 passed.
+
+**Green**: `machine-handle.test.ts` 18 passed. The widget's whole suite,
+the list in force: **61 files, 1568 tests passed**. Both type checks
+clean.
+
+**For the next builders**: `machine()` answers every document; its
+`signal` answers a promise and `run(seconds)` a record. `state()` leaves
+out the memory a motor keeps, so a scope that poses the tree must read
+`snapshot().bank`, as the page now does. The old members of the handle
+(`move`, `trigger`, `clockPlaying`, `setClockPlaying`, and `viewer.run()`)
+are absent until 4.6 refuses them by name.
+
+### 4.6 One module of refusals
+
+**Red**, new `src/refusals.test.ts` (one test per row of the proposal's
+table this task builds: `viewer.run()`, `setDriver`, `driver`,
+`onDriverChange`, `setTime` (and its `?t=`), `trigger`; `machine().move`,
+`trigger`, `step`, `rate` (and its signal), `clockPlaying` (nothing
+replaces it, `machine().stop()`), `setClockPlaying` (`run()` and
+`stop()`), `drawing` (the bank at each frame, `state()`); `setSpeed(0)`
+naming `machine().stop()`, a positive speed accepted, a negative and a
+non-finite one refused by value; the mount options `animation`,
+`autoplay`, `time` (and `?t=`), `run: {dt}`, `{record}`, `{autostart}`,
+`{nudge}`, `{jog}`, each naming the option and what to write, `speed` and
+the other options kept), new in `src/options.test.ts` ("resolveOptions:
+the one machine": each option refused by `resolveOptions`, `speed` kept,
+an on-demand mount given no `animation` and no `autoplay` accepted, one
+that presents the chrome or the parts still refused) and in
+`src/machine-handle.test.ts` (the mounted handle throws for every removed
+member, nothing changed; `setSpeed(0)` refused naming `machine().stop()`,
+the speed kept and time running; `autoplay: false` refused at mount with
+nothing fetched; an on-demand mount with neither option, its time stopped,
+running by `run(1)`):
+
+    npx --no-install vitest run src/refusals.test.ts
+    Error: Cannot find module './refusals' imported from '.../src/refusals.test.ts'
+    npx --no-install vitest run src/options.test.ts src/machine-handle.test.ts
+    × refuses {"animation":"external"} at mount → expected [Function] to throw an error   (and the seven others)
+    × accepts an on-demand mount given no animation and no autoplay → on-demand rendering requires external animation, autoplay false and no interactive controls
+    × throws for each removed member ... → expected [Function] to throw error matching /viewer\.machine\(\)/ but got 'handle.run is not a function'
+    × refuses setSpeed(0) ... → ... but got 'Playback speed must be a positive fin…'
+    × refuses a mount option of the timeline at mount → promise resolved "{ apiVersion: 35, …(30) }" instead of rejecting
+    × mounts on demand with no animation and no autoplay → on-demand rendering requires external animation, ...
+    Tests  13 failed | 66 passed (79)
+
+**Built**: `src/refusals.ts`, the one module that spells the removed
+words: `VIEWER_REFUSALS` and `MACHINE_REFUSALS` (each a function that
+throws naming what was called, with its arguments, and what to write),
+`refuseMountOptions` and `refuseSpeedZero`. The handle carries them in
+place of the members (`viewer.ts`; `ViewerHandle` and `MachineHandle`
+declare them returning `never`); `playback.assertSpeed` refuses zero
+first; `options.resolveOptions` refuses the options first, before
+anything is resolved or loaded, and an on-demand mount asks only that
+`driverControls` and `partControls` be `'none'`;
+`assertOnDemandDocument` accepts every document carrying its `machine`.
+`app/index.tsx` keeps compiling by two type annotations (4.7's file:
+`usePose`'s store and `usePlayer` call refused members at run time).
+`develop.ts` mounts the inspector without `animation` and `autoplay`, so
+the development page mounts at all (4.14's file, one line).
+
+**Tests rewritten to the new rule** (`src/options.test.ts`): "allows
+on-demand rendering only for an externally controlled capture" without
+`animation` and `autoplay`; "reproduces the published export behavior" and
+"keeps what the host asked for" without the three fields; deleted "clamps
+time into the animation cycle", the four tests of "resolveOptions: the
+run" and the four of "resolveOptions: the running controls" (the options
+are refused; `refusals.test.ts` and "the one machine" hold their refusal);
+`assertOnDemandDocument`'s machine is the `machine` key.
+`src/surroundings-viewer.test.ts`'s on-demand mode drops `animation` and
+`autoplay`.
+
+**Green**: `refusals.test.ts`, `options.test.ts`, `machine-handle.test.ts`
+and `documentation.test.ts` 151 passed (no manual entry was needed: every
+refused member keeps its entry). The widget's whole suite, the list in
+force: **61 files, 1601 tests passed**. Both type checks clean. The
+corpus: `cmp` equal, all 44 machines replayed; `counters.test.ts` 28
+passed, `TODAY`, `RECORDS`, 1.11's and 2.4's numbers unchanged.
+
+**What still mounts with a refused option** (each a later task's):
+`capture.py` stages `animation`, `time` and `autoplay` (4.13: the capture
+is refused at mount until then); the export page passes `autoplay: false`
+for `?autoplay=0` (4.12); the development page's test (`develop.test.ts`,
+on the list for 4.14) still expects the two options.
+
+## The waiting list, as this part leaves it
+
+| file | task | why |
+|---|---|---|
+| `app/app.test.tsx` | 4.7 | `usePlay` played `machine().trigger`; P6 and Q6 read `viewer.run()` |
+| `src/app.test.ts` | 4.9 | version 8 documents with a `$t` part; the app shown in place of the clocked panel and the animation bar |
+| `src/document-controls.test.ts` | 4.8 | the controls table on a document carrying a program, moved unchanged from `document.test.ts` |
+| `src/layers.test.ts` | 4.9 | documents of versions 3 and 5; its V16 and V17 check the posed and running panels |
+| `src/look.test.ts` | none of 4.7 to 4.16 names it | `tests/fixtures/materials/` at version 16, `running` a program: regenerated at 17 by the framework's `tests/materials_project/export_fixtures.py` |
+| `src/follow-the-slider.test.ts` | 4.11 | the drag of ADR-081 on documents of versions before 17 |
+| `src/clocked/drawing.test.ts` | 4.9 | drawn transitions of requests; deleted with `clocked/drawing.ts` |
+| `src/develop.test.ts` | 4.14 | expects the development page to mount with `animation` and `autoplay` |
+| `src/draw-on-change.test.ts` | 4.9 | documents before 17; the timeline, ramps, transport, run, drawn press and part press |
+| `src/machine-change.test.ts` | 4.7 | a version 8 document; the notifications of requests, drawings, the transport and a dragged slider |
+
+## Review of the page, first part (21 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree
+(the index untouched). Outside `packages/machinome-viewer/` it changed two
+files of the framework's manual: the fact of the document versions in
+`docs/conf.py`, as its assignment said, and three short entries in
+`docs/reference/viewer/clocked.rst` for `MachineHandle.signal`, `stop` and
+`run`, which the widget's own documentation test reads there. Both
+accepted; the pages are rewritten with the manual (the framework's task
+6.1), where "17 to 17" becomes a sentence a reader can read.
+
+Run again: the widget's whole suite with the waiting list in force, **61
+files, 1601 tests passed**; both type checks clean; the corpus the
+framework's byte for byte (`cmp`), all 44 machines replaying. About 53,000
+lines deleted: the request path, `src/run`, the corpora and tests of the
+capabilities that are gone.
+
+The framework's whole suite, run by this review with the bundle the
+builder built (`widget/dist`, version 17 alone): **5072 passed, 13 failed,
+35 skipped**. The thirteen:
+
+- the tutorial's two (the framework's task 6.1);
+- four that open a page (`test_layers` x1, `test_model_app` x1 and x2,
+  `test_export_one_layer` x2): the app's hooks, the controls and the
+  development page, tasks 4.7, 4.8 and 4.14;
+- seven of the framework's own tests that still name older versions to
+  the viewer: five of `test_sphinx_ext` (their test export declares
+  version 1, which the viewer now refuses), `test_viewer_seam`'s
+  declarations (it looks for 13 in `[17]`) and one of
+  `test_web_viewer_capture` (17 not in `(2, 3)`). They are the
+  framework's to update with the capture and the export page (tasks 4.12
+  and 4.13, with the builder of the page's third part).
+
+Accepted as built. Noted for later text: the delta's scenario of a frame
+at rest says the work counters record no pose; the runtime's counter
+counts the pose hook, called once a run, and what does not happen at rest
+is the page's tree update. The scenario is reworded when the group ends.
+An event's instant differs by one representable value between a run and
+the same seconds split over several runs, in both runtimes alike (seen
+before in the framework's task 3.15); nothing promises otherwise.

@@ -4,23 +4,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
-// The evaluation scope a qualified id is read through (design D10,
-// ADR-046).
+// The evaluation scope a qualified id is read through (ADR-046).
 //
 // A dotted id is member access to the parser: `units.drum.turn` arrives
 // at the evaluator as the parts `['units', 'drum', 'turn']`, and the
 // scope has to be nested as deep as the id is long for the chain to
-// find a number at the end of it. The shipped builder nested ONE level
-// -- it split at the first dot -- which is enough for a two-segment
-// driver id and is exactly nothing for a three-segment one: the chain
-// finds `{'drum.turn': 7}` under `units`, no `drum` in it, and resolves
-// to `undefined`, which arithmetic turns into `NaN`.
-//
-// Every joint coordinate id a program publishes is three segments or
-// more (`units.drum.turn`), so the run cannot pose a single part
-// without this; and a three-segment DRIVER id in a version 2 to 4
-// document has been silently broken the same way all along. One builder
-// serves both, which is why it is here and not in the engine.
+// find a number at the end of it: one level per segment of every id.
 
 import type { DriverScope } from '../evaluator';
 

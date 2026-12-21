@@ -749,6 +749,17 @@ export class WidgetTree {
     );
   }
 
+  /** Whether anything under here -- an operation, a colour condition or a
+   * flexible part's parameters -- reads what `changed` names: an update
+   * with that change set would re-evaluate something. */
+  reads(changed: Changed): boolean {
+    return touchedBy(this.free, changed)
+      || touchedBy(this.colorFree, changed)
+      || (this.flexible !== undefined && this.flexible !== null
+          && touchedBy(this.flexible.free, changed))
+      || this.children.some((child) => child.reads(changed));
+  }
+
   /** Every input this node's own operations read, `$t` included -- a
    * binding name closed over the document's table (design D5, D6), so
    * an operation that is only a binding name resolving through to `$t`

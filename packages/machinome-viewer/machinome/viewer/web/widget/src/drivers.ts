@@ -19,7 +19,7 @@
 
 import { DriverScope } from './evaluator';
 import { ManifestDriver, ManifestInstruction } from './types';
-import { nest } from './run/scope';
+import { nest } from './clocked/scope';
 
 export type DriverListener = (id: string, value: number) => void;
 

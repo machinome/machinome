@@ -30,22 +30,6 @@ const banner = `/*!
  *   Apache License 2.0 - https://github.com/LibreSolid/molejo/blob/main/LICENSE
  */`;
 
-// The worker is bundled FIRST, to a string, and injected into the main
-// pass as `__WORKER_SOURCE__` (OpenSpec `run-in-the-worker`, design D3).
-// `runtime.ts` makes the worker from a blob URL of that string, so there
-// is still exactly ONE published artifact -- `dist/machinome-viewer.js`,
-// whose name is a compatibility contract -- and `machinome export`, the
-// development server's `/_viewer/bundle.js` and the capture page go on
-// copying one file.
-const worker = await build({
-  entryPoints: ['src/run/worker.ts'],
-  bundle: true,
-  minify: true,
-  format: 'iife',
-  write: false,
-  logLevel: 'info',
-});
-
 await build({
   entryPoints: ['src/widget.ts'],
   bundle: true,
@@ -56,7 +40,6 @@ await build({
   define: {
     __VIEWER_API_VERSION__: JSON.stringify(pkg.machinomeViewerApi),
     __DOCUMENT_VERSIONS__: JSON.stringify(pkg.machinomeDocumentVersions),
-    __WORKER_SOURCE__: JSON.stringify(worker.outputFiles[0].text),
   },
   banner: { js: banner },
   logLevel: 'info',

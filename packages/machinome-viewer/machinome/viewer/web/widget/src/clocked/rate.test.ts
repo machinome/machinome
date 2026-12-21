@@ -18,7 +18,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bindingTable } from '../bindings';
-import { evaluateExpression } from '../run/program';
+import { evaluateExpression } from './primitives';
 import type { Manifest, ManifestNode } from '../types';
 import { counting } from './counters';
 import { loadClocked } from './document';

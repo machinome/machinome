@@ -16,9 +16,9 @@
 
 import { structureOf, valueOf } from '../expressions';
 import type { NodeId } from '../expressions';
-import { surfacesOf } from '../run/jumps';
-import type { PathHost, ProgramJump } from '../run/program';
-import { nest } from '../run/scope';
+import { surfacesOf } from './primitives';
+import type { PathHost, ProgramJump } from './primitives';
+import { nest } from './scope';
 import { COUNTING, count } from './counters';
 
 /** The node a name resolves to through the document's bindings, or
@@ -83,7 +83,6 @@ export function coefficientsOf(host: PathHost, expression: string,
   const memo = new Map<NodeId, Coefficients>();
   const scope = {
     time: 0, drivers: nest(standing), bindings: host.bindings.roots(),
-    profiles: host.profiles,
   };
   const visit = (id: NodeId): Coefficients => {
     const kept = memo.get(id);
