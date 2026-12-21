@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 14,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "independent": {
       "default": 0.0,
@@ -37,9 +33,9 @@
     }
   },
   "instructions": {},
-  "clocked": {
-    "identity": "031a4155418daf0235e707b7ae68525437825019338f91c27c577b695065ceeb",
-    "clock": null,
+  "machine": {
+    "identity": "0a98127409789e8a2e35252cafd6cc2c02141e646c46eb43fd2af92045d69d01",
+    "clock": "time",
     "own": "_own",
     "commits": [
       {
@@ -61,20 +57,22 @@
           "powered": "affine"
         },
         "description": "(powered, count) commits count",
-        "stated_by": "InvalidClocked"
+        "stated_by": "InvalidStated"
       }
     ],
     "bounds": [],
     "limits": {
       "crossing_tolerance": 1e-12,
       "max_crossings": 1000
-    }
+    },
+    "rates": [],
+    "plays": []
   },
   "root": {
-    "name": "InvalidClocked",
+    "name": "InvalidStated",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1794169617.0781124,
+    "mtime": 1797866043.921257,
     "operations": [],
     "children": [
       {
@@ -85,7 +83,7 @@
           "on": "#ffd978",
           "off": "#e5dfce"
         },
-        "mtime": 1794169617.0781124,
+        "mtime": 1797866043.921257,
         "operations": [
           [
             "t",
@@ -107,7 +105,7 @@
           "on": "#ffd978",
           "off": "#e5dfce"
         },
-        "mtime": 1794169617.0781124,
+        "mtime": 1797866043.921257,
         "operations": [
           [
             "t",
@@ -144,7 +142,7 @@
     }
   ],
   "source": {
-    "revision": "d7884a33b942dc9f57ba605eb5490b78ebbdb4d2",
+    "revision": "02cc0644095b0fc3229d52c3fb002803a9d4c320",
     "dirty": true
   }
 }

@@ -83,15 +83,22 @@ from machinome.simulation.enumeration import (  # noqa: E402
 #: modules, addressed by class name.
 MODULES = ('calculator', 'clearing', 'counter', 'decorative', 'degree_two',
            'freeze', 'gate', 'joint', 'landing_order', 'lock', 'endpoint',
-           'outside', 'pawl', 'pendulum', 'register', 'teeth', 'ties',
-           'units', 'motors', 'plays')
+           'outside', 'pawl', 'pendulum', 'register', 'repeated', 'teeth',
+           'ties', 'units', 'motors', 'plays')
 
-#: The keys of a published document the executor is answerable
-#: for. `root`, `pieces` and `animation` are left out on purpose: the
-#: tree and the meshes are what the geometry tests cover, and what the
-#: executor runs is the machine.
+#: The keys of a published document the executor is answerable for,
+#: copied verbatim, and `root`, the tree, copied without what a producer
+#: and the filesystem decide (`TREE_OMITTED`): a runtime reads off its
+#: pose expressions which inputs a part's position reads, and refuses a
+#: signal of zero duration on one. `pieces` is left out: the meshes are
+#: what the geometry tests cover.
 DOCUMENT_KEYS = ('format', 'version', 'drivers', 'states', 'instructions',
-                 'bindings', 'clocked')
+                 'bindings', 'machine')
+
+#: What a tree's node entry carries that is not the machine's: the
+#: model's artifact path, which the producer resolves, and its mtime,
+#: which the checkout decides.
+TREE_OMITTED = ('model', 'mtime')
 
 COMPARISONS = ('<', '<=', '>', '>=', '==', '!=')
 
@@ -160,6 +167,7 @@ REQUIRED = (
     'a position and a rate on one relation',
     'a chain of plays',
     'a signal halted through a chain of plays',
+    'a signal halted at a stop on a repeated part',
 )
 
 
@@ -484,6 +492,14 @@ CORPUS = (
         {'signal': {'name': 'angle', 'by': 200.0, 'duration': 2.0}},
         {'run': 2.0},
     ]},
+    # The soroban: beads repeated in columns held in a list, under names
+    # no expression can read; a signal halted at a stop on a repeated
+    # bead, named by its part's path, while the other completes.
+    {'name': 'Soroban', 'script': [
+        {'signal': {'name': 'earth_2', 'to': 2.5}},
+        {'signal': {'name': 'earth_9', 'to': 4.0}},
+        {'run': 1.0},
+    ]},
     # A chain of two plays with a stop on the second follower: the input
     # halted through both clearances, released back into them, halted at
     # the other side, and a signal on its way across a snapshot.
@@ -525,15 +541,26 @@ def document_of(name):
     node = machine_class(name)()
     bind_declared_defaults(node)
     machine, bank = compiled_machine(node)
-    with symbolic_document(node) as (declarations, instructions):
+    with symbolic_document(node, machine) as (declarations, instructions):
         root = serialize_node(node, lambda rigid: rigid.name,
                               graph_values=True)
         drivers = drivers_table(declarations)
-        events = instructions_table(instructions,
-                                    version_five_or_above=machine is not None)
+        events = instructions_table(instructions)
     body = document_body(node, root, drivers, events, None, bank,
                          machine=machine)
-    return {key: body[key] for key in DOCUMENT_KEYS if key in body}
+    document = {key: body[key] for key in DOCUMENT_KEYS if key in body}
+    document['root'] = tree_of(root)
+    return document
+
+
+def tree_of(entry):
+    """A published tree's node entry and its children's, without
+    `TREE_OMITTED`."""
+    found = {key: value for key, value in entry.items()
+             if key not in TREE_OMITTED and key != 'children'}
+    if 'children' in entry:
+        found['children'] = [tree_of(child) for child in entry['children']]
+    return found
 
 
 def run_machine(entry):
@@ -708,10 +735,10 @@ def _table(document):
 
 
 def _machine_expressions(document):
-    """Every expression the published `clocked` object carries, by where
+    """Every expression the published `machine` object carries, by where
     it stands: the commit laws and event levels, and the constraint
     chains, bounds and jump plans."""
-    block = document.get('clocked') or {}
+    block = document.get('machine') or {}
     found = []
     for commit in block.get('commits', ()):
         found.append(('an event level', commit['at']['level']))
@@ -740,7 +767,7 @@ def _initial(document):
             for identifier, entry in document['drivers'].items()}
     bank.update({identifier: entry['default']
                  for identifier, entry in document['states'].items()})
-    clock = (document.get('clocked') or {}).get('clock')
+    clock = (document.get('machine') or {}).get('clock')
     if clock is not None:
         bank[clock] = 0.0
     return bank
@@ -845,7 +872,7 @@ def uncovered_features(machines):
     seen = set()
     for entry in machines:
         document = entry['document']
-        block = document['clocked']
+        block = document['machine']
         bindings = _table(document)
         states = document['states']
         bank_ids = set(document['drivers']) | set(states)
@@ -1015,6 +1042,11 @@ def uncovered_features(machines):
             for stop in step['stops']:
                 if stop['coordinate'] in chained and stop['signals']:
                     seen.add('a signal halted through a chain of plays')
+                if not all(segment.isidentifier() for segment
+                           in stop['coordinate'].split('.')):
+                    # A bead of a `.repeat()` or a list-held column: the
+                    # stop is named by the part's path of linked names.
+                    seen.add('a signal halted at a stop on a repeated part')
             commits = step['commits']
             if any(one['relations'][0] in motor_readers for one in commits):
                 seen.add('a motor an event reads')
@@ -1178,24 +1210,15 @@ def _lands_on_a_half(block, states, bindings):
 
 
 def _memory_of(entry):
-    """The motors and the plays this machine's class states:
+    """The motors and the plays this machine's document publishes:
     `[(part, inputs its rate reads, whether it states a position)]` and
-    `[(source, follower)]`, by the names its relations are written with,
-    which for a relation the root states are the qualified ids.
-
-    Asked of the fixture's own class, as `_through_a_port` asks: the
-    document does not publish rates and plays yet."""
-    from machinome.motion.couplings import _end_refs, declared_relations
-
-    motors, plays = [], []
-    for relation in declared_relations(machine_class(entry['name'])):
-        sources = [ref.described() for ref in _end_refs(relation.driver)]
-        driven = relation.driven.described()
-        if getattr(relation, 'rate', None) is not None:
-            motors.append((driven, frozenset(sources) - {driven},
-                           bool(getattr(relation, 'positioned', False))))
-        elif getattr(relation.callable_law, '_machinome_play', False):
-            plays.append((sources[0], driven))
+    `[(source, follower)]`, by qualified id."""
+    block = entry['document']['machine']
+    motors = [(rate['coordinate'],
+               frozenset(rate['sources']) - {rate['coordinate']},
+               rate['position'] is not None)
+              for rate in block['rates']]
+    plays = [(play['source'], play['follower']) for play in block['plays']]
     return motors, plays
 
 

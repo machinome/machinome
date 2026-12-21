@@ -4,7 +4,7 @@
 
 """A simulation publishes its machine's identity.
 
-The export's manifest carries `clocked.identity`, and a consumer recording a
+The export's manifest carries `machine.identity`, and a consumer recording a
 take through `Sim` compares it with the identity of the machine it
 recorded over, so a take made over a machine that differs from the export's
 is refused when it is recorded. The originating consumer is Videomaker's
@@ -69,7 +69,7 @@ class IdentityTest(BaseNodeTest):
         with open(os.path.join(out_dir, 'manifest.json')) as handle:
             manifest = json.load(handle)
         self.assertEqual(Sim(Counter()).identity,
-                         manifest['clocked']['identity'])
+                         manifest['machine']['identity'])
 
     def test_the_identity_does_not_move_with_the_bank(self):
         at_rest = Sim(Counter()).identity
@@ -135,3 +135,103 @@ class SnapshotIdentityTest(BaseNodeTest):
 
     def test_a_machine_whose_commit_law_changed_refuses_the_snapshot(self):
         self.assertRefused(restated(law=skipping))
+
+
+def motor(rate):
+    """A switched motor at `rate` degrees a second, under one qualified
+    name whatever its rate."""
+    from .machine_project.motors import pressed, one_more
+
+    class Motor(AssemblyNode):
+        current = Driver(default=0.0, range=(0, 1))
+        presses = State(default=0, dtype=int)
+
+        shaft = Dial()
+
+        current.drives(shaft.turn, rate=rate)
+        (current & presses).commits(presses, at=pressed, law=one_more)
+
+    return Motor
+
+
+def train(high):
+    """Two plays in a chain, the second's clearance above `high`, under
+    one qualified name whatever its clearance."""
+    from machinome.simulation import Play
+
+    class Train(AssemblyNode):
+        x = Driver(default=0.0)
+        y = Dial()
+        z = Dial()
+
+        (x & y.turn).drives(y.turn, law=Play(low=-10.0, high=10.0))
+        (y.turn & z.turn).drives(z.turn, law=Play(low=-10.0, high=high))
+
+        def simulate(self):
+            if self.y.turn.value is None:
+                self.y.turn = 0.0
+            if self.z.turn.value is None:
+                self.z.turn = 0.0
+
+    return Train
+
+
+class DescribedTest(BaseNodeTest):
+    """(4.2) What the identity is taken of names the clock, and every
+    `rate=` and `Play` relation, so a bank taken against one machine is
+    refused against a machine whose motor or whose play differs."""
+
+    def lines(self, node_class, starting):
+        return [line for line in Sim(node_class())._machine.described().splitlines()
+                if line.startswith(starting)]
+
+    def test_every_machine_lists_its_clock(self):
+        self.assertEqual(self.lines(Counter, 'clock '), ['clock time'])
+        self.assertEqual(self.lines(motor(6), 'clock '), ['clock time'])
+
+    def test_a_rate_is_listed_with_its_ends_and_its_laws(self):
+        from .machine_project.motors import MarbleCrank
+
+        self.assertEqual(self.lines(motor(6), 'rate '),
+                         ["rate ['current'] -> shaft.turn position None "
+                          "| rate (6 * current)"])
+        line, = self.lines(MarbleCrank, 'rate ')
+        self.assertTrue(line.startswith(
+            "rate ['angle', 'running'] -> crank.turn position angle "
+            "| rate "), line)
+
+    def test_a_play_is_listed_with_its_ends_and_its_offsets(self):
+        self.assertEqual(self.lines(train(10.0), 'play '), [
+            'play x -> y.turn low -10.0 high 10.0',
+            'play y.turn -> z.turn low -10.0 high 10.0'])
+
+    def test_a_changed_rate_changes_the_identity(self):
+        self.assertNotEqual(Sim(motor(6)()).identity,
+                            Sim(motor(7)()).identity)
+
+    def test_a_changed_play_changes_the_identity(self):
+        self.assertNotEqual(Sim(train(10.0)()).identity,
+                            Sim(train(12.0)()).identity)
+
+    def test_a_snapshot_of_another_rate_is_refused(self):
+        source = Sim(motor(6)())
+        source.signal('current', to=1.0)
+        source.run(2)
+        saved = source.snapshot()
+        target = Sim(motor(7)())
+        self.assertEqual(target.snapshot().model, saved.model)
+        before = target.state
+        with self.assertRaises(ValueError) as caught:
+            target.restore(saved)
+        self.assertIn(source.identity, str(caught.exception))
+        self.assertEqual(target.state, before)
+
+    def test_a_snapshot_of_another_play_is_refused(self):
+        source = Sim(train(10.0)())
+        source.signal('x', to=50.0)
+        source.run(1)
+        saved = source.snapshot()
+        target = Sim(train(12.0)())
+        self.assertEqual(target.snapshot().model, saved.model)
+        with self.assertRaises(ValueError):
+            target.restore(saved)

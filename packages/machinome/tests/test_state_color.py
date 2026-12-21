@@ -14,7 +14,7 @@ from machinome.core.serializer import (
 from machinome.simulation import Sim
 from machinome.simulation.enumeration import bind_declared_defaults
 
-from .color_project.model import Clocked, Posed, FailingPublication, OFF, ON
+from .color_project.model import Stated, Posed, FailingPublication, OFF, ON
 
 
 def document(node):
@@ -22,7 +22,7 @@ def document(node):
     with symbolic_document(node) as (declarations, instructions):
         root = serialize_node(node, lambda leaf: leaf.local_stl, graph_values=True)
         drivers = drivers_table(declarations)
-        events = instructions_table(instructions, version_five_or_above=machine is not None)
+        events = instructions_table(instructions)
     result = document_body(node, root, drivers, events, None, initial,
                            controls=compiled_controls(None, initial, machine),
                            machine=machine)
@@ -62,18 +62,18 @@ class ColorValueTest(TestCase):
 
 class PublishedColorTest(TestCase):
     def test_every_machine_publishes_the_same_choice_and_restores_numeric_color(self):
-        for cls, key in ((Posed, None), (Clocked, 'clocked')):
+        for cls in (Posed, Stated):
             with self.subTest(mode=cls.__name__):
                 node = cls(); bind_declared_defaults(node); node.set_state(powered=1)
                 before = dict(node._states)
                 result = document(node)
-                self.assertEqual(result['version'], 14)
+                self.assertEqual(result['version'], 17)
                 choice = result['root']['children'][0]['color']
                 self.assertEqual(set(choice), {'when', 'on', 'off'})
                 self.assertEqual((choice['on'], choice['off']), (ON, OFF))
                 self.assertEqual(node.glass.color, ON)
                 self.assertEqual(node._states, before)
-                self.assertEqual('clocked' in result, key == 'clocked')
+                self.assertIn('machine', result)
                 self.assertNotIn('program', result)
                 json.dumps(result)
 
@@ -88,7 +88,7 @@ class PublishedColorTest(TestCase):
         self.assertEqual([op.serialized for op in node.glass.operations], before_ops)
 
     def test_reset_restore_and_replay_recompute_the_same_body_color(self):
-        for cls in (Clocked, Posed):
+        for cls in (Stated, Posed):
             with self.subTest(mode=cls.__name__):
                 node = cls(); sim = Sim(node)
                 body = node.glass
@@ -119,7 +119,7 @@ class RelationObservationTest(TestCase):
             self.assertEqual(glass.color, expected)
             node.assemble()
             result = document(node)
-            self.assertEqual(result['version'], 14)
+            self.assertEqual(result['version'], 17)
             choice = result['root']['children'][1]['children'][0]['color']
             self.assertEqual((choice['on'], choice['off']), (ON, OFF))
             self.assertEqual(glass.color, expected)
@@ -145,7 +145,7 @@ class SharingAndGeometryTest(TestCase):
         from .color_project.model import NumericChoice
         node = NumericChoice(); bind_declared_defaults(node)
         result = document(node)
-        self.assertEqual(result['version'], 2)
+        self.assertEqual(result['version'], 17)
         self.assertEqual(result['root']['children'][0]['color'], ON)
 
     def test_symbolic_presentation_channels_select_the_exact_palette(self):
@@ -187,13 +187,13 @@ class ArtifactIdentityTest(TestCase):
                     self.assertAlmostEqual(current[3], 864.)
                     self.assertEqual(current[4], (12., 12., 6.))
                 exported = export_node(node, str(Path(directory) / 'export'), widget=False)
-                self.assertEqual(exported['version'], 14)
+                self.assertEqual(exported['version'], 17)
                 self.assertEqual(exported['root']['children'][0]['piece'], identity[2])
 
 class NativeAppearanceAdmissionTest(TestCase):
     def test_invalid_later_color_preserves_machine_bank_events_and_earlier_glass(self):
-        from .color_project.model import InvalidClocked
-        node = InvalidClocked(); sim = Sim(node, record=20)
+        from .color_project.model import InvalidStated
+        node = InvalidStated(); sim = Sim(node, record=20)
         before = dict(sim.state)
         before_events = list(sim.commits)
         before_colors = (node.glass.color, node.later.color)
@@ -220,12 +220,12 @@ class PublicationIdentityTest(TestCase):
         for unsafe in (False, True):
             node = PublicationChoice(unsafe=unsafe); bind_declared_defaults(node)
             documents.append(document(node))
-        self.assertEqual(documents[0]['clocked']['identity'], documents[1]['clocked']['identity'])
+        self.assertEqual(documents[0]['machine']['identity'], documents[1]['machine']['identity'])
         self.assertNotEqual(documents[0]['root']['children'][0]['color']['when'], documents[1]['root']['children'][0]['color']['when'])
 
     def test_retained_state_selects_color_without_becoming_an_input(self):
-        from .color_project.model import ClockedStateColor
-        node = ClockedStateColor(); sim = Sim(node)
+        from .color_project.model import StatedColor
+        node = StatedColor(); sim = Sim(node)
         self.assertEqual(node.glass.color, OFF)
         sim.signal('powered', to=1); sim.run(1)
         self.assertEqual(node.glass.color, ON)

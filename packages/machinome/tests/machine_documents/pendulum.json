@@ -1,43 +1,30 @@
 {
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
-  "clocked": {
-    "bounds": [],
-    "clock": null,
-    "commits": [
-      {
-        "at": {
-          "level": "(((_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * gravity))) / 2.0)) + 0.5) / 1.0)",
-          "primitive": "floor"
-        },
-        "description": "(wheel.turn, engaged, count) commits count",
-        "law": [
-          "(count + engaged)"
-        ],
-        "shapes": {
-          "gravity": "affine",
-          "time": "affine"
-        },
-        "sources": [
-          "wheel.turn",
-          "engaged",
-          "count"
-        ],
-        "stated_by": "Regulator",
-        "targets": [
-          "count"
-        ]
-      }
-    ],
-    "identity": "1c2673556f404f30e084a69b449f5a558e56fcb4eb87a836565700c5ae96092c",
-    "limits": {
-      "crossing_tolerance": 1e-12,
-      "max_crossings": 1000
+  "bindings": [
+    {
+      "expression": "(time - _rate0_since)",
+      "name": "_b0"
     },
-    "own": "_own"
-  },
+    {
+      "expression": "(1 * gravity)",
+      "name": "_b1"
+    },
+    {
+      "expression": "(_rate0_rate + _b1)",
+      "name": "_b2"
+    },
+    {
+      "expression": "(_b0 * _b2)",
+      "name": "_b3"
+    },
+    {
+      "expression": "(_b3 / 2.0)",
+      "name": "_b4"
+    },
+    {
+      "expression": "(_rate0_carried + _b4)",
+      "name": "_b5"
+    }
+  ],
   "drivers": {
     "engaged": {
       "default": 1,
@@ -59,6 +46,63 @@
   },
   "format": "machinome-export",
   "instructions": {},
+  "machine": {
+    "bounds": [],
+    "clock": "time",
+    "commits": [
+      {
+        "at": {
+          "level": "((_b5 + 0.5) / 1.0)",
+          "primitive": "floor"
+        },
+        "description": "(wheel.turn, engaged, count) commits count",
+        "law": [
+          "(count + engaged)"
+        ],
+        "shapes": {
+          "gravity": "affine",
+          "time": "affine"
+        },
+        "sources": [
+          "wheel.turn",
+          "engaged",
+          "count"
+        ],
+        "stated_by": "Regulator",
+        "targets": [
+          "count"
+        ]
+      }
+    ],
+    "identity": "0081565c42dd8d40772b718d10ae1465117805a4e946788ac3ab391a097d0ccc",
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "own": "_own",
+    "plays": [],
+    "rates": [
+      {
+        "coordinate": "wheel.turn",
+        "memory": {
+          "branches": [],
+          "carried": "_rate0_carried",
+          "rate": "_rate0_rate",
+          "since": "_rate0_since"
+        },
+        "position": null,
+        "rate": "_b1",
+        "shapes": {
+          "gravity": "affine"
+        },
+        "sources": [
+          "gravity"
+        ],
+        "switches": [],
+        "travel": "_b5"
+      }
+    ]
+  },
   "root": {
     "children": [
       {
@@ -69,7 +113,7 @@
         "operations": [
           [
             "r",
-            "0.0",
+            "_b5",
             [
               0,
               0,
@@ -95,7 +139,7 @@
         "operations": [
           [
             "r",
-            "0.0",
+            "(12.0 * sin(((360.0 * _b5) / 2.0)))",
             [
               0,
               0,
@@ -121,5 +165,5 @@
       "unit": null
     }
   },
-  "version": 8
+  "version": 17
 }

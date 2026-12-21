@@ -158,22 +158,40 @@ class DirectiveTest(SphinxExtBaseTest):
 
         self.assertIn('height: 300px', self.html())
 
-    def test_time_and_autoplay_options(self):
+    def test_time_is_elapsed_seconds(self):
+        """Ruling 10: `:t:` is elapsed seconds, the machine run from rest
+        to that instant, and goes verbatim into the page's `?t=`."""
         self.make_export('spinner_export')
         self.write_doc('index.rst', (
             'Test\n====\n\n'
             '.. machinome:: spinner_export\n'
-            '   :t: 0.25\n'
+            '   :t: 2.5\n'
+        ))
+
+        warnings = self.build()
+
+        self.assertEqual(warnings, '')
+        self.assertIn(
+            'src="_machinome/spinner_export/index.html?t=2.5"',
+            self.html(),
+        )
+
+    def test_autoplay_is_refused_naming_what_to_write(self):
+        """A machine runs from the moment it is loaded: `:autoplay:` is
+        gone, and an instant is `:t:`."""
+        self.make_export('spinner_export')
+        self.write_doc('index.rst', (
+            'Test\n====\n\n'
+            '.. machinome:: spinner_export\n'
             '   :autoplay: no\n'
         ))
 
-        self.build()
+        warnings = self.build()
 
-        self.assertIn(
-            'src="_machinome/spinner_export/index.html'
-            '?t=0.25&amp;autoplay=0"',
-            self.html(),
-        )
+        self.assertIn(':autoplay:', warnings)
+        self.assertIn('runs from the moment it is loaded', warnings)
+        self.assertIn(':t:', warnings)
+        self.assertNotIn('autoplay=0', self.html())
 
     def test_document_in_subdirectory_gets_relative_src(self):
         self.make_export('spinner_export')
@@ -241,12 +259,13 @@ class DirectiveErrorTest(SphinxExtBaseTest):
         self.write_doc('index.rst', (
             'Test\n====\n\n'
             '.. machinome:: spinner_export\n'
-            '   :t: 1.5\n'
+            '   :t: -1\n'
         ))
 
         warnings = self.build()
 
         self.assertIn('t', warnings)
+        self.assertNotIn('?t=-1', self.html())
 
 
 def web_viewer():

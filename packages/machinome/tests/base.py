@@ -129,12 +129,11 @@ def published_document(node):
 
     bind_declared_defaults(node)
     machine, initial = compiled_machine(node)
-    with symbolic_document(node) as (declarations, instructions):
+    with symbolic_document(node, machine) as (declarations, instructions):
         root = serialize_node(node, lambda rigid: rigid.name,
                               graph_values=True)
         drivers = drivers_table(declarations)
-        events = instructions_table(
-            instructions, version_five_or_above=machine is not None)
+        events = instructions_table(instructions)
     body = document_body(node, root, drivers, events, None, initial,
                          controls=compiled_controls(None, initial, machine),
                          machine=machine)

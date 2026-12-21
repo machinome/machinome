@@ -1217,6 +1217,16 @@ def _floored_remainder(graph):
     return replaced.get(root, root)
 
 
+def _through_parts(graph, parts):
+    """A commit law read through where every motor's part among its
+    sources stands, as its event level is: no published expression names
+    a part a motor moves, which the bank does not hold."""
+    if not parts or isinstance(graph, float):
+        return graph
+    return _substituted(as_node(graph), {
+        identifier: motor.closed for identifier, motor in parts.items()})
+
+
 def _published_law(graph):
     """One commit law expression, as the document carries it.
 
@@ -2702,25 +2712,26 @@ class Machine:
 
     def published_names(self):
         """Every id the published block's expressions may read:
-        the declared drivers, the declared states and the minted OWN
-        name.
+        the declared drivers, the declared states, the memory the motors
+        and the plays keep, the clock and the minted OWN name.
 
         The set a minted name must not collide with, and the set the
         document's binding pass is given so it cannot mint one either --
         `Program.published_names`'s part, for its reason.
         """
-        found = set(self.drivers) | set(self.states)
+        found = set(self.drivers) | set(self.states) | set(self._memory)
         found.add(self.own)
+        found.add(CLOCK_NAME)
         return found
 
     def described(self):
         """The canonical listing the identity is taken of.
 
-        `Program.described`'s shape and purpose: a bank taken against one
-        machine is refused against another. A changed RANGE changes it,
-        through the constraint levels below, so a snapshot cannot be
-        restored into a machine whose stops have moved (design
-        section 13).
+        A bank taken against one machine is refused against another. A
+        changed RANGE changes it, through the constraint levels below, so
+        a snapshot cannot be restored into a machine whose stops have
+        moved; so does a changed motor or play, each listed with its ends
+        and its laws or offsets, and every listing names the clock.
         """
         klass = type(self.node)
         lines = [f'root {klass.__module__}.{klass.__qualname__}']
@@ -2730,6 +2741,18 @@ class Machine:
         for identifier, declaration in sorted(self.states.items()):
             lines.append(f'state {identifier} dtype={declaration.dtype!r} '
                          f'scale={declaration.scale!r}')
+        lines.append(f'clock {CLOCK_NAME}')
+        for motor in self._motors:
+            position = ('None' if motor.position is None
+                        else _text(motor.position))
+            switches = ''.join(f' | switch {written}'
+                               for _op, _argument, written in motor.written)
+            lines.append(f'rate {list(motor.sources)} -> {motor.target} '
+                         f'position {position} '
+                         f'| rate {_text(as_node(motor.skeleton))}{switches}')
+        for play in self._plays:
+            lines.append(f'play {play.source} -> {play.follower} '
+                         f'low {float(play.low)!r} high {float(play.high)!r}')
         for relation in self.relations:
             laws = ' | '.join(_text(graph) for graph in relation.law_graphs)
             lines.append(
@@ -2766,7 +2789,7 @@ class Machine:
         placeholders = self._placeholders()
         return {
             'identity': self.identity,
-            'clock': None,
+            'clock': CLOCK_NAME,
             'own': self.own,
             'commits': [self._published_commit(relation)
                         for relation in self.relations],
@@ -2774,14 +2797,17 @@ class Machine:
                        for bounded, minted in zip(self.bounds, placeholders)],
             'limits': {'crossing_tolerance': _CROSSING_TOLERANCE,
                        'max_crossings': _MAX_CROSSINGS},
+            'rates': [self._published_rate(motor) for motor in self._motors],
+            'plays': [self._published_play(play) for play in self._plays],
         }
 
     def published_controls(self, initial=None):
-        """The document's `controls` table, entry for entry what a
-        running program publishes for the same parts: keyed and ordered
-        by qualified control name, each entry's fields in a fixed order,
+        """The document's `controls` table: keyed and ordered by
+        qualified control name, each entry's fields in a fixed order,
         `per_unit` measured on the coordinate's chain at the rest bank,
-        and `operation_span` last where the control carries one.
+        the coordinate's declared `unit` (its text, or null) and `domain`
+        (`rotational` or `translational`) beside its label, and
+        `operation_span` last where the control carries one.
 
         `initial` is the rest bank, the simulation's own by default."""
         rest = dict(self.initial.values if initial is None else initial)
@@ -2796,6 +2822,9 @@ class Machine:
                                               rest, control)
             entry['joint'] = list(control.joint)
             entry['coordinate'] = control.coordinate
+            unit, domain = self._reached.declared[control.coordinate]
+            entry['unit'] = unit
+            entry['domain'] = domain
             entry['axis'] = [float(component) for component in control.axis]
             entry['origin'] = [float(component)
                                for component in control.origin]
@@ -2867,6 +2896,92 @@ class Machine:
             'description': bounded.described,
         }
 
+    def carried_by_rates(self):
+        """`(law, travel)` per motor: the law its part is posed by, and
+        what the rate has carried by now as an expression over the bank,
+        the memory and the clock, for a symbolic pose to read."""
+        return tuple((motor.record.law, motor.carried)
+                     for motor in self._motors)
+
+    def held_by_plays(self):
+        """`(end, follower, binder)` per play, in the order of its chain:
+        the follower's end, where the play holds it as an expression over
+        the bank and the memory, and the binder that holds it."""
+        return tuple((play.record.driven_ends[0], play.value, _HELD_BINDER)
+                     for play in self._plays)
+
+    def _published_rate(self, motor):
+        """One `rate=` relation, as the document carries it.
+
+        `sources` in written order, the part itself among them where the
+        rate switches on it; `coordinate`, the part's qualified id, which
+        no published expression reads: the part is read through where the
+        motor stands. `position` is the position law over the sources,
+        or `null`; `rate`, the rate law with each switch standing as its
+        branch's memory id. `memory` names the ids the simulation keeps
+        in the bank for it: what the rate has carried, the instant of the
+        last capture, the rate then, and one branch per switch, in the
+        order of `switches`. `travel` is what the rate has carried by
+        now, `carried + (time - since) * (rate then + rate now) / 2`:
+        the part's placement is the position plus this, and an input
+        read only inside it is not read by the part's position.
+
+        Each switch publishes its `primitive`, its `level` with the part
+        read through where the motor stands, the `branch` it keeps and,
+        per input that can move the level, its shape: where `shapes` is
+        empty, only an event's write moves it, and it is not located.
+        `shapes` of the entry is the rate's shape in each input it reads
+        that a signal moves; a rate glides exactly while it is `affine`
+        in every input gliding.
+        """
+        located = {capture.index: capture for capture in self._captures
+                   if capture.motor is motor}
+        switches = []
+        for index, (jump, branch) in enumerate(zip(motor.jumps,
+                                                   motor.branch_ids)):
+            capture = located.get(index)
+            switches.append({
+                'primitive': jump.primitive,
+                'level': GraphValue(as_node(jump.argument)),
+                'branch': branch,
+                'shapes': ({} if capture is None else
+                           {identifier: one.shape for identifier, one
+                            in sorted(capture.jumps.items())}),
+            })
+        skeleton = as_node(motor.skeleton)
+        return {
+            'sources': list(motor.sources),
+            'coordinate': motor.target,
+            'position': (None if motor.position is None
+                         else GraphValue(motor.position)),
+            'rate': GraphValue(skeleton),
+            'memory': {'carried': motor.carried_id,
+                       'since': motor.since_id,
+                       'rate': motor.rate_id,
+                       'branches': list(motor.branch_ids)},
+            'travel': GraphValue(as_node(motor.carried)),
+            'switches': switches,
+            'shapes': {identifier: (_shape_of(
+                _standing_except(skeleton, identifier)) or 'curved')
+                for identifier in sorted(motor.reads)
+                if identifier in self.drivers},
+        }
+
+    def _published_play(self, play):
+        """One `Play(low, high)` relation, as the document carries it:
+        its source and its follower by qualified id, its two offsets,
+        and `held`, the id under which the simulation keeps where the
+        follower was held at the last capture. The follower stands at
+        `max(source - high, min(held, source - low))`, its source the
+        follower of the play before it in a chain."""
+        return {
+            'source': play.source,
+            'follower': play.follower,
+            'low': float(play.low),
+            'high': float(play.high),
+            'held': play.held_id,
+        }
+
     def _published_commit(self, relation):
         """One committing relation, as the document carries it.
 
@@ -2896,7 +3011,7 @@ class Machine:
             'targets': list(relation.target_ids),
             'at': {'primitive': relation.primitive,
                    'level': GraphValue(relation.level)},
-            'law': [_published_law(graph)
+            'law': [_published_law(_through_parts(graph, relation.parts))
                     for graph in relation.law_graphs],
             'shapes': {identifier: jump.shape
                        for identifier, jump
@@ -3082,7 +3197,7 @@ class Machine:
         the first time it is asked, from the symbolic pose the build path
         renders."""
         if self._positions is None:
-            found = _position_reads(self.node)
+            found = _position_reads(self.node, self)
             for play in self._plays:
                 # The follower of a play the input's chain carries: posed
                 # by this simulation, and not read off the build path.
@@ -4380,16 +4495,19 @@ def _per_unit(reached, drivers, rest, control):
 ##############################################
 # What a part's position reads
 
-def _position_reads(root):
+def _position_reads(root, machine):
     """`{input: part}` for every name a published pose expression of
     `root`'s tree reads -- a part's placement or a flexible part's shape
     -- with the path of the first part, in a depth-first walk, that reads
     it. Read off the tree as the build path publishes it, symbolically,
-    so a name reached through a binding is reached too. A colour a state
-    chooses is not a position, and is not read."""
+    so a name reached through a binding is reached too, a play's follower
+    where the play holds it. A colour a state chooses is not a position,
+    and is not read; nor is what a rate has carried, its `travel`: an
+    input read only by a rate law changes the part's speed and not where
+    it stands."""
     from machinome.core.serializer import serialize_node, symbolic_document
 
-    with symbolic_document(root):
+    with symbolic_document(root, machine, travel=False):
         tree = serialize_node(root, lambda node: None, graph_values=True)
     found = {}
 

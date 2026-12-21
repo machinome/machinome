@@ -43,8 +43,10 @@ FIXTURE = TESTS / 'layers_project'
 #: `cc2e661a` published it, each `"mtime": <seconds>` written `"mtime": 0`: a
 #: source file's modification time is a property of the checkout, not of the
 #: document. Recorded before any source change, in `evidence.md`.
+#: Taken again when every document became the one form, version 17
+#: with its `machine` object and no `animation`.
 UNTAGGED_SHA256 = (
-    'c9ea090d4ecf846a1cabd862b867a2dab3b81913bef624db435da4cc32cec267')
+    'dd4e5fcabba54fb8458735c22da3f8708f508e68eb5afc9c6a7f219093d2f4e8')
 
 ELECTRICAL = {'key': 'electrical', 'label': 'Electrical path'}
 MECHANICAL = {'key': 'mechanical', 'label': 'Rotor stepping'}
@@ -73,9 +75,7 @@ def document(node):
         root = serialize_node(node, lambda leaf: leaf.local_stl,
                               graph_values=True)
         drivers = drivers_table(declarations)
-        events = instructions_table(
-            instructions,
-            version_five_or_above=program is not None or machine is not None)
+        events = instructions_table(instructions)
     result = document_body(node, root, drivers, events, program, initial,
                            controls=compiled_controls(program, initial),
                            machine=machine)

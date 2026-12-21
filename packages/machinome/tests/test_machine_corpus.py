@@ -49,6 +49,13 @@ def machine_class(name):
     return found(name)
 
 
+def _built(name):
+    """One corpus machine, built at its declared defaults."""
+    node = machine_class(name)()
+    bind_declared_defaults(node)
+    return node
+
+
 class CorpusReplayTest(BaseNodeTest):
     """(9.6) The framework reproduces its own corpus, step by step, with
     NO tolerance anywhere in the comparison."""
@@ -216,22 +223,129 @@ class CorpusDocumentTest(BaseNodeTest):
                                      entry['document'].get(key),
                                      f'{entry["name"]} {key}')
 
-    def test_every_machine_publishes_version_eight(self):
-        """Every machine publishes version 8, except one whose document
-        publishes a conditional, `(C ? A : B)`, which publishes 15
-        (`choose-by-a-condition`): the seat bench is one."""
-        conditional = []
+    def test_every_machine_publishes_the_one_form(self):
+        """Every machine publishes version 17 with its `machine` object,
+        its `rates` and its `plays`, and the tree its parts are placed
+        by, without the paths and the mtimes a checkout decides."""
         for entry in corpus()['machines']:
-            if ' ? ' in json.dumps(entry['document']):
-                conditional.append(entry['name'])
-                self.assertEqual(entry['document']['version'], 15,
-                                 entry['name'])
-            else:
-                self.assertEqual(entry['document']['version'], 8,
-                                 entry['name'])
-            self.assertIn('clocked', entry['document'])
-            self.assertIn('states', entry['document'])
-        self.assertIn('Bench', conditional)
+            with self.subTest(machine=entry['name']):
+                document = entry['document']
+                self.assertEqual(document['version'], 17)
+                self.assertEqual(document['machine']['clock'], 'time')
+                self.assertIn('rates', document['machine'])
+                self.assertIn('plays', document['machine'])
+                self.assertLessEqual(set(document), {
+                    'format', 'version', 'drivers', 'states',
+                    'instructions', 'bindings', 'machine', 'root'})
+
+                def walk(node):
+                    self.assertNotIn('mtime', node)
+                    self.assertNotIn('model', node)
+                    self.assertIn('operations', node)
+                    for child in node.get('children', ()):
+                        walk(child)
+
+                walk(document['root'])
+
+    def test_a_runtime_finds_the_input_a_part_is_placed_from(self):
+        """Teeth's zero-duration signal on the crank is refused naming
+        the dial placed from it, and the dial's placement in the
+        corpus's tree reads the crank."""
+        from tools.generate_machine_corpus import free_names
+
+        entry, = [one for one in corpus()['machines']
+                  if one['name'] == 'Teeth']
+        bindings = {binding['name']: binding['expression']
+                    for binding in entry['document'].get('bindings', ())}
+        dial, = [child for child in entry['document']['root']['children']
+                 if child['name'] == 'crank_dial']
+        read = set()
+        for operation in dial['operations']:
+            for value in ([operation[1]] if operation[0] == 'r'
+                          else operation[1]):
+                if not isinstance(value, (int, float)):
+                    read |= free_names(value, bindings)
+        self.assertIn('crank', read)
+        self.assertIn('crank_dial', entry['requests'][4]['refused']['names'])
+
+    def test_a_runtime_reads_off_the_tree_what_the_engine_does(self):
+        """Which inputs a part's position reads, derived from the
+        corpus's document alone -- every free name of a placement or a
+        flexible part's shape, the bindings resolved, not descending into
+        a binding a `rates` entry names as its `travel` -- is the set the
+        engine refuses a zero-duration signal on, for every machine."""
+        from machinome.core.expressions import parse
+        from machinome.expression_graph import postorder
+        from machinome.simulation.executor import _position_reads
+
+        for entry in corpus()['machines']:
+            with self.subTest(machine=entry['name']):
+                document = entry['document']
+                bindings = {binding['name']: binding['expression']
+                            for binding in document.get('bindings', ())}
+                travels = {rate['travel']
+                           for rate in document['machine']['rates']}
+                found = set()
+
+                def read(value, seen):
+                    if isinstance(value, (int, float)):
+                        return
+                    for item in postorder([parse(str(value))]):
+                        if item.kind != 'name' or item.text in travels:
+                            continue
+                        if item.text in bindings:
+                            if item.text not in seen:
+                                seen.add(item.text)
+                                read(bindings[item.text], seen)
+                        else:
+                            found.add(item.text)
+
+                def walk(node):
+                    for operation in node.get('operations', ()):
+                        for value in ([operation[1]] if operation[0] == 'r'
+                                      else operation[1]):
+                            read(value, set())
+                    for value in node.get('flexible', {}).get(
+                            'params', {}).values():
+                        read(value, set())
+                    for child in node.get('children', ()):
+                        walk(child)
+
+                walk(document['root'])
+                inputs = set(document['drivers'])
+                node = _built(entry['name'])
+                sim = Sim(node)
+                self.assertEqual(found & inputs,
+                                 set(_position_reads(node, sim._machine))
+                                 & inputs)
+
+    def test_the_corpus_holds_no_run_refused_at_a_judged_range(self):
+        """A range the engine cannot follow is not published (design,
+        "Open Questions", item 6), so a second runtime could not replay a
+        run refused at one."""
+        for entry in corpus()['machines']:
+            node = _built(entry['name'])
+            judged = {coordinate for coordinate, _why
+                      in Sim(node)._machine.judged}
+            for step in entry['requests']:
+                refused = step.get('refused')
+                if refused is None:
+                    continue
+                self.assertFalse(judged & set(refused['names']),
+                                 (entry['name'], refused))
+
+    def test_the_soroban_names_its_stop_by_the_parts_path(self):
+        entry, = [one for one in corpus()['machines']
+                  if one['name'] == 'Soroban']
+        stops = [stop for step in entry['requests']
+                 for stop in step.get('stops', ())]
+        self.assertEqual([(stop['coordinate'], stop['side'])
+                          for stop in stops],
+                         [('Column 9.earth_beads-3.travel', 'high')])
+        run = entry['requests'][-1]
+        self.assertEqual({one['input']: one['status']
+                          for one in run['signals']},
+                         {'earth_2': 'completed', 'earth_9': 'blocked'})
 
 
 class CoverageGuardTest(TestCase):
@@ -414,7 +528,7 @@ class SignalInventoryTest(TestCase):
 
     def test_two_signals_moving_together(self):
         self.assertIn('two signals moving together',
-                      self.missing('Joint', 'Stroke', 'Product'))
+                      self.missing('Joint', 'Stroke', 'Product', 'Soroban'))
 
     def test_an_event_landed_in_the_clock(self):
         self.assertIn('an event landed in the clock',
@@ -422,7 +536,8 @@ class SignalInventoryTest(TestCase):
                                    'ReversibleEngine', 'MarbleCrank'))
 
     def test_a_halt_of_one_of_two_signals(self):
-        self.assertIn('a halt of one of two signals', self.missing('Stroke'))
+        self.assertIn('a halt of one of two signals',
+                      self.missing('Stroke', 'Soroban'))
 
     def test_a_replacement(self):
         # The counter's signal of zero duration replaces the one its
@@ -489,6 +604,10 @@ class MemoryInventoryTest(TestCase):
     def test_a_position_and_a_rate_on_one_relation(self):
         self.assertIn('a position and a rate on one relation',
                       self.missing('MarbleCrank'))
+
+    def test_a_stop_on_a_repeated_part(self):
+        self.assertIn('a signal halted at a stop on a repeated part',
+                      self.missing('Soroban'))
 
     def test_a_chain_of_plays(self):
         self.assertIn('a chain of plays', self.missing('BoundedTrain'))
@@ -557,9 +676,9 @@ class ExactnessGuardTest(TestCase):
                           if one['name'] == 'Counter'))
         document = json.loads(json.dumps(entry['document']))
         if where == 'law':
-            document['clocked']['commits'][0]['law'][0] = expression
+            document['machine']['commits'][0]['law'][0] = expression
         else:
-            document['clocked']['commits'][0]['at']['level'] = expression
+            document['machine']['commits'][0]['at']['level'] = expression
         entry['document'] = document
         return [entry]
 

@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 2,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "angle": {
       "default": 0.0,
@@ -14,7 +10,21 @@
       "scale": null
     }
   },
+  "states": {},
   "instructions": {},
+  "machine": {
+    "identity": "46fd1001ea18e60f14d20a0ca0b20536b180635756a22d9a9f55d73fa118c1e5",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
+  },
   "root": {
     "name": "Arm",
     "type": "AssemblyNode",

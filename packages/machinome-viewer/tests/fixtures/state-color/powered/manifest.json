@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 14,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "independent": {
       "default": 0.0,
@@ -27,12 +23,26 @@
       "scale": null
     }
   },
+  "states": {},
   "instructions": {},
+  "machine": {
+    "identity": "2adf5d59e67b9542436e7dd82300e50a4c782e2fcbc7c0ebefe579888d6c85d4",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
+  },
   "root": {
     "name": "Powered",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1794169617.0781124,
+    "mtime": 1797866043.921257,
     "operations": [],
     "children": [
       {
@@ -43,7 +53,7 @@
           "on": "#ffd978",
           "off": "#e5dfce"
         },
-        "mtime": 1794169617.0781124,
+        "mtime": 1797866043.921257,
         "operations": [
           [
             "t",
@@ -80,7 +90,7 @@
     }
   ],
   "source": {
-    "revision": "d7884a33b942dc9f57ba605eb5490b78ebbdb4d2",
+    "revision": "02cc0644095b0fc3229d52c3fb002803a9d4c320",
     "dirty": true
   }
 }

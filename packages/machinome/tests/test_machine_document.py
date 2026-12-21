@@ -84,10 +84,11 @@ class RetainedLawTest(BaseNodeTest):
 
 
 class PublishedObjectTest(BaseNodeTest):
-    """(2.3, 2.7, 2.8) The `clocked` object: what compile time decided,
-    in one fixed order, and nothing a request computes."""
+    """(2.3, 2.7, 2.8) The `machine` object: what compile time decided,
+    in one fixed order, and nothing a run computes."""
 
-    KEYS = ['identity', 'clock', 'own', 'commits', 'bounds', 'limits']
+    KEYS = ['identity', 'clock', 'own', 'commits', 'bounds', 'limits',
+            'rates', 'plays']
 
     def test_the_object_carries_its_keys_in_a_fixed_order(self):
         from .machine_project.counter import Counter
@@ -105,14 +106,14 @@ class PublishedObjectTest(BaseNodeTest):
         second = json.dumps(_written(machine.published(initial)))
         self.assertEqual(first, second)
 
-    def test_no_model_reads_the_clock_so_none_is_published(self):
-        """A model reads no time: the clock reaches a pose only through
-        a motor's part, and this form names no clock for any machine."""
+    def test_every_machine_names_its_clock_time(self):
+        """The clock reaches a pose only through a motor's part, and
+        every machine publishes its name, `time`."""
         from .machine_project.counter import Counter
         from .machine_project.pendulum import Regulator
 
-        self.assertIsNone(compiled(Counter).published({})['clock'])
-        self.assertIsNone(compiled(Regulator).published({})['clock'])
+        self.assertEqual(compiled(Counter).published({})['clock'], 'time')
+        self.assertEqual(compiled(Regulator).published({})['clock'], 'time')
 
     def test_the_limits_are_the_two_a_machine_path_reaches(self):
         """(2.8) The engine never searches, never bisects and never
@@ -628,7 +629,10 @@ class CompiledForPublicationTest(BaseNodeTest):
         self.assertEqual(self.snapshots(node), before_states)
         self.assertEqual(self.operations(node), before_operations)
 
-    def test_a_stateless_root_compiles_nothing(self):
+    def test_a_stateless_root_compiles_its_machine(self):
+        """Every document carries its machine, so a root with no `State`
+        compiles one too: no commit, its bank its drivers and the
+        clock."""
         from machinome.core.serializer import compiled_machine
         from machinome.simulation.enumeration import bind_declared_defaults
 
@@ -636,38 +640,17 @@ class CompiledForPublicationTest(BaseNodeTest):
 
         node = Stateless()
         bind_declared_defaults(node)
-        self.assertEqual(compiled_machine(node), (None, None))
+        machine, bank = compiled_machine(node)
+        self.assertEqual(machine.relations, ())
+        self.assertEqual(bank, {'crank': 0, 'time': 0.0})
 
 
 def document(node):
     """The document a producer assembles for `node`, minus the two keys
-    a producer owns: the model paths it resolves, and `pieces`.
+    a producer owns: the model paths it resolves, and `pieces`."""
+    from .base import published_document
 
-    The builder's own sequence, called here directly so the schema can
-    be read without building an artifact.
-    """
-    from machinome.core.serializer import (machine_block, compiled_machine,
-                                            compiled_controls,
-                                            compiled_program, document_body,
-                                            drivers_table, instructions_table,
-                                            serialize_node, symbolic_document)
-
-    program, initial = compiled_program(node)
-    machine, bank = compiled_machine(node)
-    with symbolic_document(node) as (declarations, instructions):
-        root = serialize_node(node, lambda rigid: rigid.name,
-                              graph_values=True)
-        drivers = drivers_table(declarations)
-        events = instructions_table(
-            instructions,
-            version_five_or_above=program is not None or machine is not None)
-    body = document_body(node, root, drivers, events, program,
-                         initial if program is not None else bank,
-                         controls=compiled_controls(program, initial),
-                         machine=machine)
-    body['root'] = root
-    del machine_block
-    return body
+    return published_document(node)
 
 
 def published(node_class):
@@ -676,45 +659,6 @@ def published(node_class):
     node = node_class()
     bind_declared_defaults(node)
     return document(node)
-
-
-class VersionLadderTest(BaseNodeTest):
-    """(4.1, 4.2) Version 8 is a property of the ROOT'S DECLARATION, and
-    it DOMINATES every other rung."""
-
-    def version(self, **named):
-        from machinome.core.serializer import document_version
-
-        return document_version(**named)
-
-    def test_each_rung_of_the_ladder(self):
-        plain = {'children': []}
-        flexible = {'flexible': {}, 'children': []}
-        self.assertEqual(self.version(root=plain), 2)
-        self.assertEqual(self.version(root=flexible), 3)
-        self.assertEqual(self.version(root=plain, bindings=['a']), 4)
-        self.assertEqual(self.version(root=plain, machine={}), 8)
-
-    def test_eight_dominates_the_content_ladder(self):
-        flexible = {'flexible': {}, 'children': []}
-        self.assertEqual(
-            self.version(root=flexible, bindings=['a'], machine={}), 8)
-
-    def test_a_machine_model_publishes_version_eight(self):
-        from .machine_project.counter import Counter
-
-        body = published(Counter)
-        self.assertEqual(body['version'], 8)
-        self.assertIn('clocked', body)
-        self.assertIn('states', body)
-
-    def test_a_stateless_model_never_declares_eight(self):
-        from .machine_project.counter import Stateless
-
-        body = published(Stateless)
-        self.assertEqual(body['version'], 2)
-        self.assertNotIn('clocked', body)
-        self.assertNotIn('states', body)
 
 
 class StatesTableTest(BaseNodeTest):
@@ -765,8 +709,7 @@ class StatesTableTest(BaseNodeTest):
         body = published(Calculator)
         known = set(body['drivers']) | set(body['states'])
         known |= {entry['name'] for entry in body.get('bindings', ())}
-        if body['clocked']['clock'] is not None:
-            known.add(body['clocked']['clock'])
+        known.add(body['machine']['clock'])
 
         def names(text):
             return {node.text for node in postorder([parse(str(text))])
@@ -794,9 +737,8 @@ class MachineObjectInTheDocumentTest(BaseNodeTest):
 
         body = published(Counter)
         keys = [key for key in body if key != 'root']
-        self.assertEqual(keys, ['format', 'version', 'animation', 'drivers',
-                                'states', 'instructions', 'bindings',
-                                'clocked'])
+        self.assertEqual(keys, ['format', 'version', 'drivers', 'states',
+                                'instructions', 'bindings', 'machine'])
         self.assertNotIn('program', body)
         self.assertNotIn('controls', body)
 
@@ -817,7 +759,7 @@ class MachineObjectInTheDocumentTest(BaseNodeTest):
         body = published(Register)
         table = {entry['name'] for entry in body.get('bindings', ())}
         self.assertTrue(table)
-        rendered = json.dumps(body['clocked'])
+        rendered = json.dumps(body['machine'])
         self.assertTrue(any(name in rendered for name in table),
                         'no expression of the block references the shared table')
 
@@ -826,7 +768,7 @@ class MachineObjectInTheDocumentTest(BaseNodeTest):
 
         body = published(Pawl)
         minted = {entry['name'] for entry in body.get('bindings', ())}
-        block = body['clocked']
+        block = body['machine']
         self.assertEqual(minted & set(body['drivers']), set())
         self.assertEqual(minted & set(body['states']), set())
         self.assertNotIn(block['own'], minted)
@@ -838,38 +780,42 @@ class MachineObjectInTheDocumentTest(BaseNodeTest):
 class ReaimedGateTest(BaseNodeTest):
     """(4.7) The gate is not deleted; it is re-aimed at the PRODUCER."""
 
-    def test_a_machine_tree_without_its_machine_is_refused(self):
+    def test_a_tree_without_its_machine_is_refused(self):
+        """Every document carries its machine: a body assembled without
+        one is refused naming the root class, a stateless one too."""
         from machinome.core.serializer import (MachineDocumentError,
                                                 document_body)
         from machinome.simulation.enumeration import bind_declared_defaults
 
+        from .machine_project.counter import Counter, Stateless
+
+        for node_class in (Counter, Stateless):
+            with self.subTest(node_class.__name__):
+                node = node_class()
+                bind_declared_defaults(node)
+                with self.assertRaises(MachineDocumentError) as caught:
+                    document_body(node, {}, {}, {})
+                message = str(caught.exception)
+                self.assertIn(node_class.__name__, message)
+                self.assertIn('without its compiled machine', message)
+
+    def test_a_tree_with_its_machine_publishes(self):
         from .machine_project.counter import Counter
 
-        node = Counter()
-        bind_declared_defaults(node)
-        with self.assertRaises(MachineDocumentError) as caught:
-            document_body(node, {}, {}, {})
-        message = str(caught.exception)
-        self.assertIn('units', message)
-        self.assertIn('tens', message)
-        self.assertIn('without its compiled machine', message)
-
-    def test_a_machine_tree_with_its_machine_publishes(self):
-        from .machine_project.counter import Counter
-
-        self.assertEqual(published(Counter)['version'], 8)
+        self.assertEqual(published(Counter)['version'], 17)
 
 
 class ClockAndAnimationVariableTest(BaseNodeTest):
     """(5.4, 5.5) What the `animation` object says of a machine that
     moves as time passes, and how a state is bound for publication."""
 
-    def test_animation_carries_fps_and_frames_and_no_loop(self):
-        """(5.4) No machine declares a loop."""
+    def test_no_document_carries_an_animation(self):
+        """Ruling 9: the `animation` object paced a timeline, and there
+        is none."""
         from .machine_project.pendulum import Clockless, Regulator
 
         for body in (published(Regulator), published(Clockless)):
-            self.assertEqual(body['animation'], {'fps': 30, 'frames': 360})
+            self.assertNotIn('animation', body)
 
     def test_a_state_binds_through_the_same_resolver_as_a_driver(self):
         """(5.5) `drive_tree` binds a declared STATE through the same
@@ -949,7 +895,7 @@ def _instructed(declare=True):
     instruction now has reaches no key of the document. The class name
     is the same either way on purpose: a published commit names the
     assembly that stated it, so two differently named classes would
-    differ in `clocked` for a reason that has nothing to do with
+    differ in `machine` for a reason that has nothing to do with
     instructions.
     """
     from machinome.node.assembly import AssemblyNode
@@ -1007,31 +953,15 @@ class InstructionsUnderAStateTest(BaseNodeTest):
         self.assertEqual(admitted(advanced, 'crank'), 10.0)
         self.assertEqual(sim.state['crank'], 370.0)
 
-    def test_a_version_eight_document_publishes_every_instruction(self):
-        """(6.3) A RELATIVE instruction is not omitted here: the
-        omission below version 5 exists because a shipped consumer of
-        those versions reads `targets` off every entry."""
+    def test_a_document_publishes_every_instruction(self):
+        """(6.3) A RELATIVE instruction is never omitted: every document
+        is of the one form."""
         body = published(_instructed())
-        self.assertEqual(body['version'], 8)
+        self.assertEqual(body['version'], 17)
         self.assertEqual(body['instructions'], {
             'Advance': {'by': {'crank': 10.0}, 'duration': 0.5},
             'Park': {'targets': {'crank': 360.0}, 'duration': 0.5},
         })
-
-    def test_a_stateless_posed_document_still_omits_the_relative_ones(self):
-        """(6.3) Nothing about a document below version 5 moves."""
-        from machinome.core.serializer import instructions_table
-        from machinome.simulation import Instruction
-
-        declared = {
-            'Park': ((), Instruction({'crank': 360.0}, duration=0.5)),
-            'Advance': ((), Instruction(by={'crank': 10.0}, duration=0.5)),
-        }
-        self.assertEqual(sorted(instructions_table(declared)), ['Park'])
-        self.assertEqual(
-            sorted(instructions_table(declared,
-                                      version_five_or_above=True)),
-            ['Advance', 'Park'])
 
     def test_an_instruction_naming_a_state_reaches_no_document(self):
         """(6.4) Structurally, and not by a filter in the table: the
@@ -1268,8 +1198,8 @@ class GoldenDocumentTest(BaseNodeTest):
 
 class DeferredMachineImportTest(BaseNodeTest):
     """(4.4) The machine's compile is imported at ONE place in the
-    producers, so a model that declares no `State` loads none of it --
-    the rule `compiled_program` already states for the running compiler
+    producers, where a machine is compiled, which every document is
+    published with: importing the serializer loads none of it
     (capability ``cli-startup-cost``)."""
 
     def test_importing_the_serializer_imports_no_machine_module(self):
@@ -1280,7 +1210,7 @@ class DeferredMachineImportTest(BaseNodeTest):
         self.assertNotIn('machinome.simulation.executor', result.modules)
         self.assertNotIn('machinome.simulation.program', result.modules)
 
-    def test_publishing_a_stateless_model_imports_no_machine_module(self):
+    def test_publishing_any_model_imports_it(self):
         from .import_probe import probe
 
         result = probe(
@@ -1290,21 +1220,297 @@ class DeferredMachineImportTest(BaseNodeTest):
             'from tests.machine_project.counter import Stateless\n'
             'node = Stateless()\n'
             'bind_declared_defaults(node)\n'
-            'assert compiled_machine(node) == (None, None)\n')
-        self.assertEqual(result.status, 0, result.stderr)
-        self.assertNotIn('machinome.simulation.executor', result.modules)
-
-    def test_publishing_a_machine_model_does_import_it(self):
-        from .import_probe import probe
-
-        result = probe(
-            'from machinome.core.serializer import compiled_machine\n'
-            'from machinome.simulation.enumeration import '
-            'bind_declared_defaults\n'
-            'from tests.machine_project.counter import Counter\n'
-            'node = Counter()\n'
-            'bind_declared_defaults(node)\n'
             'machine, bank = compiled_machine(node)\n'
             'assert machine is not None\n')
         self.assertEqual(result.status, 0, result.stderr)
         self.assertIn('machinome.simulation.executor', result.modules)
+
+
+def _names(expression, bindings):
+    """Every free name `expression` reads, through the document's own
+    ordered `bindings` table."""
+    from machinome.core.expressions import parse
+    from machinome.expression_graph import postorder
+
+    found, pending, seen = set(), [expression], set()
+    while pending:
+        written = pending.pop()
+        if isinstance(written, (int, float)):
+            continue
+        written = str(written)
+        if written in seen:
+            continue
+        seen.add(written)
+        for item in postorder([parse(written)]):
+            if item.kind != 'name':
+                continue
+            if item.text in bindings:
+                pending.append(bindings[item.text])
+            else:
+                found.add(item.text)
+    return found
+
+
+def _tree_reads(entry, bindings, found=None):
+    """`{node path: names}` every pose expression of a published tree
+    reads."""
+    found = {} if found is None else found
+    names = set()
+    for operation in entry.get('operations', ()):
+        for value in ([operation[1]] if operation[0] == 'r'
+                      else operation[1]):
+            names |= _names(value, bindings)
+    for value in entry.get('flexible', {}).get('params', {}).values():
+        names |= _names(value, bindings)
+    found[entry['name']] = names
+    for child in entry.get('children', ()):
+        _tree_reads(child, bindings, found)
+    return found
+
+
+def _bindings(document):
+    return {entry['name']: entry['expression']
+            for entry in document.get('bindings', ())}
+
+
+class OneFormTest(BaseNodeTest):
+    """(4.1) Every machine publishes one form of document: version 17,
+    its `machine` object with `rates` and `plays`, the clock the free
+    name `time`, and no other key: no `program` and no `animation`."""
+
+    KEYS = ['identity', 'clock', 'own', 'commits', 'bounds', 'limits',
+            'rates', 'plays']
+
+    def published(self, node_class):
+        from .base import published_document
+
+        return published_document(node_class())
+
+    def test_the_serializer_has_one_version(self):
+        from machinome.core import serializer
+
+        self.assertEqual(serializer.DOCUMENT_VERSION, 17)
+        others = sorted(name for name in vars(serializer)
+                        if name.endswith('DOCUMENT_VERSION')
+                        and name != 'DOCUMENT_VERSION')
+        self.assertEqual(others, [])
+
+    def test_every_machine_publishes_the_one_form(self):
+        from .machine_project.counter import Counter, Stateless
+        from .machine_project.motors import SwitchMotor
+        from .machine_project.parts import Dial
+        from .machine_project.plays import BoundedTrain
+
+        for node_class in (Counter, Stateless, Dial, SwitchMotor,
+                           BoundedTrain):
+            with self.subTest(node_class.__name__):
+                document = self.published(node_class)
+                self.assertEqual(document['version'], 17)
+                self.assertLessEqual(set(document), {
+                    'format', 'version', 'drivers', 'states',
+                    'instructions', 'controls', 'layers', 'bindings',
+                    'machine', 'app', 'root'})
+                self.assertEqual(list(document['machine']), self.KEYS)
+                self.assertEqual(document['machine']['clock'], 'time')
+                self.assertIn('states', document)
+                self.assertLess(list(document).index('machine'),
+                                list(document).index('root'))
+
+    def test_a_machine_with_no_state_publishes_no_commit(self):
+        from .machine_project.counter import Stateless
+
+        block = self.published(Stateless)['machine']
+        self.assertEqual(block['commits'], [])
+        self.assertEqual(block['rates'], [])
+        self.assertEqual(block['plays'], [])
+        self.assertEqual(self.published(Stateless)['states'], {})
+
+    def test_every_relative_instruction_is_published_on_every_machine(self):
+        """A document is the one form, so nothing is left out for an
+        older consumer."""
+        from .machine_project.counter import Stateless
+        from machinome.simulation import Driver, Instruction
+        from machinome.node.assembly import AssemblyNode
+        from .machine_project.parts import Dial
+
+        class Relative(AssemblyNode):
+            crank = Driver(default=0.0)
+            dial = Dial()
+            crank.drives(dial.turn)
+            instructions = {'Advance': Instruction(by={'crank': 90.0},
+                                                 duration=1.0)}
+
+        table = self.published(Relative)['instructions']
+        self.assertEqual(table, {'Advance': {'by': {'crank': 90.0},
+                                             'duration': 1.0}})
+        self.assertEqual(self.published(Stateless)['instructions'], {})
+
+    def test_a_machine_with_no_motor_names_no_clock(self):
+        from .machine_project.counter import Counter
+
+        document = self.published(Counter)
+        bindings = _bindings(document)
+        for path, names in _tree_reads(document['root'], bindings).items():
+            self.assertNotIn('time', names, path)
+        for entry in document.get('bindings', ()):
+            self.assertNotIn('time', _names(entry['expression'], {}))
+        self.assertNotIn('$t', json.dumps(document))
+
+    def test_a_switched_motor_publishes_its_rate(self):
+        from .machine_project.motors import SwitchMotor
+
+        document = self.published(SwitchMotor)
+        bindings = _bindings(document)
+        rate, = document['machine']['rates']
+        self.assertEqual(list(rate), ['sources', 'coordinate', 'position',
+                                      'rate', 'memory', 'travel',
+                                      'switches', 'shapes'])
+        self.assertEqual(rate['sources'], ['current'])
+        self.assertEqual(rate['coordinate'], 'shaft.turn')
+        self.assertIsNone(rate['position'])
+        self.assertEqual(_names(rate['rate'], bindings), {'current'})
+        memory = rate['memory']
+        self.assertEqual(list(memory), ['carried', 'since', 'rate',
+                                        'branches'])
+        ids = [memory['carried'], memory['since'], memory['rate']]
+        self.assertEqual(memory['branches'], [])
+        for identifier in ids:
+            self.assertNotIn(identifier, document['drivers'])
+            self.assertNotIn(identifier, document['states'])
+        self.assertEqual(_names(rate['travel'], bindings),
+                         set(ids) | {'time', 'current'})
+        self.assertEqual(rate['switches'], [])
+        self.assertEqual(rate['shapes'], {'current': 'affine'})
+        self.assertIn(rate['travel'], bindings)
+        reads = _tree_reads(document['root'], bindings)
+        self.assertEqual(reads['shaft'], set(ids) | {'time', 'current'})
+        self.assertNotIn('$t', json.dumps(document))
+
+    def test_a_position_and_a_rate_on_one_relation(self):
+        from .machine_project.motors import MarbleCrank
+
+        document = self.published(MarbleCrank)
+        bindings = _bindings(document)
+        rate, = document['machine']['rates']
+        self.assertEqual(rate['sources'], ['angle', 'running'])
+        self.assertEqual(_names(rate['position'], bindings), {'angle'})
+        memory = rate['memory']
+        # `45 * (running > 0.5)`: the switch stands as its branch.
+        self.assertEqual(_names(rate['rate'], bindings),
+                         set(memory['branches']))
+        switch, = rate['switches']
+        self.assertEqual(_names(switch['level'], bindings), {'running'})
+        self.assertEqual(switch['shapes'], {'running': 'affine'})
+        self.assertIn(rate['travel'], bindings)
+        self.assertEqual(
+            _tree_reads(document['root'], bindings)['crank'],
+            {'angle', 'time', memory['carried'], memory['since'],
+             memory['rate'], *memory['branches']})
+
+    def test_a_rate_switching_on_its_own_part_publishes_its_switch(self):
+        from .machine_project.motors import Astrarium
+
+        document = self.published(Astrarium)
+        bindings = _bindings(document)
+        rate, = document['machine']['rates']
+        self.assertEqual(rate['sources'], ['enabled', 'wind', 'shaft.turn'])
+        self.assertEqual([switch['branch'] for switch in rate['switches']],
+                         rate['memory']['branches'])
+        enabled, ahead = rate['switches']
+        self.assertEqual(list(ahead), ['primitive', 'level', 'branch',
+                                       'shapes'])
+        self.assertEqual(enabled['shapes'], {'enabled': 'affine'})
+        # The switch on the part reads it where the motor stands.
+        self.assertEqual(ahead['primitive'], '<')
+        self.assertNotIn('shaft.turn', _names(ahead['level'], bindings))
+        self.assertEqual(ahead['shapes'], {'time': 'affine',
+                                           'wind': 'affine'})
+        self.assertEqual(_names(rate['rate'], bindings),
+                         set(rate['memory']['branches']))
+        # A rate whose every input stands as a switch has no shape.
+        self.assertEqual(rate['shapes'], {})
+
+    def test_a_commit_reads_a_motors_part_where_the_motor_stands(self):
+        """A commit names the part among its sources by its qualified
+        id, and every expression it publishes reads the part through
+        where the motor stands: no expression names the part."""
+        from machinome.math import floor
+        from machinome.node.assembly import AssemblyNode
+        from machinome.simulation import Driver, State
+
+        from .machine_project.parts import Dial
+
+        class Reading(AssemblyNode):
+            on = Driver(default=0.0, range=(0, 1))
+            last = State(default=0.0)
+            shaft = Dial()
+            on.drives(shaft.turn, rate=90)
+            (shaft.turn & last).commits(
+                last, at=lambda s, t: lambda angle, last: floor(angle / 360),
+                law=lambda s, t: lambda angle, last: angle)
+
+        document = self.published(Reading)
+        bindings = _bindings(document)
+        commit, = document['machine']['commits']
+        self.assertEqual(commit['sources'], ['shaft.turn', 'last'])
+        memory = document['machine']['rates'][0]['memory']
+        for expression in [commit['at']['level']] + commit['law']:
+            names = _names(expression, bindings)
+            self.assertNotIn('shaft.turn', names)
+            self.assertIn(memory['carried'], names)
+
+    def test_a_chain_of_plays_publishes_each_link(self):
+        from .machine_project.plays import BoundedTrain
+
+        document = self.published(BoundedTrain)
+        bindings = _bindings(document)
+        first, second = document['machine']['plays']
+        self.assertEqual(list(first), ['source', 'follower', 'low', 'high',
+                                       'held'])
+        self.assertEqual((first['source'], first['follower']),
+                         ('x', 'y.turn'))
+        self.assertEqual((second['source'], second['follower']),
+                         ('y.turn', 'z.turn'))
+        self.assertEqual((first['low'], first['high']), (-10.0, 10.0))
+        for play in (first, second):
+            self.assertNotIn(play['held'], document['drivers'])
+            self.assertNotIn(play['held'], document['states'])
+        reads = _tree_reads(document['root'], bindings)
+        self.assertEqual(reads['y'], {'x', first['held']})
+        self.assertEqual(reads['z'], {'x', first['held'], second['held']})
+
+    def test_every_name_the_document_reads_is_declared(self):
+        from .machine_project.motors import MarbleCrank, Train
+        from .machine_project.plays import BoundedTrain
+
+        for node_class in (MarbleCrank, Train, BoundedTrain):
+            with self.subTest(node_class.__name__):
+                document = self.published(node_class)
+                block = document['machine']
+                memory = {play['held'] for play in block['plays']}
+                for rate in block['rates']:
+                    entry = rate['memory']
+                    memory |= {entry['carried'], entry['since'],
+                               entry['rate'], *entry['branches']}
+                declared = (set(document['drivers'])
+                            | set(document['states']) | memory | {'time'})
+                bindings = _bindings(document)
+                for path, names in _tree_reads(document['root'],
+                                               bindings).items():
+                    self.assertLessEqual(names, declared, path)
+
+    def test_a_control_publishes_its_coordinates_unit_and_domain(self):
+        from .machine_project.controls import Columns, Selector
+
+        for node_class, domain in ((Columns, 'rotational'),
+                                   (Selector, 'translational')):
+            with self.subTest(node_class.__name__):
+                table = self.published(node_class)['controls']
+                for entry in table.values():
+                    self.assertEqual(
+                        list(entry)[:7 if entry['kind'] == 'button' else 8][-2:],
+                        ['unit', 'domain'])
+                    self.assertIn(entry['domain'],
+                                  ('rotational', 'translational'))
+                self.assertIn(domain, {entry['domain']
+                                       for entry in table.values()})

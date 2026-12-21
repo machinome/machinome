@@ -90,7 +90,9 @@ class BuilderLifecycleTest(TestCase):
         write_error('previous', self.root)
         self.builder.node = Mock()
 
-        with patch('machinome.core.builder.serialize_node',
+        with patch('machinome.core.builder.compiled_machine',
+                   return_value=(None, None)), \
+             patch('machinome.core.builder.serialize_node',
                    side_effect=RuntimeError('cannot serialize')):
             with self.assertRaisesRegex(RuntimeError, 'cannot serialize'):
                 self.builder._write_viewer_snapshot()
@@ -595,7 +597,7 @@ class ViewerSnapshotContentTest(TestCase):
         # Schema v2 (instance-qualified drivers): a tree declaring no
         # driver publishes an empty table and is otherwise the document
         # version 1 published.
-        self.assertEqual(data['version'], 2)
+        self.assertEqual(data['version'], 17)
         self.assertEqual(data['drivers'], {})
         self.assertEqual(data['root']['name'], 'part')
         self.assertEqual(data['root']['model'], 'part.stl')
@@ -605,7 +607,7 @@ class ViewerSnapshotContentTest(TestCase):
             {'name', 'type', 'color', 'mtime', 'operations', 'model',
              'piece'},
         )
-        self.assertEqual(data['animation'], {'fps': 30, 'frames': 360})
+        self.assertNotIn('animation', data)
         self.assertEqual(sorted(os.listdir(root)), [
             'part.stl', 'part.stl.piece-facts.json', 'viewer.json'])
 

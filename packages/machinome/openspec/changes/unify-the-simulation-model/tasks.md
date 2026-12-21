@@ -430,7 +430,7 @@ How to read these tasks:
 
 ## 4. The one document, with the viewer's companion
 
-- [ ] 4.1 Red, `tests/test_machine_document.py` (renamed from
+- [x] 4.1 Red, `tests/test_machine_document.py` (renamed from
   `test_clocked_document.py`) and the export tests: every machine publishes
   version 17 with the `machine` block; a machine with no `State` has
   an empty `commits`; `rates` and `plays` carry what design section 19
@@ -439,23 +439,31 @@ How to read these tasks:
   (ruling 9). Implement in
   `core/serializer.py` (`document_version`, `symbolic_document`, the
   version constants) and `Machine.published`.
-- [ ] 4.2 Red, `tests/test_machine_identity.py`: `described()` lists
+- [x] 4.2 Red, `tests/test_machine_identity.py`: `described()` lists
   `clock time` and a line per rate and play relation; a changed rate law
   changes the identity; a snapshot of another identity is refused.
-- [ ] 4.3 The corpus: regenerated as the new version, renamed; its test
+- [x] 4.3 The corpus: regenerated as the new version, renamed; its test
   pins the bytes; handed to the viewer. It gains the soroban of
   `tests/machine_project/repeated.py` with a signal halted at a stop on a
   repeated part, so that both runtimes name that stop by the part's path
   (task 3.14; nothing pins it in the viewer otherwise), and it holds no
-  run refused at a judged range (design, "Open Questions", item 6).
-- [ ] 4.4 Ruling 10, red first in the command tests and
+  run refused at a judged range (design, "Open Questions", item 6). Its
+  documents carry what a runtime needs to know which inputs a part's
+  placement reads (the tree's pose expressions), which they left out: the
+  viewer could not replay the step of `Teeth` that refuses a
+  zero-duration signal naming the part that reads the input (the viewer's
+  evidence, review of group 1). Built before the viewer's groups 2 and 3,
+  which need a document that publishes `rates` and `plays`.
+- [x] 4.4 Ruling 10, red first in the command tests and
   `tests/test_sphinx_ext.py`: `machinome snapshot --time`, `machinome
   viewer capture --time`, the export page's `?t=` and the Sphinx
   directive's `:t:` take elapsed seconds, the machine run from rest to
   that instant; `machinome export --fps` and `--frames`, `?autoplay=` and
   `:autoplay:` are refused naming what to write (design section 22).
-  Decide and record what the OpenSCAD text writes for a motor's position
-  (design "Open Questions", item 4).
+  The OpenSCAD text is static, by the pilot's statement of 21 December
+  2026 (design "Open Questions", item 4): the machine at rest, or at the
+  instant a snapshot's `--time` ran it to, posed before the text is
+  written.
 - [ ] 4.5 Regenerate the framework's committed exports
   (`docs/_exports`, the document fixtures) and the expression parity
   fixture; the manual's embedded models open in the new viewer.
@@ -475,9 +483,12 @@ How to read these tasks:
   signals and runs; the three take fields keep their meaning; the films'
   check uses `machine().run(seconds)`; the take surface stops time; the
   movie's suite passes with its film tests kept, none skipped.
-- [ ] 5.2 Known point 3: the companion's options for films of machines
+- [x] 5.2 Known point 3: the companion's options for films of machines
   posed today go to the pilot before any `normalized-loop` film changes;
-  record his answer.
+  record his answer. Answered on 21 December 2026, in three rulings
+  written in the films' companion (its proposal): a machine's performance
+  in a movie is always a `Take`; the film's document names no kind and no
+  time mode; the YAML form of a film is removed.
 - [ ] 5.3 Phase end, with the movie's suite.
 
 ## 6. The manual, the Studio's skill, the history

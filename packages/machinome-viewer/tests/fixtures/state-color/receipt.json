@@ -12,80 +12,73 @@
   },
   "documents": {
     "posed": {
-      "clocked_identity": null,
-      "sha256": "92abbf50572d7dbf08c3690939120ba31147db9f9b889a5cd6f0342fa5d801f0",
+      "machine_identity": "9a51fa83d63e94fce46481659581c3dd62d752fa96812803dabd978f0342b155",
+      "sha256": "41825a65a025e7a2c886940be3acdfabf9e481379e6b306089769445b33ccdae",
       "models": {
         "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
       }
     },
     "powered": {
-      "clocked_identity": null,
-      "sha256": "11bbafea83484c09ca45578e58389664318487c0c55ccc4848f92b8e8bfc6aca",
+      "machine_identity": "2adf5d59e67b9542436e7dd82300e50a4c782e2fcbc7c0ebefe579888d6c85d4",
+      "sha256": "911a67bf2b3994daedb56de48097bb027f83831d972a570b64950fceca92ee18",
       "models": {
         "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
       }
     },
-    "clocked": {
-      "clocked_identity": "174ffa8301fc45a9d6285f7f68afbf14bfa297c6696347789a928939ac36b19a",
-      "sha256": "44cd7fc356689e71e0f06076fa90a31b22c6c9d3e3f22219fa3cbea757c4f6df",
+    "stated": {
+      "machine_identity": "95cbcac34d749623859b15d6d866db96c2236cb16d82cfc6cc40ffcf76ef4d5a",
+      "sha256": "0affbdd722c4be3daed7bb4dd8890ac8265774f1fb6ea065d7cbcfc94dd93d6f",
       "models": {
         "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
       }
     },
-    "running": {
-      "clocked_identity": null,
-      "sha256": "2dc71725c451cec83c7b8890bf9dd8a2b8aad5a8fde348e1a6fbc68ec82188f5",
-      "models": {
-        "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
-      }
-    },
-    "invalid-clocked": {
-      "clocked_identity": "031a4155418daf0235e707b7ae68525437825019338f91c27c577b695065ceeb",
-      "sha256": "d4a11987cbfdd533fa41ba3ad0962d0b71edf28b42bee74f7b9d13dbdfb83007",
+    "invalid-stated": {
+      "machine_identity": "0a98127409789e8a2e35252cafd6cc2c02141e646c46eb43fd2af92045d69d01",
+      "sha256": "a65b370f02a957d960d149c7da63002aec7b53164c96a34b3b98fa7c9dc6c79c",
       "models": {
         "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
       }
     },
     "relation-property": {
-      "clocked_identity": null,
-      "sha256": "4a931eca109730d4e77acd810c7c31d2265092149fb49e525845ae2d8e201f42",
+      "machine_identity": "db4957b34101060f18858cb02a276b3f2508a0faf00a2227a37fe7677b1d0b55",
+      "sha256": "371fc2145f93fb3e07bee10f25723a10e9da797345995ff972f405eb22d78d3c",
       "models": {
         "models/color_project/model-ObservedGlass-cd6c95724b92.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
       }
     },
-    "clocked-state": {
-      "clocked_identity": "c622e627ca74e3cc3cd65ef1ce401446b8501da553b2302c3c2c1da0fe31f23a",
-      "sha256": "d78789038d8a0db64c559a6d5658a211340e222ff27793ba12c7883b803efe55",
+    "stated-color": {
+      "machine_identity": "effbcb7ea25cfadba1cf73357ef93e9cbfa332c726b9028c93ceb73eb4e91ff9",
+      "sha256": "82ba8a08c3581d3ee39d99bbfa60e2fedaaa3db113fbfadf2aaf4579ae2feb60",
       "models": {
         "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
       }
     },
     "publication-safe": {
-      "clocked_identity": "011704cc81bb2451f601f0d8b6b4fcc3eeb0a17983ad17ab46c399536ee69169",
-      "sha256": "0aac0d91c083f6e858665c58b511f8baee4d432176eaeab142e3c4e18b1ef332",
+      "machine_identity": "7ec4eb73cd47e8fdc1606b30385386a49cdeaf0536e71699f49e7f87b3d5590a",
+      "sha256": "cad670db47c58ff8f8ca05abd5a727f56596cfa6de6c063f8ff1c0771a265829",
       "models": {
         "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
       }
     },
     "publication-unsafe": {
-      "clocked_identity": "011704cc81bb2451f601f0d8b6b4fcc3eeb0a17983ad17ab46c399536ee69169",
-      "sha256": "ad93c1d193e9ebc8eb75a263d2c0cc318c95913ea2dcee4fb7e31b6e0594ec08",
+      "machine_identity": "7ec4eb73cd47e8fdc1606b30385386a49cdeaf0536e71699f49e7f87b3d5590a",
+      "sha256": "892f4e9a9bbc219518d5d1b4f8cc25daf9e911bb8696fcec2345dc43778a6561",
       "models": {
         "models/color_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179"
       }
     }
   },
   "sources": {
-    "packages/machinome/tests/color_project/model.py": "fc79fa8d563bcf1d20bf6bccc943f169f46670b120703d5cd4b99e406eb0fc53",
-    "packages/machinome/tests/color_project/export_fixtures.py": "0d767760efd1f88fa9ae563c908caa90673818935eb1717926d8c36c5e783f2b",
-    "packages/machinome/machinome/color.py": "baff129357275308121cd426d0df95b8e4f79da7b58e2601d542e24d50f7ba50",
-    "packages/machinome/machinome/core/serializer.py": "b7fe3521ca11c76f852206fef900ef71ac284dfc5784fffccdde5ed2de43fdc6",
-    "packages/machinome/machinome/node/base.py": "d2c03621c3508497b1a6fc5cd1c71e07f8aac565c0cd42d8077d8af5219847ba",
-    "uv.lock": "8e6e9a0555a8cbd4866ff93480fb282e0966fee7e30f26e566ccd4f8633749c9"
+    "packages/machinome/tests/color_project/model.py": "42c1c6f12bff71111d75473e66c4bbc1ba49efa89cba240d6988016bb91bf689",
+    "packages/machinome/tests/color_project/export_fixtures.py": "c043ce143a5e09fd86d8a2990d7cec8bfb635d4b9d79e0a37e4d91167cf7c982",
+    "packages/machinome/machinome/color.py": "03c591026e64e46a0d0106b35e5a5925485162795787664adcb2ef57543c1447",
+    "packages/machinome/machinome/core/serializer.py": "21eb361e0b9051a3446c1b1eb52ef1f452ee3237d53540928f5ac499b882bf34",
+    "packages/machinome/machinome/node/base.py": "c6d2b9d9847d6cbcfe7220f38da0b9dfd8d5aa2429eb0454ab9b90ca243141df",
+    "uv.lock": "d6a2a6220f1e44333e77fb77100cb1abf8034985b8bdc7a7d6f31ff33e21481c"
   },
   "runtime": {
-    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
-    "executable": "/home/asa/devel/machinome/machinome/WTs/illuminate-model-lamps/.venv/bin/python",
-    "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39"
+    "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+    "executable": "/home/asa/devel/machinome/machinome/WTs/unified-model/.venv/bin/python",
+    "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39"
   }
 }

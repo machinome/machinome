@@ -26,6 +26,20 @@ import sys
 
 
 ##############################################
+# A command's options and a directive's
+
+def export_pacing(option):
+    """`machinome export --fps` or `--frames`, refused where the command
+    reads its options."""
+    return (f'machinome export {option} is refused: it paced a timeline, '
+            f'and there is none. The viewer runs the machine from the '
+            f'moment it is loaded; an instant is `machinome snapshot '
+            f'--time SECONDS`, a page\'s `?t=SECONDS` or the directive\'s '
+            f'`:t: SECONDS`. Drop {option}.')
+
+
+
+##############################################
 # A simulation's members
 
 #: The members of a simulation read as values that are no longer there,

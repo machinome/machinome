@@ -9,7 +9,7 @@ from pathlib import Path
 
 from machinome.core.export import export_node
 from machinome.simulation.enumeration import bind_declared_defaults
-from .model import Posed, Powered, Clocked, Running, InvalidClocked, PropertyPosed, ClockedStateColor, PublicationChoice, OFF, ON
+from .model import Posed, Powered, Stated, InvalidStated, PropertyPosed, StatedColor, PublicationChoice, OFF, ON
 
 
 def main():
@@ -19,21 +19,21 @@ def main():
                'source': 'packages/machinome/tests/color_project/model.py',
                'expected': {'off': OFF, 'on': ON, 'sequence': [OFF, ON, OFF]},
                'documents': {}}
-    for name, cls in (('posed', Posed), ('powered', Powered), ('clocked', Clocked),
-                      ('running', Running), ('invalid-clocked', InvalidClocked),
+    for name, cls in (('posed', Posed), ('powered', Powered), ('stated', Stated),
+                      ('invalid-stated', InvalidStated),
                       ('relation-property', PropertyPosed),
-                      ('clocked-state', ClockedStateColor),
+                      ('stated-color', StatedColor),
                       ('publication-safe', lambda: PublicationChoice(unsafe=False)),
                       ('publication-unsafe', lambda: PublicationChoice(unsafe=True))):
         node = cls(); bind_declared_defaults(node)
         result = export_node(node, str(destination / name), widget=False)
-        assert result['version'] == 14
+        assert result['version'] == 17
         document = destination / name / 'manifest.json'
-        receipt['documents'][name] = {'clocked_identity': result.get('clocked', {}).get('identity'),
+        receipt['documents'][name] = {'machine_identity': result['machine']['identity'],
             'sha256': hashlib.sha256(document.read_bytes()).hexdigest(),
             'models': {str(p.relative_to(document.parent)): hashlib.sha256(p.read_bytes()).hexdigest()
                        for p in (document.parent / 'models').rglob('*.stl')}}
-    assert receipt['documents']['publication-safe']['clocked_identity'] == receipt['documents']['publication-unsafe']['clocked_identity']
+    assert receipt['documents']['publication-safe']['machine_identity'] == receipt['documents']['publication-unsafe']['machine_identity']
     repository = Path(__file__).resolve().parents[4]
     receipt['sources'] = {path: hashlib.sha256((repository / path).read_bytes()).hexdigest()
         for path in ('packages/machinome/tests/color_project/model.py',

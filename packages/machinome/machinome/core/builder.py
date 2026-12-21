@@ -788,10 +788,10 @@ class Builder(FileSystemEventHandler):
         """Serialize while artifact snapshots stay pinned through publish."""
         os.makedirs(self.build_dir, exist_ok=True)
         # Compiled off the NUMERIC rest render, before the symbolic walk:
-        # the machine of a tree that declares a `State`, and `(None,
-        # None)` for any other.
+        # every document carries its machine.
         machine, bank = compiled_machine(self.node)
-        with symbolic_document(self.node) as (declarations, instructions):
+        with symbolic_document(self.node, machine) as (declarations,
+                                                       instructions):
             root = serialize_node(
                 self.node,
                 lambda rigid_node: os.path.relpath(
@@ -802,9 +802,7 @@ class Builder(FileSystemEventHandler):
                     artifact, self.build_dir),
             )
             drivers = drivers_table(declarations)
-            events = instructions_table(
-                instructions,
-                version_five_or_above=machine is not None)
+            events = instructions_table(instructions)
         # The version its content needs; `bindings` beside `drivers` and
         # `instructions`, ahead of `root`, and deterministically ordered
         # (design.md D5) -- which is what keeps the byte comparison below

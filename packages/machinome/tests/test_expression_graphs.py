@@ -53,7 +53,7 @@ class GraphProducerTest(BaseNodeTest):
         node.set_state(drive=.25, phase=0.0)
         with tempfile.TemporaryDirectory() as output:
             document = export_node(node, output, widget=False)
-            self.assertEqual(document['version'], 4)
+            self.assertEqual(document['version'], 17)
             self.assertLess(len(json.dumps(document)), 50000)
             self.assertNotIn('let(', json.dumps(document))
             self.assertEqual(node.drive, .25)

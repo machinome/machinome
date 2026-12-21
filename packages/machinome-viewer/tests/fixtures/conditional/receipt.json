@@ -3,20 +3,20 @@
   "source": "packages/machinome/tests/when_project/model.py",
   "documents": {
     "bench": {
-      "version": 15,
-      "clocked_identity": "638f47cde233c6de36cb0da4a07a44921ceb2f6f30a7eb88c04a6601616a3130",
+      "version": 17,
+      "machine_identity": "4072ec029eccf58e9bd08909a6548790a45f2ecc0cae39ab7ec8ddd7e08db27b",
       "program": false,
-      "sha256": "81780cf01e933ec8d8ae6cba8eba50cb2fcf34b6f318fc9dde28cd6d66f84fff",
+      "sha256": "ded181ac3442195cc1b4af9e40bbc888dec063c295387cc4d9abac3dd94c990e",
       "models": {
         "models/when_project/model-Lever-2ea541c5d4da.stl": "3d6f3271835b8ecb05ab8022ba01aae2c4a26bfa04bbce222c3a4d3eaf43cd83",
         "models/when_project/model-Seat-ae4e74c66116.stl": "fe4ad21db9e39641670e3514c254a121fc4cf0627021640b97ff07e8237ac5cc"
       }
     },
     "lamp": {
-      "version": 15,
-      "clocked_identity": null,
+      "version": 17,
+      "machine_identity": "2172febeeacf1e1c223524a4153700092515c627df7d52f6d7f7161bca2f09a6",
       "program": false,
-      "sha256": "dc70f044466d0a3f875067c2296098df585263aec79c3bbe1deff1a9cbf93eb7",
+      "sha256": "1dc7fed9654f2a5b059f40197fce92f024d7428f3a6fbd22678157f4b0e684a6",
       "models": {
         "models/when_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179",
         "models/when_project/model-Marker-13ce08699c85.stl": "f02631b1f361c8e3005f7ba318fb968e555a924cccae510c956f271acbed9d3b"
@@ -68,7 +68,8 @@
         "bank": {
           "lift": 0.0,
           "lifts": 0,
-          "slide": 0.0
+          "slide": 0.0,
+          "time": 1.0
         },
         "admitted": 0.0,
         "commits": [],
@@ -79,7 +80,9 @@
             0.0,
             0.0,
             0.0,
-            0.0
+            {
+              "slide": 0.0
+            }
           ]
         ]
       },
@@ -87,7 +90,8 @@
         "bank": {
           "lift": 0.0,
           "lifts": 0,
-          "slide": 0.0
+          "slide": 0.0,
+          "time": 2.0
         },
         "admitted": 0.0,
         "commits": [],
@@ -97,8 +101,10 @@
             "low",
             0.0,
             0.0,
-            0.0,
-            -0.0
+            1.0,
+            {
+              "slide": 0.0
+            }
           ]
         ]
       },
@@ -106,7 +112,8 @@
         "bank": {
           "lift": 1.0,
           "lifts": 1,
-          "slide": 0.0
+          "slide": 0.0,
+          "time": 3.0
         },
         "admitted": 1.0,
         "commits": [
@@ -114,8 +121,10 @@
             [
               "(lift, lifts) commits lifts"
             ],
-            1.0,
-            1.0,
+            3.0,
+            {
+              "lift": 1.0
+            },
             {
               "lifts": 1
             }
@@ -127,7 +136,8 @@
         "bank": {
           "lift": 1.0,
           "lifts": 1,
-          "slide": 20.0
+          "slide": 20.0,
+          "time": 4.0
         },
         "admitted": 20.0,
         "commits": [],
@@ -137,8 +147,10 @@
             "high",
             20.0,
             20.0,
-            20.0,
-            0.6666666666666666
+            3.6666666666666665,
+            {
+              "slide": 20.0
+            }
           ]
         ]
       },
@@ -146,7 +158,8 @@
         "bank": {
           "lift": 1.0,
           "lifts": 1,
-          "slide": -20.0
+          "slide": -20.0,
+          "time": 5.0
         },
         "admitted": -40.0,
         "commits": [],
@@ -156,8 +169,10 @@
             "low",
             -20.0,
             -20.0,
-            -20.0,
-            0.8
+            4.8,
+            {
+              "slide": -20.0
+            }
           ]
         ]
       },
@@ -165,7 +180,8 @@
         "bank": {
           "lift": 1.0,
           "lifts": 1,
-          "slide": 4.0
+          "slide": 4.0,
+          "time": 6.0
         },
         "admitted": 24.0,
         "commits": [],
@@ -175,7 +191,8 @@
         "bank": {
           "lift": 0.0,
           "lifts": 1,
-          "slide": 4.0
+          "slide": 4.0,
+          "time": 7.0
         },
         "admitted": -1.0,
         "commits": [],
@@ -185,7 +202,8 @@
         "bank": {
           "lift": 0.0,
           "lifts": 1,
-          "slide": 4.0
+          "slide": 4.0,
+          "time": 8.0
         },
         "admitted": 0.0,
         "commits": [],
@@ -195,8 +213,10 @@
             "high",
             4.0,
             4.0,
-            4.0,
-            0.0
+            7.0,
+            {
+              "slide": 4.0
+            }
           ]
         ]
       },
@@ -204,7 +224,8 @@
         "bank": {
           "lift": 0.0,
           "lifts": 1,
-          "slide": 4.0
+          "slide": 4.0,
+          "time": 9.0
         },
         "admitted": 0.0,
         "commits": [],
@@ -214,8 +235,10 @@
             "low",
             4.0,
             4.0,
-            4.0,
-            -0.0
+            8.0,
+            {
+              "slide": 4.0
+            }
           ]
         ]
       }
@@ -231,16 +254,16 @@
     ]
   },
   "sources": {
-    "packages/machinome/tests/when_project/model.py": "f1bc014d7f37eed8115c62760158eb93e332952f7a776bc8807a765391304db2",
-    "packages/machinome/tests/when_project/export_fixtures.py": "27f5c53b81f83f1558a4a4b8666a5c4aea750bfbd0ed8477e6583e879a029fcd",
-    "packages/machinome/tests/test_when_engines.py": "70fe8c26fea8ebc252466a8e052dfd857e67059f6dade4dd43e04e5fc0d0a51e",
-    "packages/machinome/machinome/math.py": "84dbd0f9e977f0bbc40247d3dc873a43138236f8cd16b0a1ab763abba8131b8a",
-    "packages/machinome/machinome/core/serializer.py": "e994f33f253df75e21efc5dcdacb025e1cab478e851815902728bf4dcb059468",
+    "packages/machinome/tests/when_project/model.py": "efcd91b2a759bbd00980983dbc2444716b6a20cda6627d78d54584183d02f75e",
+    "packages/machinome/tests/when_project/export_fixtures.py": "43ea95efc182bf00a2937cf35804bbccdc1b988e69a3a4897084f6a49e70965c",
+    "packages/machinome/tests/test_when_engines.py": "2bc390e9cf04d1041983efa7d0ec0b604c2651e1ee177dbb76585b34c2f95b70",
+    "packages/machinome/machinome/math.py": "536e375ce07f1f0abb816a7375f8b7d8b20d1170bf80d223611cbd8b799c5410",
+    "packages/machinome/machinome/core/serializer.py": "21eb361e0b9051a3446c1b1eb52ef1f452ee3237d53540928f5ac499b882bf34",
     "uv.lock": "d6a2a6220f1e44333e77fb77100cb1abf8034985b8bdc7a7d6f31ff33e21481c"
   },
   "runtime": {
     "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
-    "executable": "/home/asa/devel/machinome/machinome/WTs/materials/.venv/bin/python",
+    "executable": "/home/asa/devel/machinome/machinome/WTs/unified-model/.venv/bin/python",
     "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39"
   }
 }

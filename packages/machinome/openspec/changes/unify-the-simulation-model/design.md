@@ -863,7 +863,9 @@ searched for.
 
 Ratified 20 December 2026: "every removed word ... is refused with a message
 saying what to write". The table lives in one module, the only place the
-old words are spelled. A removed word raises `TypeError`, as every refused
+old words are spelled (as built, one refusal is worded outside it: the
+Sphinx directive's `:autoplay:`, in `machinome/sphinx.py`, since the
+extension may import nothing of the framework but its seam). A removed word raises `TypeError`, as every refused
 `Sim` member raises today, and a model the engine cannot take raises
 `MachineError`; the message names what was written and what to write
 (ruling 12). The texts below are the substance; their wording is the
@@ -1347,6 +1349,16 @@ ruling 15, keeps its counts in item 2.
      section 19 states the content and not the names;
    - whether the corpus (section 20) has a step that takes a snapshot,
      its `restore` step needing one.
+
+   **Settled in task 4.1** (evidence, "What the document says, decided in
+   task 4.1"; the `export` delta now carries each): a control publishes
+   its coordinate's `unit` and `domain`; a commit names a motor's part
+   among its `sources` by the rate entry's `coordinate` and reads it where
+   the motor stands; a `rates` entry has `sources`, `coordinate`,
+   `position`, `rate`, `memory`, `travel`, `switches` and `shapes`, a
+   `plays` entry `source`, `follower`, `low`, `high` and `held`; the
+   corpus already had a snapshot step, and its documents now carry the
+   tree.
 7. **Promises of today's specs the plan does not carry and does not
    refuse** (found by the writer of the `simulation` delta; each is
    shown by a test in the phase named before the spec says either way):

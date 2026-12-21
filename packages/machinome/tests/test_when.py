@@ -365,9 +365,9 @@ class BindingsVersionTest(TestCase):
         condition = conditional[0][1:].split(' ? ')[0]
         self.assertEqual(conditional[0], f'({condition} ? 10 : 0)')
         self.assertEqual(entries[condition], '(lever > 0.5)')
-        self.assertEqual(published['version'], 15)
+        self.assertEqual(published['version'], 17)
         self.assertNotIn('program', published)
-        self.assertNotIn('clocked', published)
+        self.assertIn('machine', published)
 
 
 class PlainNumbersTest(TestCase):
@@ -487,8 +487,8 @@ def neutral(document_bytes):
     return json.dumps(scrub(document), indent=2)
 
 
-NAMES = ('posed', 'powered', 'clocked', 'invalid-clocked',
-         'relation-property', 'clocked-state', 'publication-safe',
+NAMES = ('posed', 'powered', 'stated', 'invalid-stated',
+         'relation-property', 'stated-color', 'publication-safe',
          'publication-unsafe')
 
 
@@ -518,11 +518,11 @@ class ColorWhenIdentityTest(TestCase):
 
     def classes(self):
         from .color_project.model import (
-            ClockedStateColor, Clocked, InvalidClocked, Posed, Powered,
+            StatedColor, Stated, InvalidStated, Posed, Powered,
             PropertyPosed, PublicationChoice)
         return dict(zip(NAMES, (
-            Posed, Powered, Clocked, InvalidClocked, PropertyPosed,
-            ClockedStateColor, lambda: PublicationChoice(unsafe=False),
+            Posed, Powered, Stated, InvalidStated, PropertyPosed,
+            StatedColor, lambda: PublicationChoice(unsafe=False),
             lambda: PublicationChoice(unsafe=True))))
 
     def export(self, label):
@@ -560,7 +560,7 @@ class ColorWhenIdentityTest(TestCase):
         for name in NAMES:
             with self.subTest(fixture=name):
                 found = exported[name]
-                self.assertEqual(found['version'], 14)
+                self.assertEqual(found['version'], 17)
                 committed = neutral(
                     (FIXTURES / name / 'manifest.json').read_bytes())
                 self.assertEqual(found['manifest'], committed)

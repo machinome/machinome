@@ -81,11 +81,11 @@ class ProducerPublicationTest(BaseNodeTest):
             export_node(node, out_dir, widget=False)
         with open(os.path.join(out_dir, 'manifest.json')) as handle:
             manifest = json.load(handle)
-        self.assertEqual(manifest['version'], 8)
-        self.assertIn('clocked', manifest)
+        self.assertEqual(manifest['version'], 17)
+        self.assertIn('machine', manifest)
         self.assertIn('states', manifest)
         self.assertEqual(len([one for one in logs.output
-                              if 'document version 8' in one]), 1)
+                              if 'document version 17' in one]), 1)
 
     def test_a_build_publication_writes_the_document_with_the_warning(self):
         """`machinome build` and `machinome develop` both publish through the
@@ -105,10 +105,10 @@ class ProducerPublicationTest(BaseNodeTest):
                 builder._write_viewer_snapshot_with_inventory(inventory)
         with open(os.path.join(builder.build_dir, 'viewer.json')) as handle:
             snapshot = json.load(handle)
-        self.assertEqual(snapshot['version'], 8)
-        self.assertIn('clocked', snapshot)
+        self.assertEqual(snapshot['version'], 17)
+        self.assertIn('machine', snapshot)
         self.assertEqual(len([one for one in logs.output
-                              if 'document version 8' in one]), 1)
+                              if 'document version 17' in one]), 1)
 
 
 class BrowserRefusalTest(BaseNodeTest):
@@ -117,7 +117,7 @@ class BrowserRefusalTest(BaseNodeTest):
     `symbolic_document` at all -- and a version the installed viewer
     cannot read is refused BEFORE the browser starts."""
 
-    def test_the_web_viewer_refuses_naming_version_eight(self):
+    def test_the_web_viewer_refuses_naming_version_seventeen(self):
         node = built(Counter())
         beside = os.path.dirname(self.build_dir)
         before = set(os.listdir(beside))
@@ -130,7 +130,7 @@ class BrowserRefusalTest(BaseNodeTest):
             with self.assertRaises(ViewerError) as caught:
                 stage_module._stage(node, self.build_dir)
         message = str(caught.exception)
-        self.assertIn('8', message)
+        self.assertIn('17', message)
         self.assertIn('1, 2, 3, 4, 5', message)
         self.assertIn('0.1.0', message)
         started.assert_not_called()
@@ -138,18 +138,18 @@ class BrowserRefusalTest(BaseNodeTest):
         # comparison, so a refused capture leaves nothing behind.
         self.assertEqual(set(os.listdir(beside)) - before, set())
 
-    def test_a_viewer_reporting_eight_photographs_it(self):
+    def test_a_viewer_reporting_seventeen_photographs_it(self):
         node = built(Counter())
         with patch('machinome.viewer.web.bundle.has_bundle',
                    return_value=True), \
                 patch.object(web, 'document_versions',
-                             return_value=[1, 2, 3, 4, 5, 8]):
+                             return_value=[1, 2, 3, 4, 5, 17]):
             staging = stage_module._stage(node, self.build_dir)
         self.addCleanup(shutil.rmtree, staging, ignore_errors=True)
         with open(os.path.join(staging, 'viewer.json')) as handle:
             document = json.load(handle)
-        self.assertEqual(document['version'], 8)
-        self.assertIn('clocked', document)
+        self.assertEqual(document['version'], 17)
+        self.assertIn('machine', document)
         self.assertEqual(sorted(document['states']), ['tens', 'units'])
         self.assertEqual(sorted(document['drivers']), ['crank'])
 
@@ -164,12 +164,11 @@ class ReaimedGateTest(BaseNodeTest):
         with self.assertRaises(MachineDocumentError) as caught:
             call()
         message = str(caught.exception)
-        self.assertIn('units', message)
-        self.assertIn('tens', message)
+        self.assertIn('Counter', message)
         self.assertIn('without its compiled machine', message)
         return message
 
-    def test_the_document_body_refuses_naming_the_states(self):
+    def test_the_document_body_refuses_naming_the_root(self):
         node = built(Counter())
         self.refused(lambda: document_body(node, {}, {}, {}))
 
@@ -244,80 +243,32 @@ class UntouchedTest(BaseNodeTest):
 
 
 class ZeroBehaviourChangeTest(BaseNodeTest):
-    """A tree that declares no `State` pays nothing and moves no byte."""
+    """Every tree publishes through its compiled machine."""
 
-    def test_a_stateless_tree_publishes_through_no_machine_path(self):
+    def test_a_stateless_tree_publishes_through_its_machine(self):
         """Its simulation is the one engine's, as every machine's
-        (design section 17 of ``unify-the-simulation-model``); its
-        document is still the form with no `clocked` block, and
-        publishing it enters no engine."""
+        (design section 17 of ``unify-the-simulation-model``), and its
+        document carries the `machine` block with no commit."""
         before = executor_module.entered()
         node = Stateless()
         node.set_state(crank=0.0, time=0.0)
         node.render()
-        with symbolic_document(node) as (declarations, instructions):
-            self.assertIn('crank', declarations)
         from machinome.core.serializer import (compiled_machine,
                                                 drivers_table, serialize_node)
 
         machine, bank = compiled_machine(node)
-        self.assertEqual((machine, bank), (None, None))
-        with symbolic_document(node) as (declarations, instructions):
+        self.assertEqual(bank, {'crank': 0.0, 'time': 0.0})
+        with symbolic_document(node, machine) as (declarations,
+                                                  instructions):
             root = serialize_node(node, lambda rigid: 'parts/dial.stl')
             drivers = drivers_table(declarations)
-        document_body(node, root, drivers, {})
-        self.assertEqual(executor_module.entered(), before)
+        body = document_body(node, root, drivers, {}, machine=machine,
+                             initial=bank)
+        self.assertEqual(body['machine']['commits'], [])
+        self.assertGreater(executor_module.entered(), before)
 
     def test_a_machine_tree_does_enter_one(self):
         before = executor_module.entered()
         Sim(Counter())
         self.assertGreater(executor_module.entered(), before)
 
-    def test_a_stateless_tree_costs_one_structural_walk(self):
-        """(4.8) `document_body` asks the one structural question it has
-        always asked and renders nothing for the answer."""
-        from machinome.core.serializer import (drivers_table, serialize_node)
-        from machinome.simulation import enumeration
-
-        node = Stateless()
-        node.set_state(crank=0.0, time=0.0)
-        with symbolic_document(node) as (declarations, instructions):
-            root = serialize_node(node, lambda rigid: 'parts/dial.stl')
-            drivers = drivers_table(declarations)
-        walks = []
-        original = enumeration.tree_declares_states
-
-        def counted(target, seen=None):
-            if seen is None:
-                # The TOP of one walk: the recursion below it descends
-                # through `seen`, so this counts walks and not nodes.
-                walks.append(target)
-            return original(target, seen)
-
-        with patch.object(enumeration, 'tree_declares_states',
-                          side_effect=counted):
-            document_body(node, root, drivers, {})
-        self.assertEqual(len(walks), 1)
-
-    #: The document a stateless model published at the base of this
-    #: cycle, `81c5364`, taken by running the same three calls under that
-    #: checkout and under this worktree and diffing the two (evidence.md,
-    #: "Byte-identical publication"). Pinned as a literal so a later
-    #: change to this capability cannot move it silently. `animation` is
-    #: dropped because it carries the fps and frame count the CALLER
-    #: passes, not anything this capability touches.
-    RECORDED = (
-        '{"drivers": {"crank": {"default": 0, "dtype": null, "range": '
-        'null, "scale": null, "unit": "deg"}}, "format": '
-        '"machinome-export", "instructions": {}, "version": 2}')
-
-    def test_a_stateless_document_is_byte_identical(self):
-        from machinome.core.serializer import drivers_table, serialize_node
-
-        node = Stateless()
-        with symbolic_document(node) as (declarations, instructions):
-            root = serialize_node(node, lambda rigid: 'parts/dial.stl')
-            drivers = drivers_table(declarations)
-        body = document_body(node, root, drivers, {})
-        body.pop('animation')
-        self.assertEqual(json.dumps(body, sort_keys=True), self.RECORDED)

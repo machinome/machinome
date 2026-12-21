@@ -10,62 +10,20 @@ portable copied ``models/`` tree, whereas a build maps them relative to its
 published root.  Keeping that difference in a supplied mapper makes the tree
 walk itself one source of truth without making builds portable by accident.
 
-Version 2 adds named drivers.  An operation records whatever value
-``render()`` computed, so a document serialized from a numerically stepped
-node would publish the constants of one instant -- exactly the defect ``$t``
-already had, and which export already answers by returning the node to
-symbolic animation time before serializing.  ``symbolic_drivers`` extends
-that same producer obligation to drivers: bind every declared driver of the
-tree to its qualified token, serialize, restore.  It is a distinct internal
-path and never ``set_state``, whose numbers-only contract is what keeps a
-bound pose a pure function of numbers.
-
-The accompanying ``drivers`` table publishes each qualified id's declared
-metadata, so a consumer can present the inputs an expression names.  It is
-presentation metadata: ``range`` in particular is never a clamp.  A tree
-declaring no drivers serializes an empty table and is byte-for-byte the
-document version 1 published, which is what lets a consumer that cannot yet
-evaluate driver expressions keep rendering every document that has none --
-and fail loudly on one that has them, rather than render a wrong pose.
-
-Beside it, the ``instructions`` table says what the machine can be TOLD to
-do: each declared instruction's qualified name, its design-unit targets
-keyed by qualified driver id, and its duration.  It is additive within
-version 2 (ADR-056 stage 3b): an instruction targets a driver, so a
-document carrying instructions necessarily carries a non-empty ``drivers``
-table, which a consumer without driver evaluation already refuses loudly --
-no consumer can misread the added key.  Both tables come from ONE walk:
-``drive_tree`` visits every assembly after binding its drivers, so the
-instruction declarations are collected in the same descent that builds the
-symbolic expressions.
-
-Version 3 adds the ``flexible`` node shape: a part whose GEOMETRY follows
-the machine travels as its shape spec plus one expression per parameter,
-never as a mesh, so the consumer evaluates shape the way it already
-evaluates pose.  The version is a property of the CONTENT, not of the
-producer -- ``document_version`` reads it off the finished tree -- because
-a document holding no flexible node is byte-identical to the version 2 it
-has always been, and claiming otherwise would make an old consumer refuse
-documents it renders perfectly.
-
-Version 4 adds the ``bindings`` table (ADR-080). Native motion values now
-retain graphs during construction, so reuse never expands their ancestry.
-``bind_document`` (below) compiles the native roots and legacy expression
-strings that ``operations`` and flexible ``params`` carry across the document
-(``machinome.core.expressions``), and rewrites every occurrence of a
-subexpression that repeats -- except a bare number or a bare driver id,
-shorter written out than referenced -- into a reference to a named entry
-in an ordered ``bindings`` table, so a consumer resolves it in one forward
-pass before any operation or ``params`` expression.  Detected at
-serialization, without first flattening the native graphs: nothing about
-how a project writes kinematics or the viewer's scalar grammar changes.
-The version is a property of the CONTENT once more: a document with
-nothing to share carries no ``bindings`` key and is byte-identical to what
-this module has always published, while a non-empty table is the one
-version bump in this ladder that is NOT additive -- a consumer ignoring
-``bindings`` would resolve a reference to nothing and render a wrong pose,
-so a consumer that cannot read version 4 must refuse it rather than render
-it.
+Every document is of one form and declares one version,
+``DOCUMENT_VERSION``: the tree, whose pose expressions are written over
+the BANK -- every declared driver and state bound to a symbolic token of
+its own qualified id (``symbolic_document``), never through ``set_state``,
+whose numbers-only contract is what keeps a bound pose a pure function of
+numbers -- with the memory the machine keeps and the clock where a motor
+moves a part; the ``drivers`` and ``states`` tables, which publish each
+qualified id's declared metadata (``range`` presentation only, never a
+clamp); the ``instructions`` table, what the machine can be TOLD; the
+``bindings`` table (ADR-080), each subexpression that repeats across the
+document published once, named, and referenced in place; and the
+``machine`` object, what compile time decided about the machine. A
+consumer that cannot read this version refuses the document by name and
+renders nothing.
 """
 
 from contextlib import contextmanager
@@ -80,93 +38,10 @@ from machinome.units.label import _published
 
 DOCUMENT_FORMAT = 'machinome-export'
 
-#: The version a document without flexible content declares -- which is
-#: every document the producer emitted before flexible parts existed, and
-#: byte-for-byte the same one.
-DOCUMENT_VERSION = 2
-
-#: The version a document carrying at least one flexible node declares.
-#: A new tree shape is a breaking change (ADR-034), so it needs a bump;
-#: emitting it only where the content needs it is the drivers-table
-#: precedent, and it is what keeps an old consumer refusing exactly the
-#: documents it genuinely cannot render.
-FLEXIBLE_DOCUMENT_VERSION = 3
-
-#: The version a document carrying a non-empty `bindings` table declares
-#: (ADR-080). A consumer ignoring `bindings` would resolve a binding name
-#: to nothing and render a wrong pose, so this bump is not additive: a
-#: document with nothing shared omits the key and keeps declaring
-#: `DOCUMENT_VERSION` or `FLEXIBLE_DOCUMENT_VERSION`, byte-identical to
-#: what the framework published before bindings existed.
-BINDINGS_DOCUMENT_VERSION = 4
-
-#: The version a RUNNING root's document declares (OpenSpec change
-#: `publish-the-mechanical-program`). Unlike the ladder below it, this
-#: one is a property of the ROOT'S DECLARATION rather than of the tree's
-#: content: flexible leaves and shared subexpressions are properties of
-#: the tree, while a compiled program is a property of what the root
-#: declares, and a running root with a trivial program is still a machine
-#: a version 4 consumer would animate wrongly. The bump is not additive:
-#: a consumer ignoring `program` would read a document whose joint
-#: placements are bare coordinate names it can bind nothing to, so a
-#: consumer that cannot read version 5 must refuse it by name.
-RUNNING_DOCUMENT_VERSION = 5
-
-#: The version a running root's document declares when its compiled
-#: program carries at least one LAW edge naming one of its own ``gives``
-#: among its ``needs`` -- a law that READS the coordinate it drives
-#: (OpenSpec change ``read-the-driven-coordinate``). A property of the
-#: CONTENT again: a program with no such edge publishes byte-identically
-#: at 5. The bump is not additive and it is not cosmetic -- a version 5
-#: consumer evaluates a law edge as the difference of its two endpoint
-#: evaluations, which with the read at BOTH ends freezes the branch it
-#: selects and moves the part by a different mechanism without saying so.
-SELF_READ_DOCUMENT_VERSION = 6
-
-#: The version a running root's document declares when its compiled
-#: program carries a BLOCK -- a set of two or more edges whose
-#: dependencies are cyclic, ordered once per PIECE of a tick rather than
-#: once per program (OpenSpec change ``select-the-source``). A property
-#: of the CONTENT like the one below it: a program with no block
-#: publishes byte-identically at 6 or 5. The bump is not additive and it
-#: is not cosmetic -- the published ORDER of a block's members is a
-#: LISTING, not an execution order, so a version 6 consumer that
-#: Kahn-orders the published edges either refuses the program by name or
-#: executes that listing and moves the machine by whatever it happens to
-#: give, silently, and by a different amount for each order it might have
-#: chosen.
-BLOCK_DOCUMENT_VERSION = 7
-
-#: The version the document of a root with a `State` declares -- one in
-#: whose tree anything declares a `State`. A property of the ROOT'S
-#: DECLARATION, exactly as version 5 is: a root with one state, no
-#: flexible leaf and nothing shared is still a machine a lower consumer
-#: would animate wrongly. It DOMINATES every other rung, such a document
-#: being one whatever else it holds.
-#: The bump is not additive -- such a tree's pose expressions read
-#: its declared states as FREE NAMES, which a lower consumer can bind
-#: to nothing -- so a consumer that cannot read version 8 refuses it by
-#: name rather than rendering a wrong pose. Publishing a model with a
-#: `State` at a lower version with its states rendered as their initial values
-#: was rejected outright: the geometry would be right only at the
-#: initial state and would then silently stop following the machine.
-CLOCKED_DOCUMENT_VERSION = 8
-
-#: A running document carrying an explicit backlash/clearance edge.
-PLAY_DOCUMENT_VERSION = 9
-
-#: Explicit time-drive admissions require independent stop identities.
-TIME_DRIVE_DOCUMENT_VERSION = 10
-
-#: Running paths preserve source timing, not endpoint chords. This semantic
-#: gate covers every new running export without a speculative need detector.
-SOURCE_TIMING_DOCUMENT_VERSION = 11
-
-#: A running program with a certified two-envelope retained follower.
-FOLLOW_DOCUMENT_VERSION = 12
-
-# A running Bound whose numeric expression uses finite convex profile data.
-PROFILE_CONTACT_DOCUMENT_VERSION = 13
+#: The version every document declares: one form for every machine, its
+#: `machine` object carrying the machine's commits, bounds, rates and
+#: plays, and its clock the free name `time`.
+DOCUMENT_VERSION = 17
 
 
 _MISSING = object()
@@ -186,7 +61,7 @@ def symbolic_drivers(node):
 
 
 @contextmanager
-def symbolic_document(node):
+def symbolic_document(node, machine=None, travel=True):
     """Serialize ``node`` in symbolic driver mode, then restore it.
 
     Yields ``(declarations, instructions)``: ``{qualified_id:
@@ -199,12 +74,19 @@ def symbolic_document(node):
     snapshot each node held and re-renders under it, so a caller that had a
     numeric pose still has one.
 
-    A tree that declares no drivers is not walked at all: it has nothing to
-    bind, and a walk would render it for no reason.  Its document is the
-    version 1 document with two empty tables added -- including the
-    instruction one, because an instruction moves a driver and a tree with
-    no drivers has nothing for one to move.
+    ``machine``, the tree's compiled machine, poses what the machine keeps
+    memory for: each part a ``rate=`` relation moves at its position plus
+    what the rate has carried by now -- an expression over the bank, the
+    memory and the clock -- and each follower of a ``Play`` where the play
+    holds it, over its source and the memory. ``travel=False`` leaves out
+    what a rate has carried, so the tree reads what a part's POSITION
+    reads: an input read only by a rate law moves no part at once.
 
+    A tree that declares no drivers is not walked at all: it has nothing to
+    bind, and a walk would render it for no reason.  Its document carries
+    two empty tables -- including the instruction one, because an
+    instruction moves a driver and a tree with no drivers has nothing for
+    one to move.
     """
     if not tree_declares_drivers(node):
         yield {}, {}
@@ -212,6 +94,9 @@ def symbolic_document(node):
 
     previous = {}
     instructions = {}
+    motors = machine.carried_by_rates() if machine is not None and travel \
+        else ()
+    plays = machine.held_by_plays() if machine is not None else ()
 
     def remember(target):
         if id(target) not in previous:
@@ -224,20 +109,25 @@ def symbolic_document(node):
     def collect(target, path, children):
         for name, instruction in getattr(target, 'instructions', {}).items():
             instructions['.'.join(path + (name,))] = (path, instruction)
-        # A control on a tree that declares no `State` reaches no
-        # document: the form such a tree publishes carries none.
-        # `_declares_controls` is the class's OWN table, set by
-        # `NodeMeta`, so this walk recognizes a control without
-        # importing the simulation layer -- and a subclass that empties
-        # the table reads False.
-        if (getattr(type(target), '_declares_controls', False)
-                and not _tree_declares_states(node)):
-            _refuse_control_without_a_run(node, target)
-
+    # Each follower's own binding, put back as it was found.
+    bound = [(end.slot, getattr(end.slot, '_value', None),
+              getattr(end.slot, 'binder', None),
+              getattr(end.slot, '_enum_marker', None))
+             for end, _held, _binder in plays]
     try:
+        for law, carried in motors:
+            law.carried = carried
+        for end, held, binder in plays:
+            end.bind(held, binder)
         declarations = drive_tree(node, symbolic, collect)
         yield declarations, instructions
     finally:
+        for law, _carried in motors:
+            law.carried = 0.0
+        for slot, value, binder, marker in bound:
+            slot._value = value
+            slot.binder = binder
+            slot._enum_marker = marker
         for target, states in previous.values():
             target._states.clear()
             target._states.update(states)
@@ -252,26 +142,6 @@ def symbolic_document(node):
                for name in declared_drivers_of(type(target))):
             drive_tree(node, lambda target, path, name, declaration:
                        target._states[name])
-
-
-def _tree_declares_states(node):
-    from machinome.simulation.enumeration import tree_declares_states
-
-    return tree_declares_states(node)
-
-
-def _refuse_control_without_a_run(root, target):
-    """A control on a tree that declares no `State`, refused by name
-    where the document is published: the form that tree publishes has
-    no table to carry one.
-    """
-    name = sorted(getattr(target, 'controls', {}))[0]
-    raise TypeError(
-        f"{type(target).__name__} declares the control '{name}', and "
-        f"{type(root).__name__} declares no State: the document such a "
-        f"machine publishes carries no control yet. Drop the control from "
-        f"the published model, or simulate it with Sim(model), which "
-        f"compiles its controls.")
 
 
 def drivers_table(declarations):
@@ -321,7 +191,7 @@ def states_table(states):
     return drivers_table(states)
 
 
-def instructions_table(instructions, version_five_or_above=False):
+def instructions_table(instructions):
     """The document's ``instructions`` table: what the machine can be told.
 
     ``instructions`` is what ``symbolic_document`` collected --
@@ -332,26 +202,13 @@ def instructions_table(instructions, version_five_or_above=False):
     driver table, so a client resolves a target against a declared driver
     by string equality rather than by two schemes agreeing.
 
-    Targets stay in DESIGN units, verbatim, and the duration in seconds.
-    The conversion to native state belongs to the driver declaration --
-    the one place that knows what a native unit is worth -- and happens
-    once, in the client, exactly as ``Driver.native`` performs it.
-
-    A RELATIVE instruction -- one stating ``by=`` rather than ``targets=``
-    -- is OMITTED below version 5: the shipped viewer reads ``targets``
-    off every entry of this table and would fail on one without them, so
-    a root whose instructions are all relative publishes an empty table
-    and the rest of its document is unchanged (OpenSpec change
-    ``run-owns-the-coordinates``).  ``version_five_or_above`` says the
-    document is one of those a NEW consumer reads -- version 5 for a
-    running root, version 8 for one with a `State` -- where EVERY declared
-    instruction travels and each entry carries exactly one of ``targets``
-    (where the drivers land) and ``by`` (how far they travel from where
-    they stand), both keyed by qualified driver id and both in design
-    units.  The flag never meant "running": it means the version is
-    high enough that omitting a relative instruction would be a producer
-    discarding a declaration for a reason that does not apply to this
-    consumer.
+    EVERY declared instruction travels, each entry carrying exactly one
+    of ``targets`` (where the drivers land) and ``by`` (how far they
+    travel from where they stand), both keyed by qualified driver id and
+    both in DESIGN units, verbatim, beside ``duration`` in seconds. The
+    conversion to native state belongs to the driver declaration -- the
+    one place that knows what a native unit is worth -- and happens once,
+    in the client, exactly as ``Driver.native`` performs it.
     """
     table = {}
     for name, (path, instruction) in sorted(instructions.items()):
@@ -359,158 +216,17 @@ def instructions_table(instructions, version_five_or_above=False):
             stated = {'targets': {driver_id(path, target): value
                                   for target, value
                                   in instruction.targets.items()}}
-        elif version_five_or_above:
+        else:
             stated = {'by': {driver_id(path, target): value
                              for target, value in instruction.by.items()}}
-        else:
-            continue
         table[name] = dict(stated, duration=instruction.duration)
     return table
-
-
-def animation_block(root, fps=30, frames=360):
-    """The document's ``animation`` object: ``fps`` and ``frames`` as the
-    producer chose them."""
-    return {'fps': fps, 'frames': frames}
-
-
-STATE_COLOR_DOCUMENT_VERSION = 14
-
-#: A document that publishes a conditional, `(C ? A : B)`, anywhere: an
-#: operation, a flexible parameter, a colour condition, a `bindings` entry,
-#: a program or a machine's compiled block. Read off the content and above every
-#: other step; the execution kind stays the payload's, as at 14.
-CONDITIONAL_DOCUMENT_VERSION = 15
-
-#: A document that publishes a look object under a node's `color`, alone
-#: or as a side of a choice: a part's material, or a surface that is not a
-#: plain colour (OpenSpec change `make-a-part-of-a-material`). Read off
-#: the content and above every other step; the execution kind stays the
-#: payload's, as at 14.
-LOOK_DOCUMENT_VERSION = 16
 
 
 def _is_choice(color):
     """Whether a published `color` is a look chosen by state,
     `{when, on, off}`; a look object has `base_color` instead."""
     return isinstance(color, dict) and 'when' in color
-
-
-def _publishes_a_look(root):
-    """Whether any node of the serialized tree publishes a look object,
-    alone or as a side of a choice."""
-    color = root.get('color')
-    if isinstance(color, dict) and (
-            'base_color' in color
-            or (_is_choice(color) and (isinstance(color['on'], dict)
-                                       or isinstance(color['off'], dict)))):
-        return True
-    return any(_publishes_a_look(child) for child in root.get('children', ()))
-
-
-def _publishes_a_conditional(root, bindings, machine):
-    """Whether any expression the document publishes holds a conditional:
-    a native graph with a `when` node, or a published text with `?`,
-    which the language spells nothing else with."""
-    from machinome.expression_graph import postorder
-
-    expressions = [entry.get('expression') if isinstance(entry, dict)
-                   else entry for entry in bindings]
-    _tree_expressions(root, expressions)
-    if isinstance(machine, dict):
-        for commit in machine.get('commits', ()):
-            expressions.append(commit['at']['level'])
-            expressions.extend(commit['law'])
-        for bound in machine.get('bounds', ()):
-            expressions.extend((bound['value'], bound['bound']))
-            if bound.get('plan') is not None:
-                expressions.append(bound['plan']['skeleton'])
-                expressions.extend(jump['level']
-                                   for jump in bound['plan']['jumps'])
-    for expression in expressions:
-        if isinstance(expression, str):
-            if '?' in expression:
-                return True
-            continue
-        node = getattr(expression, '_expression_node', expression)
-        if hasattr(node, 'kind') and hasattr(node, 'children') and any(
-                item.kind == 'when' for item in postorder([node])):
-            return True
-    return False
-
-
-def _tree_expressions(root, found):
-    """Every expression a serialized tree carries, read as
-    `_collect_slots` reads them, tolerating an entry with no operations."""
-    if _is_choice(root.get('color')):
-        found.append(root['color']['when'])
-    for operation in root.get('operations', ()):
-        found.extend([operation[1]] if operation[0] == 'r'
-                     else operation[1])
-    if 'flexible' in root:
-        found.extend(root['flexible'].get('params', {}).values())
-    for child in root.get('children', ()):
-        _tree_expressions(child, found)
-
-
-def document_version(root, bindings=(), machine=None):
-    """The LOWEST schema version the serialized tree ``root`` needs.
-
-    Read off the document rather than tracked while building it, so the
-    producers that share this walk cannot disagree about what they just
-    emitted.  A tree carrying a flexible node carries a shape no version 2
-    consumer knows and says so; a tree carrying none is unchanged in every
-    byte and claims nothing new, which is what lets a consumer that cannot
-    render flexible parts keep rendering every document that has none --
-    and refuse loudly only on one that has them, rather than render
-    nothing where a spring belongs.
-
-    ``bindings``, when non-empty, always wins (ADR-080): a consumer
-    ignoring the table would resolve a binding name to nothing and render
-    a wrong pose, so the bump is not additive the way ``loop`` and
-    ``instructions`` were.  With nothing bound this answers exactly what it
-    always has, so a document with nothing to share stays byte-identical
-    to the one published before bindings existed.
-
-    ``machine``, the machine's published block, when given, always wins
-    and is the one step read off the tree's DECLARATIONS rather than the
-    content: the document of a tree with a ``State`` is one whatever else
-    it holds, so such a tree carrying a flexible leaf and a non-empty
-    ``bindings`` table still declares 8.
-
-    A conditional published anywhere wins over every step, the colour
-    gate included (``CONDITIONAL_DOCUMENT_VERSION``); a document that
-    publishes none answers exactly what it always has. A look object
-    published anywhere wins over that (``LOOK_DOCUMENT_VERSION``); a
-    document whose looks are all plain colours, chosen or not, answers
-    exactly what it did before looks existed.
-    """
-    if _publishes_a_look(root):
-        return LOOK_DOCUMENT_VERSION
-    if _publishes_a_conditional(root, bindings, machine):
-        return CONDITIONAL_DOCUMENT_VERSION
-    if _has_color_choice(root):
-        return STATE_COLOR_DOCUMENT_VERSION
-    if machine is not None:
-        return CLOCKED_DOCUMENT_VERSION
-    if bindings:
-        return BINDINGS_DOCUMENT_VERSION
-    return _tree_version(root)
-
-
-def _has_color_choice(root):
-    return (_is_choice(root.get('color'))
-            or any(_has_color_choice(child)
-                   for child in root.get('children', ())))
-
-
-def _tree_version(root):
-    if 'flexible' in root:
-        return FLEXIBLE_DOCUMENT_VERSION
-    for child in root.get('children', ()):
-        if _tree_version(child) != DOCUMENT_VERSION:
-            return FLEXIBLE_DOCUMENT_VERSION
-    return DOCUMENT_VERSION
 
 
 class _Slot:
@@ -553,7 +269,8 @@ def _collect_machine_slots(machine, slots):
     """Every expression location the machine's published block carries: a
     commit's event level and its laws, and a compiled constraint's
     chain, its bound, its jump plan's skeleton and each of its jumps'
-    level quantities.
+    level quantities; a rate's position, its rate, its travel and each of
+    its switches' levels.
 
     A NUMERIC bound is a number and not an expression, so it is not a
     slot; the binding pass would pass it through untouched either way,
@@ -573,6 +290,13 @@ def _collect_machine_slots(machine, slots):
         slots.append(_Slot(plan, 'skeleton'))
         for jump in plan['jumps']:
             slots.append(_Slot(jump, 'level'))
+    for rate in machine['rates']:
+        if rate['position'] is not None:
+            slots.append(_Slot(rate, 'position'))
+        slots.append(_Slot(rate, 'rate'))
+        slots.append(_Slot(rate, 'travel'))
+        for switch in rate['switches']:
+            slots.append(_Slot(switch, 'level'))
 
 
 def bind_document(root, driver_ids, machine=None):
@@ -616,106 +340,69 @@ def compiled_program(node):
 
 
 def compiled_machine(node):
-    """``(compiled machine, rest bank)`` for a root with a ``State``,
-    ``(None, None)`` for every other root.
+    """``(compiled machine, rest bank)`` of any root: every document
+    carries its machine.
 
-    ``compiled_program``'s twin, and the ONE place in the producers that
-    imports the machine's compile: a model that declares no ``State``
-    loads none of it (capability ``cli-startup-cost``).
+    The ONE place in the producers that imports the machine's compile,
+    so importing the serializer loads none of it (capability
+    ``cli-startup-cost``).
     """
-    from machinome.simulation.enumeration import tree_declares_states
-
-    if not tree_declares_states(node):
-        return None, None
     from machinome.simulation.executor import machine_of
 
     return machine_of(node)
 
 
-def compiled_clocked(node):
-    """`compiled_machine`, under the name the viewer package's capture
-    stage imports it by until that stage is written for the one
-    document."""
-    return compiled_machine(node)
-
-
 def machine_block(machine, initial):
-    """The document's ``clocked`` object: what compile time decided
+    """The document's ``machine`` object: what compile time decided
     about the machine, with its expression slots still native graphs for
     ``bind_document`` to compile with the tree's."""
     return machine.published(initial)
 
 
 class MachineDocumentError(ValueError):
-    """A tree with a ``State`` reached a document body WITHOUT its compiled
-    machine: a producer error, not a model error."""
+    """A document body assembled WITHOUT its compiled machine: a
+    producer error, not a model error."""
 
 
 def _refuse_an_uncompiled_machine(node, machine):
-    """Refuse a model with a ``State`` published without its compiled machine, by
-    name.
+    """Refuse a document body assembled without its compiled machine,
+    naming the root class.
 
     Placed in ``document_body`` -- the one function EVERY document
     producer passes through -- rather than in ``symbolic_document``,
     which a browser-rendered snapshot bypasses entirely: a capture bakes
     one instant and has nothing symbolic to bind, so it stages its
-    document straight from here. A gate on the symbolic walk would leave
-    that producer publishing a document a consumer would animate wrongly
-    (OpenSpec change ``declare-the-state``, design section 10).
-
-    The gate is not deleted; it is RE-AIMED. It asks the one structural
-    question it has always asked -- does this tree declare a ``State``?
-    -- and refuses when the answer is yes and no compiled machine was
-    passed. That is what stops a fifth producer, added later, from
-    reaching a lower-version document by a route nobody re-checked.
-
-    A model with a ``State`` is still never published at a lower version with its
-    states rendered as their initial values: the geometry would be
-    correct only at the initial state and would then silently stop
-    following the machine, which is the failure the non-additive version
-    rule exists to prevent.
-
-    A tree that declares no state is answered by one structural walk that
-    renders nothing, exactly as ``tree_declares_drivers`` answers its own.
+    document straight from here. Every document carries its machine, so
+    a producer that reached a body without one, by a route nobody
+    re-checked, is stopped here rather than publishing pose expressions
+    reading free names nothing resolves.
     """
     if machine is not None:
         return
-    from machinome.simulation.enumeration import tree_declares_states
-
-    if not tree_declares_states(node):
-        return
-    from machinome.simulation.enumeration import qualified_states
-
-    named = ', '.join(sorted(qualified_states(node)))
     raise MachineDocumentError(
-        f'{type(node).__name__} declares the state(s) {named} in its '
-        f'tree, and this document body was assembled without its '
-        f'compiled machine. Such a model publishes version '
-        f'{CLOCKED_DOCUMENT_VERSION}, whose `clocked` object is what a '
-        f'consumer binds those states through, and a document published '
-        f'without it would carry pose expressions reading free names '
-        f'nothing resolves. This is a PRODUCER error: call '
-        f'compiled_machine(node) and pass the machine as machine=.')
+        f'a document body of {type(node).__name__} was assembled without '
+        f'its compiled machine. Every document carries the machine it '
+        f'describes, which is what a consumer binds the tree\'s free names '
+        f'through. This is a PRODUCER error: call compiled_machine(node) '
+        f'and pass the machine as machine=.')
 
 
 def document_body(node, root, drivers, instructions, program=None,
-                  initial=None, fps=30, frames=360, controls=None,
-                  machine=None, app=None, clocked=None):
+                  initial=None, controls=None, machine=None, app=None):
     """Everything a published document carries except the two keys a
     producer owns -- the model paths it resolves in ``root``, and
     ``pieces``.
 
-    One place, so the three producers that share this walk cannot
-    disagree about what they just emitted. ``root``'s expressions are
-    rewritten in place by the binding pass.
+    One place, so the producers that share this walk cannot disagree
+    about what they just emitted. ``root``'s expressions are rewritten in
+    place by the binding pass.
 
     ``program`` is always ``None``: no machine compiles a program, and a
     program given is refused. ``initial`` is the machine's rest bank.
 
-    ``machine`` is the compiled machine of a tree with a ``State``. Given
-    one, the body carries a ``states`` table beside ``drivers`` and a
-    ``clocked`` object, and declares version ``CLOCKED_DOCUMENT_VERSION``.
-    Given such a TREE and no machine, this refuses: see
+    ``machine`` is the tree's compiled machine: the body carries a
+    ``states`` table beside ``drivers`` and the ``machine`` object, and
+    declares ``DOCUMENT_VERSION``. Given no machine, this refuses: see
     ``_refuse_an_uncompiled_machine``.
 
     ``controls`` is the table the machine's `published_controls` compiled,
@@ -751,39 +438,30 @@ def document_body(node, root, drivers, instructions, program=None,
     declares no app is unchanged in every byte; it does not move the
     version.
     """
-    if clocked is not None:
-        # The viewer package's capture stage passes the machine under
-        # this keyword until it is written for the one document.
-        machine = clocked
     _refuse_an_uncompiled_machine(node, machine)
     layers = _publish_layers(root)
     if program is not None:
         raise TypeError(
             f'document_body was given a program ({program!r}): no machine '
             f'compiles one, and no document publishes one.')
-    block = None if machine is None else machine_block(machine, initial)
-    states = None if machine is None else states_table(machine.states)
-    identifiers = set(drivers)
-    if machine is not None:
-        identifiers |= set(states) | machine.published_names()
+    block = machine_block(machine, initial)
+    states = states_table(machine.states)
+    identifiers = set(drivers) | set(states) | machine.published_names()
     bindings = bind_document(root, sorted(identifiers), block)
     body = {
         'format': DOCUMENT_FORMAT,
-        'version': document_version(root, bindings, block),
-        'animation': animation_block(node, fps, frames),
+        'version': DOCUMENT_VERSION,
         'drivers': drivers,
+        'states': states,
+        'instructions': instructions,
     }
-    if states is not None:
-        body['states'] = states
-    body['instructions'] = instructions
     if controls:
         body['controls'] = controls
     if layers:
         body['layers'] = layers
     if bindings:
         body['bindings'] = bindings
-    if block is not None:
-        body['clocked'] = block
+    body['machine'] = block
     if app is not None:
         body['app'] = app
     return body
@@ -854,11 +532,9 @@ def _tree_path(node):
 
 
 def compiled_controls(program, initial, machine=None):
-    """The document's ``controls`` table, or ``{}`` where there is no
-    machine with a ``State`` to measure the gestures against.
-    ``machine`` is the compiled machine of a tree that declares a
-    ``State``, whose controls are measured on their chains; ``program``
-    is always ``None``, no machine compiling one.
+    """The document's ``controls`` table, measured on the chains of the
+    machine's coordinates. ``program`` is always ``None``, no machine
+    compiling one.
 
     Called by the producers that publish the model's OWN declarations --
     the build's ``viewer.json`` and the export's ``manifest.json``. The

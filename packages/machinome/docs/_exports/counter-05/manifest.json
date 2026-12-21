@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 4,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "crank": {
       "default": 0.0,
@@ -17,6 +13,7 @@
       "scale": null
     }
   },
+  "states": {},
   "instructions": {
     "Count to ten": {
       "targets": {
@@ -85,27 +82,40 @@
       "expression": "floor(_b11)"
     }
   ],
+  "machine": {
+    "identity": "62aaf1f567658997e4336df7ee86091c1b2fb932b8b35f37b6a17a27d7e5af8f",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
+  },
   "root": {
     "name": "Counter",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1789911231.1863856,
+    "mtime": 1797810520.7019925,
     "operations": [],
     "children": [
       {
         "name": "base",
         "type": "LeafNode",
         "color": "#5b6770",
-        "mtime": 1789911231.1823854,
+        "mtime": 1797810520.7019925,
         "operations": [],
         "model": "models/counter/c03_dimensions-Base,bore=8.2,post_height=36.0,post_offset=28.0-8ba03b76c773.stl",
-        "piece": "de92ce1ca97d"
+        "piece": "d1cc134a4a7c"
       },
       {
         "name": "handle",
         "type": "LeafNode",
         "color": "#c8553d",
-        "mtime": 1789911231.1823854,
+        "mtime": 1797810520.7019925,
         "operations": [
           [
             "r",
@@ -118,13 +128,13 @@
           ]
         ],
         "model": "models/counter/c03_dimensions-Crank,arm_height=40.0,arm_length=40.0,diameter=8.0-3f5fc2f38c14.stl",
-        "piece": "fa2986f196c2"
+        "piece": "12d8a5cea06a"
       },
       {
         "name": "units_drum",
         "type": "LeafNode",
         "color": "#2b2d42",
-        "mtime": 1789911231.1843855,
+        "mtime": 1797810520.7019925,
         "operations": [
           [
             "r",
@@ -145,13 +155,13 @@
           ]
         ],
         "model": "models/counter/c04_relations-Drum,bore=8.2-ed1a79eec5ec.stl",
-        "piece": "be75e61ae78d",
+        "piece": "a8ebf1174d00",
         "markings": [
           {
             "name": "digits",
             "model": "models/counter/c04_relations-Drum,bore=8.2-ed1a79eec5ec.marking-digits.stl",
             "color": "#ffffff",
-            "mtime": 1789911231.1843855
+            "mtime": 1797810520.7019925
           }
         ]
       },
@@ -159,7 +169,7 @@
         "name": "tens_drum",
         "type": "LeafNode",
         "color": "#2b2d42",
-        "mtime": 1789911231.1843855,
+        "mtime": 1797810520.7019925,
         "operations": [
           [
             "r",
@@ -180,13 +190,13 @@
           ]
         ],
         "model": "models/counter/c04_relations-Drum,bore=8.2-ed1a79eec5ec.stl",
-        "piece": "be75e61ae78d",
+        "piece": "a8ebf1174d00",
         "markings": [
           {
             "name": "digits",
             "model": "models/counter/c04_relations-Drum,bore=8.2-ed1a79eec5ec.marking-digits.stl",
             "color": "#ffffff",
-            "mtime": 1789911231.1843855
+            "mtime": 1797810520.7019925
           }
         ]
       }
@@ -194,7 +204,7 @@
   },
   "pieces": [
     {
-      "id": "de92ce1ca97d",
+      "id": "d1cc134a4a7c",
       "name": "Base",
       "sources": [
         "counter/c03_dimensions.py"
@@ -212,7 +222,7 @@
       "watertight": true
     },
     {
-      "id": "fa2986f196c2",
+      "id": "12d8a5cea06a",
       "name": "Crank",
       "sources": [
         "counter/c03_dimensions.py"
@@ -230,7 +240,7 @@
       "watertight": true
     },
     {
-      "id": "be75e61ae78d",
+      "id": "a8ebf1174d00",
       "name": "Drum",
       "sources": [
         "counter/c04_relations.py"

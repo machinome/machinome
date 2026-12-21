@@ -48,7 +48,7 @@ def _stage(node, build_dir):
     """Perform one coherent read-only staging attempt."""
     from machinome.core.pieces import PieceInventory
     from machinome.core.serializer import (
-        compiled_clocked, compiled_program, document_body, drivers_table,
+        compiled_machine, compiled_program, document_body, drivers_table,
         serialize_node,
     )
 
@@ -73,7 +73,7 @@ def _stage(node, build_dir):
     # its own, so the document is assembled exactly as any other
     # producer assembles it (OpenSpec change
     # ``publish-the-clocked-machine``, design section 15).
-    clocked, bank = compiled_clocked(node)
+    clocked, bank = compiled_machine(node)
     with PieceInventory(publish_facts=False) as inventory:
         root = serialize_node(
             node,
@@ -95,7 +95,7 @@ def _stage(node, build_dir):
             drivers = {}
         document = document_body(node, root, drivers, {}, program,
                                  initial if program is not None else bank,
-                                 clocked=clocked)
+                                 machine=clocked)
         refuse_unreadable(document['version'])
         document["root"] = root
         document["pieces"] = inventory.pieces()

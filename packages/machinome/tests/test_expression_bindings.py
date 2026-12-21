@@ -27,8 +27,7 @@ from machinome.core.builder import Builder, project_build_lock
 from machinome.core.export import export_node
 from machinome.core import expressions as expr
 from machinome.core.serializer import (
-    BINDINGS_DOCUMENT_VERSION, DOCUMENT_VERSION,
-    animation_block, bind_document, document_version, drivers_table,
+    DOCUMENT_VERSION, bind_document, drivers_table,
     instructions_table, serialize_node, symbolic_document,
 )
 from machinome.node.assembly import AssemblyNode
@@ -323,8 +322,8 @@ class VersionRuleTest(BaseNodeTest):
         out_dir = os.path.join(self.build_dir, 'export_out')
         manifest = export_node(bound(CrossNodeSharedTree()), out_dir, widget=False)
 
-        self.assertEqual(manifest['version'], BINDINGS_DOCUMENT_VERSION)
-        self.assertEqual(manifest['version'], 4)
+        self.assertEqual(manifest['version'], DOCUMENT_VERSION)
+        self.assertEqual(manifest['version'], 17)
         self.assertIn('bindings', manifest)
 
     def test_a_flexible_tree_with_sharing_declares_four(self):
@@ -334,7 +333,7 @@ class VersionRuleTest(BaseNodeTest):
 
         manifest = export_node(engine, out_dir, widget=False)
 
-        self.assertEqual(manifest['version'], 4)
+        self.assertEqual(manifest['version'], 17)
         self.assertIn('bindings', manifest)
 
     def test_bind_document_does_not_touch_a_tree_with_nothing_shared(self):
@@ -355,12 +354,15 @@ class VersionRuleTest(BaseNodeTest):
 
         self.assertEqual(bindings, [])
         self.assertEqual(json.dumps(root, sort_keys=True), before)
-        self.assertEqual(document_version(root, bindings), DOCUMENT_VERSION)
 
     def test_the_published_manifest_has_no_bindings_key(self):
         out_dir = os.path.join(self.build_dir, 'export_out')
 
-        manifest = export_node(bound(Nested()), out_dir, widget=False)
+        # A tree with nothing to share: `Nested` turns its cube by a
+        # motor, whose travel its rate entry and the cube both read.
+        from .machine_project.counter import Stateless
+
+        manifest = export_node(bound(Stateless()), out_dir, widget=False)
 
         self.assertNotIn('bindings', manifest)
         self.assertEqual(manifest['version'], DOCUMENT_VERSION)
@@ -406,7 +408,7 @@ class PassThroughTest(BaseNodeTest):
         a_angle = operations_of(manifest['root'], 'a')[0][1]
         self.assertIn(a_angle, names)
 
-        self.assertEqual(manifest['version'], 4)
+        self.assertEqual(manifest['version'], 17)
         joined = ' '.join(logs.output)
         self.assertIn('[1, 2]', joined)
         self.assertLess(len(joined), 10000,
@@ -553,7 +555,7 @@ class RepublicationStabilityTest(BaseNodeTest):
         document = os.path.join(build_dir, 'viewer.json')
         with open(document) as handle:
             published = json.load(handle)
-        self.assertEqual(published['version'], 4)
+        self.assertEqual(published['version'], 17)
         self.assertTrue(published['bindings'])
         before = os.stat(document).st_mtime_ns
 

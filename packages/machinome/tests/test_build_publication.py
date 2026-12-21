@@ -248,16 +248,16 @@ class RunningSnapshotWarningTest(TestCase):
 
     def test_the_document_is_published_and_the_warning_is_one(self):
         document, records = self.published(
-            'document version 8; the installed viewer renders 1, 2, 3, 4 '
+            'document version 17; the installed viewer renders 1, 2, 3, 4 '
             '(machinome-viewer 0.1.0)')
-        self.assertEqual(document['version'], 8)
-        self.assertIn('clocked', document)
-        warnings = [line for line in records if 'document version 8' in line]
+        self.assertEqual(document['version'], 17)
+        self.assertIn('machine', document)
+        warnings = [line for line in records if 'document version 17' in line]
         self.assertEqual(len(warnings), 1, records)
 
     def test_a_viewer_that_can_read_it_is_not_warned_about(self):
         document, records = self.published(None)
-        self.assertEqual(document['version'], 8)
+        self.assertEqual(document['version'], 17)
 
 
 class SweepByDeclarationTest(TestCase):

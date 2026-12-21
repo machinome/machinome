@@ -3479,3 +3479,487 @@ changes inside a run, named by the builder and accepted as the rule's
 consequence: of two signals scheduled at one instant on one input, the
 first is listed by no run. With this the corrections after phase 3's end
 are done; phase 4 is next.
+
+## 4.1 The one document
+
+Bench at `3a1d54ad` plus the ordering session's edits to two `tasks.md`;
+the simulation suite at **995 passed, 1133 subtests** as the assignment
+states (not run again before the first edit).
+
+**Red**, new `OneFormTest` in `tests/test_machine_document.py` (14 tests,
+written before the serializer or the engine was touched):
+
+    env -C .../packages/machinome bash -c ".venv/bin/python -m pytest tests/test_machine_document.py -q -k OneFormTest"
+    18 failed, 4 passed (subtests counted)
+
+- `test_the_serializer_has_one_version`: `AssertionError: 2 != 17`;
+- `test_every_machine_publishes_the_one_form` (the Counter, the
+  Stateless twin, a bare `Dial`, `SwitchMotor`, `BoundedTrain`):
+  `AssertionError: 8 != 17` and `2 != 17`;
+- every test reading the block: `KeyError: 'machine'`;
+- `test_every_relative_instruction_is_published_on_every_machine`: a
+  stateless root's `by=` instruction left out (`{} != {'Advance': ...}`);
+- `test_a_control_publishes_its_coordinates_unit_and_domain`:
+  `['coordinate', 'axis'] != ['unit', 'domain']`.
+
+Passing red, as guards: a machine with no motor names no clock, and the
+three whose subtest passed before the block existed.
+
+**Red**, `tests/test_machine_names.py` with the two exemptions of the
+published document removed (the quoted block name and
+`CLOCKED_DOCUMENT_VERSION`) and the serializer's `PINNED` entry (the
+forward `compiled_clocked` and `clocked=`): **61 found** in 19 files
+(the serializer 10, `test_machine_document.py` 11, the generator 5, the
+fixtures' export scripts and the tests that compare their documents,
+...).
+
+### What the document says, decided in task 4.1
+
+Asked of every key: what does a second runtime need in order to do
+exactly what `machinome/simulation/executor.py` does, reading nothing but
+the document? Each key below is that, and nothing a runtime does not
+need. None is a word a developer writes.
+
+**The document.** `format`, `version` (17, `DOCUMENT_VERSION`, the one
+constant left in `core/serializer.py`), `drivers`, `states` (on every
+machine, `{}` where none is declared), `instructions` (every declared
+instruction, `targets` or `by`, on every machine: nothing is left out for
+an older consumer), `controls`, `layers`, `bindings` (where present),
+`machine`, `app`, then the producer's `root` and `pieces`. No
+`animation`, no `program`, no `clocked`. A producer that assembles a body
+without its compiled machine is refused naming the root class, a root
+with no `State` included (`MachineDocumentError`); `compiled_machine`
+compiles every root (`machine_of`), and importing the serializer still
+imports no engine.
+
+**`machine`**: `identity`, `clock` (always `"time"`), `own`, `commits`,
+`bounds`, `limits` (unchanged), `rates`, `plays`, in that order.
+
+**The tree.** A part a `rate=` relation moves is placed at its position
+(where the relation states one) plus its rate's `travel`; a play's
+follower at `max(source - high, min(held, source - low))`, its source
+composed down the chain to the input. `symbolic_document(node, machine)`
+poses both before the walk and puts back what each held after it (the
+motor law's carried travel, each follower's value, binder and mark).
+Every free name a pose expression reads is a key of `drivers` or
+`states`, a memory id of a `rates` or `plays` entry, or `time`; `time`
+only where a motor moves a part (`OneFormTest`).
+
+**A `rates` entry**, one per `rate=` relation in the tree's order:
+
+| key | what | why a runtime needs it |
+| --- | --- | --- |
+| `sources` | the relation's sources in written order, qualified ids, the part itself among them where the rate switches on it | the inputs whose signals capture the motor (`_capture`: `motor.reads`) |
+| `coordinate` | the part's qualified id (task 3.14: a part on a repeated child stays refused) | a commit's `sources` name it; no expression reads it |
+| `position` | the position law over the sources, or `null` | the inputs a part's position reads (zero duration) |
+| `rate` | the rate law, each switch standing as its branch's memory id (the engine's skeleton) | the rate captured into `memory.rate`, and the rate now inside `travel` |
+| `memory` | `{carried, since, rate, branches: [...]}`, ids minted as `own` is, in neither table | what to write at a capture: carried from the bank before, `since` the instant, branches then rate from the bank after (`_captured`) |
+| `travel` | `carried + (time - since) * (rate + <rate>) / 2`, an expression | what the rate has carried by now; the placement reads it, and it is always a binding of the document, since the placement and the entry both carry it |
+| `switches` | per switch of the rate law, `{primitive, level, branch, shapes}`; `level` with the part read through where the motor stands; `shapes` per input that can move the level (`affine`/`kinked`, as a commit's), `{}` for a switch only an event's write moves | to locate a switch as the engine does (`_Capture`), fire it either way, count it toward a row with no time between, and capture the motor where it fires |
+| `shapes` | the rate's shape in each declared input it reads (`affine`, `kinked`, or `curved`) | a signal that makes a rate glide other than straight is refused (`_refuse_gliding_rates`); `curved` is published because such a rate is admitted while nothing reads its part and no input of it glides |
+
+**A `plays` entry**, one per `Play` in the order of its chain: `source`,
+`follower` (qualified ids), `low`, `high` (floats) and `held`, the
+memory id. A runtime captures `held` at the follower's value whenever a
+signal on the chain's input starts, arrives or is halted
+(`_capture`: `play.origin`), the origin found by following `source`
+through the other entries' `follower`s.
+
+**A commit** names a part a motor moves among its `sources` by its
+qualified id, the rate entry's `coordinate`, and every expression it
+publishes reads the part through where the motor stands: its event level
+(already so) and now its laws too (`_through_parts`), so no published
+expression names a part.
+
+**A control** publishes its coordinate's declared `unit` (text or null)
+and `domain` (`rotational` or `translational`) after `coordinate`: the
+`program` block that held them is gone, and the viewer's control check
+reads the domain (`partControls.ts`).
+
+**Which inputs a part's position reads** (zero duration, design
+section 13): the free names of every part's placement and flexible
+`params`, the bindings resolved, not descending into a binding that a
+`rates` entry names as its `travel`. The engine derives the same set from
+the same tree posed with `travel=False` (`_position_reads`); a play's
+follower now counts, its placement reading the chain's input.
+
+**Built.** `core/serializer.py`: one constant, `DOCUMENT_VERSION = 17`
+(the ladder 2 to 16, `document_version` and its content readers, and
+`animation_block` deleted); `document_body` writes the one form, the
+block `machine`, takes no `fps`, `frames` or `clocked=`, and refuses a
+body without a machine for every root; `compiled_machine` compiles every
+root and the forward `compiled_clocked` is gone; `instructions_table`
+publishes every instruction (`version_five_or_above` gone);
+`symbolic_document(node, machine=None, travel=True)` poses motors and
+plays; `_collect_machine_slots` takes the rates' expressions into the
+one binding pass; the refusal of a control on a tree with no `State` is
+gone (controls are published on every machine). `simulation/executor.py`:
+`Machine.published` writes `clock: "time"`, `rates` and `plays`
+(`_published_rate`, `_published_play`), commit laws read a motor's part
+where the motor stands (`_through_parts`), `published_names` includes the
+memory and the clock, `published_controls` writes `unit` and `domain`,
+`carried_by_rates` and `held_by_plays` give the symbolic walk what to
+pose, `_position_reads` reads the tree posed with `travel=False`. The
+producers (`core/export.py`, `core/builder.py`, `tests/base.py`, the
+corpus generator) pass the machine to the walk. Exception 1: the
+viewer's `stage.py` imports `compiled_machine` and passes `machine=`
+(three lines).
+
+**Green.** `OneFormTest` 12 passed, 10 subtests; `tests/test_machine_names.py`
+5 passed. Remaining exemptions (`PINNED`): the manual's pages
+(`tests/test_docs_structure.py`: `09-clock…` and the examples' and the
+viewer section's page names, task 6.1), `tests/test_model_app.py`'s panel
+class `clock…-controls` (the viewer's panel), `tests/test_viewer_report.py`
+(reads the viewer's seam for the old block's name), and
+`tests/materials_project/export_fixtures.py` (the folder and receipt
+field of the viewer's `materials` fixtures, which no framework test reads
+and which were not regenerated). The colour fixtures' exemptions are gone
+with their renaming (task 4.5 below).
+
+Tests rewritten to the one form, each named in the report:
+`test_machine_document` (`VersionLadderTest` deleted, its rule replaced by
+`OneFormTest`; `PublishedObjectTest.KEYS`; the clock now `"time"`; the
+stateless compile; the re-aimed gate naming the root class; no
+`animation`; every instruction published; the deferred import now on any
+model; the document helper is `tests/base.published_document`),
+`test_machine_publication` (the stateless tree publishes through its
+machine; `test_a_stateless_tree_costs_one_structural_walk` and
+`test_a_stateless_document_is_byte_identical` deleted, their subject, a
+document without a machine, being removed; the browser refusal and the
+gate at 17 and the root class), `test_machine_time` (the identity and
+the document name the clock), `test_web_viewer_capture` (versions to 17;
+`test_a_posed_model_is_unaffected` becomes
+`test_a_model_with_no_state_stages_the_one_form`), `test_flexible_document`
+and `test_expression_bindings` (version rules: one version; the
+no-bindings export on `Stateless`, `Nested` now sharing its motor's
+travel), `test_material_document` (`_tree_expressions` gone with the
+version readers; that half of the look-slot test removed), and the
+version numbers and the block's name in `test_build_publication`,
+`test_export*`, `test_when*`, `test_state_color`, `test_unit_labels`,
+`test_layers`, `test_document_drivers`, `test_machine_corpus`,
+`test_machine_identity`.
+
+The simulation suite after 4.1 and 4.2: 969 passed, 1097 subtests, 132
+failed: every failure the corpus (not yet regenerated, 4.3) and the five
+golden documents (4.5); `test_machine_cost.py` green.
+
+## 4.2 The identity lists the clock, the rates and the plays
+
+**Red**, new `DescribedTest` in `tests/test_machine_identity.py` (7
+tests), run with `described()` as it stood (the listing drivers, states,
+commits and bounds):
+
+    pytest tests/test_machine_identity.py -q -k DescribedTest     7 failed
+    E   Lists differ: [] != ['clock time']
+    E   Lists differ: [] != ["rate ['current'] -> shaft.turn position None | rate (6 * current)"]
+    E   Lists differ: [] != ['play x -> y.turn low -10.0 high 10.0', ...]
+    E   AssertionError: 'e757…' == 'e757…'   (two rates, one identity)
+    E   AssertionError: '9ef4…' == '9ef4…'   (two plays, one identity)
+    E   AssertionError: ValueError not raised (a snapshot of rate 6 restored into rate 7; of a play into another)
+
+**Built**: `described()` lists `clock time` after the states, a line per
+motor (`rate [sources] -> part position <law or None> | rate <rate law,
+switches as branches> | switch <each switch as written>`) and a line per
+play (`play source -> follower low <low> high <high>`). **Green**:
+`tests/test_machine_identity.py` and `tests/test_machine_time.py` 21
+passed. Rewritten: `test_machine_time...test_the_identity_does_not_change`
+(it pinned "no clock line until the document says otherwise"; the
+document says so now).
+
+## 4.3 The corpus in the one form
+
+**Red**, `tests/test_machine_corpus.py` before regenerating (new:
+`test_every_machine_publishes_the_one_form`,
+`test_a_runtime_finds_the_input_a_part_is_placed_from`,
+`test_the_soroban_names_its_stop_by_the_parts_path`,
+`test_the_corpus_holds_no_run_refused_at_a_judged_range`,
+`MemoryInventoryTest.test_a_stop_on_a_repeated_part`):
+
+    pytest tests/test_machine_corpus.py -q -k 'one_form or the_input_a_part or judged_range or soroban or repeated_part'
+    46 failed, 2 passed (subtests counted)
+    E   AssertionError: 8 != 17          (every machine)
+    E   KeyError: 'root'                 (Teeth: the documents carry no tree)
+    E   ValueError: not enough values to unpack (expected 1, got 0)   (no Soroban)
+
+The judged-range guard passed red and after: the corpus's one refused
+end-of-run judgement is `Shut`'s, a commit carrying `shutter.travel` out
+of its range (`JointRangeError`), a range the engine follows and not a
+judged one (`Sim(Shut())._machine.judged` is empty).
+
+**Generator** (`tools/generate_machine_corpus.py`): `DOCUMENT_KEYS`
+names `machine`; each document also carries `root`, the published tree
+without each node's `model` and `mtime` (`TREE_OMITTED`: what the
+producer and the checkout decide), so a runtime reads which inputs a
+part's position reads; `_memory_of` reads the motors and plays off the
+document's `rates` and `plays` (it read the fixture's class, the
+document publishing neither); the module `repeated` and the scenario
+`Soroban` (`earth_2` to 2.5 and `earth_9` to 4 together, one run of a
+second: `earth_9` halted at `Column 9.earth_beads-3.travel` high,
+`blocked`, `earth_2` `completed`); a census feature of its own, 'a
+signal halted at a stop on a repeated part' (a stop whose coordinate has
+a segment that is not an identifier), and its guard test.
+
+**Whether the corpus has a step that takes a snapshot**: it has, and
+had: `{"snapshot": "<name>"}` saves the bank under a name, `{"restore":
+"<name>"}` restores it (Counter, the bounds' scripts, SwitchMotor across
+a motor's memory, BoundedTrain across a play's); a snapshot step is
+recorded as the bank after it.
+
+**Regenerated** (`PYTHONPATH=$PWD python tools/generate_machine_corpus.py`):
+44 scenarios over 44 machines, 236 steps, 337765 bytes. Against the
+corpus before (`.../scratchpad/p4/corpus_before.json`): every machine's
+`script` and `requests` (every bank, run, commit, stop, signal and
+refusal) identical, byte for byte as JSON; Soroban added; every identity
+changed (the `clock time` line, and the rate and play lines); the
+`bindings` and `commits` of the ten motor machines changed only by the
+travel, now a shared binding the commits' levels and the part's
+placement both read; `rates` published on those ten, `plays` on
+BoundedTrain. No refused run at a judged range.
+
+**Green**: `tests/test_machine_corpus.py` 59 passed, 436 subtests, one
+failed: `CorpusDocumentAgreesWithTheGoldenTest` (the Calculator's golden
+document, regenerated in 4.5). New, passing:
+`test_a_runtime_reads_off_the_tree_what_the_engine_does` -- for each of
+the 44 machines, the inputs read off the corpus's own tree by the rule
+of "What the document says" equal the engine's `_position_reads`.
+Rewritten: `SignalInventoryTest.test_two_signals_moving_together` and
+`test_a_halt_of_one_of_two_signals` also leave out Soroban, which covers
+both now.
+
+Not copied into the viewer (its builder's work).
+
+## 4.4 The commands' instants, the framework's side
+
+What was left of ruling 10 after task 3.8 (which made `set_keyframe`,
+and so `snapshot --time`, run the machine from rest): the command's own
+check of `--time` (it refused anything outside 0..1), the directive's
+`:t:` (the same check) and `:autoplay:`, and `export --fps`/`--frames`.
+
+**Red** (written before the code was touched):
+
+    pytest tests/test_snapshot.py tests/test_sphinx_ext.py tests/test_export.py -q -k '...'
+    9 failed, 4 passed
+    E   SystemExit: 1                                  (snapshot --time 1.5 and 3600)
+    E   invalid option value: (option: "t"; value: '2.5') expected a value between 0 and 1.
+    E   AssertionError: ':autoplay:' not found in ''   (:autoplay: no accepted silently)
+    E   AssertionError: TypeError not raised           (export_node(..., fps=12, frames=60))
+    E   AssertionError: 30 is not None                 (the command's --fps default)
+    E   AssertionError: '--fps' not found in 'Error: Viewer bundle not found ...'
+
+**The OpenSCAD text is static** (design "Open Questions", item 4):
+`SnapshotIntegrationTest.test_the_openscad_text_is_the_machine_at_its_instant`
+on a new fixture `tests/flat_project/turning.py` (`on = Driver(default=1)`,
+`on.drives(arm.turn, rate=6)`), through `Snapshot._load_and_prepare_node`
+with the OpenSCAD viewer: at `--time 0` the arm stands at 0 and at
+`--time 2.0` at 12 degrees, the text written being
+
+    rotate(a = 12.0, v = [0, 0, 1]) {
+    	cube(size = [20, 2, 2]);
+    }
+
+with no `$t` anywhere. It passed on first run: task 3.8's `set_keyframe`
+already runs the machine before the viewer presents it, so this test
+shows and pins it (it was not red).
+
+**Built.** `machinome snapshot --time`: elapsed seconds, any finite
+number not below 0 (help text says so); `machinome/sphinx.py`: `:t:` the
+same, verbatim into `?t=`; `:autoplay:` refused naming `:t:` (Sphinx's
+"invalid option value" warning carries the message); `machinome export
+--fps`/`--frames`: hidden options kept only to be refused before
+anything is loaded or the viewer is asked, naming `snapshot --time`,
+`?t=` and `:t:`; `export_node` takes no `fps` or `frames`. The two
+messages live in the table of refusals (`refusals.export_pacing`,
+`refusals.directive_autoplay`). `machinome viewer capture --time` and the
+page's `?t=` and `?autoplay=` are the viewer's (its tasks 4.12, 4.13).
+
+**Green**: `tests/test_snapshot.py`, `tests/test_sphinx_ext.py`,
+`tests/test_export.py`, `tests/test_machine_refusals.py`: 182 passed, 60
+subtests, 1 failed, the expected
+`test_load_and_prepare_for_the_web_viewer_writes_no_root_scad` (no viewer
+bundle on the bench). Rewritten: `test_time_invalid_above_one` and
+`test_time_invalid_two` (0..1 refused) become
+`test_time_is_elapsed_seconds_beyond_one` and
+`test_a_time_that_is_not_finite_is_refused`;
+`test_time_and_autoplay_options` becomes `test_time_is_elapsed_seconds`
+and `test_autoplay_is_refused_naming_what_to_write`;
+`test_invalid_time_option_warns` uses `:t: -1`;
+`test_manifest_has_format_and_animation_defaults` and
+`test_animation_parameters_are_configurable` become
+`test_manifest_is_the_one_form_with_no_animation` and
+`test_the_export_takes_no_animation_parameters`; the CLI defaults test
+reads `None` for the two refused options.
+
+## 4.5 The framework's committed exports regenerated
+
+`docs/_exports`: seven directories (28 files). Before starting: six are
+regenerated with `machinome export <model> --no-widget` (the tutorial's
+`c01`, `c02`, `c04`, `c05`, `c09` from `docs/tutorial/`, the spinner from
+`tests/spinner_project/spinner.py`), CadQuery and SolidPython builds of a
+handful of parts, mostly cached under `docs/tutorial/_build`: expected a
+few minutes, run as the one heavy process. `counter-08` cannot be: its
+model, `docs/tutorial/counter/c08_running.py`, declares
+`time = Time.running()`, which is refused (task 3.7); the chapter is
+rewritten with the manual (task 6.1), and its export with it.
+
+Ran in 20 s. The first pass wrote a `source` record (the bench is a Git
+work tree) and refused `c09`: `docs/tutorial/counter/c09_clocked.py`
+imports its `Crank` from `c08_running.py`, whose `Time.running()` is
+refused on import. `counter-09` was put back as committed (from the copy
+taken first, `.../scratchpad/p4/exports_before/`), and the five others
+exported again with `GIT_CEILING_DIRECTORIES` above the package, so no
+`source` record is written, as before. Against the copies taken first:
+each manifest loses `animation`, gains `states` and `machine`, declares
+17; every tree node's operations, model and colour unchanged in the four
+counters; the piece ids of `pieces` changed and nothing else in them
+(sizes, volumes, model paths equal); no counter STL changed. The spinner
+export is of `tests/spinner_project/spinner.py` as it stands since task
+3.7 (blades turned by motors, `SpinningBlade`), so its tree, drivers,
+bindings and its blade's STL (`blade-SpinningBlade-12706701e906.stl` in
+place of `blade-Blade-b300137c3d8c.stl`) are new. **Left as committed,
+for task 6.1**: `counter-08` and `counter-09`, whose models the manual's
+rewrite of chapters 8 and 9 changes; they are version 5 and 8 documents
+the new viewer refuses.
+
+The other committed documents, each compared with what it held:
+
+- `tests/machine_documents/*.json` (the five golden documents,
+  regenerated through the test's own `published` and `normalized`): each
+  loses `animation` and `clocked` and gains `machine`; `version` 17; the
+  block's `clock` (`"time"`) and `identity` changed, `rates` and `plays`
+  added; the pendulum (`Regulator`, whose clock is a motor) also gains
+  `bindings` and its tree reads the motor's travel and commits read it
+  through a binding.
+- `tests/fixtures/export_outside_a_repository.json`
+  (`test_export_source`, written by the test's own `export`): loses
+  `animation`, gains `states` and `machine`, `version` 17.
+- The digests: `test_model_app.P4_SHA256` (`20ab7123…`),
+  `test_export_one_layer.WHOLE_SHA256` (`cdea27d1…`),
+  `test_layers.UNTAGGED_SHA256` (`dd4e5fca…`), each the value its test
+  computes now, the documents being the one form.
+- The expression parity fixture: `tests/expression_type_golden.py
+  --check` raised inside the symbolic walk (`TypeError: coil cannot be
+  evaluated: its port 'height' is bound to the expression ...`, the SCAD
+  text of a flexible part asked for in symbolic mode). It now reads the
+  operations' texts in symbolic mode and the SCAD text at rest, the
+  OpenSCAD text being static. Its check before regenerating, 13 of 17
+  values different: each operation text 3 characters longer per read of
+  the fixture's driver `cycle` where it read `$t` (task 3.7's fixture),
+  the bindings likewise, the document (version 4 to 17, with its
+  machine), and the SCAD texts (now the rest pose). Regenerated
+  `tests/data/expression_type_golden.json`; `--check`: 17 values, 0
+  differences.
+- Exception 2, the viewer's fixtures the framework's tests read:
+  `state-color` (`python -m tests.color_project.export_fixtures`) and
+  `conditional` (`python -m tests.when_project.export_fixtures`), every
+  document version 17 with its `machine`; renamed with it: the classes
+  `Stated`, `InvalidStated`, `StatedColor` of `tests/color_project/model.py`,
+  the folders `stated`, `invalid-stated`, `stated-color` (the old three
+  removed), the receipts' `machine_identity`. The colour script imported
+  `Running`, which task 3.7 removed from the model, so it no longer ran:
+  the `running` entry is dropped from the script (the viewer's committed
+  `state-color/running` folder is left, its receipt entry gone). Their
+  exemptions in `tests/test_machine_names.py` are removed.
+
+"The manual's embedded models open in the new viewer" is not checked:
+the viewer cannot open version 17 yet (its task 4.1). Left so.
+
+Fixed after the first whole-suite run (27 failed, 5037 passed, 56
+skipped, 14208 subtests, `.../scratchpad/p4/whole.txt`), each a test
+reading the old form, a fixture of it, or a change of this task:
+
+- `tests/base_documents/mate_free_arm.json`, `mated_elbow_machine.json`,
+  `mated_shoulder_machine.json` (`test_mates`): regenerated through the
+  test's `published`; each loses `animation`, gains `states` and
+  `machine`, version 17; trees unchanged.
+- `test_markings.ByteIdentityTest.published` compiles the machine and
+  passes it (the body refuses one without); `marked['animation']`
+  compared becomes the two documents' keys compared.
+- `test_build_lock...test_export_releases_the_lock_after_building` and
+  `test_builder_lifecycle...test_document_construction_failure_preserves_previous_error`
+  publish a `Mock` node and stop at `serialize_node`; `compiled_machine`
+  now runs before it on every node, so they patch it to `(None, None)`.
+- Version numbers: `test_builder_lifecycle` (2, and `animation`),
+  `test_expression_graphs` (4), `test_model_app` (8), `test_markings` (2).
+- `test_export_source`: the export now warns that the installed viewer
+  cannot read version 17; the two byte tests ignore that one warning
+  (`unrelated_warnings`) and still refuse any other.
+- `test_core_names_no_scad`: a comment of `manager/snapshot.py` reworded.
+- `test_docs_exports...test_the_extension_loads_no_cad_runtime`: the
+  extension may import nothing of the framework but its seam, so the
+  `:autoplay:` message is spelled in `machinome/sphinx.py` itself and
+  not in the table of refusals (a difference from design section 22's
+  "the table lives in one module": a directive's word, refused where the
+  directive reads it).
+
+Not fixed, and not this task's: `test_release_records...test_the_sdist_carries_what_the_manual_s_build_reads`
+lists `docs/_exports/spinner/models/spinner_project/blade-Blade-b300137c3d8c.stl`,
+which git still tracks and the regeneration deleted: it goes green when
+the deletion and the new STL are committed. The bench has no viewer
+bundle (`widget/dist` absent since 13:55 today, before this work began):
+`test_model_app` `e1`, both `e2`, `x1`, both `x2`, `test_layers...x1` and
+`test_snapshot...writes_no_root_scad` fail on `WidgetBundleMissing`.
+
+**Exception 3, the widget's suite** (`npx --no-install vitest run`, once):
+**3 files failed, 86 passed, 1 skipped; 3 tests failed, 2445 passed, 2
+skipped**, one unhandled error (it gave 89 files and 2491 tests passed
+before): `src/color.test.ts` and `src/conditional.test.ts` fail to load
+(`state-color/clocked/manifest.json` renamed to `stated/`); in
+`src/draw-on-change.test.ts` three tests (I1, O1, S0 on
+`state-color/posed`) and the unhandled error refuse "document version 17,
+which this viewer does not render". The vitest worker's `Timeout calling
+"onTaskUpdate"` was printed as before.
+
+**The whole framework suite, at the end** (once more after the fixes,
+20 min, `.../scratchpad/p4/whole2.txt`): **11 failed, 5051 passed, 56
+skipped, 14219 subtests passed**. The eleven: the tutorial's two
+(`test_every_chapter_builds`, `test_every_companion_test_passes`:
+chapters 8 and 9 still declare `Time.running()`, task 6.1); the seven of
+the missing viewer bundle (`test_model_app` `e1`, both `e2`, `x1`, both
+`x2`; `test_layers...x1`) and `test_snapshot...writes_no_root_scad`
+(the same bundle); `test_release_records...sdist` (the deleted spinner
+STL git still tracks, until committed). The simulation suite: **1011
+passed, 1238 subtests**; `tests/test_machine_cost.py` 6 passed, 26
+subtests, every counter as recorded.
+
+4.5 is left unticked: `counter-08` and `counter-09` wait for the
+manual's chapters (6.1), and "the manual's embedded models open in the
+new viewer" for the viewer's loader of version 17.
+
+## Review of tasks 4.1 to 4.5 (21 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree
+(the index untouched). Outside `packages/machinome/` it changed what its
+assignment allowed and nothing else: three lines of the viewer's
+`stage.py`, and the viewer's `state-color` and `conditional` fixtures.
+
+Run again: the simulation suite, **1011 passed, 1238 subtests**. The whole
+suite is the builder's run of its final tree, read from its output: 11
+failed, 5051 passed, 56 skipped. The eleven, and why each is expected:
+
+- the tutorial's two (chapters 8 and 9, task 6.1);
+- eight that export or open a page and find no viewer bundle
+  (`WidgetBundleMissing`): the two of every earlier run and six more that
+  were SKIPPED until this review's session copied the JavaScript
+  dependencies onto the bench at 13:55 (71 skipped then, 56 now). The
+  bundle is not built on the bench, and one built today would refuse
+  version 17: they go green with the viewer's loader (its group 4);
+- `test_release_records`' source archive test, which reads git's list of
+  files: green once this tree is committed (checked after the commit).
+
+Accepted as built. Written from "What the document says, decided in task
+4.1" into the `export` delta, which the builder rightly left alone: the
+keys of a `rates` entry and of a `plays` entry, a control's `unit` and
+`domain`, a commit's sources naming a motor's part, the tree in the
+corpus's documents; and the plays requirement's placement, which still
+carried the formula found wrong in task 2.7. Design "Open Questions" item
+6 is marked settled, and section 22 says where the one refusal outside
+the table is worded.
+
+Task 4.5 stays unticked for what it cannot do yet: the exports of the
+tutorial's chapters 8 and 9 (task 6.1) and opening the manual's models in
+a viewer that reads version 17.
+
+For the viewer's next builder: the builder's list "What the viewer must
+regenerate or change", and the three widget test files that fail on the
+regenerated fixtures (`src/color.test.ts`, `src/conditional.test.ts`,
+`src/draw-on-change.test.ts`).

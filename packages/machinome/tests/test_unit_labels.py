@@ -653,7 +653,7 @@ class PublicationTest(BaseNodeTest):
         self.assertIs(type(drivers['digit']['unit']), str)
         published = document(counting())
         self.assertEqual(published['states']['count']['unit'], 'cycle')
-        bounds = published['clocked']['bounds']
+        bounds = published['machine']['bounds']
         self.assertTrue(bounds)
         for entry in bounds:
             self.assertEqual(entry['unit'], 'mm')

@@ -1,8 +1,4 @@
 {
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
   "bindings": [
     {
       "expression": "(6.0 * setting)",
@@ -161,7 +157,62 @@
       "name": "_b38"
     }
   ],
-  "clocked": {
+  "drivers": {
+    "crank": {
+      "default": 0,
+      "dtype": null,
+      "range": null,
+      "scale": null,
+      "unit": "deg"
+    },
+    "feed": {
+      "default": 0.0,
+      "dtype": null,
+      "range": null,
+      "scale": null,
+      "unit": "mm"
+    },
+    "operand": {
+      "default": 1,
+      "dtype": "int",
+      "range": [
+        0,
+        9
+      ],
+      "scale": null,
+      "unit": null
+    },
+    "ring": {
+      "default": 0.0,
+      "dtype": null,
+      "range": null,
+      "scale": null,
+      "unit": "deg"
+    },
+    "setting": {
+      "default": 0.0,
+      "dtype": null,
+      "range": null,
+      "scale": null,
+      "unit": "digit"
+    }
+  },
+  "format": "machinome-export",
+  "instructions": {
+    "Set four": {
+      "duration": 0.5,
+      "targets": {
+        "operand": 4
+      }
+    },
+    "Stroke": {
+      "by": {
+        "crank": 360.0
+      },
+      "duration": 2.0
+    }
+  },
+  "machine": {
     "bounds": [
       {
         "bound": "(6.0 * floor(_b33))",
@@ -279,7 +330,7 @@
         "value": "_b0"
       }
     ],
-    "clock": null,
+    "clock": "time",
     "commits": [
       {
         "at": {
@@ -418,67 +469,14 @@
         ]
       }
     ],
-    "identity": "d54b6b7956d61038abbe2706844ab799d9c42a2a9d930e3ae87060d17dd0cecd",
+    "identity": "38962dd8c09844cfcca0e8c1c5815fe764a45e86a2ac5750c8b1fee44203d3b4",
     "limits": {
       "crossing_tolerance": 1e-12,
       "max_crossings": 1000
     },
-    "own": "_own"
-  },
-  "drivers": {
-    "crank": {
-      "default": 0,
-      "dtype": null,
-      "range": null,
-      "scale": null,
-      "unit": "deg"
-    },
-    "feed": {
-      "default": 0.0,
-      "dtype": null,
-      "range": null,
-      "scale": null,
-      "unit": "mm"
-    },
-    "operand": {
-      "default": 1,
-      "dtype": "int",
-      "range": [
-        0,
-        9
-      ],
-      "scale": null,
-      "unit": null
-    },
-    "ring": {
-      "default": 0.0,
-      "dtype": null,
-      "range": null,
-      "scale": null,
-      "unit": "deg"
-    },
-    "setting": {
-      "default": 0.0,
-      "dtype": null,
-      "range": null,
-      "scale": null,
-      "unit": "digit"
-    }
-  },
-  "format": "machinome-export",
-  "instructions": {
-    "Set four": {
-      "duration": 0.5,
-      "targets": {
-        "operand": 4
-      }
-    },
-    "Stroke": {
-      "by": {
-        "crank": 360.0
-      },
-      "duration": 2.0
-    }
+    "own": "_own",
+    "plays": [],
+    "rates": []
   },
   "root": {
     "children": [
@@ -681,5 +679,5 @@
       "unit": null
     }
   },
-  "version": 8
+  "version": 17
 }

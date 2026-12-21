@@ -266,6 +266,8 @@ class LockParticipantsTest(TestCase):
             held=lock_is_held(self.build_dir))
 
         with patch.dict(os.environ, {'SOLID_BUILD_DIR': self.build_dir}), \
+             patch('machinome.core.export.compiled_machine',
+                   return_value=(None, None)), \
              patch('machinome.core.export.serialize_node',
                    side_effect=RuntimeError('stop after the build')):
             with self.assertRaises(RuntimeError):

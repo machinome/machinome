@@ -316,7 +316,7 @@ class EventsOnTheClockTest(BaseNodeTest):
         event level's crossings are merged by `_deduplicated` and a
         jumped constraint level's cuts are folded by `JumpPlan.cuts`,
         both inside the SHARED locator, both by that constant. So the
-        module now NAMES it -- to PUBLISH it as `clocked.limits`, so a
+        module now NAMES it -- to PUBLISH it as `machine.limits`, so a
         consumer cannot silently differ from the producer -- and names
         it in no other place: the import and the published object, and
         nothing on the request path.

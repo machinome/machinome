@@ -1496,15 +1496,20 @@ class ByteIdentityTest(BaseNodeTest):
     """
 
     def published(self, node):
+        from machinome.core.serializer import compiled_machine
+
         bind_declared_defaults(node)
         node.assemble()
-        with symbolic_document(node) as (declarations, instructions):
+        machine, bank = compiled_machine(node)
+        with symbolic_document(node, machine) as (declarations,
+                                                  instructions):
             root = serialize_node(
                 node, lambda rigid: os.path.basename(rigid.stl_file),
                 graph_values=True,
                 marking_path=marking_reference)
             body = document_body(node, root, drivers_table(declarations),
-                                 instructions_table(instructions))
+                                 instructions_table(instructions),
+                                 initial=bank, machine=machine)
         body['root'] = root
         return body
 
@@ -1524,7 +1529,7 @@ class ByteIdentityTest(BaseNodeTest):
         document = self.published(PlainBench())
 
         self.assertEqual(document['format'], 'machinome-export')
-        self.assertEqual(document['version'], 2)
+        self.assertEqual(document['version'], 17)
         self.assertNotIn('program', document)
         self.assertNotIn('bindings', document)
 
@@ -1544,7 +1549,7 @@ class ByteIdentityTest(BaseNodeTest):
 
         self.assertEqual(marked['version'], plain['version'])
         self.assertEqual(marked['format'], plain['format'])
-        self.assertEqual(marked['animation'], plain['animation'])
+        self.assertEqual(list(marked), list(plain))
         for entry in self.walk(marked['root']):
             with self.subTest(node=entry['name']):
                 self.assertEqual(set(entry) - {'markings'},

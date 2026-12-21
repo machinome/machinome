@@ -18,10 +18,6 @@ Python module and every directory, a module's name being an identifier
 too. A JSON file is a published document or the conformance corpus,
 whose form changes with the document's.
 
-Two spellings are left to that change, each of the published document
-and not of the code: the quoted name of the document's block, and the
-constant naming the version a document with that block declares.
-
 The names a test writes are imported from `machinome.simulation`, and
 what a run returns and raises from nowhere: that is read here too.
 """
@@ -49,40 +45,24 @@ SPELLED = frozenset((
     'tests/test_machine_names.py',
 ))
 
-#: What the published document still spells: the quoted name of its
-#: block, and the constant of the version that declares it.
-DOCUMENT = re.compile(
-    '[\'"`]clock' 'ed[\'"`.]|CLOCK' 'ED_DOCUMENT_VERSION')
-
 #: Names another package's committed files still hold, by the file of
-#: this one that spells them: the fixture classes and the folders of the
-#: documents the viewer keeps and the framework's tests compare with
-#: byte for byte (a class's name is in its machine's identity), the
-#: receipt's field naming the identity, the page of the manual a chapter
-#: is, the class of the viewer's panel a page is read for, and the names
-#: the viewer's capture stage calls the document's producer by. Each goes
-#: when the viewer's fixtures, its page and its stage, and the manual,
-#: are written for the one document.
+#: this one that spells them: the page of the manual a chapter is and the
+#: manual's pages the examples and the viewer's section list, the class
+#: of the viewer's panel a page is read for, the old block's name the
+#: viewer's seam is read for, and the folder and receipt field of the
+#: viewer's `materials` fixtures. Each goes when the manual, the viewer's
+#: page and seam, and those fixtures are written for the one document.
 PINNED = {
-    'tests/color_project/model.py':
-        r'\b(Clock' r'ed|InvalidClock' r'ed|Clock' r'edStateColor)\b',
-    'tests/color_project/export_fixtures.py':
-        r'\b(Clock' r'ed|InvalidClock' r'ed|Clock' r'edStateColor|clock'
-        r'ed_identity|invalid-clock' r'ed|clock' r'ed-state)\b',
-    'tests/when_project/export_fixtures.py': r'\bclock' r'ed_identity\b',
-    'tests/test_when.py':
-        r'\b(Clock' r'ed|InvalidClock' r'ed|Clock' r'edStateColor|invalid-clock'
-        r'ed|clock' r'ed-state)\b',
-    'tests/test_material_document.py':
-        r'\b(Clock' r'ed|InvalidClock' r'ed|Clock' r'edStateColor)\b',
-    'tests/test_state_color.py':
-        r'\b(Clock' r'ed|InvalidClock' r'ed|Clock' r'edStateColor)\b',
-    'tests/test_docs_structure.py': r'\b09-clock' r'ed\b',
+    'tests/test_docs_structure.py':
+        r'\b09-clock' r'ed\b|\'clock' r'ed\'',
+    # The seam's test reads the viewer's seam for the old block's name.
+    'tests/test_viewer_report.py': r"\('clock" r"ed', ",
     'tests/test_model_app.py': r'\bclock' r'ed-controls\b',
-    # What the viewer package's capture stage calls the producer by.
-    'machinome/core/serializer.py':
-        r'^def compiled_clock' r'ed\(node\):$|\bclock' r'ed=None\b'
-        r'|\bif clock' r'ed is not None:$|= clock' r'ed$',
+    # The folder and receipt field of the viewer's `materials` fixtures,
+    # which no test of this package reads and this change does not
+    # regenerate.
+    'tests/materials_project/export_fixtures.py':
+        r"'clock" r"ed'(?: in result)?",
 }
 
 #: Files whose text is not read: binaries, and JSON documents.
@@ -119,7 +99,7 @@ def offences():
             continue
         pinned = PINNED.get(relative)
         for number, line in enumerate(text.splitlines(), 1):
-            read = DOCUMENT.sub('', line)
+            read = line
             if pinned is not None:
                 read = re.sub(pinned, '', read.strip())
             if IDENTIFIERS.search(read):

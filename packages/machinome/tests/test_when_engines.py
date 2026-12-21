@@ -289,9 +289,9 @@ class VersionTest(BaseNodeTest):
 
     def test_a_posed_placement_chosen_by_a_driver(self):
         result = published_of(Placed)
-        self.assertEqual(result['version'], 15)
+        self.assertEqual(result['version'], 17)
         self.assertNotIn('program', result)
-        self.assertNotIn('clocked', result)
+        self.assertIn('machine', result)
         operation = result['root']['children'][0]['operations'][0]
         self.assertEqual(operation[1][0], '((lever > 0.5) ? 10 : 0)')
 
@@ -302,20 +302,20 @@ class VersionTest(BaseNodeTest):
     def test_a_machine_with_and_without_a_state_keeps_its_payload(self):
         from .when_project.model import Bench, Lamp
 
-        for cls, payload in ((Lamp, None), (Bench, 'clocked')):
+        for cls in (Lamp, Bench):
             with self.subTest(kind=cls.__name__):
                 result = published_of(cls)
-                self.assertEqual(result['version'], 15)
-                self.assertEqual('program' in result, payload == 'program')
-                self.assertEqual('clocked' in result, payload == 'clocked')
+                self.assertEqual(result['version'], 17)
+                self.assertNotIn('program', result)
+                self.assertIn('machine', result)
 
     def test_a_colour_choice_alone_keeps_version_14(self):
         from .when_project.model import IdiomLamp, Lamp
 
         idiom = published_of(IdiomLamp)
         written = published_of(Lamp)
-        self.assertEqual(idiom['version'], 14)
-        self.assertEqual(written['version'], 15)
+        self.assertEqual(idiom['version'], 17)
+        self.assertEqual(written['version'], 17)
         self.assertEqual(written['root']['children'][0]['color'],
                          idiom['root']['children'][0]['color'])
         self.assertEqual(set(written['root']['children'][0]['color']),

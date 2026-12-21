@@ -398,7 +398,7 @@ class UnreadableDocumentRefusalTest(TestCase):
             with self.assertRaises(ViewerError) as raised:
                 web.present(self.running, self.build_dir)
         message = str(raised.exception)
-        self.assertIn('document version 8', message)
+        self.assertIn('document version 17', message)
         self.assertIn('the installed web viewer renders 1, 2, 3, 4', message)
         self.assertIn('0.1.0', message)
         self.assertIn('--viewer open' 's' 'cad', message)
@@ -406,13 +406,13 @@ class UnreadableDocumentRefusalTest(TestCase):
         self.assertEqual(self.siblings(), before)
 
     def test_a_viewer_that_can_read_it_stages_as_before(self):
-        bundle, versions, identity = self.reading(list(range(1, 12)))
+        bundle, versions, identity = self.reading(list(range(1, 18)))
         with bundle, versions, identity:
             staging = stage_module.stage(self.running, self.build_dir)
         self.addCleanup(web.withdraw, staging)
         with open(os.path.join(staging, 'viewer.json')) as handle:
             document = json.load(handle)
-        self.assertEqual(document['version'], 8)
+        self.assertEqual(document['version'], 17)
 
     def test_a_baked_capture_publishes_no_controls(self):
         """A capture BAKES one instant: its tree holds numbers rather
@@ -429,7 +429,7 @@ class UnreadableDocumentRefusalTest(TestCase):
         bind_declared_defaults(controlled)
         controlled.assemble()
         controlled.build_stls()
-        bundle, versions, identity = self.reading(list(range(1, 12)))
+        bundle, versions, identity = self.reading(list(range(1, 18)))
         with bundle, versions, identity:
             staging = stage_module.stage(controlled, self.build_dir)
         self.addCleanup(web.withdraw, staging)
@@ -438,14 +438,17 @@ class UnreadableDocumentRefusalTest(TestCase):
 
         self.assertNotIn('controls', document)
         self.assertEqual(document['instructions'], {})
-        self.assertLess(document['version'], 5)
+        self.assertEqual(document['version'], 17)
         self.assertNotIn('program', document)
 
-    def test_a_posed_model_is_unaffected(self):
-        bundle, versions, identity = self.reading([1, 2, 3, 4])
+    def test_a_model_with_no_state_stages_the_one_form(self):
+        """Every document is of the one form: a model with no `State`
+        stages version 17 with its machine, for a viewer reading it."""
+        bundle, versions, identity = self.reading([17])
         with bundle, versions, identity:
             staging = stage_module.stage(self.body, self.build_dir)
         self.addCleanup(web.withdraw, staging)
         with open(os.path.join(staging, 'viewer.json')) as handle:
             document = json.load(handle)
-        self.assertLess(document['version'], 5)
+        self.assertEqual(document['version'], 17)
+        self.assertEqual(document['machine']['commits'], [])

@@ -283,6 +283,21 @@ can move it, the rate's structural shape in that input. Every expression
 SHALL be written in the document's expression language and SHALL share the
 document's `bindings`.
 
+Each entry SHALL carry these keys: `sources`, qualified ids in written
+order, the driven part among them where the rate law reads it;
+`coordinate`, the driven part's qualified id, which no expression reads;
+`position`, the position law, or `null`; `rate`, the rate law, each of its
+switches standing as the memory id of its branch; `memory`, an object
+naming the ids `carried`, `since`, `rate` and `branches`, one branch per
+switch; `travel`, the expression of what the rate has carried by now, over
+those ids, the clock and the sources, which the part's placement reads and
+which is therefore one of the document's `bindings`; `switches`, one entry
+per switch of the rate law, each with its `primitive`, its `level` (which
+reads the part where the motor stands), its `branch` (the memory id) and
+its `shapes`, per input that can move the level as a commit's are, empty
+where only an event's write moves it; and `shapes`, the rate's shape in
+each declared input it reads, `affine`, `kinked` or `curved`.
+
 The memory ids SHALL be legal names of the expression language, minted so
 that they collide with no published id, as `own` is, and SHALL be listed in
 neither `drivers` nor `states`. They hold what the rate has carried, the
@@ -335,11 +350,13 @@ tree's own order, each publishing its source, its follower, `low` and
 follower's held position. The memory id SHALL be minted as a rate's are and
 listed in neither `drivers` nor `states`.
 
-The follower's published placement SHALL be the source plus `low` where the
-held position lies below it, the source plus `high` where the held position
-lies above it, and the held position otherwise — an expression over the
-bank and the memory id — so the tree poses with no knowledge of the
-relation. A consumer running the machine SHALL capture the held position at
+Each entry SHALL carry the keys `source` and `follower`, qualified ids,
+`low`, `high` and `held`, the memory id.
+
+The follower's published placement SHALL be
+`max(source - high, min(held, source - low))`, the source composed down the
+chain to its input — an expression over the bank and the memory id — so the
+tree poses with no knowledge of the relation. A consumer running the machine SHALL capture the held position at
 every capture instant of the source. The source SHALL be a driver or the
 follower of another play in one chain; any other source is refused at
 construction and SHALL never appear in a document.
@@ -374,7 +391,9 @@ such corpus.
 
 The fixture SHALL carry, per machine: its name; the published document's
 machine-bearing keys — `format`, `version`, `drivers`, `states`,
-`instructions`, `bindings` and `machine` — VERBATIM; and a SCRIPT of steps,
+`instructions`, `bindings` and `machine` — VERBATIM, with `root`, the
+document's tree less its models' files and their times, from which a
+runtime derives the inputs a part's placement reads; and a SCRIPT of steps,
 each a `signal`, a `run`, a `restore` or a `reset`. A run step SHALL record
 the whole result of the run — its two instants, every event committed in the
 order it happened with its relations, its targets and their new values, its
@@ -543,6 +562,8 @@ Each entry SHALL carry, in this order:
   poses.
 - `coordinate`: the name of the joint coordinate the control poses, its
   part's path of linked names and the joint's, joined by dots.
+- `unit`: that coordinate's declared unit, or `null`; and `domain`,
+  `rotational` or `translational`.
 - `axis`: the selected joint's axis, as three numbers in its interaction
   frame.
 - `origin`: a point on the selected joint's axis, as three numbers in that
@@ -1304,8 +1325,11 @@ Each `machine.commits` entry SHALL carry `sources` and `targets` as lists of
 qualified ids IN WRITTEN ORDER, `description` — the relation AS WRITTEN — and
 `stated_by`, the class that stated it, so a consumer's refusal names what a
 reader can find in the model. Every id in `sources` SHALL be a key of
-`drivers`, a key of `states` or the published clock; every id in `targets`
-SHALL be a key of `states`.
+`drivers`, a key of `states`, the published clock, or the `coordinate` of a
+`rates` entry, a part a motor moves; every id in `targets` SHALL be a key
+of `states`. Every expression the entry publishes SHALL read such a part
+through where the motor stands, so that no published expression names a
+part.
 
 `at` SHALL carry `primitive` — `floor`, `ceil`, `sign`, or one of the six
 comparisons — and `level`, the expression of the LEVEL QUANTITY whose surfaces

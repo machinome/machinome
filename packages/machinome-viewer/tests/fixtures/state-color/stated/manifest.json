@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 14,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
+  "version": 17,
   "drivers": {
     "independent": {
       "default": 0.0,
@@ -37,9 +33,9 @@
     }
   },
   "instructions": {},
-  "clocked": {
-    "identity": "c622e627ca74e3cc3cd65ef1ce401446b8501da553b2302c3c2c1da0fe31f23a",
-    "clock": null,
+  "machine": {
+    "identity": "95cbcac34d749623859b15d6d866db96c2236cb16d82cfc6cc40ffcf76ef4d5a",
+    "clock": "time",
     "own": "_own",
     "commits": [
       {
@@ -61,31 +57,33 @@
           "powered": "affine"
         },
         "description": "(powered, count) commits count",
-        "stated_by": "ClockedStateColor"
+        "stated_by": "Stated"
       }
     ],
     "bounds": [],
     "limits": {
       "crossing_tolerance": 1e-12,
       "max_crossings": 1000
-    }
+    },
+    "rates": [],
+    "plays": []
   },
   "root": {
-    "name": "ClockedStateColor",
+    "name": "Stated",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1794169617.0781124,
+    "mtime": 1797866043.921257,
     "operations": [],
     "children": [
       {
         "name": "glass",
         "type": "LeafNode",
         "color": {
-          "when": "(count > 0)",
+          "when": "(powered > 0.5)",
           "on": "#ffd978",
           "off": "#e5dfce"
         },
-        "mtime": 1794169617.0781124,
+        "mtime": 1797866043.921257,
         "operations": [
           [
             "t",
@@ -122,7 +120,7 @@
     }
   ],
   "source": {
-    "revision": "d7884a33b942dc9f57ba605eb5490b78ebbdb4d2",
+    "revision": "02cc0644095b0fc3229d52c3fb002803a9d4c320",
     "dirty": true
   }
 }

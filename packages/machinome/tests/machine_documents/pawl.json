@@ -1,8 +1,4 @@
 {
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
   "bindings": [
     {
       "expression": "(units + 1)",
@@ -33,7 +29,18 @@
       "name": "_b6"
     }
   ],
-  "clocked": {
+  "drivers": {
+    "crank": {
+      "default": 0,
+      "dtype": null,
+      "range": null,
+      "scale": null,
+      "unit": "deg"
+    }
+  },
+  "format": "machinome-export",
+  "instructions": {},
+  "machine": {
     "bounds": [
       {
         "bound": "(6.0 * floor(_b6))",
@@ -65,7 +72,7 @@
         "value": "crank"
       }
     ],
-    "clock": null,
+    "clock": "time",
     "commits": [
       {
         "at": {
@@ -92,24 +99,15 @@
         ]
       }
     ],
-    "identity": "f5e844fa74392c9700edd1f0a5a9e494784ebc2fb3fef145e258a5c2c3d3b56b",
+    "identity": "657cfbd21a18a9805b2ec280d3c7e435acae60cefaa7c2e58a7ebd8e4a86cdf5",
     "limits": {
       "crossing_tolerance": 1e-12,
       "max_crossings": 1000
     },
-    "own": "_own"
+    "own": "_own",
+    "plays": [],
+    "rates": []
   },
-  "drivers": {
-    "crank": {
-      "default": 0,
-      "dtype": null,
-      "range": null,
-      "scale": null,
-      "unit": "deg"
-    }
-  },
-  "format": "machinome-export",
-  "instructions": {},
   "root": {
     "children": [
       {
@@ -195,5 +193,5 @@
       "unit": null
     }
   },
-  "version": 8
+  "version": 17
 }

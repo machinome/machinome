@@ -9,7 +9,7 @@
       "name": "EndpointRelease",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "press": {
             "default": 6.442137473829186,
@@ -29,9 +29,9 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "5a7eccce486ae6d06255cfcf5c28917febec7564bff42f52a49f350a94c7e792",
-          "clock": null,
+        "machine": {
+          "identity": "de12843a7a5f24731f0777cff95e8271ba07b935ce881c7549bdfe4258d57ce1",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -60,7 +60,15 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Release",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": []
         }
       },
       "script": [
@@ -244,7 +252,7 @@
       "name": "Counter",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0,
@@ -303,9 +311,9 @@
             "expression": "(_b4 % 10)"
           }
         ],
-        "clocked": {
-          "identity": "4d35b58d096cd3a49feb0d547b519a5590aaeb6b18fa978d7f3fffe7a982d5b6",
-          "clock": null,
+        "machine": {
+          "identity": "97a22f9103fe8a914793e0f67b1b6c506bb8905b79da16ed35711b1c9443842d",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -337,7 +345,49 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Counter",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "units_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(36.0 * units)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "tens_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(36.0 * tens)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -766,7 +816,7 @@
       "name": "KinkedCounter",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0,
@@ -825,9 +875,9 @@
             "expression": "(_b4 % 10)"
           }
         ],
-        "clocked": {
-          "identity": "fef6e4c12444c2b13e69215591fd8646c32d43926f1905fbf9e0e12a6ea6c003",
-          "clock": null,
+        "machine": {
+          "identity": "419e8cc3cf0bbdf3c5aabc3394549c7ea233d49663637905d95ff2efeef18eb4",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -859,7 +909,49 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "KinkedCounter",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "units_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(36.0 * units)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "tens_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(36.0 * tens)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -983,7 +1075,7 @@
       "name": "Register",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0,
@@ -1121,9 +1213,9 @@
             "expression": "(210.0 + _b17)"
           }
         ],
-        "clocked": {
-          "identity": "8b2f2ba89a5462c0ade8d9e5d805c1d5975add629f32c36f853df4526e939845",
-          "clock": null,
+        "machine": {
+          "identity": "87946668df6a8a682debef8fd0c95dcc8dedd3a004581da2ffa519a6051574c9",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -1222,7 +1314,89 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Register",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "w0",
+              "type": "AssemblyNode",
+              "color": null,
+              "operations": [],
+              "children": [
+                {
+                  "name": "face",
+                  "type": "LeafNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "r",
+                      "(36.0 * w0.digit)",
+                      [
+                        0,
+                        0,
+                        1
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "w1",
+              "type": "AssemblyNode",
+              "color": null,
+              "operations": [],
+              "children": [
+                {
+                  "name": "face",
+                  "type": "LeafNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "r",
+                      "(36.0 * w1.digit)",
+                      [
+                        0,
+                        0,
+                        1
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "w2",
+              "type": "AssemblyNode",
+              "color": null,
+              "operations": [],
+              "children": [
+                {
+                  "name": "face",
+                  "type": "LeafNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "r",
+                      "(36.0 * w2.digit)",
+                      [
+                        0,
+                        0,
+                        1
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -1553,7 +1727,7 @@
       "name": "Clearer",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "ring": {
             "default": 0.0,
@@ -1590,9 +1764,9 @@
             "expression": "(10.0 + _b1)"
           }
         ],
-        "clocked": {
-          "identity": "50a4a6991e77f8ecd31216e3c28e706952310ac04af37b2c3a2a7e7cb74562de",
-          "clock": null,
+        "machine": {
+          "identity": "72b9d6d71cf4ff11ee9909820f58f225fec059513e8b8418493274f1a1d19ca0",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -1621,7 +1795,41 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Clearer",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "dial",
+              "type": "AssemblyNode",
+              "color": null,
+              "operations": [],
+              "children": [
+                {
+                  "name": "face",
+                  "type": "LeafNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "r",
+                      "(36.0 * dial.digit)",
+                      [
+                        0,
+                        0,
+                        1
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -1714,7 +1922,7 @@
       "name": "Pawl",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0,
@@ -1777,9 +1985,9 @@
             "expression": "(_own / 6.0)"
           }
         ],
-        "clocked": {
-          "identity": "f5e844fa74392c9700edd1f0a5a9e494784ebc2fb3fef145e258a5c2c3d3b56b",
-          "clock": null,
+        "machine": {
+          "identity": "657cfbd21a18a9805b2ec280d3c7e435acae60cefaa7c2e58a7ebd8e4a86cdf5",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -1841,7 +2049,65 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Pawl",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "units_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(36.0 * units)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "tens_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(36.0 * tens)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "crank_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "crank",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -1976,7 +2242,7 @@
       "name": "Stroke",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0,
@@ -2042,9 +2308,9 @@
             "expression": "(_b4 % 10)"
           }
         ],
-        "clocked": {
-          "identity": "c7c8ad07de9f5485fd2069d85f72417231fb12b489e33a271be8520c72c5309c",
-          "clock": null,
+        "machine": {
+          "identity": "9a0ddc38f536561a8dfe455d914c1337f260f4568635a7d88021b3d521c8b5d7",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -2111,7 +2377,64 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Stroke",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "units_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(36.0 * units)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "tens_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(36.0 * tens)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "plate",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "lift"
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -2319,7 +2642,7 @@
       "name": "ScaledStroke",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0,
@@ -2385,9 +2708,9 @@
             "expression": "(_b4 % 10)"
           }
         ],
-        "clocked": {
-          "identity": "6c3c645e804bacc472b76496f70819c86b870388adad44fc16ed8977793b1f13",
-          "clock": null,
+        "machine": {
+          "identity": "192ffbc8aa3811f7cd2c7c078d02ec95d9ca528fd7c4c53c072ff524637de46f",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -2454,7 +2777,64 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "ScaledStroke",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "units_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(36.0 * units)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "tens_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(36.0 * tens)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "plate",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "lift"
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -2515,7 +2895,7 @@
       "name": "Lock",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -2552,9 +2932,9 @@
             "expression": "(crank / 360)"
           }
         ],
-        "clocked": {
-          "identity": "4e4c28d92cd893d91115da94e4793c2b2975c789ab0671453c10d5f44fa63c79",
-          "clock": null,
+        "machine": {
+          "identity": "006eb234105cc54f9b77958917af8ec754a64a8378a52ea6565b0246caa14a5b",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -2644,7 +3024,48 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Lock",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "crank_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "crank",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "knob",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "_b0",
+                    "0"
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -2739,7 +3160,7 @@
       "name": "Kinked",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -2772,9 +3193,9 @@
             "expression": "(6.0 * selector)"
           }
         ],
-        "clocked": {
-          "identity": "b2dbb820c19f4ab1a3ec8bde7a43dee62eb29287439c57d951ff7c240c7f784f",
-          "clock": null,
+        "machine": {
+          "identity": "4332fc1bc4b06da9c0c6780afbe04b42c92d2f90595464772f8dd1bd9ba417e4",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -2825,7 +3246,48 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Kinked",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "crank_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "crank",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "knob",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "_b0",
+                    "0"
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -2931,7 +3393,7 @@
       "name": "Freeze",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -2988,9 +3450,9 @@
             "expression": "(54.0 - _own)"
           }
         ],
-        "clocked": {
-          "identity": "b4c68529a410fecf7ff5280838815e70726d1f8572a3f1773cf70d2c43d888b9",
-          "clock": null,
+        "machine": {
+          "identity": "45fcb8905335f9d5614297fbc5a7d31e2704d8126b8ae1d62e5e41014606f372",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -3106,7 +3568,48 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Freeze",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "crank_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "crank",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "knob",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "_b0",
+                    "0"
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -3322,7 +3825,7 @@
       "name": "Gate",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -3348,9 +3851,9 @@
             "expression": "(crank / 100.0)"
           }
         ],
-        "clocked": {
-          "identity": "7e2f0fb676b868735080fbd7928a19a23a52deca30464109f1347b4ac8943334",
-          "clock": null,
+        "machine": {
+          "identity": "1dd4f542e725bf57f57090402d1363137faba5504ba7cdcf9ae571bb127606bd",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -3414,7 +3917,32 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Gate",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "shutter",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "_b0",
+                    "0",
+                    "0"
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -3567,7 +4095,7 @@
       "name": "Shut",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -3593,9 +4121,9 @@
             "expression": "(crank / 100.0)"
           }
         ],
-        "clocked": {
-          "identity": "7a22d4f18f0668f27b64795f16fa4bf76028c6227a91c0d6997da3f94093a8a7",
-          "clock": null,
+        "machine": {
+          "identity": "3735cecfb9379c36fa80bed239e287d26e3e1c2da08f0a281a42dd76f3527691",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -3659,7 +4187,32 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Shut",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "shutter",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "_b0",
+                    "0",
+                    "0"
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -3701,7 +4254,7 @@
       "name": "SamePair",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -3734,9 +4287,9 @@
             "expression": "(crank - 100.0)"
           }
         ],
-        "clocked": {
-          "identity": "ef64a5d8abcf3b902e9bfe001681417a559edec6194261f9c3c950c536f76ed4",
-          "clock": null,
+        "machine": {
+          "identity": "a002635688d9709203b6d04ee0c0d95f1ca03b9703633ba6fe9bb5cd4538fbc2",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -3788,7 +4341,49 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "SamePair",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "a_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "a",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "b_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "b",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -3851,7 +4446,7 @@
       "name": "SwappedPair",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -3884,9 +4479,9 @@
             "expression": "(crank - 100.0)"
           }
         ],
-        "clocked": {
-          "identity": "312b75079e2a567cfe46aa6bb34ffb3cb0c4bd5121db3da08ca902d67189362a",
-          "clock": null,
+        "machine": {
+          "identity": "edf89b67877acbbabe6b93f0e87a988e950f3f2dda98ac0ec69803fb50e5d945",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -3938,7 +4533,49 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "SwappedPair",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "a_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "a",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "b_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "b",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -4001,7 +4638,7 @@
       "name": "UlpPair",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -4028,9 +4665,9 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "4c8c956ab5003857bec3eef16b17d9c5b909c10e2e09fab41950003c25eba62b",
-          "clock": null,
+        "machine": {
+          "identity": "b93b977a815a69f596ec056d0046e7e840753fd972a787fdc8c536e218a74cf6",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -4082,7 +4719,49 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "UlpPair",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "a_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "a",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "b_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "b",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -4155,7 +4834,7 @@
       "name": "Strict",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -4175,9 +4854,9 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "5c2f01c4b02df38a73fca9d8942acc463d19b9dfa45de00475b7f40fd8e26849",
-          "clock": null,
+        "machine": {
+          "identity": "4b93ea73980289d0d02cc92fa23a24d13e00bff49caae05cbfb4d2277a1e874e",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -4206,7 +4885,33 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Strict",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "a_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "a",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -4424,7 +5129,7 @@
       "name": "NonStrict",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -4444,9 +5149,9 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "42b46bd70ae29b981d8b1ba931491e8d27820f033d6d9eeec6bc48e2b5b2a4b1",
-          "clock": null,
+        "machine": {
+          "identity": "0541b9e50b931bcf1a8bae8d1a6596ecfd6d95a9abe2dabb9d167d3537e6b5cc",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -4475,7 +5180,33 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "NonStrict",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "a_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "a",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -4568,7 +5299,7 @@
       "name": "Regulator",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "engaged": {
             "default": 1,
@@ -4598,9 +5329,35 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "1c2673556f404f30e084a69b449f5a558e56fcb4eb87a836565700c5ae96092c",
-          "clock": null,
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(1 * gravity)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(_rate0_rate + _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b0 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b3 / 2.0)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_rate0_carried + _b4)"
+          }
+        ],
+        "machine": {
+          "identity": "0081565c42dd8d40772b718d10ae1465117805a4e946788ac3ab391a097d0ccc",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -4614,7 +5371,7 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "(((_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * gravity))) / 2.0)) + 0.5) / 1.0)"
+                "level": "((_b5 + 0.5) / 1.0)"
               },
               "law": [
                 "(count + engaged)"
@@ -4631,7 +5388,77 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [
+            {
+              "sources": [
+                "gravity"
+              ],
+              "coordinate": "wheel.turn",
+              "position": null,
+              "rate": "_b1",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b5",
+              "switches": [],
+              "shapes": {
+                "gravity": "affine"
+              }
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "Regulator",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "wheel",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b5",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ],
+                [
+                  "t",
+                  [
+                    "0.0",
+                    "0.0",
+                    "30.0"
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "bob",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(12.0 * sin(((360.0 * _b5) / 2.0)))",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -4780,7 +5607,7 @@
       "name": "Lift",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "engaged": {
             "default": 1,
@@ -4817,9 +5644,35 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "94a0f02d0986c80a832da030eee5ab4eb0e9d5b00910d8be5c9cb2423ebf1ebf",
-          "clock": null,
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(1 * gravity)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(_rate0_rate + _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b0 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b3 / 2.0)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_rate0_carried + _b4)"
+          }
+        ],
+        "machine": {
+          "identity": "972ee39605d2971124404357fe322ac9de974824a569334bec292b01276eeded",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -4833,7 +5686,7 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "(((_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * gravity))) / 2.0)) + 0.5) / 1.0)"
+                "level": "((_b5 + 0.5) / 1.0)"
               },
               "law": [
                 "(count + engaged)"
@@ -4885,7 +5738,84 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [
+            {
+              "sources": [
+                "gravity"
+              ],
+              "coordinate": "wheel.turn",
+              "position": null,
+              "rate": "_b1",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b5",
+              "switches": [],
+              "shapes": {
+                "gravity": "affine"
+              }
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "Lift",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "wheel",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b5",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "bob",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(12.0 * sin(((360.0 * _b5) / 2.0)))",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "plate",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "lift"
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -5026,7 +5956,7 @@
       "name": "ClockAlone",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "gravity": {
             "default": 1.0,
@@ -5049,9 +5979,35 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "1774d501103f9bce8408a54b215b35e2f5b81769dbf632ab19c0158b87f50228",
-          "clock": null,
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(1 * gravity)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(_rate0_rate + _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b0 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b3 / 2.0)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_rate0_carried + _b4)"
+          }
+        ],
+        "machine": {
+          "identity": "6f2bfe67a16d62862fca642c7f4dec8cf7b9bf4b379afae3a00e2af0bab88212",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -5064,7 +6020,7 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "(((_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * gravity))) / 2.0)) + 0.5) / 1.0)"
+                "level": "((_b5 + 0.5) / 1.0)"
               },
               "law": [
                 "(count + 1)"
@@ -5081,7 +6037,53 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [
+            {
+              "sources": [
+                "gravity"
+              ],
+              "coordinate": "wheel.turn",
+              "position": null,
+              "rate": "_b1",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b5",
+              "switches": [],
+              "shapes": {
+                "gravity": "affine"
+              }
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "ClockAlone",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "wheel",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b5",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -5142,7 +6144,7 @@
       "name": "Decorative",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -5162,9 +6164,9 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "f41495bfecaf889038a2272740d99664bb15dbd1e86b900628dba4b3fb86bb5a",
-          "clock": null,
+        "machine": {
+          "identity": "0466375b8e52e618e69e295d8d17bd83ea002fe7634a48337cad91cb03a5e033",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -5218,7 +6220,39 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Decorative",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "crank",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "plate",
+              "type": "LeafNode",
+              "color": null,
+              "operations": []
+            }
+          ]
         }
       },
       "script": [
@@ -5289,7 +6323,7 @@
       "name": "Untouchable",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -5309,9 +6343,9 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "7c85021e7e2f72fabe02a2b3318a1cfa0585c84fc58ca8c5fd7089732fd11ed3",
-          "clock": null,
+        "machine": {
+          "identity": "484b43bcf836981d9967650753eddae005a5a84b4494d1b6eced17dd505e0567",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -5365,7 +6399,39 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Untouchable",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "crank",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "plate",
+              "type": "LeafNode",
+              "color": null,
+              "operations": []
+            }
+          ]
         }
       },
       "script": [
@@ -5436,7 +6502,7 @@
       "name": "Scaled",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -5456,9 +6522,9 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "0cf9933c78a038fedc18fadaf6a3b633daa3ced19094508b79ebcc8703e957c1",
-          "clock": null,
+        "machine": {
+          "identity": "19eb6a01321d21ac908d9900733cd8f17129f6b3da5c255e2d2710488b27bed8",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -5487,7 +6553,33 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Scaled",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "face",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(10.0 * value)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -5546,7 +6638,7 @@
       "name": "Rounded",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -5566,9 +6658,9 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "64347f982e45f84564e7ebaa3f9bfa9fa1d5de7ffbc48abb6b87793423e8f8fd",
-          "clock": null,
+        "machine": {
+          "identity": "9437ff59a9eb573631a9e584f96c6052d31807cc98b5967fb6e5ed3e77b43e6b",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -5597,7 +6689,33 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Rounded",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "face",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "value",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -5656,7 +6774,7 @@
       "name": "JumpsOnly",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -5690,9 +6808,9 @@
             "expression": "(_b1 % 10)"
           }
         ],
-        "clocked": {
-          "identity": "e13a2f63237fe988f4be48ee5ff96bf95b058a42ccc9544e6af64c870b8c2cef",
-          "clock": null,
+        "machine": {
+          "identity": "87438d2b682299e9de1f49a1beda0d6933510751182fca3286a4b1698cd52cd1",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -5721,7 +6839,33 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "JumpsOnly",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "face",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "value",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -5900,7 +7044,7 @@
       "name": "Standing",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -5927,9 +7071,9 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "0ea2e938383a390856eb12b8220d045588f4d65f0eb417b54c7d63ffd587ecb7",
-          "clock": null,
+        "machine": {
+          "identity": "ba90505a1d34411e5310ddc3841ba5c2a1fa66acbf2e139d798551d73dbcd7e1",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -5976,7 +7120,54 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Standing",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "crank",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "plate",
+              "type": "LeafNode",
+              "color": null,
+              "operations": []
+            },
+            {
+              "name": "slide",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "feed",
+                    "0",
+                    "0"
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -6120,7 +7311,7 @@
       "name": "Ceiling",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -6140,9 +7331,9 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "b0bcebaa6912998c820b04c9bb73639775c8289ac4c50b2682658b8207d0a3ec",
-          "clock": null,
+        "machine": {
+          "identity": "378defddd5d0f95a211f78112060a03b09323ffba30679604716366c8589d408",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -6171,7 +7362,33 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Ceiling",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "crank",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -6230,7 +7447,7 @@
       "name": "Signed",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "shuttle": {
             "default": -5.0,
@@ -6250,9 +7467,9 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "e15bbffe4e378d750c7d924400064211b94ffb98d9d7e295ff60181fa85216c4",
-          "clock": null,
+        "machine": {
+          "identity": "8bf002b1436c02a00b49b3a34caa7c725f7aa8ce2e894d0330241f79b86700a6",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -6281,7 +7498,32 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Signed",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "slide",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "shuttle",
+                    "0",
+                    "0"
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -6352,7 +7594,7 @@
       "name": "Conflict",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -6378,9 +7620,9 @@
             "expression": "(crank - 180)"
           }
         ],
-        "clocked": {
-          "identity": "8e9b6dac358acb5f4be4ff51ba0000691a3a9a8e30a6130ea4ae7c56427df0aa",
-          "clock": null,
+        "machine": {
+          "identity": "85db652fc01eb73f45162d03e8b07f6bd4c051f7f4d4bc52ea403a44d78d88ce",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -6430,7 +7672,33 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Conflict",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "crank",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -6472,7 +7740,7 @@
       "name": "Calculator",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0,
@@ -6734,9 +8002,9 @@
             "expression": "(54.0 - _own)"
           }
         ],
-        "clocked": {
-          "identity": "d54b6b7956d61038abbe2706844ab799d9c42a2a9d930e3ae87060d17dd0cecd",
-          "clock": null,
+        "machine": {
+          "identity": "38962dd8c09844cfcca0e8c1c5815fe764a45e86a2ac5750c8b1fee44203d3b4",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -6996,7 +8264,144 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Calculator",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "w0",
+              "type": "AssemblyNode",
+              "color": null,
+              "operations": [],
+              "children": [
+                {
+                  "name": "face",
+                  "type": "LeafNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "r",
+                      "(36.0 * w0.digit)",
+                      [
+                        0,
+                        0,
+                        1
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "w1",
+              "type": "AssemblyNode",
+              "color": null,
+              "operations": [],
+              "children": [
+                {
+                  "name": "face",
+                  "type": "LeafNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "r",
+                      "(36.0 * w1.digit)",
+                      [
+                        0,
+                        0,
+                        1
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "w2",
+              "type": "AssemblyNode",
+              "color": null,
+              "operations": [],
+              "children": [
+                {
+                  "name": "face",
+                  "type": "LeafNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "r",
+                      "(36.0 * w2.digit)",
+                      [
+                        0,
+                        0,
+                        1
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "w3",
+              "type": "AssemblyNode",
+              "color": null,
+              "operations": [],
+              "children": [
+                {
+                  "name": "face",
+                  "type": "LeafNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "r",
+                      "(36.0 * w3.digit)",
+                      [
+                        0,
+                        0,
+                        1
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "crank_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "crank",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "knob",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "_b0",
+                    "0"
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -7943,7 +9348,7 @@
       "name": "Bench",
       "document": {
         "format": "machinome-export",
-        "version": 15,
+        "version": 17,
         "drivers": {
           "lift": {
             "default": 0.0,
@@ -7986,9 +9391,9 @@
             "expression": "(lift >= 1)"
           }
         ],
-        "clocked": {
-          "identity": "638f47cde233c6de36cb0da4a07a44921ceb2f6f30a7eb88c04a6601616a3130",
-          "clock": null,
+        "machine": {
+          "identity": "4072ec029eccf58e9bd08909a6548790a45f2ecc0cae39ab7ec8ddd7e08db27b",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -8088,7 +9493,48 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Bench",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "lever",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(22 * lift)",
+                  [
+                    0,
+                    1,
+                    0
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "seat",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "slide",
+                    "0",
+                    "0"
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -8409,7 +9855,7 @@
       "name": "Joint",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -8474,9 +9920,35 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "072786d280da62fdbfbdc1e7b4e1d35bd47324b9877b80dcc256e9bce57550d1",
-          "clock": null,
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(1 * on)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(_rate0_rate + _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b0 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b3 / 2.0)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_rate0_carried + _b4)"
+          }
+        ],
+        "machine": {
+          "identity": "dea02757b90e5b69844fb32448670295194a71c0f985c0809a59f61fb0ce3eec",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -8516,7 +9988,7 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "((2 * (_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * on))) / 2.0))) + (lever / 40))"
+                "level": "((2 * _b5) + (lever / 40))"
               },
               "law": [
                 "(beats + 1)",
@@ -8559,7 +10031,69 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [
+            {
+              "sources": [
+                "on"
+              ],
+              "coordinate": "timer.turn",
+              "position": null,
+              "rate": "_b1",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b5",
+              "switches": [],
+              "shapes": {
+                "on": "affine"
+              }
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "Joint",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "timer",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b5",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "crank",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -9295,7 +10829,7 @@
       "name": "Teeth",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -9315,9 +10849,9 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "942331da6f21d0b6fa099d13d021266f8433bd591a8ca06d8f3796fbe9c82659",
-          "clock": null,
+        "machine": {
+          "identity": "b69baf23078258353ce391f63867e4ab7aac75a3b73364e92b3f81de93524968",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -9346,7 +10880,33 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Teeth",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "crank_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "crank",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -9534,7 +11094,7 @@
       "name": "LandingOrder",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "crank": {
             "default": 0.0,
@@ -9561,9 +11121,9 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "4af46851154768faad35d7f35b0aaf414da922d5fd2c4b89aabfee89672a82e6",
-          "clock": null,
+        "machine": {
+          "identity": "574de74891efbbc3511dff751e3ea4232daf710b3c559d5ff6cac37b582bca5d",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -9615,7 +11175,49 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "LandingOrder",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "a_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "a",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "b_dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "b",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -9688,7 +11290,7 @@
       "name": "Bilinear",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "a": {
             "default": 0.0,
@@ -9718,9 +11320,35 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "4bdca22bd918d0a68f3982b706cb0dbc9998ff5fcaf23839a9b8d9d21aebfae4",
-          "clock": null,
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(1 * on)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(_rate0_rate + _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b0 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b3 / 2.0)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_rate0_carried + _b4)"
+          }
+        ],
+        "machine": {
+          "identity": "20d0f7bd5f24a8ba84f6a510431e21a3a75defe86bedb1d9b7c7a189d7a8a44f",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -9734,7 +11362,7 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "(a * (_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * on))) / 2.0)))"
+                "level": "(a * _b5)"
               },
               "law": [
                 "(hits + 1)"
@@ -9752,7 +11380,69 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [
+            {
+              "sources": [
+                "on"
+              ],
+              "coordinate": "timer.turn",
+              "position": null,
+              "rate": "_b1",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b5",
+              "switches": [],
+              "shapes": {
+                "on": "affine"
+              }
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "Bilinear",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "timer",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b5",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "a",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -9867,7 +11557,7 @@
       "name": "Product",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "a": {
             "default": 0.0,
@@ -9904,9 +11594,9 @@
             "expression": "(_b0 / 10)"
           }
         ],
-        "clocked": {
-          "identity": "a59d2190e4f0c4e30cff1ca0168af7f3f55097e3432e67f3f73971df7cc2a77d",
-          "clock": null,
+        "machine": {
+          "identity": "a4cd4a6b333cc13295b81c1af17253bc5a050e19872072299ebd1609b013c324",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -9957,7 +11647,32 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Product",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "slide",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "_b1",
+                    "0",
+                    "0"
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -10036,7 +11751,7 @@
       "name": "Cubic",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "a": {
             "default": 1.0,
@@ -10073,9 +11788,35 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "d8e8a88dbacfad5a57f576d68c22f08c9943c94661ab842b344497ae3cfe4cd6",
-          "clock": null,
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(1 * on)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(_rate0_rate + _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b0 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b3 / 2.0)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_rate0_carried + _b4)"
+          }
+        ],
+        "machine": {
+          "identity": "9af52ec92fb4c55db210dbf3bb87c6d2f6d51379a543e92aec1f9617ab535eee",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -10090,7 +11831,7 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "((a * b) * (_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (1 * on))) / 2.0)))"
+                "level": "((a * b) * _b5)"
               },
               "law": [
                 "(hits + 1)"
@@ -10109,7 +11850,69 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [
+            {
+              "sources": [
+                "on"
+              ],
+              "coordinate": "timer.turn",
+              "position": null,
+              "rate": "_b1",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b5",
+              "switches": [],
+              "shapes": {
+                "on": "affine"
+              }
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "Cubic",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "timer",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b5",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "a",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -10243,7 +12046,7 @@
       "name": "SwitchMotor",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "current": {
             "default": 0.0,
@@ -10266,9 +12069,35 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "9011d96a72d682bcc61ca2f31ee9df36866f4fc06672ba7d82608c6e947f3c08",
-          "clock": null,
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(6 * current)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(_rate0_rate + _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b0 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b3 / 2.0)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_rate0_carried + _b4)"
+          }
+        ],
+        "machine": {
+          "identity": "2023175763d4c1a02e54c5506c5e3324be9b429f5554e643a8fe1cb2cc0fd702",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -10297,7 +12126,53 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [
+            {
+              "sources": [
+                "current"
+              ],
+              "coordinate": "shaft.turn",
+              "position": null,
+              "rate": "_b1",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b5",
+              "switches": [],
+              "shapes": {
+                "current": "affine"
+              }
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "SwitchMotor",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "shaft",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b5",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -10490,7 +12365,7 @@
       "name": "FastMotor",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "enabled": {
             "default": 0.0,
@@ -10513,9 +12388,35 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "68a9454b56a7090a83f3a5110a08b8cd2c52029378d1488e3abc38f30e814a94",
-          "clock": null,
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(90.0 * enabled)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(_rate0_rate + _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b0 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b3 / 2.0)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_rate0_carried + _b4)"
+          }
+        ],
+        "machine": {
+          "identity": "093a3efd51b6743a9bb13d092712a2aa103e1931e3aaf2e8d0d794cf8b4db66c",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -10528,7 +12429,7 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "((_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (90.0 * enabled))) / 2.0)) / 360)"
+                "level": "(_b5 / 360)"
               },
               "law": [
                 "(turns + 1)"
@@ -10545,7 +12446,53 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [
+            {
+              "sources": [
+                "enabled"
+              ],
+              "coordinate": "shaft.turn",
+              "position": null,
+              "rate": "_b1",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b5",
+              "switches": [],
+              "shapes": {
+                "enabled": "affine"
+              }
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "FastMotor",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "shaft",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b5",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -10636,7 +12583,7 @@
       "name": "ReversibleEngine",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "key": {
             "default": 0.0,
@@ -10706,9 +12653,9 @@
             "expression": "(_rate0_carried + _b5)"
           }
         ],
-        "clocked": {
-          "identity": "f6cc27cb5c7783b92e4a14c1850f03f5f15de169b1466993518b666f3aa66a77",
-          "clock": null,
+        "machine": {
+          "identity": "e7a7ea5283289a0ab2ba99e7b559d22c5235b1b68291d5d816ee6b45d3194de0",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -10762,7 +12709,55 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [
+            {
+              "sources": [
+                "key",
+                "throttle"
+              ],
+              "coordinate": "crankshaft.turn",
+              "position": null,
+              "rate": "_b2",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b6",
+              "switches": [],
+              "shapes": {
+                "key": "affine",
+                "throttle": "affine"
+              }
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "ReversibleEngine",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "crankshaft",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b6",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -10941,7 +12936,7 @@
       "name": "MarbleCrank",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "angle": {
             "default": 0.0,
@@ -10971,9 +12966,39 @@
           }
         },
         "instructions": {},
-        "clocked": {
-          "identity": "4bfac7148cee05985f6a5a857889a84021e2b102b041873df2fabae02fc48545",
-          "clock": null,
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(45 * _rate0_b0)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(_rate0_rate + _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b0 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b3 / 2.0)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_rate0_carried + _b4)"
+          },
+          {
+            "name": "_b6",
+            "expression": "(angle + _b5)"
+          }
+        ],
+        "machine": {
+          "identity": "d8e68f5b3db8bc1cbb4c79f7afac011cc8f90c1c1f42b626e861cf71700a9681",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -10986,7 +13011,7 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "((angle + (_rate0_carried + (((time - _rate0_since) * (_rate0_rate + (45 * _rate0_b0))) / 2.0))) / 360)"
+                "level": "(_b6 / 360)"
               },
               "law": [
                 "(turns + 1)"
@@ -11003,7 +13028,63 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [
+            {
+              "sources": [
+                "angle",
+                "running"
+              ],
+              "coordinate": "crank.turn",
+              "position": "angle",
+              "rate": "_b1",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": [
+                  "_rate0_b0"
+                ]
+              },
+              "travel": "_b5",
+              "switches": [
+                {
+                  "primitive": ">",
+                  "level": "(running - 0.5)",
+                  "branch": "_rate0_b0",
+                  "shapes": {
+                    "running": "affine"
+                  }
+                }
+              ],
+              "shapes": {}
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "MarbleCrank",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "crank",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b6",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [
@@ -11115,10 +13196,584 @@
       ]
     },
     {
+      "name": "Soroban",
+      "document": {
+        "format": "machinome-export",
+        "version": 17,
+        "drivers": {
+          "earth_1": {
+            "default": 0.0,
+            "range": [
+              0.0,
+              4.0
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          },
+          "earth_2": {
+            "default": 0.0,
+            "range": [
+              0.0,
+              4.0
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          },
+          "earth_9": {
+            "default": 0.0,
+            "range": [
+              0.0,
+              4.0
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {},
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(earth_9 - 3)"
+          },
+          {
+            "name": "_b1",
+            "expression": "max(_b0, 0.0)"
+          },
+          {
+            "name": "_b2",
+            "expression": "min(_b1, 1.0)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(7.0 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(earth_9 - 2)"
+          },
+          {
+            "name": "_b5",
+            "expression": "max(_b4, 0.0)"
+          },
+          {
+            "name": "_b6",
+            "expression": "min(_b5, 1.0)"
+          },
+          {
+            "name": "_b7",
+            "expression": "(7.0 * _b6)"
+          },
+          {
+            "name": "_b8",
+            "expression": "(earth_9 - 1)"
+          },
+          {
+            "name": "_b9",
+            "expression": "max(_b8, 0.0)"
+          },
+          {
+            "name": "_b10",
+            "expression": "min(_b9, 1.0)"
+          },
+          {
+            "name": "_b11",
+            "expression": "(7.0 * _b10)"
+          },
+          {
+            "name": "_b12",
+            "expression": "(earth_9 - 0)"
+          },
+          {
+            "name": "_b13",
+            "expression": "max(_b12, 0.0)"
+          },
+          {
+            "name": "_b14",
+            "expression": "min(_b13, 1.0)"
+          },
+          {
+            "name": "_b15",
+            "expression": "(7.0 * _b14)"
+          }
+        ],
+        "machine": {
+          "identity": "ceb287bccf2774f59067dd0e04f8acc912ac0450f194b62ce9627b166cfb9270",
+          "clock": "time",
+          "own": "_own",
+          "commits": [],
+          "bounds": [
+            {
+              "coordinate": "Column 9.earth_beads-0.travel",
+              "side": "low",
+              "unit": "mm",
+              "value": "_b3",
+              "bound": 0.0,
+              "plan": null,
+              "shapes": {
+                "earth_9": {
+                  "level": "kinked",
+                  "jumps": []
+                }
+              },
+              "node": "RangedBead",
+              "joint": "travel",
+              "description": "the low bound of 'Column 9.earth_beads-0.travel'"
+            },
+            {
+              "coordinate": "Column 9.earth_beads-0.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "_b3",
+              "bound": 5.0,
+              "plan": null,
+              "shapes": {
+                "earth_9": {
+                  "level": "kinked",
+                  "jumps": []
+                }
+              },
+              "node": "RangedBead",
+              "joint": "travel",
+              "description": "the high bound of 'Column 9.earth_beads-0.travel'"
+            },
+            {
+              "coordinate": "Column 9.earth_beads-1.travel",
+              "side": "low",
+              "unit": "mm",
+              "value": "_b7",
+              "bound": 0.0,
+              "plan": null,
+              "shapes": {
+                "earth_9": {
+                  "level": "kinked",
+                  "jumps": []
+                }
+              },
+              "node": "RangedBead",
+              "joint": "travel",
+              "description": "the low bound of 'Column 9.earth_beads-1.travel'"
+            },
+            {
+              "coordinate": "Column 9.earth_beads-1.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "_b7",
+              "bound": 5.0,
+              "plan": null,
+              "shapes": {
+                "earth_9": {
+                  "level": "kinked",
+                  "jumps": []
+                }
+              },
+              "node": "RangedBead",
+              "joint": "travel",
+              "description": "the high bound of 'Column 9.earth_beads-1.travel'"
+            },
+            {
+              "coordinate": "Column 9.earth_beads-2.travel",
+              "side": "low",
+              "unit": "mm",
+              "value": "_b11",
+              "bound": 0.0,
+              "plan": null,
+              "shapes": {
+                "earth_9": {
+                  "level": "kinked",
+                  "jumps": []
+                }
+              },
+              "node": "RangedBead",
+              "joint": "travel",
+              "description": "the low bound of 'Column 9.earth_beads-2.travel'"
+            },
+            {
+              "coordinate": "Column 9.earth_beads-2.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "_b11",
+              "bound": 5.0,
+              "plan": null,
+              "shapes": {
+                "earth_9": {
+                  "level": "kinked",
+                  "jumps": []
+                }
+              },
+              "node": "RangedBead",
+              "joint": "travel",
+              "description": "the high bound of 'Column 9.earth_beads-2.travel'"
+            },
+            {
+              "coordinate": "Column 9.earth_beads-3.travel",
+              "side": "low",
+              "unit": "mm",
+              "value": "_b15",
+              "bound": 0.0,
+              "plan": null,
+              "shapes": {
+                "earth_9": {
+                  "level": "kinked",
+                  "jumps": []
+                }
+              },
+              "node": "RangedBead",
+              "joint": "travel",
+              "description": "the low bound of 'Column 9.earth_beads-3.travel'"
+            },
+            {
+              "coordinate": "Column 9.earth_beads-3.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "_b15",
+              "bound": 5.0,
+              "plan": null,
+              "shapes": {
+                "earth_9": {
+                  "level": "kinked",
+                  "jumps": []
+                }
+              },
+              "node": "RangedBead",
+              "joint": "travel",
+              "description": "the high bound of 'Column 9.earth_beads-3.travel'"
+            }
+          ],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Soroban",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "Columns",
+              "type": "AssemblyNode",
+              "color": null,
+              "operations": [],
+              "children": [
+                {
+                  "name": "Column 2",
+                  "type": "AssemblyNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "t",
+                      [
+                        "0.0",
+                        "0.0",
+                        "0.0"
+                      ]
+                    ]
+                  ],
+                  "children": [
+                    {
+                      "name": "earth_beads-0",
+                      "type": "LeafNode",
+                      "color": null,
+                      "operations": [
+                        [
+                          "t",
+                          [
+                            "0",
+                            "(7.0 * min(max((earth_2 - 3), 0.0), 1.0))",
+                            "0"
+                          ]
+                        ]
+                      ]
+                    },
+                    {
+                      "name": "earth_beads-1",
+                      "type": "LeafNode",
+                      "color": null,
+                      "operations": [
+                        [
+                          "t",
+                          [
+                            "0",
+                            "(7.0 * min(max((earth_2 - 2), 0.0), 1.0))",
+                            "0"
+                          ]
+                        ]
+                      ]
+                    },
+                    {
+                      "name": "earth_beads-2",
+                      "type": "LeafNode",
+                      "color": null,
+                      "operations": [
+                        [
+                          "t",
+                          [
+                            "0",
+                            "(7.0 * min(max((earth_2 - 1), 0.0), 1.0))",
+                            "0"
+                          ]
+                        ]
+                      ]
+                    },
+                    {
+                      "name": "earth_beads-3",
+                      "type": "LeafNode",
+                      "color": null,
+                      "operations": [
+                        [
+                          "t",
+                          [
+                            "0",
+                            "(7.0 * min(max((earth_2 - 0), 0.0), 1.0))",
+                            "0"
+                          ]
+                        ]
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Column 1",
+                  "type": "AssemblyNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "t",
+                      [
+                        "18.0",
+                        "0.0",
+                        "0.0"
+                      ]
+                    ]
+                  ],
+                  "children": [
+                    {
+                      "name": "earth_beads-0",
+                      "type": "LeafNode",
+                      "color": null,
+                      "operations": [
+                        [
+                          "t",
+                          [
+                            "0",
+                            "(7.0 * min(max((earth_1 - 3), 0.0), 1.0))",
+                            "0"
+                          ]
+                        ]
+                      ]
+                    },
+                    {
+                      "name": "earth_beads-1",
+                      "type": "LeafNode",
+                      "color": null,
+                      "operations": [
+                        [
+                          "t",
+                          [
+                            "0",
+                            "(7.0 * min(max((earth_1 - 2), 0.0), 1.0))",
+                            "0"
+                          ]
+                        ]
+                      ]
+                    },
+                    {
+                      "name": "earth_beads-2",
+                      "type": "LeafNode",
+                      "color": null,
+                      "operations": [
+                        [
+                          "t",
+                          [
+                            "0",
+                            "(7.0 * min(max((earth_1 - 1), 0.0), 1.0))",
+                            "0"
+                          ]
+                        ]
+                      ]
+                    },
+                    {
+                      "name": "earth_beads-3",
+                      "type": "LeafNode",
+                      "color": null,
+                      "operations": [
+                        [
+                          "t",
+                          [
+                            "0",
+                            "(7.0 * min(max((earth_1 - 0), 0.0), 1.0))",
+                            "0"
+                          ]
+                        ]
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Column 9",
+              "type": "AssemblyNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "-18.0",
+                    "0.0",
+                    "0.0"
+                  ]
+                ]
+              ],
+              "children": [
+                {
+                  "name": "earth_beads-0",
+                  "type": "LeafNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "t",
+                      [
+                        "0",
+                        "_b3",
+                        "0"
+                      ]
+                    ]
+                  ]
+                },
+                {
+                  "name": "earth_beads-1",
+                  "type": "LeafNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "t",
+                      [
+                        "0",
+                        "_b7",
+                        "0"
+                      ]
+                    ]
+                  ]
+                },
+                {
+                  "name": "earth_beads-2",
+                  "type": "LeafNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "t",
+                      [
+                        "0",
+                        "_b11",
+                        "0"
+                      ]
+                    ]
+                  ]
+                },
+                {
+                  "name": "earth_beads-3",
+                  "type": "LeafNode",
+                  "color": null,
+                  "operations": [
+                    [
+                      "t",
+                      [
+                        "0",
+                        "_b15",
+                        "0"
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "earth_2",
+            "to": 2.5
+          }
+        },
+        {
+          "signal": {
+            "name": "earth_9",
+            "to": 4.0
+          }
+        },
+        {
+          "run": 1.0
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "earth_1": 0.0,
+            "earth_2": 0.0,
+            "earth_9": 0.0,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "earth_1": 0.0,
+            "earth_2": 0.0,
+            "earth_9": 0.0,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "earth_1": 0.0,
+            "earth_2": 2.5,
+            "earth_9": 0.7142857142857143,
+            "time": 1.0
+          },
+          "origin": 0.0,
+          "end": 1.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "Column 9.earth_beads-3.travel",
+              "side": "high",
+              "bound": 5.0,
+              "value": 5.0,
+              "time": 0.17857142857142858,
+              "signals": {
+                "earth_9": 0.7142857142857143
+              }
+            }
+          ],
+          "signals": [
+            {
+              "input": "earth_2",
+              "admitted": 2.5,
+              "status": "completed"
+            },
+            {
+              "input": "earth_9",
+              "admitted": 0.7142857142857143,
+              "status": "blocked"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "BoundedTrain",
       "document": {
         "format": "machinome-export",
-        "version": 8,
+        "version": 17,
         "drivers": {
           "button": {
             "default": 0.0,
@@ -11182,9 +13837,9 @@
             "expression": "max(_b4, _b6)"
           }
         ],
-        "clocked": {
-          "identity": "3f12838273df0716d211ff1de236307066c658243d46b38079aa165cf3ff94a6",
-          "clock": null,
+        "machine": {
+          "identity": "6e3ff5d986bbb44f86c609a90da4c53b2bfce61241a840779a72591eaf03c94b",
+          "clock": "time",
           "own": "_own",
           "commits": [
             {
@@ -11248,7 +13903,64 @@
           "limits": {
             "crossing_tolerance": 1e-12,
             "max_crossings": 1000
-          }
+          },
+          "rates": [],
+          "plays": [
+            {
+              "source": "x",
+              "follower": "y.turn",
+              "low": -10.0,
+              "high": 10.0,
+              "held": "_play0_held"
+            },
+            {
+              "source": "y.turn",
+              "follower": "z.turn",
+              "low": -10.0,
+              "high": 10.0,
+              "held": "_play1_held"
+            }
+          ]
+        },
+        "root": {
+          "name": "BoundedTrain",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "y",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b3",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "z",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b7",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "script": [

@@ -170,19 +170,28 @@ class SnapshotTimeValidationTest(TestCase):
             self.snapshot.handle(args)
         self.assertEqual(cm.exception.code, 1)
 
-    def test_time_invalid_above_one(self):
-        """Time value > 1.0 should cause exit"""
-        args = self._make_args(1.5)
-        with self.assertRaises(SystemExit) as cm:
-            self.snapshot.handle(args)
-        self.assertEqual(cm.exception.code, 1)
+    def test_time_is_elapsed_seconds_beyond_one(self):
+        """Ruling 10: `--time` is elapsed seconds, the machine run from
+        rest to that instant; 1.5 and 3600 seconds are instants."""
+        for seconds in (1.5, 3600.0):
+            with self.subTest(seconds=seconds):
+                args = self._make_args(seconds)
+                mock_node = Mock()
+                mock_node.basepath = '/tmp/test'
+                mock_node.kept_artifacts.return_value = ()
+                with patch.object(self.snapshot, '_load_and_prepare_node',
+                                  side_effect=presenting(self.snapshot,
+                                                         mock_node)):
+                    with patch('machinome.viewer.openscad.run'):
+                        self.snapshot.handle(args)
+                self.assertEqual(self.snapshot.time, seconds)
 
-    def test_time_invalid_two(self):
-        """Time value 2.0 should cause exit"""
-        args = self._make_args(2.0)
-        with self.assertRaises(SystemExit) as cm:
-            self.snapshot.handle(args)
-        self.assertEqual(cm.exception.code, 1)
+    def test_a_time_that_is_not_finite_is_refused(self):
+        for seconds in (float('inf'), float('nan')):
+            with self.subTest(seconds=seconds):
+                with self.assertRaises(SystemExit) as cm:
+                    self.snapshot.handle(self._make_args(seconds))
+                self.assertEqual(cm.exception.code, 1)
 
 
 class SnapshotViewValidationTest(TestCase):
@@ -905,6 +914,27 @@ class SnapshotIntegrationTest(TestCase):
 
         self.assertTrue(hasattr(node, 'scad_file'))
         self.assertTrue(os.path.exists(node.scad_file))
+
+    def test_the_openscad_text_is_the_machine_at_its_instant(self):
+        """The SCAD text is static: the machine run from rest to the
+        instant `--time` states and posed before the text is written. A
+        motor at six degrees a second, on from the start, stands at 12
+        degrees two seconds in, and the text names no animation time."""
+        node_path = os.path.join(BASEDIR, 'flat_project',
+                                 'turning.py') + ':Turning'
+        texts = {}
+        for seconds in (0.0, 2.0):
+            self.snapshot = Snapshot()
+            self.snapshot.path = node_path
+            self.snapshot.time = seconds
+            self.snapshot.presenter = viewer('openscad')
+            node = self.snapshot._load_and_prepare_node()
+            self.assertEqual(node.arm.turn.value, 6.0 * seconds)
+            with open(scad_file(node)) as handle:
+                texts[seconds] = handle.read()
+        self.assertNotIn('$t', texts[0.0] + texts[2.0])
+        self.assertIn('12', texts[2.0])
+        self.assertNotEqual(texts[0.0], texts[2.0])
 
     def test_load_and_prepare_assembly_node(self):
         """Test loading a real AssemblyNode (TwoCylinders)"""

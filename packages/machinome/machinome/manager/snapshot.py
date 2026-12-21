@@ -4,6 +4,7 @@
 
 import argparse
 import os
+import math
 import sys
 import logging
 from machinome import viewer as viewers
@@ -83,12 +84,14 @@ class Snapshot:
             help='Output file path (default: derived from the node reference)'
         )
 
-        # Animation time
+        # The instant photographed
         parser.add_argument(
             '--time',
             type=float,
             default=0.0,
-            help='Animation time value for AssemblyNode (0.0 to 1.0, default: 0.0)'
+            help='Elapsed seconds: the machine is built at rest and run to '
+                 'this instant before it is photographed (default: 0.0, '
+                 'at rest)'
         )
 
         # Camera options
@@ -216,9 +219,11 @@ class Snapshot:
                 f'{", ".join(unsupported)}\n')
             raise SystemExit(1)
 
-        # Validate time parameter
-        if not 0.0 <= self.time <= 1.0:
-            sys.stderr.write(f"Error: --time must be between 0.0 and 1.0, got {self.time}\n")
+        # An instant is elapsed seconds, the machine run from rest to it.
+        if not (math.isfinite(self.time) and self.time >= 0.0):
+            sys.stderr.write(
+                f"Error: --time is elapsed seconds from rest, a finite "
+                f"number not below 0, got {self.time}\n")
             sys.exit(1)
 
         # Validate view options if provided
@@ -293,7 +298,8 @@ class Snapshot:
             node = load_node(self.path,
                              overrides=getattr(self, 'overrides', None))
             self._drive(node)
-            # set_keyframe is a no-op for non-animated nodes.
+            # The machine run from rest to the instant, posed before the
+            # viewer presents it: what a viewer writes is that one pose.
             node.set_keyframe(self.time)
             if self.presenter is not None:
                 self.presented = self.presenter.present(node, self.build_dir)

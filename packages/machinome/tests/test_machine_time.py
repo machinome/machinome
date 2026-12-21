@@ -46,12 +46,12 @@ class ClockTest(BaseNodeTest):
         self.assertEqual(sim.time, 2.0)
         self.assertEqual(sim.state['time'], 2.0)
 
-    def test_the_identity_does_not_change(self):
-        """The clock is in every bank, and what a machine publishes is
-        left as it is until the document says otherwise."""
+    def test_the_identity_and_the_document_name_the_clock(self):
+        """The clock is in every bank, every identity lists it and every
+        document names it `time`."""
         sim = Sim(Counter())
-        self.assertNotIn('\nclock ', sim._machine.described())
-        self.assertIsNone(sim._machine.published()['clock'])
+        self.assertIn('\nclock time\n', sim._machine.described())
+        self.assertEqual(sim._machine.published()['clock'], 'time')
 
 
 class LongRunTest(BaseNodeTest):
