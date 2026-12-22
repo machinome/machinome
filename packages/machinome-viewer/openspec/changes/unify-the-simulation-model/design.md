@@ -194,8 +194,18 @@ confirms it with the import graph before deleting.
 ### 2. Time runs every frame
 
 Every animation frame of a continuous viewer makes one run of
-`clockAdvance(wall seconds, speed())` seconds, the cap kept as today
-(four frames' worth at the current speed, wall time beyond it lost). A
+`clockAdvance(wall seconds, speed())` seconds, capped, wall time beyond
+the cap lost. The cap was first kept as it stood (four frames' worth at
+the current speed), and is half a second of wall time at the current
+speed since the Curta's first real page on the one model (22 December
+2026): on a host drawing the Curta four times a second, a `Turn crank` of
+six machine seconds took 23.35 s of wall time, where the page before took
+6.5 s by drawing a transition against the wall. Four frames' worth made
+the machine's time run slow below fifteen frames a second, which is where
+the heaviest models are drawn. The cap is there for a stall (a hidden
+tab, a blocked thread), not for a slow host: a run is never refused for
+being long (the framework's ruling 20), so what a longer frame costs is
+its own events, the same events a fast host fires over more frames. A
 frame in which nothing is on its way and no part a `rate=` relation moves
 is read adds to `time` and does nothing else: no relation examined, no
 level evaluated, no pose, no draw. That is what the counters pin.

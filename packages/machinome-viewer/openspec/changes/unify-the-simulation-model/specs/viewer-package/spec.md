@@ -721,7 +721,10 @@ time", by the wall seconds since the previous frame multiplied by the
 speed, so that every event inside a frame is located and fired exactly and
 in order and a long frame is simply a long run. The advance one frame may
 make SHALL be capped: wall time beyond the cap is LOST rather than made up
-in a burst. A frame AT REST — no signal on its way and no part a motor turns
+in a burst. The cap SHALL be half a second of wall time at the current
+speed, so that a host drawing as few as two frames a second keeps the
+machine's time at the wall's pace, and only a stall longer than that
+loses time. A frame AT REST — no signal on its way and no part a motor turns
 moving — SHALL add its seconds to the clock and do nothing else: it SHALL
 examine no relation, evaluate no level and no bound, pose nothing and draw
 nothing, and the package's own work counters SHALL pin that.
@@ -781,6 +784,14 @@ machine: it stands stopped from its load, and its time passes only by
 - **WHEN** an animation frame arrives after a stall far longer than a frame
 - **THEN** the clock advances by at most the capped amount, the events of
   that advance fire normally, and the time beyond the cap is lost
+
+#### Scenario: A slow host keeps the wall's pace
+
+- **WHEN** a host draws four frames a second and a signal of six seconds
+  is sent at speed 1
+- **THEN** each frame runs the machine by the quarter second since the
+  frame before it, and the signal ends six seconds of wall time after it
+  was sent, in a quarter of the frames a fast host would draw
 
 #### Scenario: Stopping holds everything
 

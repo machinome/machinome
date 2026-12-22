@@ -4048,3 +4048,42 @@ states and told to him:
    it shows where the input stands".
 2. **An input whose declared pace is zero is sent a signal of no
    duration**, as a typed value sends it; the proposal sent nothing there.
+
+## 4.18, the Curta in a real page (22 December 2026)
+
+Not on a scratch copy: on the Curta project's own worktree
+`unified-model`, as the first steps of its migration, which the pilot
+cleared on 21 December 2026 ("you can start curta"). The project's
+record is its change `make-the-three-curtas-one` (its `evidence.md`,
+groups 1 to 4, project commit `923a8a1`); the framework was at
+`5494b868`.
+
+- **The engine's counters, the spike's sequence as signals and runs**
+  (973 set on three slides, two revolutions in 240 signals of three
+  degrees, a run each): 243 requests, 238 events, 243 poses, 76,320
+  relations examined, 57,357 `next_event` calls, 173,533 level
+  evaluations, 11,456 bound evaluations, the registers 1946 and 2. Every
+  one equals the figure recorded for the Curta before the one model. A
+  run of one three-degree signal takes 40 ms in Python in the median
+  (41 ms recorded).
+- **The page** (the bench's build of the model `curta`, version 17: 25
+  inputs, 52 remembered values, 160 committing relations, 39 bounds;
+  headless Chromium, software rendering): 120 signals of three degrees,
+  one a frame, each answered `completed`; a frame's run 11.9 ms in the
+  median (7.7 to 25.7), against 19 ms recorded in November; the page's
+  bank equal to Python's at every settled point (77 values), the
+  registers 973 and 1, then 1946 and 2.
+- **A finding: the machine's time ran slow on a slow host.** `Turn crank`
+  (six machine seconds) at speed 1 took 23.35 s of wall time over 90
+  drawn frames, against 6.5 s in November: this host draws the Curta
+  about four times a second, and a frame advanced the clock by at most
+  four sixtieths of a second. Taken up as task 4.20 (the cap is half a
+  wall second; design, decision 2; the delta's new scenario "A slow host
+  keeps the wall's pace").
+- The Curta's own panel does not show on the page until the project
+  rewrites it (its group 7): the viewer shows its notice in the app's
+  place and the machine runs.
+
+The car's frame and the Enigma's key press follow with their own
+migrations, cleared by the pilot on 22 December 2026 ("After Curta you
+can proceed to Enigma and the Car.").

@@ -364,6 +364,15 @@ version 17). This is the framework's task 4.6.
   in a real page; milliseconds and counters recorded in `evidence.md` (the
   framework's task 4.7). A difference in events is a finding, never a
   tolerance.
+- [ ] 4.20 A slow host keeps the wall's pace. Red, `src/runtime/clock.test.ts`
+  and a mount test with a clock the test controls: at four frames a second
+  a signal of six seconds ends six seconds of wall time after it was sent,
+  each frame running a quarter second; a stall of ten seconds advances the
+  clock by half a second at speed 1 and by five at speed 10, the rest
+  lost. Fails: the cap is four sixtieths of a second. Then `clockCap` is
+  half a wall second at the current speed, the comments of `clock.ts`
+  say why, and every test that pinned four frames' worth is brought to
+  it, each named. The corpus replay and the counters do not move.
 - [x] 4.19 Group end: the widget's suite and the package's Python and
   browser suites green, the counters equal to their recorded values (the
   framework's task 4.8).
