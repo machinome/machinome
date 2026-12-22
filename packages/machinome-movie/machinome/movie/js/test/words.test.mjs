@@ -2,20 +2,27 @@ import {test} from 'vitest';
 import assert from 'node:assert/strict';
 import {splitWords,spokenOnsets,evenCount,fadeOpacity,resolveEmphasis,activeEmphasis,resolveWordTiming,validateWordFramesAtFps} from '../src/words.mjs';
 import {prepareWordTimingForCommand} from '../src/command-timing.mjs';
-import {episodeFilm} from '../src/episode.mjs';
-import {frameAt} from '../src/timeline.mjs';
-import {element} from './frame-fixtures.mjs';
+import {resolveMovie} from '../src/movie.mjs';
+import {frameAt,checkFilm} from '../src/timeline.mjs';
+import {inlineMovie,movieDocument,element} from './inline-movie.mjs';
 
 const phrase='Propose. Inspect. Correct.';
 const spoken='Intro. '+phrase+' Outro.';
 const alignment=text=>({characters:Array.from(text),
   character_start_times_seconds:Array.from(text,(_,i)=>i/10),
   character_end_times_seconds:Array.from(text,(_,i)=>(i+1)/10)});
-// A YAML episode of the given shots as the resolved document (react-stage D3):
-// word timing is filled on its actions by resolveWordTiming.
-const yaml=(shots,more={})=>episodeFilm({output:{fps:30},audio:{replacements:{}},
-  cameras:{a:{position:[0,-1,0],target:[0,0,0],up:[0,0,1],fov:37}},model:{expectedDurationSeconds:10},...more,
-  shots:shots.map(s=>({simulation:{from:0,to:0},camera:[{at:0,preset:'a'}],overlays:[],...s}))});
+// A movie document resolved against takes of its chapters' narration (an
+// alignment per chapter id), with what its load attaches: the excerpts' text.
+const resolved=(doc,takes,excerpts={})=>Object.assign(resolveMovie(doc,
+  Object.fromEntries(Object.entries(takes).map(([id,text])=>[id,{alignment:alignment(text)}]))),
+  {source:'movie',excerpts,pictureMedia:{stills:{},clips:{}},wordTiming:{}});
+// One chapter, one shot, a source panel of the excerpt `example` (line 1 of
+// m.py) typed through its line, then the cues given.
+const sourceShot=(narration,text,cues,until=4)=>[movieDocument({output:{fps:30},sourceCode:{example:{file:'m.py',lines:[1,1]}},
+  chapters:[{id:'source',narration,speechOffset:1,elements:{code:{kind:'source',source:'example'}},shots:[
+    {id:'source',until,set:'split',places:{left:'code'},model:{from:0,to:0},
+      cues:[{at:0,actions:[{element:'code',action:'type',throughLine:1,over:.1}]},...cues]}]}]}),
+  {example:{file:'m.py',lines:[1,1],text}}];
 const actionsOf=(film,shotId)=>film.chapters.flatMap(c=>c.shots).find(s=>s.id===shotId).cues.flatMap(c=>c.actions);
 const reveal=(extra={})=>({text:phrase,phrase,narration:spoken,alignment:alignment(spoken),
   replacements:{},offset:.2,from:0,to:7,shotStart:0,fps:30,shotId:'judgment',index:0,...extra});
@@ -85,14 +92,14 @@ test('emphasis follows spoken phrase replacement without replacing identifiers',
 
 test('an astral source character before a token does not make an already typed word appear untyped',async()=>{
   const source='"😀"; waterwheel';
-  const film=yaml([{id:'source',start:0,end:4,narration:'waterwheel',speechOffset:1,
-    code:{snippet:'example',typing:[{from:0,to:.1,throughLine:1}],
-      emphasis:[{line:1,phrase:'waterwheel',words:['waterwheel'],hold:0}]}}],
-    {sourceCode:{example:{file:'m.py',text:source,lines:[1,1]}}});
+  const [doc,excerpts]=sourceShot('waterwheel',source,
+    [{at:{spoken:'waterwheel'},actions:[{element:'code',action:'emphasize',words:[{spoken:'waterwheel',token:'waterwheel'}],hold:0}]}]);
+  const film=resolved(doc,{source:'waterwheel'},excerpts);
   const timing=await resolveWordTiming(film,async()=>({sha256:'take',alignment:alignment('waterwheel')}));
   assert.deepEqual(timing,{source:{sha256:'take'}});
   const emphasis=actionsOf(film,'source').find(a=>a.action==='emphasize');
   assert.equal(emphasis.words[0].at,1);assert.equal(emphasis.until,1+1);
+  assert.doesNotThrow(()=>checkFilm(film));
   // Lit in UTF-16 offsets, as the stage's ranges count: the emoji is two units.
   assert.deepEqual(element(frameAt(film,1.5),'code').emphasis,[{token:'waterwheel',start:6,end:16}]);
 });
@@ -104,18 +111,19 @@ test('even reveals share eased progress and settle with all words shown',()=>{
 });
 
 test('a lower render fps refuses words with no delivered frame',()=>{
-  const e=yaml([{id:'short',start:0,end:1,overlays:[
-    {from:.03,to:.15,text:'One Two Three',position:'top',reveal:{timing:'even',duration:.11}}]}]);
+  const film=(at,until,duration)=>inlineMovie({chapters:[{id:'short',elements:{words:{kind:'title',text:'One Two Three'}},shots:[
+    {id:'short',until:1,set:'frame',places:{stage:'words'},model:{from:0,to:0},
+      cues:[{at,until,actions:[{element:'words',action:'show',reveal:{timing:'even',duration}}]}]}]}]});
+  const e=film(.03,.15,.11);
   validateWordFramesAtFps(e,30);
-  assert.throws(()=>validateWordFramesAtFps(e,10),/^Error: Word Three appears on no 10 fps output frame: overlay #0 in shot short$/);
-  const together=yaml([{id:'together',start:0,end:1,overlays:[
-    {from:0,to:.15,text:'One Two Three',position:'top',reveal:{timing:'even',duration:.12}}]}]);
-  validateWordFramesAtFps(together,10); // words two and three may arrive together
+  assert.throws(()=>validateWordFramesAtFps(e,10),/^Error: Word Three appears on no 10 fps output frame: shot short, cues\[0\]\.actions\[0\]$/);
+  validateWordFramesAtFps(film(0,.15,.12),10); // words two and three may arrive together
 });
 
 test('silent build reads measured timing from cache and refuses a missing take without generation',async()=>{
-  const make=()=>yaml([{id:'hook',start:0,end:1,
-    narration:'Hello.',speechOffset:.2,overlays:[{from:0,to:1,text:'Hello.',position:'top',reveal:{timing:'spoken'}}]}]);
+  const make=()=>resolved(movieDocument({chapters:[{id:'hook',narration:'Hello.',speechOffset:.2,elements:{hello:{kind:'title',text:'Hello.'}},shots:[
+    {id:'hook',until:1,set:'frame',places:{stage:'hello'},model:{from:0,to:0},
+      cues:[{at:0,until:1,actions:[{element:'hello',action:'show',reveal:{timing:'spoken'}}]}]}]}]}),{hook:'Hello.'});
   const onsets=film=>actionsOf(film,'hook')[0].reveal.onsets;
   const cached=make();let reads=0;
   await prepareWordTimingForCommand(cached,{command:'build',silent:true},async()=>{
@@ -127,7 +135,7 @@ test('silent build reads measured timing from cache and refuses a missing take w
   }),/run the speech command first/);
   const narrated=make();
   await prepareWordTimingForCommand(narrated,{command:'build',silent:false},async()=>{throw new Error('narrated build must wait for speech');});
-  assert.deepEqual(narrated.wordTiming,{});assert.equal(onsets(narrated),undefined);
+  assert.deepEqual(narrated.wordTiming,{});
 });
 
 test('a measured onset at a fractional global instant is active, and its clear remains exclusive',()=>{
@@ -172,19 +180,17 @@ test('stable emphasis refuses malformed identifiers, source ambiguity, order and
   bad({shotDuration:2},/shot source ends/);
 });
 
-test('resolved emphasis refuses a word not typed at onset and overlapping cues',async()=>{
+test('resolved emphasis refuses a word not typed at onset, and lights each word from its onset to the phrase\'s end plus the hold',()=>{
   const text='waterwheel.drives(crankshaft)',phrase='waterwheel drives crankshaft';
-  const base=()=>({id:'source',start:0,end:10,narration:phrase,speechOffset:1,
-    code:{snippet:'example',typing:[{from:0,to:.1,throughLine:1}],
-      emphasis:[{line:1,phrase,words:['waterwheel'],hold:0}]}});
-  const film=shot=>yaml([shot],{sourceCode:{example:{file:'m.py',text,lines:[1,1]}}});
-  const read=async()=>({sha256:'take',alignment:alignment(phrase)});
-  const late=base();late.code.typing[0].to=8;
-  await assert.rejects(resolveWordTiming(film(late),read),/^Error: Source word waterwheel is not yet typed at its onset: shot source$/);
-  const overlap=base();overlap.code.emphasis.push({line:1,phrase,words:['drives'],hold:0});
-  await assert.rejects(resolveWordTiming(film(overlap),read),/^Error: Emphasis cues overlap in shot source$/);
+  const emphasis=words=>({at:{spoken:phrase},actions:[{element:'code',action:'emphasize',words,hold:0}]});
+  const film=(over=.1)=>{
+    const [doc,excerpts]=sourceShot(phrase,text,[emphasis([{spoken:'waterwheel',token:'waterwheel'}])],10);
+    doc.chapters[0].shots[0].cues[0].actions[0].over=over;
+    return resolved(doc,{source:phrase},excerpts);
+  };
+  assert.throws(()=>checkFilm(film(8)),error=>['shot source','words[0].token',"'waterwheel'",'not yet typed'].every(w=>error.message.includes(w)));
   // Resolved: each word lit from its onset to the phrase's end plus the hold.
-  const good=film(base());await resolveWordTiming(good,read);
-  const emphasis=actionsOf(good,'source').find(a=>a.action==='emphasize');
-  assert.equal(emphasis.words[0].at,1);assert.equal(emphasis.until,1+phrase.length/10);
+  const good=film(),lit=actionsOf(good,'source').find(a=>a.action==='emphasize');
+  assert.doesNotThrow(()=>checkFilm(good));
+  assert.equal(lit.words[0].at,1);assert.equal(lit.until,1+phrase.length/10);
 });

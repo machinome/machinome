@@ -11,8 +11,7 @@ import {appendFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {browserSession,sharedStage} from '../support/stage.mjs';
 import {fixtureMovie} from '../support/fixture-movie.mjs';
-import {loadEpisode} from '../../src/episode.mjs';
-import {readMovie} from '../../src/movie.mjs';
+import {readMovie,loadMovie} from '../../src/movie.mjs';
 import {buildFilmStage} from '../../src/stage-build.mjs';
 import {filmShots} from '../../src/timeline.mjs';
 import {measureLayouts,trusted} from '../../src/layout.mjs';
@@ -21,7 +20,7 @@ const same=(rect,box)=>[rect.x,rect.y,rect.width,rect.height].every((v,i)=>Math.
 
 test('the boxes check measures for a set are the boxes a posed frame of that set reports',async t=>{
   const {file,viewer}=await fixtureMovie(t,'tour');
-  const film=await loadEpisode(file),{doc}=await readMovie(file);
+  const film=await loadMovie(file),{doc}=await readMovie(file);
   const layouts=await measureLayouts(doc,await buildFilmStage(film),{...await sharedStage(),excerpts:film.excerpts});
   assert.deepEqual([layouts.width,layouts.height],[1280,720]);
   assert.deepEqual(Object.keys(layouts.sets),['playbill','playbill-split','frame','split'],'every set the tour uses, once, in the order its shots first use them');
@@ -59,7 +58,7 @@ test('the boxes check measures for a set are the boxes a posed frame of that set
 // shown titles wholly shown (the proofs-report-the-look change, ADR-017).
 test('the probe measures each shot\'s code size and title lines, and a narrowed headline wraps',async t=>{
   const {file,movie}=await fixtureMovie(t,'tour');
-  const film=await loadEpisode(file),{doc}=await readMovie(file);
+  const film=await loadMovie(file),{doc}=await readMovie(file);
   const measure=async()=>(await measureLayouts(doc,await buildFilmStage(film),{...await sharedStage(),excerpts:film.excerpts})).text;
   const code=1.02*1280/100;
   const shape=text=>text.map(({shotId,elements})=>[shotId,elements.map(e=>e.kind==='source'

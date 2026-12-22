@@ -15,11 +15,11 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {browserSession,sharedStage} from '../support/stage.mjs';
 import {fixtureMovie} from '../support/fixture-movie.mjs';
-import {loadEpisode} from '../../src/episode.mjs';
 import {stageConfig} from '../../src/render.mjs';
 import {frameAt,filmShots} from '../../src/timeline.mjs';
 import {replayTake} from '../../src/take.mjs';
 import {assertMarkFollowsTheBank} from '../support/mark-on-a-take.mjs';
+import {loadMovie} from '../../src/movie.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url));
 const WIDTH=640,VIEW='counting.view';
@@ -31,7 +31,7 @@ async function theCount(){
   return count??=(async()=>{
     const movie=await fixtureMovie({onTestFinished(){}},'count');
     if(!process.env.KEEP_VIDEOMAKER_TEST)cleanup.push(movie.dir);
-    return {...movie,film:await loadEpisode(movie.file)};
+    return {...movie,film:await loadMovie(movie.file)};
   })();
 }
 const shotOf=(film,id)=>filmShots(film).find(s=>s.shot.id===id).shot;

@@ -13,8 +13,8 @@ import {writeFile,readFile,appendFile,rm,realpath} from 'node:fs/promises';
 import {join,dirname} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {yamlProject} from '../support/yaml-project.mjs';
-import {viewerDouble} from '../viewer-double.mjs';
+import {movieProject,machineManifest,writeViewer} from '../movie-project.mjs';
+import {movieDocument} from '../inline-movie.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url));
 // The command line in a child process with no key and a fetch that throws.
@@ -28,31 +28,28 @@ const readJson=async file=>JSON.parse(await readFile(file,'utf8'));
 
 // One two-second shot at two frames a second, with every release field set,
 // so that nothing but a tree can keep it from being release-ready.
-const EPISODE={format:'machinome-video-draft/0.4',title:'Provenance test',series:'PROVENANCE TEST',
-  output:{width:320,height:180,fps:2,durationSeconds:2},model:{expectedDurationSeconds:2},
+const DOCUMENT=movieDocument({seconds:2,title:'Provenance test',output:{width:320,height:180,fps:2},
   audio:{provider:'elevenlabs',model:'test-model',voice:'test-voice',outputFormat:'pcm_24000',replacements:{}},
   style:{background:'#f5f1e8',foreground:'#222222',accent:'#bf531f',fontFamily:'DejaVu Sans'},
-  cameras:{a:{position:[0,-10,0],target:[0,0,0],up:[0,0,1],fov:37}},layers:{},
+  cameras:{a:{position:[0,-10,0],target:[0,0,0],up:[0,0,1],fov:37}},
   release:{descriptionTemplate:'description.md',simulationUrl:'https://simulation.example.invalid/',
     sourceUrl:'https://source.example.invalid/'},
-  stills:{},clips:{},shots:[{id:'a',start:0,end:2,narration:'Look.',direction:'Test.',camera:[{at:0,preset:'a'}],
-    hiddenLayers:[],overlays:[],evidence:[],simulation:{from:0,to:2}}]};
+  chapters:[{id:'a',narration:'Look.',elements:{view:{kind:'view',camera:'a'}},shots:[
+    {id:'a',until:2,set:'frame',places:{stage:'view'},model:{from:0,to:2}}]}]});
 
-// The project committed whole: the episode, its production settings and the
-// description; the export (where the viewer double is written) and _build/
-// are ignored by the project's .gitignore, so the tree is clean. The export
-// records the commit the episode pins, clean, as `machinome export` run at
-// that commit records it.
-const MODEL={root:{name:'test'},animation:{loop:2}};
+// The project committed whole: the movie document and the description; the
+// export (where the viewer double is written) and _build/ are ignored by the
+// project's .gitignore, so the tree is clean. The export records the commit
+// the document pins, clean, as `machinome export` run at that commit records it.
+const MODEL=machineManifest();
 async function cleanProject(t){
-  const project=await yamlProject(t,{manifest:MODEL});
-  const file=await project.write(EPISODE);
+  const project=await movieProject(t,{manifest:MODEL});
+  const file=await project.write(DOCUMENT);
   const pinned=project.revision;
   project.git('add','-A');
-  project.git('commit','-q','-m','the episode');
+  project.git('commit','-q','-m','the movie');
   await project.setManifest({...MODEL,source:{revision:pinned,dirty:false}});
-  const viewer=join(project.dir,'export','viewer.js');
-  await writeFile(viewer,'// machinome-viewer double, viewer API 28\n'+viewerDouble({}));
+  const viewer=await writeViewer(project,DOCUMENT,{file:join(project.dir,'export','viewer.js')});
   assert.equal(project.git('status','--porcelain'),'','the fixture project starts clean');
   return {...project,file,viewer,pinned,head:project.git('rev-parse','HEAD')};
 }

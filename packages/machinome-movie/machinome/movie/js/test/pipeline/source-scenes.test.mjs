@@ -4,9 +4,10 @@ import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {loadSourceCode,validateCode} from '../../src/code.mjs';
+import {loadSourceCode} from '../../src/code.mjs';
 import {frameAt} from '../../src/timeline.mjs';
-import {yamlProject} from '../support/yaml-project.mjs';
+import {movieProject} from '../movie-project.mjs';
+import {movieDocument} from '../inline-movie.mjs';
 import {speechRequest,pcmWav,mixSpeech} from '../../src/speech.mjs';
 
 async function temp(t){const dir=await mkdtemp(join(tmpdir(),'videomaker-source-test-'));t.onTestFinished(()=>rm(dir,{recursive:true,force:true}));return dir;}
@@ -14,7 +15,7 @@ test('source excerpts match pinned Git bytes, with validated bounds and containm
   const dir=await temp(t),git=(...args)=>execFileSync('git',args,{cwd:dir,encoding:'utf8'}).trim();
   git('init','-q');await writeFile(join(dir,'machine.py'),'class Mill:\n    wheel = Wheel()\n    wheel.drives(saw)\n');
   git('add','machine.py');git('-c','user.name=Test','-c','user.email=test@example.invalid','commit','-qm','fixture');
-  const e={paths:{repository:dir,production:join(dir,'production.yaml')},model:{sourceRevision:git('rev-parse','HEAD')},sourceCode:{drive:{file:'machine.py',lines:[2,3]}}};
+  const e={paths:{repository:dir,base:dir},model:{sourceRevision:git('rev-parse','HEAD')},sourceCode:{drive:{file:'machine.py',lines:[2,3]}}};
   const loaded=await loadSourceCode(e);assert.equal(loaded.drive.text,'wheel = Wheel()\nwheel.drives(saw)');assert.equal(loaded.drive.lines[0],2);assert.equal(loaded.drive.file,'machine.py');
   e.sourceCode.drive.lines=[2,9];await assert.rejects(loadSourceCode(e),/line range/);e.sourceCode.drive.lines=[2,3];
   e.sourceCode.drive.file='../outside.py';await assert.rejects(loadSourceCode(e),/outside|ENOENT/);e.sourceCode.drive.file='machine.py';
@@ -22,24 +23,20 @@ test('source excerpts match pinned Git bytes, with validated bounds and containm
 });
 test('typing follows local time, holds between cues, restores and escapes markup',async t=>{
   const lines=[...Array.from({length:9},(_,i)=>`# line ${i+1}`),'x = "<script>"','wheel.drives(saw)'];
-  const project=await yamlProject(t,{manifest:{root:{name:'test'},animation:{loop:8}},files:{'machine.py':lines.join('\n')+'\n'}});
-  const code={snippet:'drive',typing:[{from:1,to:3,throughLine:10},{from:5,to:7,throughLine:11}]};
-  const e={format:'machinome-video-draft/0.4',title:'Typing',output:{width:320,height:180,fps:10,durationSeconds:8},
-    model:{expectedDurationSeconds:8},cameras:{a:{position:[0,-10,0],target:[0,0,0],up:[0,0,1],fov:37}},
-    sourceCode:{drive:{file:'machine.py',lines:[10,11]}},
-    shots:[{id:'test',start:0,end:8,narration:'Type.',direction:'Type.',simulation:{from:0,to:8},camera:[{at:0,preset:'a'}],
-      hiddenLayers:[],overlays:[],evidence:[],code}]};
-  const film=await project.film(e),codeAt=time=>frameAt(film,time).elements['test.code'];
+  const project=await movieProject(t,{files:{'machine.py':lines.join('\n')+'\n'}});
+  await project.commit();
+  const type=(at,throughLine)=>({at,actions:[{element:'code',action:'type',throughLine,over:2}]});
+  const doc=cues=>movieDocument({seconds:8,title:'Typing',output:{width:320,height:180,fps:10},
+    cameras:{a:{position:[0,-10,0],target:[0,0,0],up:[0,0,1],fov:37}},sourceCode:{drive:{file:'machine.py',lines:[10,11]}},
+    chapters:[{id:'test',narration:'Type.',elements:{code:{kind:'source',source:'drive'},view:{kind:'view',camera:'a'}},shots:[
+      {id:'test',until:8,set:'split',places:{left:'code',right:'view'},model:{from:0,to:8},cues}]}]});
+  const film=await project.film(doc([type(1,10),type(5,11)])),codeAt=time=>frameAt(film,time).elements['test.code'];
   assert.equal(codeAt(0).text,'');assert.equal(codeAt(4).text,'x = "<script>"');
   const before=codeAt(2);codeAt(7);assert.deepEqual(codeAt(2),before);
   const full=codeAt(7);assert.equal(full.text,'x = "<script>"\nwheel.drives(saw)');assert.match(full.html,/hljs-string/);assert.ok(!full.html.includes('<script>'));
   assert.match(full.html,/hljs-title function_/);
-  // The same rules as the YAML validation states them.
-  const snippet={file:'machine.py',lines:[10,11],text:full.text},shot={id:'test',start:0,end:8,code:structuredClone(code)};
-  assert.doesNotThrow(()=>validateCode({sourceCode:{drive:snippet}},shot));
-  shot.code.typing[1].from=2;assert.throws(()=>validateCode({sourceCode:{drive:snippet}},shot),/typing/);
-  shot.code.typing=[{from:0,to:3,throughLine:10}];assert.throws(()=>validateCode({sourceCode:{drive:snippet}},shot),/complete/);
-  code.typing[1].from=2;await assert.rejects(project.film(e),/typing/);
+  // The same rules as a movie's load states them.
+  await assert.rejects(project.film(doc([type(1,10)])),/shot test.*places\.left.*code.*complete/);
 });
 test('v3 omits continuity fields and uses valid defaults without changing legacy requests',()=>{
   const request=speechRequest({audio:{model:'eleven_v3'}},['First.','Second.'],1);

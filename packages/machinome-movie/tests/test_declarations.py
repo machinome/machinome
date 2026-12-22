@@ -129,6 +129,21 @@ def test_a_project_set_cannot_take_a_shipped_kind():
             module = MODULE
 
 
+def test_a_project_set_may_take_a_kind_the_tool_does_not_ship():
+    class Paper(Set):
+        module = MODULE
+    assert Paper.kind == 'paper'
+
+    class PaperSplit(Set):
+        module = MODULE
+        kind = "paper-split"
+    assert PaperSplit.kind == 'paper-split'
+
+    class SourceOnly(Set):
+        module = MODULE
+    assert SourceOnly.kind == 'source-only'
+
+
 def test_a_written_kind_is_a_slug():
     with refused('Stage', 'Wide Screen', 'kind'):
         class Stage(Set):

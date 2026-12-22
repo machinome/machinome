@@ -1,32 +1,48 @@
 import {slowTest as test,artefact} from '../support/memo.mjs';
 import assert from 'node:assert/strict';
-import {mkdtemp,writeFile,readFile,mkdir,symlink,copyFile,rm} from 'node:fs/promises';
+import {mkdtemp,writeFile,readFile,symlink,copyFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {base02} from '../frame-fixtures.mjs';
-import {validateEpisode,requiredViewerApi,episodeFilm} from '../../src/episode.mjs';
-import {frameAt} from '../../src/timeline.mjs';
-import {STAGE_AREAS,pictureRect,viewAt,clipFrameAt,loadPictures,validatePictureSizing,
-  pictureAt,extractClips,pictureReports,inspectClipProbe,clipCadence,clipCadenceForCue} from '../../src/pictures.mjs';
+import {frameAt,checkFilm} from '../../src/timeline.mjs';
+import {pictureRect,viewAt,clipFrameAt,loadPictures,extractClips,inspectClipProbe,clipCadence} from '../../src/pictures.mjs';
+import {checkEnlargements,checkPictureViews} from '../../src/layout.mjs';
+import {clipUses} from '../../src/film-assets.mjs';
+import {inlineMovie} from '../inline-movie.mjs';
 
-const manifest={animation:{loop:296}};
-// A validated YAML episode's frame through the loader's conversion; a YAML
-// shot is one chapter, so its picture cue #i is the element `<shot>.picture-<i>`.
-const frameOf=(e,t)=>frameAt(episodeFilm(e),t);
-const pictureIn=(frame,i=0)=>frame.elements[`${frame.chapterId}.picture-${i}`];
-const episode=()=>{const e=base02();e.format='machinome-video-draft/0.4';e.output.width=1920;e.output.height=1080;
-  e.stills={image:{file:'image.png',credit:'Own render',rights:'Own work',upscale:2}};
-  e.clips={movie:{file:'movie.mp4',credit:null,rights:null,upscale:2}};
-  e.shots[0].pictures=[{from:0,to:1.8,still:'image',area:'frame',fit:'contain'}];
-  return e;};
+// A movie's pictures: its stills and clips probed by the load, its picture
+// elements shown in a slot, their enlargement and views checked against the
+// slot's measured box, and the clip spans the film decodes. The box a test
+// gives is a layout as the stage's measurement reports it.
+// Two boxes, as fractions of a 1920×1080 frame: a wide one and a narrow one.
+const BOXES={wide:[.05,.16,.90,.63],narrow:[.56,.20,.42,.65]};
+// The media a movie names, loaded as its load loads them: relative to the
+// project directory `dir`, which is its repository.
+const media=(dir,stills={},clips={})=>({source:'movie',stills,clips,paths:{repository:dir,base:dir,build:join(dir,'_build')}});
+const IMAGE={file:'image.png',credit:'Own render',rights:'Own work',upscale:20};
+const MOVIE={file:'movie.mp4',credit:null,rights:null,upscale:20};
+// One chapter: the picture element `picture` (a still or a clip) shown in
+// slot `plate` of the project set `board` from `at` to `until` of a 2 s shot,
+// a second 2 s shot after it, joined by `join` when given.
+function pictured({element,at=0,until=1.8,action={},join,pictureMedia={stills:{},clips:{}},paths}){
+  const film=inlineMovie({output:{width:1920,height:1080,fps:30},chapters:[{id:'one',
+    elements:{view:{kind:'view',camera:'a'},picture:{kind:'picture',...element}},shots:[
+      {id:'first',until:2,set:'board',places:{stage:'view',plate:'picture'},model:{from:8,to:10},
+        cues:[{at,until,actions:[{element:'picture',action:'show',...action}]}]},
+      {id:'second',until:2,set:'board',places:{stage:'view'},model:{from:10,to:12},...(join?{transition:join}:{})}]}],
+    cameras:{a:{position:[0,0,10],target:[0,0,0],up:[0,1,0],fov:37}},style:{background:'#faf7ef'}});
+  return Object.assign(film,{pictureMedia,...(paths?{paths}:{})});
+}
+// The measured layout of the set `board`: its slot `plate`, fixed, at `box` pixels.
+const layoutWith=box=>({sets:{board:[{slot:'plate',fixed:true,picture:box}]}});
+const pictureIn=(frame)=>frame.elements[`${frame.chapterId}.picture`];
 async function mediaFixture(t){
   const dir=await mkdtemp(join(tmpdir(),'videomaker-picture-matrix-'));
   t.onTestFinished(()=>rm(dir,{recursive:true,force:true}));
   execFileSync('git',['init','-q'],{cwd:dir});
   // The encoded stills and clips are an input product, memoized; the test
   // works on its own copies.
-  const media=await artefact('pictures-media-matrix',{},async out=>{
+  const made=await artefact('pictures-media-matrix',{},async out=>{
     const still=(name,codec)=>execFileSync('ffmpeg',['-y','-v','error','-f','lavfi','-i','color=c=red:s=120x80',
       '-frames:v','1','-c:v',codec,join(out,name)]);
     still('image.png','png');still('photo.jpg','mjpeg');still('web.webp','webp');
@@ -35,20 +51,16 @@ async function mediaFixture(t){
     execFileSync('ffmpeg',['-y','-v','error','-f','lavfi','-i','color=c=green:s=120x80:r=3',
       '-t','2','-c:v','libvpx-vp9',join(out,'movie.webm')]);
   });
-  for(const name of ['image.png','photo.jpg','web.webp','movie.mp4','movie.webm'])await copyFile(join(media,name),join(dir,name));
+  for(const name of ['image.png','photo.jpg','web.webp','movie.mp4','movie.webm'])await copyFile(join(made,name),join(dir,name));
   await writeFile(join(dir,'drawing.svg'),'<svg width="420" height="240" viewBox="0 0 420 240"><path d="M0 0L10 10"/></svg>');
   await writeFile(join(dir,'missing-viewbox.svg'),'<svg width="420" height="240"><path d="M0 0L10 10"/></svg>');
   await copyFile(join(dir,'photo.jpg'),join(dir,'wrong.png'));
   execFileSync('git',['add','.'],{cwd:dir});
   execFileSync('git',['-c','user.name=Test','-c','user.email=test@example.invalid','commit','-qm','media'],{cwd:dir});
-  const e=episode();e.paths={repository:dir,production:join(dir,'production.yaml'),build:join(dir,'_build')};
-  e.stills.image.upscale=20;e.clips.movie.upscale=20;
-  return {dir,e};
+  return {dir,e:media(dir,{image:{...IMAGE}},{movie:{...MOVIE}})};
 }
 
 test('picture geometry fits, covers, holds and keeps zoom fixed point',()=>{
-  assert.deepEqual(STAGE_AREAS.plain,[.05,.16,.90,.63]);
-  assert.deepEqual(STAGE_AREAS.code,[.56,.20,.42,.65]);
   assert.deepEqual(pictureRect({width:1000,height:500},[0,0,1920,1080],'contain',{center:[.5,.5],zoom:1}),
     [0,.05555555555555558,1,.8888888888888888]);
   assert.deepEqual(pictureRect({width:1000,height:500},[0,0,1920,1080],'cover',{center:[.5,.5],zoom:1}),
@@ -62,11 +74,11 @@ test('picture geometry fits, covers, holds and keeps zoom fixed point',()=>{
   const pan=viewAt([{at:0,center:[.2,.3],zoom:2},{at:2,center:[.8,.7],zoom:2,ease:'linear'}],1);
   assert.deepEqual(pan,{center:[.5,.5],zoom:2});
   for(const [name,fit,expected] of [
-    ['plain','contain',[.10625,0,.7875,1]],
-    ['plain','cover',[0,-.134920634920635,1,1.26984126984127]],
-    ['code','contain',[0,.21282051282051284,1,.5743589743589743]],
-    ['code','cover',[-.3705357142857143,0,1.7410714285714286,1]]]){
-    const area=STAGE_AREAS[name].map((v,i)=>v*(i%2?1080:1920));
+    ['wide','contain',[.10625,0,.7875,1]],
+    ['wide','cover',[0,-.134920634920635,1,1.26984126984127]],
+    ['narrow','contain',[0,.21282051282051284,1,.5743589743589743]],
+    ['narrow','cover',[-.3705357142857143,0,1.7410714285714286,1]]]){
+    const area=BOXES[name].map((v,i)=>v*(i%2?1080:1920));
     const actual=pictureRect({width:1000,height:500},area,fit,{center:[.5,.5],zoom:1});
     assert.ok(actual.every((v,i)=>Math.abs(v-expected[i])<1e-12),`${name} ${fit}: ${actual}`);
   }
@@ -77,86 +89,30 @@ test('clips choose the frame on screen from irregular presentation timestamps',(
   assert.deepEqual([0,.19,.2,.65,.66].map(t=>clipFrameAt([0,.2,.65],t)),[0,0,1,2,2]);
 });
 
-test('picture cue structure is closed and format-gated without changing old frames',()=>{
-  const bad=(edit,pattern)=>{const e=episode();edit(e);assert.throws(()=>validateEpisode(e,manifest),pattern);};
-  bad(e=>{e.format='machinome-video-draft/0.3';},/Pictures need format machinome-video-draft\/0.4: shot first/);
-  bad(e=>{e.format='machinome-video-draft/0.2';},/Pictures need format machinome-video-draft\/0.4: shot first/);
-  bad(e=>{e.shots[0].pictures[0].clip='movie';},/exactly one|still or clip/i);
-  bad(e=>{delete e.shots[0].pictures[0].still;},/exactly one|still or clip/i);
-  bad(e=>{e.shots[0].pictures[0].fit='stretch';},/fit/i);
-  bad(e=>{e.shots[0].pictures[0].area='corner';},/area/i);
-  bad(e=>{e.shots[0].pictures[0].caption='No';},/Unknown picture field: caption/);
-  bad(e=>{e.shots[0].pictures[0].fadeIn={duration:.2};},/Unknown picture field: fadeIn/);
-  bad(e=>{e.shots[0].pictures[0].fadeOut={duration:.2};},/Unknown picture field: fadeOut/);
-  bad(e=>{e.shots[0].pictures[0].still='missing';},/Unknown still: missing/);
-  bad(e=>{delete e.shots[0].pictures[0].still;e.shots[0].pictures[0].clip='missing';},/Unknown clip: missing/);
-  bad(e=>{e.shots[0].pictures[0].from=-1;},/picture times/i);
-  bad(e=>{e.shots[0].pictures[0].to=3;},/picture times/i);
-  bad(e=>{e.shots[0].pictures.push({from:1,to:2,still:'image'});},/overlap/i);
-  bad(e=>{e.shots[0].pictures[0].view=[{at:0,center:[.5,.5],zoom:1,ease:'in'}];},/Nothing to ease before the first view key/);
-  bad(e=>{e.shots[0].pictures[0].view=[{at:0,center:[.5,.5],zoom:1,centerX:.5}];},/Unknown view key field: centerX/);
-  bad(e=>{e.shots[0].pictures[0].view=[{at:0,center:[1.1,.5],zoom:1}];},/view center/i);
-  bad(e=>{e.shots[0].pictures[0].view=[{at:0,center:[.5,.5],zoom:.9}];},/view zoom/i);
-  bad(e=>{e.shots[0].pictures[0].view=[{at:0,center:[.5,.5],zoom:1},{at:0,center:[.5,.5],zoom:2}];},/View keys must increase/i);
-  bad(e=>{e.shots[0].pictures[0].view=[{at:1.81,center:[.5,.5],zoom:1}];},/view keys.*inside/i);
-  bad(e=>{e.shots[0].pictures[0].view=[{at:0,center:[.5,.5],zoom:1},{at:1,center:[.5,.5],zoom:2,ease:'nope'}];},/Unknown easing/);
-  bad(e=>{e.shots[0].pictures[0].enter={kind:'draw',duration:.2};},/fade/i);
-  bad(e=>{e.shots[0].pictures[0].leave={kind:'fade',duration:.01};},/two frames|duration/i);
-  bad(e=>{e.shots[0].pictures[0].enter={kind:'fade',duration:1};e.shots[0].pictures[0].leave={kind:'fade',duration:1};},/overlap/i);
-  bad(e=>{e.shots[0].pictures[0].enter={kind:'fade',duration:.2,curve:'in'};},/Unknown entrance field: curve/);
-  bad(e=>{e.shots[0].pictures[0].leave={kind:'fade',duration:.2,curve:'in'};},/Unknown exit field: curve/);
-  bad(e=>{e.shots[0].pictures[0].view=[{at:0,center:[.5,.5],zoom:1}];e.shots[0].pictures[0].clip='movie';delete e.shots[0].pictures[0].still;},/view belongs to a still/i);
-  bad(e=>{e.shots[0].pictures[0].inPoint=1;},/inPoint belongs to a clip/i);
-  bad(e=>{e.shots[0].pictures[0].clip='movie';delete e.shots[0].pictures[0].still;e.shots[0].pictures[0].inPoint=-1;},/inPoint/i);
-  bad(e=>{e.style={safeInsetFraction:.08,accent:'#bf531f'};e.shots[0].annotations=[{from:0,to:1,kind:'arrow',point:[0,0,0],place:[.1,.1]}];},/Annotation #0 overlaps picture #0/);
-  bad(e=>{e.style={safeInsetFraction:.08,accent:'#bf531f'};e.shots[0].hiddenLayers=[];e.shots[0].highlight=[{from:0,to:1,parts:['frame']}];},/Highlight #0 overlaps picture #0/);
-  const e=episode();validateEpisode(e,manifest);
-  e.pictureMedia={stills:{image:{format:'png',width:1920,height:1080,upscale:2}},clips:{}};
-  assert.equal(pictureIn(frameOf(e,1.9)).shown,false);
-  assert.equal(pictureIn(frameOf(e,.5)).shown,true);assert.equal(pictureIn(frameOf(e,.5)).media,'still');
-  const old=base02();old.stills=e.stills;old.clips=e.clips;
-  assert.ok(Object.values(frameOf(old,.5).elements).every(state=>state.kind!=='picture'),'an older episode has no picture element');
-  validateEpisode(old,manifest);
-  assert.deepEqual(requiredViewerApi(e),requiredViewerApi(old));
-});
-
-test('older production media maps are ignored without probing or changing old frames',async()=>{
-  for(const format of ['machinome-video-draft/0.2','machinome-video-draft/0.3']){
-    const e=base02();e.format=format;e.stills={unused:{file:'no-file.gif'}};e.clips={unused:{file:'no-file.avi'}};
-    e.paths={repository:'/not-a-repository',production:'/not-a-production'};
-    const before=frameOf(e,.5);validateEpisode(e,manifest);await loadPictures(e);
-    assert.deepEqual(e.pictureMedia,{stills:{},clips:{}});
-    assert.deepEqual(frameOf(e,.5),before);
-  }
-});
-
-test('loading project media probes real files, hashes and committed status; sizing refuses unallowed enlargement',async t=>{
+test('loading a movie\'s media probes real files, hashes and committed status; its slot\'s box refuses unallowed enlargement',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'videomaker-pictures-test-'));
-  t.onTestFinished(async()=>{const {rm}=await import('node:fs/promises');await rm(dir,{recursive:true,force:true});});
+  t.onTestFinished(()=>rm(dir,{recursive:true,force:true}));
   execFileSync('git',['init','-q'],{cwd:dir});
   execFileSync('ffmpeg',['-y','-v','error','-f','lavfi','-i','color=c=red:s=100x80','-frames:v','1',join(dir,'image.png')]);
   execFileSync('ffmpeg',['-y','-v','error','-f','lavfi','-i','color=c=blue:s=100x80:r=3','-t','2','-c:v','libx264','-pix_fmt','yuv420p',join(dir,'movie.mp4')]);
   await writeFile(join(dir,'drawing.svg'),'<svg viewBox="0 0 420 240"><path d="M0 0L10 10"/></svg>');
   execFileSync('git',['add','.'],{cwd:dir});
   execFileSync('git',['-c','user.name=Test','-c','user.email=test@example.invalid','commit','-qm','media'],{cwd:dir});
-  const e=episode();e.paths={repository:dir,production:join(dir,'production.yaml'),build:join(dir,'_build')};
-  e.stills.image.upscale=20;
-  e.stills.drawing={file:'drawing.svg',credit:'Own',rights:'Own'};
+  const e=media(dir,{image:{...IMAGE},drawing:{file:'drawing.svg',credit:'Own',rights:'Own'}},{movie:{...MOVIE}});
   await loadPictures(e);
   assert.deepEqual([e.pictureMedia.stills.image.width,e.pictureMedia.stills.image.height],[100,80]);
   assert.equal(e.pictureMedia.stills.image.committed,true);
   assert.equal(e.pictureMedia.stills.drawing.format,'svg');
   assert.equal(e.pictureMedia.clips.movie.timestamps[0],0);
   assert.ok(e.pictureMedia.clips.movie.timestamps.length>=5);
-  const enlarged=episode();enlarged.pictureMedia=structuredClone(e.pictureMedia);
-  enlarged.stills.image.upscale=1;
-  enlarged.pictureMedia.stills.image.upscale=1;
-  assert.throws(()=>validatePictureSizing(enlarged),/Still image would be enlarged/);
-  enlarged.stills.image.upscale=20;enlarged.pictureMedia.stills.image.upscale=20;validatePictureSizing(enlarged);
-  e.shots[0].pictures=[{from:0,to:1.8,clip:'movie',area:'stage'}];
-  e.clips.movie.upscale=20;
-  await loadPictures(e);
-  await extractClips(e);
+  // The whole frame as the slot's box: 100×80 contained in 1920×1080 is 13.5×.
+  const still=pictured({element:{still:'image',fit:'contain'}}),frame=layoutWith([0,0,1920,1080]);
+  const enlarged=structuredClone(e.pictureMedia);enlarged.stills.image.upscale=1;
+  assert.throws(()=>checkEnlargements(still,enlarged,frame),/Still image would be enlarged 13\.50× in shot first/);
+  assert.equal(checkEnlargements(still,e.pictureMedia,frame).get('first/one.picture'),'peak 13.50×; allowance 20×');
+  // A clip shown in the film is decoded once into the build directory.
+  const clip=pictured({element:{clip:'movie'},pictureMedia:e.pictureMedia,paths:e.paths});
+  await extractClips(clip,clipUses(clip));
   assert.ok(e.pictureMedia.clips.movie.extraction.key);
   const index=JSON.parse(await readFile(join(e.pictureMedia.clips.movie.extraction.dir,'index.json'),'utf8'));
   assert.ok(index.frames.length>=5);
@@ -221,39 +177,31 @@ test('media loader refuses escape, wrong bytes, animated and scripted stills, an
   await loadPictures(changed);assert.equal(changed.pictureMedia.stills.image.committed,false);
 });
 
-test('museum enlargement is explicit, stage is smaller, and render width rechecks it',()=>{
-  const e=episode();e.stills={museum:{file:'museum.jpg',credit:null,rights:null}};
-  e.shots[0].pictures=[{from:0,to:1,still:'museum',area:'frame'}];
-  e.pictureMedia={stills:{museum:{format:'jpg',width:1175,height:781,upscale:1}},clips:{}};
-  assert.throws(()=>validatePictureSizing(e),/Still museum would be enlarged 1\.38×.*allowance is 1/);
-  e.pictureMedia.stills.museum.upscale=1.4;
-  validatePictureSizing(e);
-  assert.ok(Math.abs(pictureReports(e)[0].peak-1.38)<.01);
-  e.shots[0].pictures[0].area='stage';e.pictureMedia.stills.museum.upscale=1;
-  validatePictureSizing(e);
-  assert.ok(Math.abs(pictureReports(e)[0].peak-.87)<.01);
-  e.pictureMedia.stills.museum.upscale=1.4;
-  assert.throws(()=>validatePictureSizing(e,3840),/would be enlarged.*allowance is 1\.4/);
-  e.shots[0].pictures[0].area='frame';
-  e.shots[0].pictures[0].view=[{at:0,center:[.5,.5],zoom:1},{at:.8,center:[.5,.5],zoom:1.2}];
-  assert.throws(()=>validatePictureSizing(e),/would be enlarged 1\.66×.*allowance is 1\.4/);
+test('enlargement is explicit, a smaller slot enlarges less, and a larger output is checked again',()=>{
+  const museum=(fit='contain',view)=>pictured({element:{still:'museum',fit},action:view?{view}:{},until:1});
+  const media=upscale=>({stills:{museum:{format:'jpg',width:1175,height:781,upscale}},clips:{}});
+  const frame=layoutWith([0,0,1920,1080]),stage=layoutWith([96,172.8,1728,680.4]);
+  assert.throws(()=>checkEnlargements(museum(),media(1),frame),/Still museum would be enlarged 1\.38×.*allowance is 1\b/);
+  assert.equal(checkEnlargements(museum(),media(1.4),frame).get('first/one.picture'),'peak 1.38×; allowance 1.4×');
+  assert.equal(checkEnlargements(museum(),media(1),stage).get('first/one.picture'),'peak 0.87×; allowance 1×');
+  // The same slot measured at a 3840-pixel output is twice the box.
+  assert.throws(()=>checkEnlargements(museum(),media(1.4),layoutWith([192,345.6,3456,1360.8])),/would be enlarged.*allowance is 1\.4/);
+  assert.throws(()=>checkEnlargements(museum('contain',[{at:0,center:[.5,.5],zoom:1},{at:.8,center:[.5,.5],zoom:1.2}]),media(1.4),frame),
+    /would be enlarged 1\.66×.*allowance is 1\.4/);
 });
 
-test('a moving view is checked between valid keys, not only at its endpoints',async t=>{
-  const {e}=await mediaFixture(t);
-  e.stills.image.upscale=30;
-  e.shots[0].pictures[0].view=[
-    {at:0,center:[.5,.5],zoom:1},
-    {at:1.8,center:[.6,.5],zoom:2,ease:'linear'}];
-  await assert.rejects(loadPictures(e),/Picture view leaves the picture.*shot first.*picture #0/);
+test('a moving view is checked between valid keys, not only at its endpoints',()=>{
+  const film=pictured({element:{still:'image',fit:'contain'},action:{view:[
+    {at:0,center:[.5,.5],zoom:1},{at:1.8,center:[.6,.5],zoom:2,ease:'linear'}]},
+    pictureMedia:{stills:{image:{format:'png',width:120,height:80,upscale:30}},clips:{}}});
+  assert.throws(()=>checkPictureViews(film,layoutWith([0,0,1920,1080])),/Picture view leaves the picture in shot first.*one\.picture, image/);
 });
 
-test('a zoom that exposes a plate at its ending key is refused',async t=>{
-  const {e}=await mediaFixture(t);e.stills.image.upscale=30;
-  e.shots[0].pictures[0].area='frame';
-  e.shots[0].pictures[0].view=[{at:0,center:[.5,.5],zoom:1},
-    {at:1,center:[.25,.75],zoom:2,ease:'linear'}];
-  await assert.rejects(loadPictures(e),/Picture view leaves the picture.*shot first.*picture #0/);
+test('a zoom that exposes a plate at its ending key is refused',()=>{
+  const film=pictured({element:{still:'image',fit:'contain'},action:{view:[
+    {at:0,center:[.5,.5],zoom:1},{at:1,center:[.25,.75],zoom:2,ease:'linear'}]},
+    pictureMedia:{stills:{image:{format:'png',width:120,height:80,upscale:30}},clips:{}}});
+  assert.throws(()=>checkPictureViews(film,layoutWith([0,0,1920,1080])),/Picture view leaves the picture in shot first.*one\.picture, image/);
 });
 
 test('clip probe normalizes first PTS, refuses undefined instants, interlace, pixels and rotation',()=>{
@@ -291,49 +239,38 @@ test('sample-and-hold cadence counts dropped/repeated frames without including e
   // not at its authored onset. The clip instant is consequently .4 s.
   assert.deepEqual(clipCadence([0,.2,.4,.6,.8],0,.8,2,.4),
     {shown:[2],dropped:3,repeated:0});
-  const shot={start:10,end:12},cue={from:.1,to:.9,clip:'c'},e={output:{fps:2},shots:[shot]};
-  assert.deepEqual(clipCadenceForCue(e,shot,cue,{timestamps:[0,.2,.4,.6,.8]}),
-    {shown:[2],dropped:3,repeated:0});
 });
 
-test('a clip must cover the cue and outgoing transition continuation, even if it leaves',async t=>{
-  const {e}=await mediaFixture(t);
-  e.shots[0].pictures=[{from:0,to:2,clip:'movie',inPoint:0,area:'stage'}];
-  await loadPictures(e); // no continuation and exact 2-second clip
-  for(const kind of ['fade','dissolve'])for(const leaving of [false,true]){
-    const bad=structuredClone(e);bad.shots[1].transition={kind,duration:1};
-    if(leaving)bad.shots[0].pictures[0].leave={kind:'fade',duration:.5};
-    await assert.rejects(loadPictures(bad),/Clip movie ends.*needed by picture #0 in shot first/);
-  }
-  const short=structuredClone(e);short.shots[0].pictures[0].inPoint=1;
-  await assert.rejects(loadPictures(short),/Clip movie ends.*needed by picture #0 in shot first/);
+test('a clip must cover the cue and the outgoing join\'s continuation, even if it leaves',()=>{
+  const clip=({join,leave,inPoint=0}={})=>pictured({element:{clip:'movie',inPoint},until:2,join,action:leave?{leave}:{},
+    pictureMedia:{stills:{},clips:{movie:{format:'mp4',width:120,height:80,upscale:20,end:2,timestamps:[0,1/3,2/3,1,4/3,5/3]}}}});
+  checkFilm(clip()); // no continuation and an exact 2 s clip
+  for(const kind of ['fade','dissolve'])for(const leaving of [false,true])
+    assert.throws(()=>checkFilm(clip({join:{kind,duration:1},leave:leaving?{kind:'fade',duration:.5}:undefined})),
+      /chapter one, shot first.*clip movie ends at 2\.00 s, before the/);
+  assert.throws(()=>checkFilm(clip({inPoint:1})),/clip movie ends at 2\.00 s, before the 3\.00 s/);
 });
 
 test('fractional picture boundaries and outgoing continuation preserve a still or advance a clip',()=>{
-  const e=episode();e.stills.image.upscale=20;
-  e.style={background:'#faf7ef'};
-  e.shots[0].pictures=[{from:.1,to:2,still:'image',area:'frame',
-    view:[{at:.1,center:[.5,.5],zoom:1},{at:1.5,center:[.5,.5],zoom:2}]}];
-  e.shots[1].transition={kind:'dissolve',duration:.5};
-  e.pictureMedia={stills:{image:{format:'png',width:1920,height:1080,upscale:20}},clips:{}};
-  validateEpisode(e,manifest);
-  assert.equal(pictureIn(frameOf(e,.1)).media,'still');assert.equal(pictureIn(frameOf(e,.1)).shown,true);
-  assert.equal(pictureIn(frameOf(e,2.1).transition.outgoing).view.zoom,2);
-  e.shots[0].pictures[0].leave={kind:'fade',duration:.5};
-  assert.equal(pictureIn(frameOf(e,2.1).transition.outgoing).opacity,0);
-  e.shots[0].pictures=[{from:.1,to:2,clip:'movie',inPoint:0}];
-  e.pictureMedia.clips.movie={format:'mp4',width:1920,height:1080,upscale:20,
-    timestamps:Array.from({length:12},(_,i)=>i*.25)};
-  validateEpisode(e,manifest);
-  assert.equal(pictureIn(frameOf(e,2.1).transition.outgoing).frame,8);
-  assert.equal(pictureIn(frameOf(e,1.999)).media,'clip');assert.equal(pictureIn(frameOf(e,1.999)).shown,true);
+  const still=leave=>pictured({element:{still:'image'},at:.1,until:2,join:{kind:'dissolve',duration:.5},
+    action:{view:[{at:.1,center:[.5,.5],zoom:1},{at:1.5,center:[.5,.5],zoom:2}],...(leave?{leave}:{})},
+    pictureMedia:{stills:{image:{format:'png',width:1920,height:1080,upscale:20}},clips:{}}});
+  assert.equal(pictureIn(frameAt(still(),.1)).media,'still');assert.equal(pictureIn(frameAt(still(),.1)).shown,true);
+  assert.equal(pictureIn(frameAt(still(),2.1).transition.outgoing).view.zoom,2);
+  assert.equal(pictureIn(frameAt(still({kind:'fade',duration:.5}),2.1).transition.outgoing).opacity,0);
+  const clip=pictured({element:{clip:'movie',inPoint:0},at:.1,until:2,join:{kind:'dissolve',duration:.5},
+    pictureMedia:{stills:{},clips:{movie:{format:'mp4',width:1920,height:1080,upscale:20,timestamps:Array.from({length:12},(_,i)=>i*.25)}}}});
+  assert.equal(pictureIn(frameAt(clip,2.1).transition.outgoing).frame,8);
+  assert.equal(pictureIn(frameAt(clip,1.999)).media,'clip');assert.equal(pictureIn(frameAt(clip,1.999)).shown,true);
 });
 
 test('extraction uses only source frames whose presentation instants precede the exclusive cue end',async t=>{
   const {dir,e}=await mediaFixture(t);
   execFileSync('ffmpeg',['-y','-v','error','-f','lavfi','-i','color=c=purple:s=120x80:r=3',
     '-t','3','-c:v','libx264','-pix_fmt','yuv420p',join(dir,'long.mp4')]);
-  e.clips.movie.file='long.mp4';e.shots[0].pictures=[{from:0,to:1,clip:'movie',inPoint:1,area:'stage'}];
-  await loadPictures(e);await extractClips(e);
+  e.clips.movie.file='long.mp4';
+  await loadPictures(e);
+  const film=pictured({element:{clip:'movie',inPoint:1},until:1,pictureMedia:e.pictureMedia,paths:e.paths});
+  await extractClips(film,clipUses(film));
   assert.deepEqual(e.pictureMedia.clips.movie.extraction.frames,[3,4,5]);
 });

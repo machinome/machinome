@@ -31,8 +31,8 @@ NODE_VERBS = ('check', 'speech', 'preview', 'render', 'build', 'live', 'review')
 VIEWER_VERBS = ('check', 'preview', 'render', 'build', 'live')
 
 #: What a source is, in the words of every verb that takes one.
-SOURCE = ('an episode (.yaml), a movie document (.json), or a project '
-          'directory followed by the movie name')
+SOURCE = ('a movie document (.json), or a project directory followed by the '
+          'movie name')
 
 DEFAULT_OUT = 'where to write it (default <movie dir>/_build/movie.json)'
 
@@ -177,6 +177,8 @@ class Movie:
     # The Node side's verbs.
 
     def node(self, args):
+        if args.verb != 'review':
+            refuse_a_yaml_episode(args.source)
         if not (JS / 'node_modules' / 'esbuild' / 'package.json').is_file():
             root = workspace_root()
             raise Refusal('the Node dependencies of machinome movie are not '
@@ -224,9 +226,19 @@ class Movie:
         if args.movie:
             raise Refusal(f'{args.movie} follows {args.source}, which is not a '
                           'project directory; a movie name follows a project '
-                          'directory, and an episode or a movie document stands '
-                          'alone')
+                          'directory, and a movie document stands alone')
         return args.source
+
+
+def refuse_a_yaml_episode(source):
+    """Refuse a source that is a YAML episode, by its name alone: nothing of
+    it is read, and no Node is needed to say so."""
+    if (Path(source).suffix.lower() in ('.yaml', '.yml')
+            and not os.path.isdir(source)):
+        raise Refusal(f'{source} is a YAML episode, a form machinome movie no '
+                      'longer reads: a film is written as a Python movie, given '
+                      "as its project directory and the movie's name, or as "
+                      'the document machinome movie evaluate writes')
 
 
 class MovieRefusal(Exception):

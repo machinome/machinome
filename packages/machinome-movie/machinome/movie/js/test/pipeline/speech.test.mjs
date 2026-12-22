@@ -1,62 +1,67 @@
-// Layer 7 and 8: the speech command over cached takes, on a one-shot YAML
-// episode loaded as the command line loads it (a YAML shot is one chapter).
+// Layer 7 and 8: the speech command over cached takes, on a one-chapter
+// movie document loaded as the command line loads it.
 import {slowTest as test} from '../support/memo.mjs';
 import assert from 'node:assert/strict';
 import {mkdir, writeFile, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {speech,readSpeechTake,speechCacheEntry,spokenChapters} from '../../src/speech.mjs';
+import {loadMovie} from '../../src/movie.mjs';
 import {hash} from '../../src/util.mjs';
-import {yamlProject} from '../support/yaml-project.mjs';
+import {movieProject} from '../movie-project.mjs';
+import {movieDocument} from '../inline-movie.mjs';
 import {keyLayout,FAKE_KEY} from '../support/key-layouts.mjs';
 
-async function fixture(t, {cached=true, checksum=true, overlays=[], pcm=false}={}) {
-  const project=await yamlProject(t,{manifest:{root:{name:'test'},animation:{loop:1}}});
+// The chapter `hook` narrates 'Hello.' over one 1 s shot; `titles` adds a
+// title revealed as spoken, which needs the take to load. The take is cached
+// before the document is loaded, as the speech command caches it.
+async function fixture(t, {cached=true, checksum=true, spokenTitle=false, pcm=false, alignment='Hello.'}={}) {
+  const project=await movieProject(t);
   const voice='test-voice', model='test-model';
-  const episode=await project.film({format:'machinome-video-draft/0.4',title:'Speech',
-    output:{width:320,height:180,fps:30,durationSeconds:1},model:{expectedDurationSeconds:1},
+  const doc=movieDocument({seconds:1,title:'Speech',output:{width:320,height:180,fps:30},
     audio:{provider:'elevenlabs',voice,model,...(pcm?{outputFormat:'pcm_24000'}:{})},cameras:{a:{position:[0,-10,0],target:[0,0,0],up:[0,0,1],fov:37}},
-    shots:[{id:'hook',start:0,end:1,narration:'Hello.',direction:'Say it.',simulation:{from:0,to:1},
-      camera:[{at:0,preset:'a'}],hiddenLayers:[],overlays,evidence:[]}]});
-  const build=episode.paths.build;
+    chapters:[{id:'hook',narration:'Hello.',elements:{view:{kind:'view',camera:'a'},...(spokenTitle?{hello:{kind:'title',text:'Hello.'}}:{})},
+      shots:[{id:'hook',until:1,set:spokenTitle?'split':'frame',places:spokenTitle?{left:'hello',right:'view'}:{stage:'view'},model:{from:0,to:1},
+        cues:spokenTitle?[{at:0,until:1,actions:[{element:'hello',action:'show',reveal:{timing:'spoken'}}]}]:[]}]}]});
+  const document=await project.write(doc),pending=await project.pending(doc);
   // The cache key, literally: a legacy-model request for the chapter's text.
   const request={text:'Hello.',model_id:model,
     voice_settings:{stability:.65,similarity_boost:.75,style:0,use_speaker_boost:true,speed:1},
     seed:4217,previous_text:undefined,next_text:undefined};
   const format=pcm?'pcm_24000':'mp3_44100_128';
   const cache=hash(JSON.stringify({voice,request,format}));
-  const dir=join(build,'audio');await mkdir(dir,{recursive:true});
+  const dir=join(pending.paths.build,'audio');await mkdir(dir,{recursive:true});
   const file=join(dir,`hook-${cache.slice(0,16)}.${pcm?'wav':'mp3'}`);
-  assert.equal(speechCacheEntry(episode,spokenChapters(episode),0).file,file,'the key of the chapter\'s take');
+  assert.equal(speechCacheEntry(pending,spokenChapters(pending),0).file,file,'the key of the chapter\'s take');
   // Deliberately not playable audio: refusal must happen before mixing/decoding.
   const bytes=Buffer.from('cached speech fixture');
   if(cached){
     await writeFile(file,bytes);
     await writeFile(file+'.json',JSON.stringify({cache,request,sha256:checksum?hash(bytes):'wrong',duration:2,
-      alignment:{characters:[...'Hello.'],character_start_times_seconds:[0,.1,.2,.3,.4,.5],
+      alignment:{characters:[...alignment],character_start_times_seconds:[0,.1,.2,.3,.4,.5],
         character_end_times_seconds:[.1,.2,.3,.4,.5,.6]}}));
   }
-  return {file,bytes,episode};
+  return {file,bytes,document,load:()=>loadMovie(document)};
 }
-const shot=episode=>episode.chapters[0].shots[0];
+const shot=film=>film.chapters[0].shots[0];
 
 test('cached speech overflow is refused without deleting the generated segment',async t=>{
-  const {episode,file,bytes}=await fixture(t);
-  await assert.rejects(speech(episode),/Narration exceeds shot timing.*\n.*hook: audio 2.00s, slot 0.70s/);
+  const {load,file,bytes}=await fixture(t);
+  await assert.rejects(speech(await load()),/Narration exceeds chapter timing.*\n.*hook: audio 2.00s, slot 0.70s/);
   assert.deepEqual(await readFile(file),bytes);
 });
 
 test('cache-only rendering refuses missing speech instead of generating it',async t=>{
-  const {episode}=await fixture(t,{cached:false});
-  await assert.rejects(speech(episode),/Missing speech for hook/);
+  const {load}=await fixture(t,{cached:false});
+  await assert.rejects(speech(await load()),/Missing speech for hook/);
 });
 
 test('corrupt cached speech is refused instead of silently regenerated',async t=>{
-  const {episode}=await fixture(t,{checksum:false});
-  await assert.rejects(speech(episode),/Audio cache checksum mismatch/);
+  const {load}=await fixture(t,{checksum:false});
+  await assert.rejects(speech(await load()),/Audio cache checksum mismatch/);
 });
 
 test('word timing reads only the exact cached take and verifies its checksum without a key or network',async t=>{
-  const {episode,file,bytes}=await fixture(t);
+  const {load,file,bytes}=await fixture(t),episode=await load();
   const before=process.env.ELEVENLABS_API_KEY,fetch=globalThis.fetch;
   delete process.env.ELEVENLABS_API_KEY;
   globalThis.fetch=()=>{throw new Error('Network was called for cache-only word timing');};
@@ -65,22 +70,18 @@ test('word timing reads only the exact cached take and verifies its checksum wit
     assert.equal(take.sha256,hash(bytes));
     assert.deepEqual(take.alignment.characters,[...'Hello.']);
     assert.equal(take.file,file);
-    const missing=await fixture(t,{cached:false});
-    await assert.rejects(readSpeechTake(missing.episode,shot(missing.episode)),
+    const missing=await (await fixture(t,{cached:false})).load();
+    await assert.rejects(readSpeechTake(missing,shot(missing)),
       /Word timing needs cached speech for shot hook; run the speech command first/);
-    const corrupt=await fixture(t,{checksum:false});
-    await assert.rejects(readSpeechTake(corrupt.episode,shot(corrupt.episode)),/Audio cache checksum mismatch/);
+    const corrupt=await (await fixture(t,{checksum:false})).load();
+    await assert.rejects(readSpeechTake(corrupt,shot(corrupt)),/Audio cache checksum mismatch/);
   }finally{globalThis.fetch=fetch;if(before===undefined)delete process.env.ELEVENLABS_API_KEY;else process.env.ELEVENLABS_API_KEY=before;}
 });
 
-test('speech leaves its cached take and written captions when measured text differs from the take',async t=>{
-  const {episode,file,bytes}=await fixture(t,{overlays:[{from:0,to:1,position:'top',text:'Hello.',reveal:{timing:'spoken'}}]});
-  const meta=JSON.parse(await readFile(file+'.json','utf8'));
-  meta.duration=.4;meta.alignment.characters=[...'Hallo.'];
-  await writeFile(file+'.json',JSON.stringify(meta));
-  await assert.rejects(speech(episode),/Missing spoken phrase in recorded speech.*hook/);
+test('a take whose measured text differs from the narration is refused at the load, and the take is kept',async t=>{
+  const {load,file,bytes}=await fixture(t,{spokenTitle:true,alignment:'Hallo.'});
+  await assert.rejects(load(),/Missing spoken phrase in recorded speech.*hook/);
   assert.deepEqual(await readFile(file),bytes);
-  assert.match(await readFile(join(episode.paths.build,'captions.srt'),'utf8'),/Hallo\./);
 });
 
 // The key's lookup, on throwaway checkouts only: the speech command is told
@@ -113,7 +114,7 @@ function provider(t,env){
 test('speech from another work tree finds the key in the primary work tree\'s .env',async t=>{
   const {checkout,primary}=await keyLayout(t,'worktree');
   await writeFile(join(primary,'.env'),`ELEVENLABS_API_KEY=${FAKE_KEY}\n`);
-  const {episode,file}=await fixture(t,{cached:false,pcm:true});
+  const {load,file}=await fixture(t,{cached:false,pcm:true}),episode=await load();
   const {requests,output}=provider(t,undefined);
   await speech(episode,{generate:true,checkout});
   assert.deepEqual(requests.map(r=>r.key),[FAKE_KEY],'one request, carrying the primary\'s key');
@@ -128,21 +129,21 @@ test('the key is taken from the environment first, then the checkout\'s .env, th
   await writeFile(join(primary,'.env'),'ELEVENLABS_API_KEY=fake-primary-key\n');
   await writeFile(join(checkout,'.env'),'ELEVENLABS_API_KEY=fake-checkout-key\n');
   const fromEnvironment=provider(t,'fake-environment-key');
-  await speech((await fixture(t,{cached:false,pcm:true})).episode,{generate:true,checkout});
+  await speech(await (await fixture(t,{cached:false,pcm:true})).load(),{generate:true,checkout});
   assert.deepEqual(fromEnvironment.requests.map(r=>r.key),['fake-environment-key']);
   const fromCheckout=provider(t,undefined);
-  await speech((await fixture(t,{cached:false,pcm:true})).episode,{generate:true,checkout});
+  await speech(await (await fixture(t,{cached:false,pcm:true})).load(),{generate:true,checkout});
   assert.deepEqual(fromCheckout.requests.map(r=>r.key),['fake-checkout-key']);
   // A checkout .env without the key, or with it empty, passes the lookup on.
   await writeFile(join(checkout,'.env'),'OTHER=1\nELEVENLABS_API_KEY=\n');
   const fromPrimary=provider(t,undefined);
-  await speech((await fixture(t,{cached:false,pcm:true})).episode,{generate:true,checkout});
+  await speech(await (await fixture(t,{cached:false,pcm:true})).load(),{generate:true,checkout});
   assert.deepEqual(fromPrimary.requests.map(r=>r.key),['fake-primary-key']);
 });
 
 test('speech with no key refuses, naming every place it looked in order, and asks nothing',async t=>{
   const worktree=await keyLayout(t,'worktree');
-  const {episode}=await fixture(t,{cached:false,pcm:true});
+  const episode=await (await fixture(t,{cached:false,pcm:true})).load();
   const {requests}=provider(t,undefined);
   const where=error=>error.message.slice(error.message.indexOf('looked in'));
   await assert.rejects(speech(episode,{generate:true,checkout:worktree.checkout}),error=>{
