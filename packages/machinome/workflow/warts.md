@@ -3177,8 +3177,9 @@ this branch at `7b4161af`, not triaged.
 
 From the project change `make-the-three-curtas-one` (the Curta's worktree
 `unified-model`, its evidence under "Group 8"); both reproduced on this
-branch at `592bf1b5`, not triaged. Neither comes from the one model: the
-second file was last changed in October.
+branch at `592bf1b5`, not triaged. The second does not come from the one
+model: `motion/mates.py` is unchanged on this branch. The first was not
+tried on main.
 
 - **A child whose joint is limited by another's cannot be left out with
   `omit()`.** The Curta's two inspection views hid the shell with
