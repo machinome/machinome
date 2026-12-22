@@ -428,6 +428,25 @@ How to read these tasks:
       back is bounded the same way. Then the simulation suite and the
       whole suite again.
 
+- [ ] 3.17 Found by the Curta's reversing lever (`workflow/warts.md`,
+      22 December 2026). Red, in `tests/test_machine_bounds.py`: an input
+      whose high bound is one unit in the last place below the value a
+      signal sends it to (and the same from above, for a low bound). The
+      run raises `JointRangeError` today. It is answered as any other
+      stop: the signal `blocked` at the bound with what it admitted, its
+      stop among the run's `stops`, nothing raised. Then `Bounded.clip`
+      no longer takes a landing short of the target for no stop.
+- [ ] 3.18 Found by the Curta's clearing ring (the same record). Red, in
+      the same file: a bound that stands at its limit along the first
+      stretch of a path and rises from a kink, where the level at the end
+      of the flat stretch reads a rounding residue above the limit (the
+      test builds one that does, and says how it knows). The signal is
+      answered `blocked` with nothing admitted today. It is stopped where
+      the bound rises, in both directions of travel. Then `Bounded.clip`
+      and `_crossed` find it there. No tolerance a developer could meet
+      elsewhere is introduced without being named in the report; the
+      counters of `tests/test_machine_cost.py` stay as recorded.
+
 ## 4. The one document, with the viewer's companion
 
 - [x] 4.1 Red, `tests/test_machine_document.py` (renamed from
