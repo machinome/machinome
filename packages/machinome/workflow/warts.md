@@ -3209,3 +3209,40 @@ tried on main.
   subclass states again, and checks each of them against the subclass's
   children. The Curta's view is written beside `CurtaCarriage`, not from
   it, restating its four lines.
+
+## Found porting the mechanistic Curta's tests to the one Curta (22 December 2026)
+
+From the project change `make-the-three-curtas-one` (the Curta's worktree
+`unified-model`, its evidence under "Group 9, tasks 9.1 and 9.2", with the
+builder's probes in `_build-scratch/group9/`); the symptoms of both were
+seen again by the reviewing session on this branch at `5dedfe1e`. Both are
+in `Bounded.clip` of `simulation/executor.py`; neither is triaged.
+
+- **A landing one unit in the last place short of the target is taken for
+  no stop, and the run is then refused.** The Curta's reversing lever has a
+  high bound that a law computes as 3.9074999999999998 where the model
+  means 3.9075. `sim.signal('reverser_height', to=3.9075)` from -4.9425
+  and `sim.run(1)` raise `JointRangeError`: "declares a high bound of
+  3.9074999999999998 mm, and the run sim.run(1) ends with it at 3.9075".
+  The clip finds the landing at the bound, `(landing - start) / delta`
+  rounds to 1.0, `fraction >= 1.0` answers "stops nothing", and the input
+  goes on to the target the pose's judgement then refuses. A path the
+  clip itself measured ends as an error and not as a stop. The Curta's
+  law is being restated so that its bound is exact; the clip still
+  compares a rounded fraction where the landing and the target are both in
+  hand.
+- **A bound that is flat at its limit and then rises stops the path at the
+  start of the flat stretch.** The Curta's clearing ring, seated in its
+  notch, has 0.00158 degrees of play backward before the clearing pin
+  meets the frame; the carriage's low bound is at its limit all along
+  that play and rises from there. A signal of -0.0015 degrees completes;
+  one of -0.0016 or more is answered `blocked` with nothing admitted,
+  where the mechanistic engine admitted 0.001582. At the end of the flat
+  piece the level reads 1.3e-15 above its limit, `_crossed` divides
+  `(threshold - below)` by that residue and puts the crossing at the
+  piece's start, and `clip` answers a crossing at the start of the path
+  with no travel, without the walk that lands every other crossing.
+  Forward from the same rest the flat stretch is 1.4372 degrees long and
+  is found. The Curta's test of it
+  (`test_interlocks...test_each_ring_rest_blocks_both_directions_without_auto_lift`,
+  three backward cases) stays red.
