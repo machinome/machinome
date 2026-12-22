@@ -3172,3 +3172,39 @@ this branch at `7b4161af`, not triaged.
   means over a signal on its way, for a whole-number input, is the
   pilot's to say.
 
+
+## Found moving the Curta's views to the one Curta (22 December 2026)
+
+From the project change `make-the-three-curtas-one` (the Curta's worktree
+`unified-model`, its evidence under "Group 8"); both reproduced on this
+branch at `592bf1b5`, not triaged. Neither comes from the one model: the
+second file was last changed in October.
+
+- **A child whose joint is limited by another's cannot be left out with
+  `omit()`.** The Curta's two inspection views hid the shell with
+  `self.enclosure.omit()` in `render()`. On the one Curta `Sim(view)` is
+  refused: `JointRangeError: decimal_marker_2 (MountedMarker2): joint
+  'turn' is declared at the site that holds this node, so the coordinates
+  its bound reads are resolved against the DECLARING PARENT -- and this
+  node is not linked under one yet` (`motion/joints.py`, `declarer_of`).
+  The shell holds the decimal markers, each turned by an input and limited
+  by its neighbour; the machine still walks the joints of a child that is
+  no longer linked. Leaving out the carriage's body meets the same from
+  the other side: the carriage's lift is limited by the clearing pin the
+  body holds, and the bound's read is no longer in the bank
+  (`simulation/solving.py`, the bound's qualified reads). The views now
+  leave out each part around the markers and the pin by name, twenty
+  lines for one, and the five lower markers and the pin stay in the
+  picture. The posed root never met it: nothing there was limited.
+- **A subclass that declares a mounted child anew is told to restate the
+  mate, and restating it is refused with the same words.**
+  `class Carriage2(CurtaCarriage): registers = Registers2()` is refused:
+  "the mate carriage_mount inherited from CurtaCarriage names 'registers',
+  and Carriage2 declares 'registers' anew ... restate the mate in
+  Carriage2". With `carriage_mount = registers.spindle.on(
+  CurtaCarriage.carriage_seat, registers.turn)` added under the same name
+  the refusal is word for word the same. `motion/mates.py` gathers every
+  base's own mates into the inherited ones without leaving out a name the
+  subclass states again, and checks each of them against the subclass's
+  children. The Curta's view is written beside `CurtaCarriage`, not from
+  it, restating its four lines.
