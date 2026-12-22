@@ -1,24 +1,16 @@
-// The sets and elements the tool ships. `frame` and `split` draw no chrome;
-// `paper`, `paper-split` and `source-only` reproduce the earlier film page's
-// layouts for YAML episodes, with a masthead whose words come only from the
-// set's props. The elements draw exactly their state (docs/movie-document.md,
+// The sets and elements the tool ships. `frame` and `split` draw no chrome.
+// The elements draw exactly their state (docs/movie-document.md,
 // "The frame"); the view element is a box, whose viewer the runtime owns.
 import {useLayoutEffect,useRef,type CSSProperties,type ReactNode} from 'react';
-import {Chrome,Slot,useElementKey,useStage} from './components';
+import {Slot,useElementKey,useStage} from './components';
 import {registerElement,registerSet} from './registry';
 import type {ElementComponentProps,PictureState,SetComponentProps,SourceState,TitleState} from './types';
 
 // ----- sets -----
 
-const indexed=(base:string):string[]=>[base,...[2,3,4,5,6,7,8].map(n=>`${base}-${n}`)];
-const TEXT=['title','top','lower-third','center'];
-
 export const SHIPPED_SLOTS:Readonly<Record<string,readonly string[]>>=Object.freeze({
   frame:['stage'],
   split:['left','right'],
-  paper:['stage',...indexed('plate'),...indexed('full'),...TEXT.flatMap(indexed)],
-  'paper-split':['left','right',...indexed('plate'),...indexed('full'),...TEXT.flatMap(indexed)],
-  'source-only':['source',...TEXT.flatMap(indexed)],
 });
 
 function FrameSet(){
@@ -31,52 +23,6 @@ function SplitSet({movie}:SetComponentProps){
       <Slot name="left" className="vm-split-left"/>
       <Slot name="right" className="vm-split-right"/>
     </div>
-  );
-}
-
-function PaperMasthead({props}:{props:Record<string,unknown>}){
-  const brand=typeof props.brand==='string'?props.brand:null,series=typeof props.series==='string'?props.series:null;
-  if(brand===null&&series===null)return null;
-  return (
-    <Chrome className="vm-paper-masthead">
-      {brand!==null&&<div className="vm-paper-brand">{brand}</div>}
-      {series!==null&&<div className="vm-paper-series">{series}</div>}
-    </Chrome>
-  );
-}
-const slots=(base:string,className:string):ReactNode[]=>indexed(base).map(name=><Slot key={name} name={name} className={className}/>);
-const textSlots=():ReactNode[]=>TEXT.flatMap(base=>slots(base,`vm-paper-text vm-paper-${base}`));
-
-function PaperSet({props}:SetComponentProps){
-  return (
-    <>
-      <Slot name="stage" className="vm-paper-model"/>
-      {slots('plate','vm-paper-picture vm-paper-plate')}
-      {slots('full','vm-paper-picture vm-paper-full')}
-      {textSlots()}
-      <PaperMasthead props={props}/>
-    </>
-  );
-}
-function PaperSplitSet({props}:SetComponentProps){
-  return (
-    <>
-      <Slot name="left" className="vm-paper-code"/>
-      <Slot name="right" className="vm-paper-model"/>
-      {slots('plate','vm-paper-picture vm-paper-plate')}
-      {slots('full','vm-paper-picture vm-paper-full')}
-      {textSlots()}
-      <PaperMasthead props={props}/>
-    </>
-  );
-}
-function SourceOnlySet({props}:SetComponentProps){
-  return (
-    <>
-      <Slot name="source" className="vm-paper-source-only"/>
-      {textSlots()}
-      <PaperMasthead props={props}/>
-    </>
   );
 }
 
@@ -185,9 +131,6 @@ export function registerShipped():void{
   registered=true;
   registerSet('frame',SHIPPED_SLOTS.frame,FrameSet,true);
   registerSet('split',SHIPPED_SLOTS.split,SplitSet,true);
-  registerSet('paper',SHIPPED_SLOTS.paper,PaperSet,true);
-  registerSet('paper-split',SHIPPED_SLOTS['paper-split'],PaperSplitSet,true);
-  registerSet('source-only',SHIPPED_SLOTS['source-only'],SourceOnlySet,true);
   registerElement('view',ViewElement,true);
   registerElement('source',SourceElement,true);
   registerElement('title',TitleElement,true);

@@ -26,10 +26,8 @@ SCHEMA = json.loads(resources.files(__package__).joinpath('machinome-movie-0.2.j
                     .read_text(encoding='utf-8'))
 _VALIDATOR = Draft202012Validator(SCHEMA)
 
-#: The sets the tool ships for movies, with their slots.
+#: The sets the tool ships, with their slots.
 SHIPPED_SETS = {'frame': ['stage'], 'split': ['left', 'right']}
-#: The sets the stage runtime keeps for YAML episodes only.
-EPISODE_SETS = ('paper', 'paper-split', 'source-only')
 #: The element kinds the tool ships: the fields a declaration requires and
 #: the fields it takes, `kind` aside.
 SHIPPED_ELEMENTS = {
@@ -194,7 +192,7 @@ class _Semantics:
                 if 'base' in entry:
                     raise MovieError(f'{where}: a set the tool ships has no base')
                 continue
-            if kind in SHIPPED_SETS or kind in EPISODE_SETS:
+            if kind in SHIPPED_SETS:
                 raise MovieError(f'{where}: {kind} is a set the tool ships; a project set takes '
                                  f'another kind')
             self.module(entry['module'], where)

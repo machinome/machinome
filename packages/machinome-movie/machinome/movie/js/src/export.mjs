@@ -10,7 +10,7 @@
 // provenance or data, never served and never opened.
 import {readFile,stat} from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
-import {contained} from './episode.mjs';
+import {contained} from './util.mjs';
 
 // The files the viewer reads from an export whose manifest is `manifest`:
 // one entry per distinct path, `{path, field, node}`, with the field path in

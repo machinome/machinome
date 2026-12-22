@@ -9,9 +9,8 @@ import {execFileSync} from 'node:child_process';
 import {MOVIE_SCHEMA,validateSchema} from './schema.mjs';
 import {DEFAULT_SPEECH_OFFSET} from './chapters.mjs';
 import {validateAlignment,spokenOnsets,emphasisTiming} from './words.mjs';
-import {json} from './util.mjs';
+import {json,contained} from './util.mjs';
 import {cachedTake,generateTakes} from './speech.mjs';
-import {assemblyPaths,contained} from './episode.mjs';
 import {loadSourceCode} from './code.mjs';
 import {loadPictures} from './pictures.mjs';
 import {EASINGS,endSlope,ease} from './easing.mjs';
@@ -28,12 +27,10 @@ const TOLERANCE=1e-9;
 export const MOVIE_FORMAT='machinome-movie/0.2';
 // The machine's clock, by its id in a bank.
 const CLOCK='time';
-// The sets the tool ships for movies, with their slots; the ones it keeps for
-// YAML episodes only; the element kinds it ships, with the fields a
-// declaration requires and takes (`kind` aside); each shipped element's
-// actions with their required and accepted fields.
+// The sets the tool ships, with their slots; the element kinds it ships, with
+// the fields a declaration requires and takes (`kind` aside); each shipped
+// element's actions with their required and accepted fields.
 export const SHIPPED_SETS={frame:['stage'],split:['left','right']};
-export const EPISODE_SETS=['paper','paper-split','source-only'];
 export const SHIPPED_ELEMENTS={view:[['camera'],['camera','hide']],source:[['source'],['source']],
   title:[['text'],['text','subtitle']],picture:[[],['still','clip','fit','inPoint']]};
 export const ACTIONS={
@@ -54,6 +51,12 @@ const codePointIndex=(text,index)=>Array.from(text.slice(0,index)).length;
 const list=items=>items.length?items.join(', '):'none';
 const sorted=items=>[...items].sort();
 
+// Every assembly path of an export's tree, each as the JSON of its names.
+export function assemblyPaths(root) {
+  const paths=new Set();
+  (function walk(n,path=[]){paths.add(JSON.stringify(path));for(const child of n.children??[])walk(child,[...path,child.name]);})(root);
+  return paths;
+}
 // An anchor as refusals name it: spoken "In the model" plus 0.8, mark
 // pull_start, narrationEnd plus 0.9.
 export function describeAnchor(a){
@@ -171,7 +174,7 @@ class Semantics{
         need(entry.base===undefined,`${where}: a set the tool ships has no base`);
         continue;
       }
-      need(!Object.hasOwn(SHIPPED_SETS,kind)&&!EPISODE_SETS.includes(kind),`${where}: ${kind} is a set the tool ships; a project set takes another kind`);
+      need(!Object.hasOwn(SHIPPED_SETS,kind),`${where}: ${kind} is a set the tool ships; a project set takes another kind`);
       this.module(entry.module,where);
       let base=entry.base;const chain=[kind];
       while(base!==undefined){
@@ -611,7 +614,7 @@ function checkResolved(film){
         need(index>0,`${where}, transition: the first shot comes in from nothing; use fadeIn`);
         // The outgoing shot continues past its end for as long as it is seen,
         // however short it was (finding: the tour fixture joins a 0.5 s shot
-        // by a 0.6 s dissolve; a YAML episode keeps its refusal).
+        // by a 0.6 s dissolve).
         // A reframe draws nothing of the outgoing shot past its end.
         const [,prior]=shots[index-1];
         const shown=joinShows(x),reach=lastSeconds(prior.model)+endRate(prior)*shown;
@@ -723,7 +726,7 @@ async function checkBeforeTakes({doc,base,manifest,repository}){
   checkProject(doc,manifest);
   for(const path of Object.values(doc.evidence))await readFile(resolve(base,path));
   await loadSourceCode({sourceCode:doc.sourceCode,model:doc.model,paths:{base,repository}});
-  await loadPictures({source:'movie',stills:doc.stills,clips:doc.clips,paths:{base,repository}});
+  await loadPictures({stills:doc.stills,clips:doc.clips,paths:{base,repository}});
 }
 
 // Load, check, resolve against the cached takes, write the resolved document,
@@ -756,8 +759,8 @@ export async function loadMovie(file){
   return film;
 }
 
-// What validateEpisode checks of the model and output, for a document,
-// against its export's manifest. checkMovie, given the manifest, held the
+// What a document must hold of its model and output, against its export's
+// manifest. checkMovie, given the manifest, held the
 // take to the export's machine.
 export function checkProject(film,manifest){
   const finite=n=>typeof n==='number'&&Number.isFinite(n);

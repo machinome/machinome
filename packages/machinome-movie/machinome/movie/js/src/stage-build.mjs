@@ -5,8 +5,7 @@
 //
 //   buildStage({root, modules, stageBlock, build, project?})
 //     root        absolute directory the module paths are relative to (the
-//                 document's `root`; a YAML episode passes any directory and
-//                 no modules)
+//                 document's `root`)
 //     modules     the document's `stage.modules`: paths relative to `root`,
 //                 .ts, .tsx, .js or .jsx; [] or undefined bundles the runtime
 //                 alone
@@ -339,9 +338,9 @@ export async function buildStage({root,modules=[],stageBlock=null,build,project=
 }
 
 // The bundle of a loaded film: a movie's modules relative to its root and
-// inside its project repository; a YAML episode's runtime alone.
+// inside its project repository.
 export async function buildFilmStage(film){
-  const root=film.paths.base??dirname(film.paths.production);
+  const root=film.paths.base;
   return buildStage({root,modules:film.stage.modules??[],stageBlock:film.stage,build:film.paths.build,
     project:film.paths.repository??root});
 }

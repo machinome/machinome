@@ -148,7 +148,7 @@ no framework phase and may be done before the others of this group.
   `stage.sets.paper`, `frame` and `split`. Fails: today the episode's
   production file is read, the usage names `EPISODE.yaml`, and both
   runtimes refuse `paper` as a shipped kind.
-- [ ] 2.8 Before anything of the loader is deleted, write again on a movie
+- [x] 2.8 Before anything of the loader is deleted, write again on a movie
   document (a resolved document built in the test, a document of
   `js/fixtures/documents/`, or a movie document in a throwaway project
   made by `fixtureProject` of `js/test/project-fixture.mjs`) every
@@ -246,7 +246,7 @@ no framework phase and may be done before the others of this group.
     `reframe.test.mjs`, `stage.test.mjs`, `take.test.mjs`,
     `js/test/viewer/real-viewer.test.mjs` and `take.test.mjs`: import
     `loadEpisode` only to load a `.json` document, and import `loadMovie`.
-- [ ] 2.9 Implement decision 11 by file: the refusal in
+- [x] 2.9 Implement decision 11 by file: the refusal in
   `machinome/movie/cli.py` and on the Node side; `js/src/episode.mjs` and
   the `yaml` dependency deleted, what movies use of it moved; the formats,
   the paper sets, `EPISODE_SETS` and the three kinds of `SHIPPED_SETS`, the

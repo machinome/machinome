@@ -18,9 +18,8 @@ from .names import (MovieError, declaring_class, ease, entrance, json_value, kin
 from .take import Camera, Layer, Source, Still
 from .text import TOKEN
 
-#: Set kinds the stage runtime ships: two for movies, three for YAML
-#: episodes. A project set cannot take one of them.
-SHIPPED_SETS = ('frame', 'split', 'paper', 'paper-split', 'source-only')
+#: Set kinds the stage runtime ships. A project set cannot take one of them.
+SHIPPED_SETS = ('frame', 'split')
 #: Element kinds the tool ships.
 SHIPPED_ELEMENTS = ('view', 'source', 'title', 'picture')
 #: Names the classes use for their own questions, so no slot or prop may take them.

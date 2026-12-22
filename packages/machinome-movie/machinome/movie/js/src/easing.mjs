@@ -1,4 +1,4 @@
-// The easing vocabulary of every keyed value in an episode: five named curves
+// The easing vocabulary of every keyed value in a movie: five named curves
 // that start at exactly 0, end at exactly 1, never decrease and never overshoot.
 export const EASINGS=['linear','smooth','in','out','in-out'];
 const CURVES={
