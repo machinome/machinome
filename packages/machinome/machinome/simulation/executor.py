@@ -1756,9 +1756,15 @@ class Bounded:
     ##############################################
     # The clip
 
-    def clip(self, values, input_id, start, delta, threshold, timed=True):
+    def clip(self, values, input_id, start, delta, endpoint, threshold,
+             timed=True):
         """The landing this constraint stops the path at, as
         `(fraction, landing)`, or `None` when it stops nothing.
+
+        The path ends at `endpoint` itself, which `start + delta` may
+        round away from. A landing short of it is a stop, however near:
+        the two are compared as they are, since the landing's fraction
+        of the travel may round to the whole of it.
 
         The path is partitioned at the level's OWN jump surfaces
         (`JumpPlan.cuts`); on each piece every jump node holds one
@@ -1779,6 +1785,7 @@ class Bounded:
         walk[input_id] = start
         steps = {name: 0.0 for name in walk}
         steps[input_id] = delta
+        steps = _RequestSteps(steps, input_id, endpoint)
         try:
             # Along a path time passes on, every surface is honest work;
             # one of no duration crossing more than the maximum is a
@@ -1811,7 +1818,7 @@ class Bounded:
             # of the same bound refuses, only because the coordinate
             # happens to stand near zero (closure 1).
             return 0.0, start
-        star = start + delta * crossed
+        star = _along(walk, steps, crossed)[input_id]
         direction = math.copysign(1.0, delta)
 
         def satisfied(value):
@@ -1821,14 +1828,14 @@ class Bounded:
 
         landing = far_side_of(satisfied, 0.0, star, -direction,
                               lambda: _unstopped(self, input_id),
-                              scale=max(abs(start), abs(start + delta)))
+                              scale=max(abs(start), abs(endpoint)))
         fraction = (landing - start) / delta
         if fraction <= 0.0:
             # A level already at its limit and pushed further admits
             # ZERO travel: the request moves nothing, fires nothing and
             # reports its stop (design section 9).
             return 0.0, start
-        if fraction >= 1.0:
+        if direction * (endpoint - landing) <= 0.0:
             return None
         return fraction, landing
 
@@ -1841,6 +1848,13 @@ class Bounded:
         STEPPED across at the cut behind it: the stop is at the end of
         the last piece on which the level was satisfied, which is the
         landing rule with no special case.
+
+        A stretch between two kinks is straight, so one that rises
+        exceeds `threshold` everywhere past its crossing. One still
+        satisfied halfway from there to its end does not rise along it:
+        it stands at its limit, and its end, a kink that was solved, is
+        read a rounding beyond, where the bound has begun to rise. The
+        stop is at that end, and the walk of `clip` lands it.
         """
         edges = (left, right)
         kinks = self.kinks.get(input_id)
@@ -1862,7 +1876,15 @@ class Bounded:
                 continue
             if above == below:
                 return high
-            return low + (high - low) * (threshold - below) / (above - below)
+            where = low + (high - low) * (threshold - below) / (above - below)
+            if kinks:
+                if _COUNTS is not None:
+                    _count('bound_evaluations')
+                halfway = plan._substituted(walk, steps, (where + high) / 2.0,
+                                            branches)
+                if halfway <= threshold:
+                    return high
+            return where
         return None
 
 
@@ -3681,13 +3703,14 @@ class Machine:
                 name, = names
                 reached = bounded.clip(values, name, point[name],
                                        target[name] - point[name],
-                                       level.threshold,
+                                       target[name], level.threshold,
                                        timed=(target[CLOCK_NAME]
                                               != point[CLOCK_NAME]))
                 if reached is None:
                     continue
                 fraction, landing = reached
                 landed = _derived(point, target, name, landing)
+                along = landing if target[name] > point[name] else -landing
             else:
                 reached = bounded.clip_joint(values, point, target, names,
                                              level.threshold)
@@ -3695,14 +3718,20 @@ class Machine:
                     continue
                 fraction, instant = reached
                 landed = _at_instant(point, target, instant)
+                name, along = CLOCK_NAME, instant
             held = dict(values)
-            for name in names:
-                held[name] = landed[name]
-            found.append((fraction, landed, (level, names, held)))
+            for read in names:
+                held[read] = landed[read]
+            found.append((fraction, name, along, landed,
+                          (level, names, held)))
         if not found:
             return None
-        landed = min(found, key=lambda entry: entry[0])[1]
-        met = [entry[2] for entry in found if entry[1] == landed]
+        first = min(found, key=lambda entry: entry[0])[1]
+        # Two stops landed in one name are told apart by where each
+        # landed: their fractions of the piece may round to one number.
+        landed = min((entry for entry in found if entry[1] == first),
+                     key=lambda entry: entry[2])[3]
+        met = [entry[4] for entry in found if entry[3] == landed]
         names = sorted({name for _level, read, _held in met for name in read})
         return landed, met, names
 
@@ -4580,6 +4609,10 @@ def _derived(point, end, name, landing):
     if landing == end[name]:
         return dict(end)
     fraction = (landing - point[name]) / (end[name] - point[name])
+    if fraction == 1.0:
+        # Short of the end by less than the fraction can say: no other
+        # name is carried past its own end, the clock least of all.
+        return {**end, name: landing}
     return {other: (landing if other == name else
                     point[other] + (end[other] - point[other]) * fraction)
             for other in end}

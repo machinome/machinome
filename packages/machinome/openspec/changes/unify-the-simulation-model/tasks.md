@@ -428,7 +428,7 @@ How to read these tasks:
       back is bounded the same way. Then the simulation suite and the
       whole suite again.
 
-- [ ] 3.17 Found by the Curta's reversing lever (`workflow/warts.md`,
+- [x] 3.17 Found by the Curta's reversing lever (`workflow/warts.md`,
       22 December 2026). Red, in `tests/test_machine_bounds.py`: an input
       whose high bound is one unit in the last place below the value a
       signal sends it to (and the same from above, for a low bound). The
@@ -436,7 +436,7 @@ How to read these tasks:
       stop: the signal `blocked` at the bound with what it admitted, its
       stop among the run's `stops`, nothing raised. Then `Bounded.clip`
       no longer takes a landing short of the target for no stop.
-- [ ] 3.18 Found by the Curta's clearing ring (the same record). Red, in
+- [x] 3.18 Found by the Curta's clearing ring (the same record). Red, in
       the same file: a bound that stands at its limit along the first
       stretch of a path and rises from a kink, where the level at the end
       of the flat stretch reads a rounding residue above the limit (the
@@ -446,6 +446,19 @@ How to read these tasks:
       and `_crossed` find it there. No tolerance a developer could meet
       elsewhere is introduced without being named in the report; the
       counters of `tests/test_machine_cost.py` stay as recorded.
+
+- [ ] 3.19 Left by 3.18. Red, in `tests/test_machine_bounds.py`: two
+      signals moving one level together across a stretch where it stands
+      at its limit and then rises are both answered `blocked` with
+      nothing admitted today; they are stopped where the bound rises.
+      Then `clip_joint` and `_crossed_joint` find it there, by the check
+      3.18 gave `_crossed` and with no tolerance. Then the corpus the
+      viewer replays (`tests/test_machine_corpus.py` and its generator)
+      gains cases that only an engine with 3.17, 3.18 and this task
+      answers rightly: a bound one unit in the last place short of a
+      signal's target, a bound flat at its limit up to a kink for one
+      signal, and the same for two together; the corpus regenerated, the
+      cost counters as recorded.
 
 ## 4. The one document, with the viewer's companion
 

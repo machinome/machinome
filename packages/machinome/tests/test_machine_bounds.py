@@ -30,6 +30,7 @@ from solid2 import cube
 
 from machinome.expression_graph import free_names
 from machinome.expression_graph import as_node
+from machinome.math import abs as sym_abs, max as sym_max, min as sym_min
 from machinome.motion.joints import Bound, Prismatic
 from machinome.node.assembly import AssemblyNode
 from machinome.node.frames import Frame
@@ -49,6 +50,7 @@ from .machine_project.lock import Kinked, Lock
 from .machine_project.calculator import Standing
 from .machine_project.outside import Outside
 from .machine_project.freeze import Freeze
+from .machine_project.parts import Dial, Plate, Slide
 from .machine_project.pawl import (PITCH, Pawl, ScaledStroke, Stroke,
                                    TwoInputs, TwoStops)
 
@@ -415,6 +417,286 @@ class ClipTest(BaseNodeTest):
         # exactly 54 - 18 = 36 degrees.
         self.assertEqual(crank.admitted, 36.0)
         self.assertEqual(sim.state['crank'], 36.0)
+
+
+#: Where a lever is sent, in millimetres, and the bounds a law may
+#: compute for it: the last numbers short of the target, one and two
+#: units in the last place away.
+TARGET = 3.9075
+SHORT = math.nextafter(TARGET, 0.0)
+SHORTER = math.nextafter(SHORT, 0.0)
+
+#: Where the lever rests: far enough from the target that the travel to
+#: `SHORT`, divided by the travel to `TARGET`, rounds to 1.
+LEVER_REST = -4.9425
+
+
+def lever(low, high, rest=LEVER_REST):
+    """A lever one input carries along one ranged joint, resting at
+    `rest`."""
+
+    class Lever(AssemblyNode):
+        height = Driver(default=rest, unit=Label('mm'))
+        slide = Slide(travel=Prismatic(axis=(0, 0, 1), range=(low, high)))
+        height.drives(slide.travel)
+
+    return Lever
+
+
+def paired(first, second):
+    """One input carrying two slides, each stopped by a high bound of
+    its own."""
+
+    class Paired(AssemblyNode):
+        height = Driver(default=LEVER_REST, unit=Label('mm'))
+        front = Slide(travel=Prismatic(axis=(0, 0, 1), range=(None, first)))
+        back = Slide(travel=Prismatic(axis=(0, 0, 1), range=(None, second)))
+        height.drives(front.travel)
+        height.drives(back.travel)
+
+    return Paired
+
+
+class LiftedLever(AssemblyNode):
+    """A lever and a plate, each carried by an input of its own: the
+    plate's stop breaks the lever's path where its instant falls."""
+
+    height = Driver(default=LEVER_REST, unit=Label('mm'))
+    lift = Driver(default=0.0, unit=Label('mm'))
+    slide = Slide(travel=Prismatic(axis=(0, 0, 1), range=(None, SHORT)))
+    plate = Plate(lift=Prismatic(axis=(0, 0, 1), range=(None, 9)))
+    height.drives(slide.travel)
+    lift.drives(plate.lift)
+
+
+class ShortOfTheTargetTest(BaseNodeTest):
+    """A bound one unit in the last place short of where a signal is
+    sent stops the signal there, as any other bound does: the landing is
+    compared with the target and never as a rounded fraction of the
+    travel."""
+
+    def test_a_high_bound_just_below_the_target_blocks_the_signal(self):
+        self.assertEqual((SHORT - LEVER_REST) / (TARGET - LEVER_REST), 1.0)
+        sim = Sim(lever(None, SHORT)())
+        ran, height = signalled(sim, 'height', to=TARGET)
+        self.assertEqual((height.status, height.admitted),
+                         ('blocked', SHORT - LEVER_REST))
+        self.assertEqual(sim.state['height'], SHORT)
+        self.assertEqual([(stop.coordinate, stop.side, stop.bound,
+                           stop.value, stop.signals) for stop in ran.stops],
+                         [('slide.travel', 'high', SHORT, SHORT,
+                           {'height': SHORT})])
+        self.assertEqual((ran.end, sim.time), (1.0, 1.0))
+
+    def test_a_low_bound_just_above_the_target_blocks_the_signal(self):
+        sim = Sim(lever(-SHORT, None, rest=-LEVER_REST)())
+        ran, height = signalled(sim, 'height', to=-TARGET)
+        self.assertEqual((height.status, height.admitted),
+                         ('blocked', LEVER_REST - SHORT))
+        self.assertEqual(sim.state['height'], -SHORT)
+        self.assertEqual([(stop.coordinate, stop.side, stop.bound,
+                           stop.value, stop.signals) for stop in ran.stops],
+                         [('slide.travel', 'low', -SHORT, -SHORT,
+                           {'height': -SHORT})])
+
+    def test_the_target_is_read_and_not_the_start_plus_the_travel(self):
+        """From -0.12 the travel to the target rounds, and added to the
+        start gives the bound itself; from just above the lever's rest it
+        gives a number beyond the target. The signal ends at its target,
+        so the first is stopped at the bound and the second, whose target
+        is the bound, arrives."""
+        self.assertEqual(-0.12 + (TARGET - -0.12), SHORT)
+        sim = Sim(lever(None, SHORT, rest=-0.12)())
+        ran, height = signalled(sim, 'height', to=TARGET)
+        self.assertEqual((height.status, sim.state['height']),
+                         ('blocked', SHORT))
+        self.assertEqual(len(ran.stops), 1)
+
+        above = math.nextafter(LEVER_REST, 0.0)
+        self.assertGreater(above + (TARGET - above), TARGET)
+        sim = Sim(lever(None, TARGET, rest=above)())
+        ran, height = signalled(sim, 'height', to=TARGET)
+        self.assertEqual((height.status, sim.state['height']),
+                         ('completed', TARGET))
+        self.assertEqual(ran.stops, ())
+
+    def test_the_nearer_of_two_bounds_one_unit_apart_stops_the_signal(self):
+        """Both landings are the whole travel as a rounded fraction, and
+        the nearer is the stop whichever is declared first."""
+        for first, second, nearer in ((SHORT, SHORTER, 'back.travel'),
+                                      (SHORTER, SHORT, 'front.travel')):
+            with self.subTest(nearer=nearer):
+                sim = Sim(paired(first, second)())
+                ran, height = signalled(sim, 'height', to=TARGET)
+                self.assertEqual((height.status, sim.state['height']),
+                                 ('blocked', SHORTER))
+                self.assertEqual([(stop.coordinate, stop.bound)
+                                  for stop in ran.stops],
+                                 [(nearer, SHORTER)])
+
+    def test_the_clock_does_not_pass_the_end_of_the_path(self):
+        """The plate is stopped at 9 mm of 39.2 in 1.3 s, and from that
+        instant the rest of the 1.3 s, added to it, gives a number beyond
+        1.3: the lever's stop, short of its target by less than the
+        travel can say, stands at the run's end and not past it."""
+        instant = 1.3 * (9.0 / 39.2)
+        self.assertGreater(instant + (1.3 - instant), 1.3)
+        sim = Sim(LiftedLever())
+        sim.signal('lift', by=39.2, duration=1.3)
+        sim.signal('height', to=TARGET, duration=1.3)
+        ran = sim.run(1.3)
+        self.assertEqual([(stop.coordinate, stop.time) for stop in ran.stops],
+                         [('plate.lift', instant), ('slide.travel', 1.3)])
+        self.assertEqual({one.input: one.status for one in ran.signals},
+                         {'lift': 'blocked', 'height': 'blocked'})
+        self.assertEqual(sim.state['height'], SHORT)
+        self.assertEqual((ran.end, sim.time), (1.3, 1.3))
+
+
+#: A ring's play either way from its seat, in degrees, before a pin
+#: meets the frame; where the carriage's low bound stands along that
+#: play, in millimetres; and how much it rises per degree past it.
+PLAY = 1.95
+SEAT = 2.0
+RISE = 4.0
+
+#: How long the narrow pin of `Pinned` is, and where its wall stands.
+PIN = 0.01
+WALL = 2.5
+
+
+class Seated(AssemblyNode):
+    """A carriage standing on its low bound, and a ring that turns
+    `PLAY` degrees either way before that bound rises: a level flat at
+    its limit up to a kink, rising from there, and rising twice as fast
+    from twice the play on."""
+
+    ring = Driver(default=0.0, unit=Label('deg'))
+    lift = Driver(default=SEAT, unit=Label('mm'))
+    dial = Dial()
+    carriage = Slide(travel=Prismatic(axis=(0, 0, 1), range=(Bound(
+        lambda travel, turn: SEAT + RISE * sym_max(0.0, sym_abs(turn) - PLAY)
+        + RISE * sym_max(0.0, sym_abs(turn) - 2 * PLAY),
+        reads=(dial.turn,)), None)))
+    ring.drives(dial.turn)
+    lift.drives(carriage.travel)
+
+
+class Pinned(AssemblyNode):
+    """`Seated` with a narrow pin at the end of the play and a wall
+    behind it: the bound rises and falls back within `PIN` degrees, and
+    rises for good at `WALL`."""
+
+    ring = Driver(default=0.0, unit=Label('deg'))
+    lift = Driver(default=SEAT, unit=Label('mm'))
+    dial = Dial()
+    carriage = Slide(travel=Prismatic(axis=(0, 0, 1), range=(Bound(
+        lambda travel, turn: SEAT + RISE * sym_max(0.0, sym_min(
+            sym_abs(turn) - PLAY, PLAY + PIN - sym_abs(turn)))
+        + RISE * sym_max(0.0, sym_abs(turn) - WALL),
+        reads=(dial.turn,)), None)))
+    ring.drives(dial.turn)
+    lift.drives(carriage.travel)
+
+
+class RisingFromAKinkTest(BaseNodeTest):
+    """A bound that stands at its limit along the first stretch of a
+    path and rises from a kink stops the signal at the kink.
+
+    The kink is solved, so the level is read a rounding past it, where
+    the bound has begun to rise: `PLAY` is chosen so that it is, for
+    every travel below, and `residue` says so before any signal is
+    sent. The play ends at `PLAY` exactly, the last number at which the
+    bound still reads `SEAT`; the next number up reads two units of
+    `SEAT`'s last place more."""
+
+    def residue(self, sim, target):
+        """What the level reads above its limit at the first kink of
+        the path to `target`, the level standing at or inside its limit
+        halfway there."""
+        entry = constraint(sim, 'carriage.travel', 'low')
+        values = entry.standing(sim._machine.bank)
+        self.assertEqual(values['ring'], 0.0)
+        limit = entry.threshold(values)
+        self.assertEqual(limit, 0.0)
+
+        def at(fraction):
+            return dict(values, ring=target * fraction)
+
+        kink = entry.kinks['ring'].between(at, 0.0, 1.0)[0]
+        self.assertLessEqual(entry.level.evaluate(at(kink / 2.0)), limit)
+        return entry.level.evaluate(at(kink)) - limit
+
+    def test_the_signal_is_stopped_where_the_bound_rises(self):
+        for target in (2.5, 3.0, 5.0, 10.0):
+            for way in (1.0, -1.0):
+                with self.subTest(target=way * target):
+                    sim = Sim(Seated())
+                    residue = self.residue(sim, way * target)
+                    self.assertGreater(residue, 0.0)
+                    self.assertLess(residue, 1e-15)
+                    ran, ring = signalled(sim, 'ring', to=way * target)
+                    self.assertEqual((ring.status, ring.admitted),
+                                     ('blocked', way * PLAY))
+                    self.assertEqual(sim.state['ring'], way * PLAY)
+                    self.assertEqual(
+                        [(stop.coordinate, stop.side, stop.bound, stop.value,
+                          stop.signals) for stop in ran.stops],
+                        [('carriage.travel', 'low', SEAT, SEAT,
+                          {'ring': way * PLAY})])
+
+    def test_a_path_ending_a_rounding_past_the_kink_is_stopped_at_it(self):
+        """No kink lies inside this path: its own end reads the
+        residue."""
+        past = math.nextafter(PLAY, math.inf)
+        for way in (1.0, -1.0):
+            with self.subTest(way=way):
+                sim = Sim(Seated())
+                _ran, ring = signalled(sim, 'ring', to=way * past)
+                self.assertEqual((ring.status, sim.state['ring']),
+                                 ('blocked', way * PLAY))
+
+    def test_the_play_itself_is_admitted_whole(self):
+        for target in (1.0, PLAY, -1.0, -PLAY):
+            with self.subTest(target=target):
+                sim = Sim(Seated())
+                ran, ring = signalled(sim, 'ring', to=target)
+                self.assertEqual((ring.status, sim.state['ring']),
+                                 ('completed', target))
+                self.assertEqual(ran.stops, ())
+
+    def test_a_bound_rising_from_the_start_admits_nothing(self):
+        """At the end of the play the bound rises from the start of the
+        path, through a kink where it steepens or with none ahead."""
+        for way in (1.0, -1.0):
+            for target in (math.nextafter(PLAY, math.inf), 2.0, 5.0):
+                with self.subTest(target=way * target):
+                    sim = Sim(Seated(), state={'ring': way * PLAY})
+                    ran, ring = signalled(sim, 'ring', to=way * target)
+                    self.assertEqual((ring.status, ring.admitted),
+                                     ('blocked', 0.0))
+                    self.assertEqual(sim.state['ring'], way * PLAY)
+                    self.assertEqual(ran.stops[0].time, ran.origin)
+            _ran, ring = signalled(sim, 'ring', to=0.0)
+            self.assertEqual((ring.status, sim.state['ring']),
+                             ('completed', 0.0))
+
+    def test_a_rounding_inside_the_limit_does_not_pass_the_pin(self):
+        """The carriage stands one unit in the last place above its
+        bound. The residue at the kink then places the crossing halfway
+        along the play, from where a walk of doubling strides steps over
+        the narrow pin: to the target, or to the wall behind it."""
+        lifted = math.nextafter(SEAT, math.inf)
+        for target in (2.4, 3.0, 10.0):
+            for way in (1.0, -1.0):
+                with self.subTest(target=way * target):
+                    sim = Sim(Pinned(), state={'lift': lifted})
+                    self.assertGreater(self.residue(sim, way * target), 0.0)
+                    ran, ring = signalled(sim, 'ring', to=way * target)
+                    self.assertEqual((ring.status, sim.state['ring']),
+                                     ('blocked', way * PLAY))
+                    self.assertEqual([stop.coordinate for stop in ran.stops],
+                                     ['carriage.travel'])
 
 
 class RequestTest(BaseNodeTest):

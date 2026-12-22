@@ -4102,3 +4102,178 @@ versions 1 to 16, and the widget's `package.json` declares 1 to 17 since
 the viewer's loader of the one form (commit `abbbf048`, which neither file
 of this assignment touches). Left for the ordering session (the manual's
 release facts, with the viewer's API version, task 4.17 / 6.1).
+
+## 3.17 A landing one unit short of the target is a stop
+
+On the bench at `7f8a41df`. `tests/test_machine_bounds.py`,
+`ShortOfTheTargetTest`, on small machines in the test file (`lever`,
+`paired`, `LiftedLever`): a lever resting at -4.9425 sent to 3.9075, its
+bound `math.nextafter(3.9075, 0.0)`. The first test asserts that the
+rounded fraction of the travel is 1.0 before it sends the signal.
+
+**Red** (`pytest tests/test_machine_bounds.py -q -k ShortOfTheTarget`):
+6 failed, 1 passed (the test of the pair counts its two subtests), each
+for the reason the task states:
+
+    JointRangeError: slide: joint 'travel' -- the coordinate 'slide.travel'
+    -- declares a high bound of 3.9074999999999998 mm, and the run
+    sim.run(1) ends with it at 3.9075, which is outside it.
+
+and the same from above for a low bound of -3.9074999999999998.
+
+| test | what it holds |
+| --- | --- |
+| `test_a_high_bound_just_below_the_target_blocks_the_signal` | `blocked`, `SHORT - rest` admitted, one stop, nothing raised |
+| `test_a_low_bound_just_above_the_target_blocks_the_signal` | the same for a low bound |
+| `test_the_target_is_read_and_not_the_start_plus_the_travel` | from -0.12 the start plus the rounded travel is the bound itself, so the clip found no crossing at all and the run was refused; from just above -4.9425 it is beyond the target, and a signal whose target IS the bound still completes (the spec's "A rounded travel does not turn an exact upper landing into a stop", which no test of the suite held on a bound) |
+| `test_the_nearer_of_two_bounds_one_unit_apart_stops_the_signal` | two bounds on one input, one and two units short: the nearer stops it whichever is declared first |
+| `test_the_clock_does_not_pass_the_end_of_the_path` | a second input's stop breaks the path at 0.298469387755102 of 1.3 s; the lever's stop and the run's end are at 1.3 |
+
+**Built** (`simulation/executor.py`).
+
+- `Bounded.clip` is given the path's `endpoint`, as a relation's
+  `next_event` is, and reads the level there (`_RequestSteps`). The
+  landing is compared with it: `direction * (endpoint - landing) <= 0.0`
+  stops nothing, where `fraction >= 1.0` did. The endpoint and not
+  `start + delta`: the two differ by the rounding of the travel, in either
+  direction (the third test).
+- Two consequences, each seen red with the first change alone. A fraction
+  of 1.0 now reaches two readers that a clip never gave one:
+  `Machine._clip_piece` chose the earliest stop by the fraction, and of two
+  that round to one number took the first declared (`JointRangeError` on
+  the other); two stops landed in one name are now told apart by their
+  landings. `_derived` carried the clock to
+  `point + (end - point) * 1.0`, which is 1.3000000000000003 in the fifth
+  test; at a fraction of 1.0 every other name now stands at its own end.
+
+**Green**: `ShortOfTheTargetTest` 5 passed, 2 subtests;
+`tests/test_machine_bounds.py` and `tests/test_machine_cost.py` 56 passed,
+37 subtests.
+
+## 3.18 A bound flat at its limit stops the path where it rises
+
+`tests/test_machine_bounds.py`, `RisingFromAKinkTest`, on `Seated` and
+`Pinned` in the test file: a carriage standing on a low bound of 2 mm that
+rises 4 mm per degree once a ring has turned 1.95 degrees either way.
+
+**How the test knows the residue is there.** 1.95 was taken from a scan of
+plays and travels in plain floats for one whose kink, solved as the engine
+solves it (one division), lands a unit in the last place past the play:
+1.9500000000000002 for every target of the test. `residue` finds that kink
+with the constraint's own `kinks`, evaluates the constraint's own level
+there and halfway to it, and the test asserts, before the signal is sent,
+that the first is above the limit by less than 1e-15 (8.9e-16) and the
+second is not.
+
+**Red** (`pytest tests/test_machine_bounds.py -q -k RisingFromAKink`):
+16 failed, 5 passed, 10 subtests passed.
+
+    test_the_signal_is_stopped_where_the_bound_rises (2.5, 3, 5, 10, each way)
+    AssertionError: Tuples differ: ('blocked', 0.0) != ('blocked', 1.95)
+    AssertionError: Tuples differ: ('blocked', 0.0) != ('blocked', -1.95)
+    test_a_path_ending_a_rounding_past_the_kink_is_stopped_at_it
+    AssertionError: Tuples differ: ('blocked', 0.0) != ('blocked', 1.95)
+    test_a_rounding_inside_the_limit_does_not_pass_the_pin
+    AssertionError: Tuples differ: ('completed', 2.4) != ('blocked', 1.95)
+    AssertionError: Tuples differ: ('blocked', 2.5) != ('blocked', 1.95)
+
+The third is the same residue doing worse than the record of the Curta
+says, and it is the committed engine's own answer (run on
+`git show HEAD:.../executor.py`): with the carriage one unit in the last
+place ABOVE its bound the crossing is put halfway along the play, not at its
+start, so the walk is made; from there its doubling strides step over a pin
+0.01 degrees long, and the signal passes a rise of 0.02 mm the bound
+forbids, to its target or to the wall behind.
+
+Green before and after, and held: the play itself is admitted whole, its
+end included (`test_the_play_itself_is_admitted_whole`); from the end of
+the play, where the bound rises from the start of the path, nothing is
+admitted, with a further kink ahead or none
+(`test_a_bound_rising_from_the_start_admits_nothing`).
+
+**Built** (`Bounded._crossed`, `simulation/executor.py`; `clip` is not
+changed for it). A stretch between two kinks is straight, so where it rises
+it is above its threshold everywhere past its crossing. Where a kinked level
+crosses, it is evaluated once more, halfway from the crossing to the
+stretch's end; satisfied there, the stretch does not rise, and the crossing
+answered is its end, the solved kink. `clip` then walks from there, back to
+the last value the level is satisfied at. No tolerance: the level is
+evaluated and compared with its threshold, as everywhere else. A level with
+no kink in the moving input is one straight line between its jumps and is
+not asked.
+
+**Against an exact oracle.** Random profiles, 20,000 paths each, the clip
+called directly and checked with `fractions.Fraction`; "early" is stopped
+more than 1e-9 before the exact level is 1e-12 above its limit, "passed"
+is admitted through an exact level more than 1e-12 above it:
+
+| profile | committed engine | now |
+| --- | --- | --- |
+| three ramps, flat exactly at the limit before the first | 736 early | none |
+| a pin 0.001 to 1 degree long and a ramp, read on a phase that jumps every 36, the carriage at its limit or one unit above | 1,680 early, 1,030 raised `LandingInvariantError`, 316 passed the pin | none, none, none |
+| three ramps from any start | 57 early, none passed | 29 early, none passed |
+| a top flat only because two slopes cancel, then a rise | 3,004 early, none passed | 1,956 early, none passed |
+| rising from the start, a kink as near as 1e-16 ahead | 42 admitted under one unit of the bound's last place | 64, no farther |
+
+**What is left, and what it would take.** In the third and fourth rows the
+level is flat in exact arithmetic but not as evaluated: two slopes cancel
+with a rounding that differs from one angle to the next, and halfway the
+level itself reads above its limit. The path is then stopped where it reads
+so, at worst at its start. Telling that from a rise needs a tolerance, a few
+units in the last place of the terms the level sums; none is introduced.
+Nothing here says which of the two the Curta's ring is: its residue of
+1.3e-15 at the end of the play fits a solved kink.
+
+**The same fault with two signals on their way.** `clip_joint` and
+`_crossed_joint`, which clip a level read by several moving inputs, hold the
+same division and the same answer at `crossed == 0.0`. On `Seated` with the
+ring the sum of two inputs, both signalled (2 and 1, 4 and 1, 1.25 and
+1.25, 5 and 5, -2 and -1), both are `blocked` with nothing admitted, before
+this task and after it. The task names `clip` and `_crossed`; the joint pair
+is not changed. 3.17 has no such twin: the joint clip lands in the clock,
+which is never negative, so a landing short of the piece's end is never the
+whole of it as a fraction.
+
+**The cost.** One more evaluation of the level where a level kinked in the
+moving input stops a path, none where nothing is stopped or the level has no
+kink. The script of `tests/test_machine_cost.py` gives every counter as on
+the committed engine, `bound_evaluations` equal to `TODAY` on all six
+fixtures (`bound_clips` 4 for the stroke's 6, as before this task).
+
+**Green**: `tests/test_machine_bounds.py` and `tests/test_machine_cost.py`
+61 passed, 63 subtests. The simulation suite: **1023 passed, 1268
+subtests**, no failure. The whole framework suite was not run.
+
+**The viewer's runtime has both faults.** `runtime/bounds.ts` of
+`packages/machinome-viewer` is the same clip (`fraction >= 1` returning
+null, `crossed === 0` returning no travel) and is not touched here: until it
+follows, a page stops these paths where the engine no longer does. No
+scenario of the conformance corpus meets either, so no test says so.
+
+## Review of tasks 3.17 and 3.18 (22 December 2026)
+
+By the session that ordered the work, over the builder's tree before its
+commit. The diff of `simulation/executor.py` and the ten new tests of
+`tests/test_machine_bounds.py` were read.
+
+| Run again | Result |
+| --- | --- |
+| `tests/test_machine_bounds.py`, `tests/test_machine_cost.py` | 61 passed, 63 sub-tests |
+| The simulation suite of the head of `tasks.md` | 1023 passed, 1268 sub-tests |
+| The Curta's cost gate (its change's M2), on its worktree at `62322f2` | every counter as recorded: 243 requests, 238 events, 243 poses, 76,320 relations examined, 57,357 `next_event` calls, 173,533 level evaluations, 11,456 bound evaluations, 5,526 bound clips, registers 1946 and 2, the same identity |
+| The Curta's `test_interlocks` | 9 passed: the ring's three backward cases, red before, pass |
+| The Curta's `test_reverser_operation` | the lever's return no longer raises: it is `blocked` at 3.9074999999999998 with its stop, which is what its bound says until the Curta's own law is restated |
+
+Judged: no tolerance is introduced. 3.17 compares the landing with the
+path's end and no longer a rounded fraction; 3.18 reads the level once
+more, halfway along a straight stretch, and the landing is still the last
+value at which the level evaluates as satisfied. The one evaluation 3.18
+adds is paid only where a kinked level stops a path, and the Curta's gate
+meets none.
+
+Left by the builder and made tasks: the same flat stretch in the path of
+several signals together (`clip_joint`, task 3.19); the viewer's own copy
+of both (`runtime/bounds.ts`, the viewer's task 4.22), which the corpus
+does not tell apart today. Recorded and not made a task: a stretch flat
+only because two slopes cancel still stops early where the level halfway
+itself reads above its limit, and curing it would need a tolerance.
