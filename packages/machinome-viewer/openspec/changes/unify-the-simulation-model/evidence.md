@@ -4102,3 +4102,247 @@ framework's ruling 21; this change's proposal, the requirements "A host
 operates the machine of every document" (the entry's `stops`) and "A
 request reports its outcome where it was made" (the panel names the
 coordinate), a new scenario, and task 4.21.
+
+## 4.20 A slow host keeps the wall's pace (22 December 2026)
+
+### Red
+
+**The pure function** (`src/runtime/clock.test.ts`): "CAPS a stall at
+four frames' worth of the current speed", which pinned the old cap
+(`clockCap(1)` equal to `4 * 1 * CLOCK_FRAME_BUDGET`, `clockCap(3600)`
+equal to 240), is now "CAPS a stall at half a second of wall time at the
+current speed": `clockCap(1)` 0.5, `clockCap(10)` 5, a stall of ten
+seconds advancing 0.5 at speed 1 and 5 at speed 10, `clockCap(3600)` 1800,
+a sixtieth at ×3600 still 60. New, "runs each frame of a host drawing four
+frames a second in full": a quarter second of wall time is a quarter
+second of the machine's, twenty-four of them six seconds, half a second
+in full.
+
+**The mount** (`src/machine-handle.test.ts`, the real `mount()` with the
+frame loop driven by the test's timestamps): "caps a stalled frame at what
+clockAdvance allows, the rest lost", which read `clockCap(1)` and so held
+whatever the cap was, now states its figure: "caps a stall of ten seconds
+at half a second at speed 1, the rest lost" (and still equals
+`clockCap(1)`). New: "caps a stall of ten seconds at five seconds at speed
+10, the rest lost"; "ends a signal of six seconds six seconds of wall time
+after it was sent, at four frames a second" (`Counter`'s crank by 360 over
+6 s: each of 23 frames of 250 ms runs the clock by 0.25, the signal still
+on its way, the 24th answers `completed` 360, 6000 ms of wall time and 6
+machine seconds after it was sent); and "fires the events of half a second
+in one frame as in thirty-two" (the crank by 3700 over 0.5 s, one frame of
+500 ms on one mount, 32 frames of 15.625 ms on another: the same bank,
+`{crank: 3700, tens: 1, units: 0, time: 0.5}`, and the same answer).
+
+    npx --no-install vitest run src/runtime/clock.test.ts src/machine-handle.test.ts
+    × clock: runs each frame of a host drawing four frames a second in full
+      → expected 0.06666666666666667 to be 0.25
+    × clock: CAPS a stall at half a second ... → expected 0.06666666666666667 to be 0.5
+    × handle: caps a stall of ten seconds at half a second at speed 1 → expected 0.06666666666666667 to be 0.5
+    × handle: ... at five seconds at speed 10 → expected 0.6666666666666666 to be 5
+    × handle: ends a signal of six seconds ... → expected [ 0.06666666666666667, …(22) ] to deeply equal [ Array(23) ]
+    × handle: fires the events of half a second in one frame as in thirty-two
+      → expected { crank: 3700, tens: 1, …(2) } to deeply equal { crank: 493.3333333333333, …(3) }
+    Tests  6 failed | 24 passed (30)
+
+### Built
+
+`src/runtime/clock.ts`: `clockCap(speed)` is half a second of wall time at
+the current speed; `CLOCK_FRAME_BUDGET` and the `frameBudget` parameters,
+read by nothing else, are gone. The file's comment says what the cap is
+for: a stall (a hidden tab, a blocked thread), not a slow host, a long
+frame being one run whose events are fired in order. Nothing a page, an
+app or a document writes changed.
+
+### The tests that read the cap
+
+The widget: the two above, by name; no other widget test pinned four
+frames' worth (`draw-on-change.test.ts` sums `clockAdvance` over frames
+of 16 ms, inside either cap). The package's Python and browser tests:
+none reads the cap or a lost stall (searched `tests/` for the figure, for
+`stall`, `cap` and for the page's clock: `test_widget_e2e.py` lets one
+frame of 16 ms through, inside either cap), so none was changed.
+
+### Green
+
+    npx --no-install vitest run src/runtime/clock.test.ts src/machine-handle.test.ts
+    Tests  30 passed (30)
+    npx --no-install vitest run      (the widget's suite)
+    Test Files  73 passed (73)
+    Tests  1848 passed (1848)        (1844 before, and the four new)
+
+The corpus replay (`src/runtime/machine-corpus.test.ts`) and the counters
+(`src/runtime/counters.test.ts`) passed unchanged: a frame at rest adds
+time and does nothing else, whatever its length.
+
+## 4.21 A blocked signal says what stopped it (22 December 2026)
+
+### Red
+
+**The handle** (`src/machine-handle.test.ts`, the real `mount()`), a new
+group "a blocked signal says what stopped it", five tests: `Bench`'s slide
+by 30 after the lift, on a stopped machine, answers `blocked` 20 with
+`stops` equal to what `run(1)` reports for it (and that run equal to the
+corpus's `Bench` request 3: `seat.travel`, high, 20); the same signal on a
+machine whose frames run it answers the same stop (`seat.travel`, high,
+bound 20, value 20, `signals: {slide: 20}`); a named signal of two inputs
+on `Soroban` (`earth_2` to 2.5, `earth_9` to 4) answers `earth_2`
+`completed` with `[]` and `earth_9` `blocked` with the run's one stop
+(`Column 9.earth_beads-3.travel`, the corpus's request 2); `Product`'s
+`Both`, whose one stop halts `a` and `b` together, lists that stop in
+both entries; each promise holds its own copy of a stop, not the run
+record's object. The completed and cancelled entries the file already
+pinned answer `stops: []` (below).
+
+**The panel** (`src/panel.test.ts`): "a nudge a declared stop blocks is
+reported with its travel and the coordinate that stopped it" (`Bench`,
+slide nudged by 30: `blocked after 20 mm, held by seat.travel (high
+20)`). **The part's label** (`src/partSurface.test.ts`): "names the
+coordinate that stopped a blocked gesture". **The formatter**
+(`src/panelControls.test.ts`): a signal of two inputs names the stop of
+the blocked one.
+
+**The API** (`src/version.test.ts`): "declares the stops of a blocked
+signal as API 37" (36's test now "36 or later"); `tests/test_bundle.py`
+expecting 37.
+
+    npx --no-install vitest run src/machine-handle.test.ts src/panel.test.ts src/panelControls.test.ts src/partSurface.test.ts src/version.test.ts
+    × handle: answers a signal a declared stop blocks with that stop, as run(seconds) reports it
+      → expected [ { input: 'slide', …(2) } ] to deeply equal [ { input: 'slide', …(3) } ]
+    × handle: answers the stop on a machine whose frames run it → expected undefined to match object [ { coordinate: 'seat.travel', …(4) } ]
+    × handle: lists each input's own stops ... → expected [ { input: 'earth_2', …(2) }, …(1) ] to deeply equal [ { input: 'earth_2', …(3) }, …(1) ]
+    × handle: lists a stop that halted two inputs ... → expected [ undefined, undefined ] to deeply equal [ [ { …(6) } ], [ { …(6) } ] ]
+    × handle: gives each promise its own copy → Cannot read properties of undefined (reading '0')
+    × handle: four tests pinning completed or cancelled entries → expected [ { input: 'crank', …(2) } ] to deeply equal [ { input: 'crank', …(3) } ]
+    × panel: a nudge a declared stop blocks ... → expected 'blocked after 20 mm' to be 'blocked after 20 mm, held by seat.tra…'
+    × part label: names the coordinate ... → expected 'blocked after 0 digit' to be 'blocked after 0 digit, held by knob.t…'
+    × panelControls: three (below)
+    × version: declares the stops of a blocked signal as API 37 → expected 36 to be 37
+    Tests  16 failed | 115 passed (131)
+    pytest tests/test_bundle.py → AssertionError: 36 != 37   (1 failed, 10 passed)
+    pytest packages/machinome tests/test_docs_structure.py -k test_the_viewer_facts_are_the_widget_s
+      → AssertionError: '36' != '37'   (before `conf.py` was changed)
+
+### Built
+
+- `src/viewer.ts`: what a page's signal answers is `Outcome`, the run's
+  entry and `stops` (the runtime's `Stop` records); the run's own record
+  (`run(seconds)`, the corpus) is unchanged. When a run ends a signal
+  `blocked`, the viewer answers its promise with every stop of that run
+  whose `signals` names the input (a stop names there the inputs it
+  halted), each copied; `completed` and `cancelled` entries answer `[]`.
+- The panel's report (`reportOf`) carries the entries' stops; a blocked
+  report reads `blocked after <travel>, held by <coordinate> (<side>
+  <bound>)` (`panelControls.ts` `ended`, and `runControls.ts`
+  `formatOutcome` for the part's label, through one `heldBy`). For a
+  signal of several inputs each entry names its own.
+- `package.json` `machinomeViewerApi` 37, the bundle rebuilt (`node
+  build.mjs`); the framework's `docs/conf.py` `source_viewer_api = '37'`,
+  its test `test_the_viewer_facts_are_the_widget_s` passed.
+  `CHANGELOG.md`, "Unreleased", the one machine's entry in place: each
+  entry `{input, status, admitted, stops}`, `stops` the stops that halted
+  a blocked one; Viewer API 37.
+
+### Tests brought to the rule
+
+The widget, each because an entry now carries `stops` (`[]` where it did
+not end blocked) or a blocked report now names the coordinate:
+
+- `src/machine-handle.test.ts`: "resolves when the signal has ended,
+  `completed` with its travel", "on a stopped machine, answers the
+  replaced signal `cancelled` at once", "on a running machine, answers the
+  first of two signals sent between two frames at once", "answers a signal
+  a frame's run listed, when replaced, ...", and 4.20's "ends a signal of
+  six seconds ...": `stops: []` added.
+- `src/machine-change.test.ts` "M1: a named signal of an instruction
+  notifies while it moves its input" and "M9: the signal ends cancelled
+  where its input stands, and stays there"; `src/draw-on-change.test.ts`
+  "a named signal sent after sixty frames at rest ends on the frame its
+  duration is reached" and "M7: a signal that moves nothing draws
+  nothing, ..."; `src/develop.test.ts` "keeps the bank, the clock and a
+  signal on its way when the identity is the same": `stops: []` added.
+- `src/follow-the-slider.test.ts` "a key's move the machine cannot make:
+  ..." (`blocked after 0 mm, held by seat.travel (high 0)`) and "a drag
+  past a stop: ..." (`blocked after 6 mm, held by seat.travel (high 6)`).
+- `src/panelControls.test.ts` "reports a press WHERE IT WAS MADE, ..."
+  and "reports the STOPS that truncated a request, at the control that
+  made it" (now "... that blocked a signal ..."): both pinned the old
+  request's report, a `completed` request with stops read "held by
+  knob.travel (low 0)" or "moved 12 deg, held by ...". On the one model
+  only a blocked entry has stops: they are `blocked` with the run's
+  `Stop` records, reading "blocked after 0 digit, held by knob.travel
+  (low 0)" and "blocked after 12 deg, held by knob.travel (high 0)".
+
+The package's Python and browser tests: `tests/test_calculator_document.py`
+reads the panel's blocked report, now `blocked after 0 digit, held by
+knob.travel (high 0)`; the API figure 36 to 37 in
+`tests/test_bundle.py`, `tests/test_calculator_document.py` (two),
+`tests/test_regulator_document.py`, `tests/test_asset_load_order.py`
+(two), `tests/test_documentation.py` (two) and `tests/test_widget_e2e.py`.
+The tests that read a run's `signals` (`test_pose_admission.py`,
+`test_widget_e2e.py`, `test_lock_document.py`, `test_conditional_document.py`)
+read the run's record, which carries no `stops` per signal, and stand.
+
+### Green
+
+    npx --no-install vitest run      (the widget's suite)
+    Test Files  73 passed (73)
+    Tests  1856 passed (1856)        (1848 after 4.20, and the eight new)
+    tsc --noEmit; tsc --noEmit -p tsconfig.app.json: clean
+    cmp packages/machinome/tests/machine-corpus.json widget/src/machine-corpus.json: equal;
+    machine-corpus.test.ts 56 passed, counters.test.ts 28 passed, unchanged
+    pytest tests/test_bundle.py tests/test_documentation.py tests/test_asset_load_order.py
+           tests/test_regulator_document.py tests/test_calculator_document.py: 49 passed
+    pytest tests/test_widget_e2e.py: 63 passed
+
+### Not done, and why
+
+- **`usePlayer`'s promise.** The assignment and the task ask that its
+  promise answer the same entries. The model-app delta this change
+  ratified ("An app plays the machine's instructions") says a play's
+  promise resolves to `'ended'` or `'stopped'`, a landing, a halt and a
+  take-over "SHALL NOT be told apart", and the user-documentation delta
+  says the same; `app/app.test.tsx` Q1 to Q8 pin it. Answering entries
+  there would change what an app writes against the ratified text, so
+  `usePlayer` is unchanged. An app reads a stop from the handle's own
+  promise, `useViewer().machine().signal(name)`, whose entries carry
+  `stops`.
+- **The manual's entry.** `src/documentation.test.ts` reads the
+  framework's manual (`packages/machinome/docs/reference/viewer/`); an
+  entry for the entry's `stops` there is a file outside this package
+  that this assignment did not name, so neither the test's entry nor the
+  manual's line was written. `machine.rst` still says "one ``{input,
+  status, admitted}`` per input it moved".
+- **The delta's figure.** The viewer-package delta, "The viewer declares
+  its API version", still says "The declared version SHALL be 36".
+
+4.21 is left unticked for these.
+
+## Review of 4.20 and 4.21 (22 December 2026)
+
+Read and run again before the commit, by the session that assigned them.
+
+- **The widget's suite, run again**: 73 files, 1856 tests passed; both
+  type checks clean; the bundle built (API 37).
+- **The package's Python and browser suite, run again whole**: 299
+  passed, 10 skipped, none failed (336 s).
+- **The framework's manual and names tests**
+  (`tests/test_docs_structure.py`, `tests/test_machine_names.py`): 54
+  passed.
+- **4.20 stands ticked.** A frame of half a second fires the same events
+  as the same half second in thirty-two frames, bank and answer equal:
+  the builder's own check, which is what makes a longer frame safe.
+- **4.21 is ticked by this review**, after the three things the builder
+  rightly left:
+  - `usePlayer()` is NOT changed. The task's first wording asked that
+    its promise carry the stops; that was this session's mistake. The
+    hook is ratified to answer `'ended'` or `'stopped'`, a halt and a
+    landing not told apart, and the pilot's ruling ("add the stops") was
+    on what `machine().signal(...)` answers. The task's text is
+    corrected.
+  - The delta's requirement on the API version said 36; it says 37 and
+    what each of the two numbers added.
+  - The manual's line on `MachineHandle.signal`
+    (`packages/machinome/docs/reference/viewer/machine.rst`) said
+    `{input, status, admitted}`; it names `stops` and what it holds. No
+    entry was added to the manual's test: the entry's type is no
+    interface of the handle.

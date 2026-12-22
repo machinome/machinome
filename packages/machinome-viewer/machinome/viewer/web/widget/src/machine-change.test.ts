@@ -241,7 +241,7 @@ describe('M1: a signal notifies once in each frame it moves its input', () => {
     expect(seen.filter(([, told]) => told > 0).length)
       .toBe(seen.filter(([moved]) => moved).length);
     expect(await answer).toEqual([
-      { input: 'operand', status: 'completed', admitted: 3 }]);
+      { input: 'operand', status: 'completed', admitted: 3, stops: [] }]);
     expect(heard[heard.length - 1].bank.operand).toBe(4);
   });
 });
@@ -377,7 +377,7 @@ describe('M9: the viewer ends a signal where it stands for the app it hosts', ()
     expect(stood).toBeLessThan(360);
     end(answer);
     await settle();
-    expect(entries).toEqual([{ input: 'crank', status: 'cancelled', admitted: stood }]);
+    expect(entries).toEqual([{ input: 'crank', status: 'cancelled', admitted: stood, stops: [] }]);
     await frames(20);
     expect(viewer.machine()!.state().crank).toBe(stood);
   });

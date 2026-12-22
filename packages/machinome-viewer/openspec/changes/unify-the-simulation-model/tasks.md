@@ -364,7 +364,7 @@ version 17). This is the framework's task 4.6.
   in a real page; milliseconds and counters recorded in `evidence.md` (the
   framework's task 4.7). A difference in events is a finding, never a
   tolerance.
-- [ ] 4.20 A slow host keeps the wall's pace. Red, `src/runtime/clock.test.ts`
+- [x] 4.20 A slow host keeps the wall's pace. Red, `src/runtime/clock.test.ts`
   and a mount test with a clock the test controls: at four frames a second
   a signal of six seconds ends six seconds of wall time after it was sent,
   each frame running a quarter second; a stall of ten seconds advances the
@@ -373,18 +373,22 @@ version 17). This is the framework's task 4.6.
   half a wall second at the current speed, the comments of `clock.ts`
   say why, and every test that pinned four frames' worth is brought to
   it, each named. The corpus replay and the counters do not move.
-- [ ] 4.21 A blocked signal says what stopped it (the framework's ruling
+- [x] 4.21 A blocked signal says what stopped it (the framework's ruling
   21). Red, `src/machine-change.test.ts` or the handle's own test file,
   `app/app.test.tsx` and `src/panel.test.ts`: a page's signal blocked by a
   declared stop answers an entry whose `stops` holds that stop as
   `run(seconds)` reports it for the same signal on a stopped machine;
   completed and cancelled entries answer an empty list; a signal of
-  several inputs lists each input's own stops; `usePlayer`'s promise
-  carries them; the panel's report of a blocked gesture names the
+  several inputs lists each input's own stops; the panel's report of a blocked gesture names the
   coordinate that stopped it. Fails: an entry has no `stops`. Then the
   entries carry them, the panel reports the coordinate, the manual's test
   gets its entry, the API version is raised once more, and the Python
   tests that read a blocked report are brought to it, each named.
+  `usePlayer()` is not changed: its promise answers `'ended'` or
+  `'stopped'` as ratified, a halt and a landing not told apart; an app
+  that wants the stop sends its signal through `useViewer().machine()`.
+  The task's first wording asked for it by the ordering session's
+  mistake, corrected in review on 22 December 2026.
 - [x] 4.19 Group end: the widget's suite and the package's Python and
   browser suites green, the counters equal to their recorded values (the
   framework's task 4.8).

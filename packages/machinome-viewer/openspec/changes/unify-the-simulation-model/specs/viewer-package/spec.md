@@ -1385,12 +1385,14 @@ they keep the machine — its bank, its clock and its signals on their way.
 The package SHALL declare one API version, expose it on every mount handle and
 the browser global, and make it readable without executing the bundle. It SHALL
 be raised whenever the mount interface or handle changes incompatibly, and when
-a capability a host may require is added. The declared version SHALL be 36,
-reflecting the ONE MACHINE — every document read in its one form,
+a capability a host may require is added. The declared version SHALL be 37.
+Version 36 is the ONE MACHINE — every document read in its one form,
 `machine()` answering on every document, its inputs and instructions moved
-by signals and its time running every frame, where a build at the previous
-version reads the older forms, refuses the one, and answers the members this
-one removes — on top of every capability an earlier version declared.
+by signals and its time running every frame, where a build at the version
+before it reads the older forms, refuses the one, and answers the members
+this one removes. Version 37 adds, to each entry a signal's promise
+answers, the stops that halted a blocked input. Both stand on top of every
+capability an earlier version declared.
 
 The package SHALL also declare, in the same one place, the document schema
 versions this build reads, and SHALL report them beside the API version

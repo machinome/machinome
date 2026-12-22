@@ -206,8 +206,16 @@ describe('API_VERSION', () => {
   // time runs every frame; a build at 35 reads the older forms, refuses the
   // one, and answers the members this one removes. Not additive: the
   // document list moves with it, to 17 alone.
-  it('declares the one machine as API 36', () => {
-    expect(API_VERSION).toBe(36);
+  it('declares the one machine as API 36 or later', () => {
+    expect(API_VERSION).toBeGreaterThanOrEqual(36);
+  });
+
+  // API 37 (OpenSpec `unify-the-simulation-model`, the framework's ruling
+  // 21): each entry a signal answers carries `stops`, the stops that
+  // halted its input in the run that blocked it, so a host may require
+  // learning what stopped its signal. Additive: the document list stays.
+  it('declares the stops of a blocked signal as API 37', () => {
+    expect(API_VERSION).toBe(37);
   });
 });
 

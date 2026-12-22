@@ -19,21 +19,22 @@
 //   - NO REMAINDER IS CARRIED: a run has no quantization, so the frame's
 //     own elapsed seconds are run as they are, and ten frames equal one
 //     frame of ten times the seconds, instant for instant.
-//   - THE CAP IS IN SECONDS. It is four frames'
-//     worth of the current speed: wall time beyond it is LOST, visibly,
-//     because the seconds readout falls behind the clock on the wall.
-//     Losing it is honest where firing a burst of events -- or refusing
-//     the frame for crossing more surfaces than the machine admits --
-//     is not.
+//   - THE CAP IS FOR A STALL, NOT FOR A SLOW HOST: half a second of wall
+//     time at the current speed. A host drawing as few as two frames a
+//     second runs every frame in full and keeps the machine's time at
+//     the wall's pace; a long frame is one run, its events located and
+//     fired in order, the same events a fast host fires over more
+//     frames. Only a frame longer than that -- a hidden tab, a blocked
+//     thread -- loses the wall time beyond it, rather than firing a
+//     burst of events for time nobody watched.
 
-/** One frame's budget, in wall seconds: 60 Hz. */
-export const CLOCK_FRAME_BUDGET = 1 / 60;
+/** The longest frame, in wall seconds, whose time is run in full. */
+const STALL_WALL_SECONDS = 0.5;
 
-/** The most one frame may advance the clock by, in SECONDS: four frames'
- * worth of machine time at the current speed. */
-export function clockCap(speed: number,
-                         frameBudget = CLOCK_FRAME_BUDGET): number {
-  return 4 * speed * frameBudget;
+/** The most one frame may advance the clock by, in SECONDS: half a second
+ * of wall time at the current speed. */
+export function clockCap(speed: number): number {
+  return STALL_WALL_SECONDS * speed;
 }
 
 /** The seconds ONE rendered frame advances the clock by, from the wall
@@ -42,10 +43,9 @@ export function clockCap(speed: number,
  * Zero for a frame of no length, and never negative: a clock request
  * that ran backwards would be refused by the machine, and a frame is not
  * where a maker would learn that. */
-export function clockAdvance(elapsedWallSeconds: number, speed: number,
-                             frameBudget = CLOCK_FRAME_BUDGET): number {
+export function clockAdvance(elapsedWallSeconds: number, speed: number): number {
   if (!Number.isFinite(elapsedWallSeconds) || elapsedWallSeconds <= 0) {
     return 0;
   }
-  return Math.min(elapsedWallSeconds * speed, clockCap(speed, frameBudget));
+  return Math.min(elapsedWallSeconds * speed, clockCap(speed));
 }

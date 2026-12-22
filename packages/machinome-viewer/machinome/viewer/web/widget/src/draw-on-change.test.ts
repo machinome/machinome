@@ -839,7 +839,7 @@ describe('W1: frames at rest take no time from a signal and add none to it', () 
     let expected = 1;
     while (advanced(expected, 16, sent) - sent < 0.5) expected += 1;
     expect(frame).toBe(expected);
-    expect(answered).toEqual([{ input: 'operand', status: 'completed', admitted: 3 }]);
+    expect(answered).toEqual([{ input: 'operand', status: 'completed', admitted: 3, stops: [] }]);
     expect(machine.state().operand).toBe(4);
   });
 });
@@ -925,7 +925,7 @@ describe('M1 to M7: while something moves every frame draws and poses once, and 
     const counts = await whileMoving(() => answered === null);
     expect(counts.length).toBeGreaterThan(25);
     expect(counts.every(([draws, named]) => draws === 0 && named === 0), JSON.stringify(counts)).toBe(true);
-    expect(answered).toEqual([{ input: 'crank', status: 'completed', admitted: 0 }]);
+    expect(answered).toEqual([{ input: 'crank', status: 'completed', admitted: 0, stops: [] }]);
     await expectStill(10);
   });
 });

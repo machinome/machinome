@@ -571,7 +571,7 @@ describe('a thumb moved with no time of a hand to measure', () => {
     await untilRest();
     expect(viewer.machine()!.state().slide).toBe(0);
     expect(s.valueAsNumber).toBe(0);
-    expect(outcome('slide')).toBe('blocked after 0 mm');
+    expect(outcome('slide')).toBe('blocked after 0 mm, held by seat.travel (high 0)');
   });
 
   it('the first move of a hold after a release is measured from nothing', async () => {
@@ -673,7 +673,7 @@ describe('a drag\'s signals replace one another, and the drag reports its whole 
     expect(s.valueAsNumber).toBe(10);
     letGo(s);
     await untilRest();
-    expect(outcome('slide')).toBe('blocked after 6 mm');
+    expect(outcome('slide')).toBe('blocked after 6 mm, held by seat.travel (high 6)');
     // Released, the thumb shows where the input stands, though no frame
     // moves the input again.
     expect(s.valueAsNumber).toBe(6);

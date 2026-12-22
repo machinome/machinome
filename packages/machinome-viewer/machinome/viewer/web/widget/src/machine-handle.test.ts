@@ -208,11 +208,61 @@ describe('every frame runs the machine by its wall seconds times the speed', () 
     expect(viewer.machine()!.state().time).toBe(then + clockAdvance(0.016, 3600));
   });
 
-  it('caps a stalled frame at what clockAdvance allows, the rest lost', async () => {
+  it('caps a stall of ten seconds at half a second at speed 1, the rest lost', async () => {
     const viewer = await mounted('Counter');
     await frames(1);
     await frames(1, 10_000);
+    expect(viewer.machine()!.state().time).toBe(0.5);
     expect(viewer.machine()!.state().time).toBe(clockCap(1));
+  });
+
+  it('caps a stall of ten seconds at five seconds at speed 10, the rest lost', async () => {
+    const viewer = await mounted('Counter', { speed: 10 });
+    await frames(1);
+    await frames(1, 10_000);
+    expect(viewer.machine()!.state().time).toBe(5);
+  });
+});
+
+describe('a slow host keeps the wall\'s pace', () => {
+  it('ends a signal of six seconds six seconds of wall time after it was sent, at four frames a second', async () => {
+    const viewer = await mounted('Counter');
+    await frames(1);
+    const machine = viewer.machine()!;
+    const sentAt = bench.now;
+    const from = machine.state().time;
+    const answered = answer(machine.signal('crank', { by: 360, duration: 6 }));
+    await settle();
+    const clocks: number[] = [];
+    for (let i = 0; i < 23; i += 1) {
+      await frames(1, 250);
+      clocks.push(machine.state().time - from);
+    }
+    // Each frame runs the machine by the quarter second since the last.
+    expect(clocks).toEqual(clocks.map((_, i) => (i + 1) * 0.25));
+    expect(answered()).toBe('pending');
+    await frames(1, 250);
+    expect(answered()).toEqual([{ input: 'crank', status: 'completed', admitted: 360, stops: [] }]);
+    expect(bench.now - sentAt).toBe(6000);
+    expect(machine.state().time - from).toBe(6);
+  });
+
+  it('fires the events of half a second in one frame as in thirty-two', async () => {
+    const one = await mounted('Counter');
+    await frames(1);
+    const oneAnswer = answer(one.machine()!.signal('crank', { by: 3700, duration: 0.5 }));
+    await frames(1, 500);
+    const heardOne = one.machine()!.state();
+    one.dispose();
+    opened.splice(opened.indexOf(one), 1);
+
+    const many = await mounted('Counter');
+    await frames(1);
+    const manyAnswer = answer(many.machine()!.signal('crank', { by: 3700, duration: 0.5 }));
+    await frames(32, 15.625);
+    expect(many.machine()!.state()).toEqual(heardOne);
+    expect(heardOne).toEqual({ crank: 3700, tens: 1, units: 0, time: 0.5 });
+    expect(manyAnswer()).toEqual(oneAnswer());
   });
 });
 
@@ -277,7 +327,7 @@ describe('the page is told of a frame that moved the bank, never of one that mov
 // ---------------------------------------------------------------------
 // The handle (tasks 4.5 and 4.5a).
 
-type Entry = { input: string; status: string; admitted: number };
+type Entry = { input: string; status: string; admitted: number; stops: unknown[] };
 
 /** A promise's answer, or `'pending'` while it has none. */
 function answer<T>(promise: Promise<T>): () => T | 'pending' {
@@ -315,7 +365,7 @@ describe('a signal answers a promise of a list, one entry per input it moved', (
     await frames(20);
     expect(answered()).toBe('pending');
     await frames(20);
-    expect(answered()).toEqual([{ input: 'crank', status: 'completed', admitted: 360 }]);
+    expect(answered()).toEqual([{ input: 'crank', status: 'completed', admitted: 360, stops: [] }]);
     expect(viewer.machine()!.state().crank).toBe(360);
   });
 
@@ -342,6 +392,91 @@ describe('a signal answers a promise of a list, one entry per input it moved', (
     expect(() => machine.signal('time', { by: 5 })).toThrow(/time/);
     expect(() => machine.signal('nowhere', { by: 5 })).toThrow(/nowhere/);
     expect(machine.snapshot()).toEqual(before);
+  });
+});
+
+describe('a blocked signal says what stopped it', () => {
+  it('answers a signal a declared stop blocks with that stop, as run(seconds) reports it', async () => {
+    const viewer = await mounted('Bench');
+    const machine = viewer.machine()!;
+    machine.stop();
+    machine.signal('lift', { to: 1 });
+    machine.run(1);
+    const answered = answer(machine.signal('slide', { by: 30 }));
+    const ran = machine.run(1);
+    await settle();
+    // The corpus's own record of the same run: `seat.travel` at its high
+    // bound, 20, halting the slide there.
+    expect(JSON.parse(JSON.stringify(ran))).toEqual(recorded('Bench', 3));
+    expect(answered()).toEqual([
+      { input: 'slide', status: 'blocked', admitted: 20, stops: ran.stops }]);
+    expect((answered() as Entry[])[0].stops).toHaveLength(1);
+  });
+
+  it('answers the stop on a machine whose frames run it', async () => {
+    const viewer = await mounted('Bench');
+    await frames(1);
+    const machine = viewer.machine()!;
+    void machine.signal('lift', { to: 1, duration: 0.25 });
+    await frames(20);
+    const answered = answer(machine.signal('slide', { by: 30, duration: 0.5 }));
+    await frames(40);
+    const [entry] = answered() as Entry[];
+    expect(entry).toMatchObject({ input: 'slide', status: 'blocked', admitted: 20 });
+    expect(entry.stops).toMatchObject([{
+      coordinate: 'seat.travel', side: 'high', bound: 20, value: 20,
+      signals: { slide: 20 },
+    }]);
+  });
+
+  it('lists each input\'s own stops for a signal of several inputs', async () => {
+    const document = documentOf('Soroban');
+    document.instructions = {
+      Pair: { targets: { earth_2: 2.5, earth_9: 4 }, duration: 1 },
+    };
+    bench.documents.set('pair.json', JSON.stringify(document));
+    const viewer = await mount(container, 'pair.json');
+    opened.push(viewer);
+    const machine = viewer.machine()!;
+    machine.stop();
+    const answered = answer(machine.signal('Pair'));
+    const ran = machine.run(1);
+    await settle();
+    expect(JSON.parse(JSON.stringify(ran.stops)))
+      .toEqual(recorded('Soroban', 2).stops);
+    expect(answered()).toEqual([
+      { input: 'earth_2', status: 'completed', admitted: 2.5, stops: [] },
+      { input: 'earth_9', status: 'blocked', admitted: ran.signals[1].admitted,
+        stops: ran.stops },
+    ]);
+  });
+
+  it('lists a stop that halted two inputs in each one\'s entry', async () => {
+    const document = documentOf('Product');
+    document.instructions = { Both: { targets: { a: 30, b: 30 }, duration: 1 } };
+    bench.documents.set('both.json', JSON.stringify(document));
+    const viewer = await mount(container, 'both.json');
+    opened.push(viewer);
+    viewer.machine()!.stop();
+    const answered = answer(viewer.machine()!.signal('Both'));
+    const ran = viewer.machine()!.run(1);
+    await settle();
+    expect(ran.stops).toHaveLength(1);
+    expect((answered() as Entry[]).map((one) => one.stops))
+      .toEqual([ran.stops, ran.stops]);
+  });
+
+  it('gives each promise its own copy of the stops', async () => {
+    const viewer = await mounted('Bench');
+    const machine = viewer.machine()!;
+    machine.stop();
+    machine.signal('lift', { to: 1 });
+    machine.run(1);
+    const answered = answer(machine.signal('slide', { by: 30 }));
+    const ran = machine.run(1);
+    await settle();
+    const [entry] = answered() as Entry[];
+    expect(entry.stops[0]).not.toBe(ran.stops[0]);
   });
 });
 
@@ -409,7 +544,7 @@ describe('a signal no run will list is answered when it is replaced', () => {
     const first = answer(machine.signal('crank', { by: 360 }));
     machine.signal('crank', { by: 720 });
     await settle();
-    expect(first()).toEqual([{ input: 'crank', status: 'cancelled', admitted: 0 }]);
+    expect(first()).toEqual([{ input: 'crank', status: 'cancelled', admitted: 0, stops: [] }]);
   });
 
   it('on a running machine, answers the first of two signals sent between two frames at once', async () => {
@@ -419,9 +554,9 @@ describe('a signal no run will list is answered when it is replaced', () => {
     const first = answer(machine.signal('crank', { by: 360 }));
     const second = answer(machine.signal('crank', { by: 720, duration: 0.25 }));
     await settle();
-    expect(first()).toEqual([{ input: 'crank', status: 'cancelled', admitted: 0 }]);
+    expect(first()).toEqual([{ input: 'crank', status: 'cancelled', admitted: 0, stops: [] }]);
     await frames(20);
-    expect(second()).toEqual([{ input: 'crank', status: 'completed', admitted: 720 }]);
+    expect(second()).toEqual([{ input: 'crank', status: 'completed', admitted: 720, stops: [] }]);
   });
 
   it('answers a signal a frame\'s run listed, when replaced, and the next run lists it once', async () => {
@@ -435,7 +570,7 @@ describe('a signal no run will list is answered when it is replaced', () => {
     expect(stood).toBeGreaterThan(0);
     machine.signal('crank', { by: 10 });
     await settle();
-    expect(first()).toEqual([{ input: 'crank', status: 'cancelled', admitted: stood }]);
+    expect(first()).toEqual([{ input: 'crank', status: 'cancelled', admitted: stood, stops: [] }]);
     const listed = machine.run(0).signals.map((one: Entry) => [one.input, one.status]);
     expect(listed).toEqual([['crank', 'cancelled'], ['crank', 'active']]);
     expect(machine.run(0).signals.map((one: Entry) => one.status)).toEqual(['active']);

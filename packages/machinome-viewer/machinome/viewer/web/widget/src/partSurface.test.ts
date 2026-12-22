@@ -682,6 +682,18 @@ describe('the transient outcome label (D9)', () => {
     expect(container.textContent).toBe('blocked after 0 digit');
   });
 
+  it('names the coordinate that stopped a blocked gesture', () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const label = outcomeLabelIn(container);
+    label.show({
+      ...report('blocked', 0),
+      stops: [{ coordinate: 'knob.travel', side: 'high', bound: 0 }],
+    }, { x: 0, y: 0 });
+    expect(container.textContent)
+      .toBe('blocked after 0 digit, held by knob.travel (high 0)');
+  });
+
   it('says exactly what a blocked nudge on the panel says', () => {
     const container = document.createElement('div');
     document.body.append(container);
