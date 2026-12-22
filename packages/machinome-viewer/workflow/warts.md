@@ -1472,3 +1472,23 @@ the app's builder observed them.
   resting the pointer on a part in a page's first seconds, or on a part
   the machine then moves away.
 
+## A frame the machine refuses is told to the panel only, not to a model's app
+
+- **As read** (`src/viewer.ts`, `runFrame`, this branch at `7b4161af`):
+  when the run of a drawn frame is refused, the viewer stops the
+  machine's time and keeps the machine's message for the panel it draws
+  itself (`clockRefusal`, shown across the panel). A model's own app
+  stands in that panel's place and is given nothing: `useMachine()`
+  answers a bank that no longer moves, and no hook or member says that
+  time stopped or why. Its operator sees a machine that has stopped
+  answering.
+
+- **Found** on 22 December 2026 by the plan of the Enigma's move to the
+  one model (project change `move-the-enigma-to-the-one-model`, design
+  section 10); the Curta's panel is in the same position. Not measured
+  on a page.
+
+- **Not taken up.** The Enigma's plan keeps dead every button whose
+  signal the machine could refuse. What an app would read to be told is
+  a new interface, the pilot's to ratify.
+

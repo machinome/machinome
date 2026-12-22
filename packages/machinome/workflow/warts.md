@@ -3151,3 +3151,24 @@ the neighbouring suites; it predates the change and is not triaged.
   `give-an-app-hooks-for-any-model`, 13 December 2026). The fixture was not
   ported with the five project apps, so the framework's one end-to-end proof
   that an exported page shows a layer through its app has been red since.
+
+## Found planning the Enigma's move to the one model (22 December 2026)
+
+From the project change `move-the-enigma-to-the-one-model` (the Enigma's
+worktree `unified-model`, design section 10); the first is measured on
+this branch at `7b4161af`, not triaged.
+
+- **A step sent over a step still on its way leaves a whole-number input
+  at a fraction.** On an input declared `dtype=int`,
+  `sim.signal('n', by=1, duration=.4)`, a run of 0.2 s, then the same
+  signal again and a run of a second: the first is answered `cancelled`
+  with 0.5 admitted, the second `completed` with 1.0, and the input stands
+  at 1.5. With `by=-1` for the second it stands at -0.5; with `to=2` at 2.
+  Ruling 19 says "where the signal ends the input stands at a whole
+  number". A `by=` counts from where the input stands when it is sent,
+  which for a whole-number input replaced in mid-travel is a fraction.
+  The Enigma's thumbwheels (`by=1` over 0.4 s) meet it when clicked twice;
+  its plan has the app send `to=` the next whole number. What a `by=`
+  means over a signal on its way, for a whole-number input, is the
+  pilot's to say.
+
