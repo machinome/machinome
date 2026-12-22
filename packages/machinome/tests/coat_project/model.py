@@ -24,17 +24,16 @@ the layer alone:
   without the layer, so switching changes a coat and a sheen on unmoved
   bodies and nothing else.
 
-`Showroom` is posed; `RunningShowroom` and `ClockedShowroom` are its
-running and clocked twins.
+`Showroom` declares no state; `CountingShowroom` is its twin with one.
 """
 from solid2 import scale, sphere
 
 from machinome.material import Color, SurfaceMaterial
 from machinome.math import when
-from machinome.motion.ports import SignalPort, Time
+from machinome.motion.ports import SignalPort
 from machinome.node.assembly import AssemblyNode
 from machinome.node.solid2 import Solid2Node
-from machinome.simulation import Driver, Instruction, State
+from machinome.simulation import Driver, State
 
 #: The car's Baltic blue, lacquered, and its twin without the coat.
 LACQUER = SurfaceMaterial('lacquered paint', base_color='#5288a4',
@@ -157,7 +156,7 @@ class Lamp(AssemblyNode):
 
 
 class Showroom(AssemblyNode):
-    """The posed showroom, its lamp switched by a driver."""
+    """The showroom, its lamp switched by a driver."""
     switch = Driver(default=0.0, range=(0.0, 1.0))
     lacquered = Lacquered()
     matt = Matt()
@@ -188,17 +187,8 @@ class Showroom(AssemblyNode):
         self.lamp.translate([0, 60, 0])
 
 
-class RunningShowroom(Showroom):
-    """The same showroom, running: an instruction switches the lamp on."""
-    time = Time.running()
-
-    instructions = {
-        'Switch on': Instruction({'switch': 1.0}, duration=0.5),
-    }
-
-
-class ClockedShowroom(Showroom):
-    """The same showroom, clocked: each switching on is counted."""
+class CountingShowroom(Showroom):
+    """The same showroom, with a `State`: each switching on is counted."""
     count = State(default=0, dtype=int)
     (Showroom.switch & count).commits(
         count,

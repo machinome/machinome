@@ -85,6 +85,26 @@ and not solved".
    requirements entered `viewer-package` then, one kept and one removed by
    this change, which are the two rows added to the viewer's table (116
    to 118 rows there, 316 to 318 in all).
+8. On 21 December 2026 this branch was merged, on the bench `materials`,
+   under the Blender surface cycle closed there the same day (the
+   archived changes `read-a-blend-parts-surface` and
+   `draw-a-coat-and-a-sheen`: a Blender part shows its file's surface, a
+   surface may have a coat and a sheen, and the viewer draws them). The 7
+   requirements that cycle added and the 7 it changed were matched against
+   the same words. Three name the document versions or a kind of machine,
+   one of `export` and two of `viewer-package`, and are the three rows
+   added, each modified; the entries of the look's own two rows gained
+   the coat's clause ("A node's colour publishes its look" of `export`,
+   "A look chosen by state follows the standing pose" of
+   `viewer-package`), and "The viewer reads only the one document form"
+   names the coat and the sheen. Both branches had taken document version
+   17 and viewer API 36: the merge has them share the two numbers, a coat
+   and a sheen being keys a look of the one form may carry. That is the
+   resolution of the agent that made the merge, not a ruling of the
+   pilot's. The lines of the other rows were not found again on that
+   bench: they are those of this branch's own baselines, and the rows of
+   `export` and `viewer-package` below the cycle's additions sit lower
+   there.
 
 How sure: the framework's `simulation`, `export`, `couplings` and
 `convex-profile-contact` and the viewer's `viewer-package` were read
@@ -101,22 +121,22 @@ companion, its proposal, rulings 1 and 2).
 | Package | Fate | Count |
 | --- | --- | --- |
 | machinome | kept | 4 |
-| machinome | modified | 105 |
+| machinome | modified | 106 |
 | machinome | removed | 41 |
 | machinome | replaced | 22 |
-| machinome | **all** | **172** |
+| machinome | **all** | **173** |
 | machinome-viewer | kept | 1 |
-| machinome-viewer | modified | 59 |
+| machinome-viewer | modified | 61 |
 | machinome-viewer | removed | 38 |
 | machinome-viewer | replaced | 20 |
-| machinome-viewer | **all** | **118** |
+| machinome-viewer | **all** | **120** |
 | machinome-movie | kept | 1 |
 | machinome-movie | modified | 77 |
 | machinome-movie | removed | 14 |
 | machinome-movie | **all** | **92** |
 | machinome-studio | modified | 5 |
 | machinome-studio | **all** | **5** |
-| **all** | | **387** |
+| **all** | | **390** |
 
 ## `machinome`
 
@@ -176,6 +196,7 @@ companion, its proposal, rulings 1 and 2).
 | `export` | A document that publishes a conditional declares version 15 | 2489 | modified | the conditional is part of the one form, version 17; the ladder and "each execution kind" go (ruling 9) |
 | `export` | The engines' corpora exercise the conditional | 2540 | modified | the running corpus goes with the mechanistic program; the machine's corpus keeps its conditional bound |
 | `export` | A document that publishes a look declares version 16 | 2556 | modified | the look is part of the one form, version 17; the ladder and "each execution kind" go (ruling 9) |
+| `export` | A document that publishes a coat or a sheen declares version 17 | 2818 | modified | entered the baseline with the Blender surface cycle, merged with this branch on the bench `materials` (item 8); a coat and a sheen are keys a look of the one form may carry, version 17; the gate read off the content, the ladder and "each execution kind" go; renamed "A look with a coat or a sheen publishes its keys" |
 | `export` | A one-layer export cuts the tree | 2682 | modified | "running document" wording; the cut keeps every control's joint |
 | `export` | A one-layer export keeps the whole machine's behaviour | 2743 | modified | the whole machine's behaviour is the `machine` block |
 | `export` | A one-layer document names its layer | 2785 | modified | new version |
@@ -417,6 +438,8 @@ companion, its proposal, rulings 1 and 2).
 | `viewer-package` | A document of version 16 is read | 6294 | replaced | the viewer reads only the one form, version 17, and refuses every older version by name (ruling 9) |
 | `viewer-package` | Scripted viewpoints preserve the machine | 6324 | kept | entered the baseline on 21 December 2026 with the archiving of `scripted-camera`; `setView` names no kind and changes no time |
 | `viewer-package` | Offline posed capture can avoid idle rendering | 6340 | removed | entered the baseline the same way; it speaks of a posed model and of the host changing time, and refuses a machine with instructions on demand; "An on-demand viewer poses and draws a machine" covers every machine |
+| `viewer-package` | A part with a coat or a sheen is drawn on three.js's physical material | 6326 | modified | entered the baseline with the Blender surface cycle (item 8); its scenario of an unchanged picture drew documents of versions 14 and 16, which the viewer no longer opens, and now draws one of the one form |
+| `viewer-package` | A document of version 17 is read | 6378 | modified | entered the baseline the same way; the sets of keys a coat and a sheen come in stay; the version list, the refusal below 17 and the execution kinds go; renamed "A look's coat and sheen are read whole" |
 
 ## `machinome-movie`
 

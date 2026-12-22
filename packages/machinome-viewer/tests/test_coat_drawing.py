@@ -26,16 +26,19 @@ Class `PicturesTest` takes the pictures of design Decision 6 for a person
 to look at, under `tests/_build_materials_evidence/c5/pictures/<first 12
 hex of the bundle's SHA-256>/`. It runs only when ``MACHINOME_COAT_PICTURES``
 is set. It keeps a copy of the bundle under
-`tests/_build_materials_evidence/c5/bundles/`. With ``MACHINOME_COAT_CAR``
-naming the Pobeda car's build, it draws that build and the previous cycle's
-materials fixture with the bundle built from this change's base (SHA-256
-`BASE_BUNDLE`, from that copy) and with this checkout's, from the same two
-views each, and requires the pictures equal pixel for pixel. With
+`tests/_build_materials_evidence/c5/bundles/`. It draws the previous
+cycle's materials fixture, which publishes no coat and no sheen, with the
+bundle built from the one simulation model alone (SHA-256 `BASE_BUNDLE`,
+from that copy) and with this checkout's, from the same two views, and
+requires the pictures equal pixel for pixel. With ``MACHINOME_COAT_CAR``
+naming the Pobeda car's build, it compares that build the same way; with
 ``MACHINOME_COAT_CAR_COPY`` naming the published body of the car's copy
 whose panels show their file's surfaces, it draws that body on the build's
-meshes. Nothing is written into a build: each is served from a temporary
-directory of links to its entries. Timings are this machine's headless
-browser under software rendering, never a graphics card's.
+meshes. Each of the two needs a build of the car in the one form: neither
+bundle opens a document of an older form. Nothing is written into a
+build: each is served from a temporary directory of links to its
+entries. Timings are this machine's headless browser under software
+rendering, never a graphics card's.
 """
 
 import hashlib
@@ -49,7 +52,6 @@ import unittest
 from pathlib import Path
 
 from machinome.viewer.web.bundle import bundle_path
-from machinome.viewer.web.capture import carries_clocked, carries_program
 from tests.support import FIXTURES, needs_bundle, needs_pil, needs_playwright, serve_directory
 from tests.test_one_lighting import capture_options, launch, serve
 
@@ -61,7 +63,7 @@ except ImportError:  # pragma: no cover - guarded by needs_pil
 
 FIXTURE = FIXTURES / 'coat'
 RECEIPT = json.loads((FIXTURE / 'receipt.json').read_text())
-ROOTS = {'posed': 'Showroom', 'running': 'RunningShowroom', 'clocked': 'ClockedShowroom'}
+ROOTS = {'posed': 'Showroom', 'counting': 'CountingShowroom'}
 
 WIDTH, HEIGHT = 800, 600
 PAGE = f"""<!doctype html>
@@ -138,8 +140,8 @@ class CoatFixtureTest(unittest.TestCase):
                 document = json.loads(raw)
                 self.assertEqual(document['version'], 17)
                 self.assertEqual(expected['version'], 17)
-                self.assertEqual(carries_program(document), expected['program'])
-                self.assertEqual(carries_clocked(document), expected['clocked'])
+                self.assertTrue(expected['machine'])
+                self.assertIn('machine', document)
                 for model, digest in expected['models'].items():
                     self.assertEqual(hashlib.sha256((root / model).read_bytes()).hexdigest(), digest)
                 published = {}
@@ -205,8 +207,7 @@ class CoatDrawingTest(unittest.TestCase):
         self.page.evaluate("""async ([name, view]) => {
           if (window.viewer) viewer.dispose();
           window.viewer = await MachinomeViewer.mount('#host', `fixture/${name}/manifest.json`, {
-            animation: 'external', autoplay: false, partControls: 'none', driverControls: 'none',
-            ...(name === 'running' ? {run: {autostart: false, dt: 0.1}} : {renderMode: 'on-demand'}),
+            renderMode: 'on-demand', partControls: 'none', driverControls: 'none',
             view: {camera: view.camera, target: view.target}});
           viewer.setView(view);
           const flat = (node, path, out) => {
@@ -230,7 +231,9 @@ class CoatDrawingTest(unittest.TestCase):
         self.hide(*names, visible=True)
 
     def switch(self, value):
-        self.page.evaluate("(value) => viewer.setDriver('switch', value)", value)
+        self.page.evaluate("""(value) => {
+          viewer.machine().signal('switch', {to: value}); viewer.machine().run(1);
+        }""", value)
 
     def highlight(self, paths, options):
         """Highlight ``paths`` inside a function: Playwright calls a string
@@ -280,13 +283,12 @@ class CoatDrawingTest(unittest.TestCase):
 
     # -- the documents -------------------------------------------------
 
-    def test_each_kind_of_version_17_runs_as_its_own(self):
-        for name in ('posed', 'running', 'clocked'):
+    def test_each_export_mounts_with_its_machine(self):
+        for name in ROOTS:
             with self.subTest(name=name):
                 self.mount(name)
-                self.assertEqual(self.page.evaluate('viewer.run() !== null'), name == 'running')
-                self.assertEqual(self.page.evaluate('viewer.machine() !== null'), name == 'clocked')
-                self.assertEqual(self.page.evaluate("viewer.driver('switch')"), 0)
+                self.assertEqual(self.page.evaluate('viewer.machine() !== null'), True)
+                self.assertEqual(self.page.evaluate("viewer.machine().state().switch"), 0)
 
     def test_the_assembly_colour_is_the_base_colour_of_each_look(self):
         self.mount()
@@ -402,10 +404,11 @@ class CoatDrawingTest(unittest.TestCase):
 EVIDENCE = Path(__file__).parent / '_build_materials_evidence' / 'c5'
 PICTURES = EVIDENCE / 'pictures'
 BUNDLES = EVIDENCE / 'bundles'
-#: The bundle built from this change's base, `29dbd2ca`, before any
-#: source change.
-BASE_BUNDLE = 'c5ef450f60389bc48f91fbc8ca1e6ed55946d990ea4bf0b3a89915005d6a977c'
-#: The previous cycle's posed fixture, a version 16 document.
+#: The bundle built from `6d5e467a`, the one simulation model before a
+#: coat or a sheen was merged onto it.
+BASE_BUNDLE = '3581283f82232f3607243d06ed9219c7ceabb2f6f523550a1b709ca5423c1e13'
+#: The previous cycle's posed fixture, which publishes no coat and no
+#: sheen.
 MATERIALS = FIXTURES / 'materials' / 'posed'
 
 CAR = Path(os.environ['MACHINOME_COAT_CAR']) if os.environ.get('MACHINOME_COAT_CAR') else None
@@ -564,7 +567,7 @@ class PicturesTest(unittest.TestCase):
                  'ivory': P_IVORY, 'cloth': P_CLOTH, 'glass': P_GLASS, 'lamp': P_LAMP, 'measure': MEASURE}
         self.photograph(browser, url, 'machinome-viewer.js', 'manifest.json', document, views,
                         'showroom', shots)
-        lit = "viewer.setDriver('switch', 1)"
+        lit = "() => { viewer.machine().signal('switch', {to: 1}); viewer.machine().run(1); }"
         lamp = {'default': None, 'lamp': P_LAMP, 'shade': P_SHADE}
         self.photograph(browser, url, 'machinome-viewer.js', 'manifest.json', document,
                         {'shade': P_SHADE}, 'showroom', shots)
@@ -591,7 +594,7 @@ class PicturesTest(unittest.TestCase):
               const times = [];
               for (const value of [1, 0, 1, 0, 1]) {
                 const started = performance.now();
-                viewer.setDriver('switch', value);
+                viewer.machine().signal('switch', {to: value}); viewer.machine().run(1);
                 for (let i = 0; i < 2; i += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
                 times.push(Math.round((performance.now() - started) * 10) / 10);
               }
@@ -607,8 +610,9 @@ class PicturesTest(unittest.TestCase):
                             {'lacquer': P_LACQUER}, f'showroom-lacquer-highlighted-{mode}', shots,
                             before=highlight)
 
-    @unittest.skipUnless(CAR, 'MACHINOME_COAT_CAR names no build')
-    def test_b_documents_without_a_coat_drawn_unchanged(self):
+    def unchanged(self, cases):
+        """Draw each case with the base bundle and with this checkout's, and
+        require the pictures equal pixel for pixel."""
         base = BUNDLES / f'{BASE_BUNDLE}.js'
         self.assertTrue(base.is_file(), f'the base bundle is not kept at {base}')
         self.assertEqual(digest(base), BASE_BUNDLE)
@@ -618,16 +622,23 @@ class PicturesTest(unittest.TestCase):
             shots[label] = PICTURES / sha[:12]
             shots[label].mkdir(parents=True, exist_ok=True)
         bundles = {'__base.js': base, '__current.js': bundle_path()}
-        cases = (
-            ('car', CAR, 'viewer.json', {'default': None, 'windscreen': THROUGH_THE_WINDSCREEN}),
-            ('cabin', MATERIALS, 'manifest.json', {'default': None, 'front': CABIN_FRONT}),
-        )
         for name, directory, source, views in cases:
             url = self.stage(directory, bundles)
             document = json.loads((directory / source).read_text())
             for label, bundle in (('base', '__base.js'), ('current', '__current.js')):
                 self.photograph(browser, url, bundle, source, document, views, name, shots[label])
             self.compare(shots, name, views)
+
+    def test_b_documents_without_a_coat_drawn_unchanged(self):
+        self.unchanged((
+            ('cabin', MATERIALS, 'manifest.json', {'default': None, 'front': CABIN_FRONT}),
+        ))
+
+    @unittest.skipUnless(CAR, 'MACHINOME_COAT_CAR names no build')
+    def test_b_the_car_drawn_unchanged(self):
+        self.unchanged((
+            ('car', CAR, 'viewer.json', {'default': None, 'windscreen': THROUGH_THE_WINDSCREEN}),
+        ))
 
     @unittest.skipUnless(CAR and CAR_COPY, 'MACHINOME_COAT_CAR_COPY names no published body')
     def test_c_the_car_in_its_files_surfaces(self):

@@ -166,6 +166,48 @@ internal names, the admission rules, the dim keeping the gloss and the
 tests were decided by agents. The pilot has not reviewed this record; the
 pictures are shown to him.
 
+## After the merge of the one simulation model
+
+On 21 December 2026, at the pilot's request, the bench that holds this
+decision took in the branch `unified-model` (at `6d5e467a`), the change
+`unify-the-simulation-model`: the viewer reads one document form, version
+17, alone, and refuses every other by name. Both lines had taken viewer
+API 36 and document version 17. The merge has them share the two numbers:
+a coat and a sheen are keys a look of the one form may carry. That is the
+resolution of the orchestrating agent that made the merge, not a ruling of
+the pilot's.
+
+Of this record, on that line:
+
+- Decision 3 no longer admits a ladder. API 36 reads version 17 alone; a
+  document declaring less is refused by its version before its looks are
+  read, whatever they carry. The check of a coat against the document's
+  version stays in `color.ts`, as the look's own check does on that
+  branch; no document reaches either and no test fails without them.
+- The sets of keys a coat and a sheen come in, the physical material, the
+  sheen's white default, the overlays and the look chosen by state stand
+  as decided, and their tests pass unchanged: the same pairs, the same
+  thresholds.
+- The fixtures are two, `posed` and `counting`, each a document of the
+  one form; the twin that declared a time base went with the declaration.
+- The picture of a document without a coat or a sheen is compared with
+  the bundle built from `6d5e467a` (SHA-256 `3581283f8223…`), on the
+  previous cycle's fixture `materials/posed` from the same two views: 0
+  of 518,400 pixels differ in each. The car's build is of an older form,
+  which neither bundle opens; its pictures stay those taken before the
+  merge until the car is migrated, which is that change's campaign.
+- Measured again on the merged bundle (SHA-256 `b9560affa10c…`), under
+  software rendering: every figure of the pairs, the lamp and the
+  highlight is the one recorded above, to the last digit (lacquer mean
+  2.02, enamel 4.29, ivory 1.18, cloth 20.72, against 0.93 and 0.75 for
+  one look at two places; the lamp's switch changes 7,608 pixels, none
+  outside its two parts).
+
+The spec text is carried in the open change's deltas (`viewer-package`:
+"A part with a coat or a sheen is drawn on three.js's physical material"
+and "A look's coat and sheen are read whole") until that change is
+archived.
+
 ## Proof
 
 [Design](../../../openspec/changes/archive/2026-12-21-draw-a-coat-and-a-sheen/design.md) and

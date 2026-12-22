@@ -50,8 +50,13 @@ function walked(): string[] {
   const found = new Set<string>();
   const visit = (directory: string, top: boolean) => {
     for (const name of readdirSync(directory)) {
-      if (name.startsWith('.') || name === 'node_modules' || name === '__pycache__'
-          || name === 'dist' || (top && name === 'widget' && directory.endsWith('web'))) {
+      // Built artefacts and caches are left out, as the framework's own
+      // test of the same rule leaves them: `_build*` holds what a test
+      // run keeps for a person, a copy of the bundle among it, and the
+      // bundle carries the table of refusals.
+      if (name.startsWith('.') || name.startsWith('_build') || name === 'node_modules'
+          || name === '__pycache__' || name === 'dist'
+          || (top && name === 'widget' && directory.endsWith('web'))) {
         continue;
       }
       const path = join(directory, name);

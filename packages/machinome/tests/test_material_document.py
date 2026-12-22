@@ -450,47 +450,42 @@ class VersionTest(TestCase):
 
 
 #: The SHA-256 of each producer fixture's manifest, `mtime` and `source`
-#: neutralised, recorded on the base of the OpenSpec change
-#: `read-a-blend-parts-surface` before any source changed (its
-#: `evidence/fixtures-base.json`, task 2.1): a document with no coat and no
-#: sheen keeps its bytes.
+#: neutralised, as commit `6d5e467a` holds it: the one simulation model
+#: alone, before a coat or a sheen was published. A document with no coat
+#: and no sheen keeps its bytes.
 RECORDED = {
     'state-color/posed':
-        'dc61b17192fbe923acbbe53a5ac5c28b7a3e5031b0641c1b1f430dd2fe659d51',
+        'e677f9d77c6f57054702f826d2e6eef95e5215aa070b5d5224ba53d99ec9384a',
     'state-color/powered':
-        'e8f68c20429b0a74ad805c4680701f9a6ba064b126cf05ddf13d2af1452c972f',
-    'state-color/clocked':
-        '61f049b0cf0138ada38b88fdb621d2d86a9807f38ef2f9d094f4fcd13d0098bd',
-    'state-color/running':
-        '48a606f9152ced0e381e289e07f324c8f5351130df2c6ea0f0e28fd11775f1f3',
-    'state-color/invalid-clocked':
-        '6a5a851f19af8f9c2dd1fbb1f3875192a7163cf2bca663ec5ea508ca66409097',
+        'db6d597c7273b810a7d130645885f42ac706dfcb997ef2c5faaff8c9db579830',
+    'state-color/stated':
+        'cdaaa02a5aff7cd6c1dfbbb7ddf9a36425b40b46d52185d20f9018c5529a461f',
+    'state-color/invalid-stated':
+        '085e0ddf718119d20d34e1fac2c96f5e948ead64ed6032c99eddd787262adfc1',
     'state-color/relation-property':
-        '78480e1b852c17ff5ed5176415ac56610ab52f13591793b79a520136fcb3cec8',
-    'state-color/clocked-state':
-        '925a95b1ae6bda5d6ef79190df72de9c0f1cf8aaea96bfd594fbd96b2a2eb59d',
+        'd82753bc65fe8869808143c07dcfebe39aacd6f9b5cde4a569b5917b7d67ea94',
+    'state-color/stated-color':
+        '7225f4f85b6321035a713496234d39595411052e9b74ac03922088a6600e9736',
     'state-color/publication-safe':
-        '4534bfe92b1e4eb59287f49a5372e2f7dd0417413de2b2d9674f632e8de79b14',
+        '8ad179e044ce390ef03f75a0f1fe204f10b252136f605b8d501d36dbdca17108',
     'state-color/publication-unsafe':
-        '72821cbf4084562b38ac2fce28108a5cd8d5ffbe1024bc27f23bd79c787764f9',
+        '069fcfef6d59a4c9ee92191e5b8edce756390054172d076c1b481f72afc19cb6',
     'conditional/bench':
-        '2799a09148f7b96b5237f1a18a87374dd55b2fd404f81aadfc5be55f0f70e43f',
-    'conditional/lamp':
-        'dc0742ae97d9fab18e18608991f241d1f9a97e9d422a5fd825110fc06e179133',
+        'c4cfc83be0702cd326b6a45c793d23a6e56ba23b773522fd838743b5996531d2',
     'materials/posed':
-        'd0a22fb4d62172179a08e061a485bd059a26abf4e35021a96c3f7d51028eda26',
-    'materials/running':
-        'dbb4d6014b1252cfabda50f544d378855c29b1f5dbce06251b16281036cebaf0',
-    'materials/clocked':
-        'e86bd3d9b862eabeb0646cf2b954168c5b67893fc85bc7e2765a8ddbc52f5cdd',
+        '409af7c691cae48ac162930baa02dea9701f91536147b29b874ac8e52bbcba4a',
+    'materials/counting':
+        'd7308866b6f804c5200c11f6f339c8d8d29774273b3c5a276532ffb9e1f40832',
+    'materials/pressing':
+        '02341a3b9044c40fff3d22a1fa5cb70db314d894d17a916baa3b40c90ca1e3a2',
 }
 
 
 class FixtureIdentityTest(TestCase):
     """The colour, conditional and materials fixtures, which publish no
-    coat and no sheen, keep their bytes: those committed before this
-    change and recorded on its base, `mtime` and `source` aside, which
-    record the machine and the checkout."""
+    coat and no sheen, keep their bytes: those the one simulation model
+    alone publishes, committed and recorded at `6d5e467a`, `mtime` and
+    `source` aside, which record the machine and the checkout."""
 
     @classmethod
     def setUpClass(cls):
@@ -554,8 +549,8 @@ class FixtureIdentityTest(TestCase):
 
     def test_the_materials_fixtures(self):
         self.check('materials', {'posed': cabin.Cabin,
-                                 'running': cabin.RunningCabin,
-                                 'clocked': cabin.ClockedCabin}, 16)
+                                 'counting': cabin.CountingCabin,
+                                 'pressing': cabin.PressingCabin}, 17)
 
 
 ##############################################
@@ -563,7 +558,7 @@ class FixtureIdentityTest(TestCase):
 # design Decisions 5, 6 and 8). The showroom is imported where it is used,
 # so the module is collected on a source that cannot make it.
 
-#: The look keys of version 17, in the order they are published.
+#: The look keys, in the order they are published.
 LAYERED_KEYS = ['base_color', 'metallic', 'roughness', 'transmission_weight',
                 'coat_weight', 'coat_roughness', 'sheen_weight',
                 'sheen_roughness', 'sheen_tint']
@@ -662,10 +657,10 @@ class CoatAndSheenTableTest(TestCase):
             with self.subTest(part=path):
                 self.assertEqual(list(self.colour(path)), keys)
 
-    def test_the_document_is_version_17_and_posed(self):
+    def test_the_document_is_version_17_with_its_machine(self):
         self.assertEqual(self.document['version'], 17)
         self.assertNotIn('program', self.document)
-        self.assertNotIn('clocked', self.document)
+        self.assertIn('machine', self.document)
         json.dumps(self.document)
 
 
@@ -742,9 +737,10 @@ class Lacquered(Solid2Node):
         return cube([1, 1, 1])
 
 
-class CoatVersionTest(TestCase):
-    """Version 17 for a coat or a sheen, above 16, 15 and 14; every other
-    document as before."""
+class CoatDocumentTest(TestCase):
+    """A coat or a sheen in a document of the one form: version 17 with a
+    `machine` block, alone, beside a conditional or on one side of a
+    choice, and the side a numeric snapshot chooses."""
 
     def chosen(self, on, off):
         class Chooser(AssemblyNode):
@@ -768,16 +764,14 @@ class CoatVersionTest(TestCase):
                     self.panel.translate([when(self.switch > 0.5, 10, 0), 0, 0])
         return published(Root)
 
-    def test_each_execution_kind(self):
+    def test_a_machine_with_and_without_a_state(self):
         model = showroom()
-        for cls, payload in ((model.Showroom, None),
-                             (model.RunningShowroom, 'program'),
-                             (model.ClockedShowroom, 'clocked')):
+        for cls in (model.Showroom, model.CountingShowroom):
             with self.subTest(root=cls.__name__):
                 document_ = published(cls)
                 self.assertEqual(document_['version'], 17)
-                self.assertEqual('program' in document_, payload == 'program')
-                self.assertEqual('clocked' in document_, payload == 'clocked')
+                self.assertNotIn('program', document_)
+                self.assertIn('machine', document_)
 
     def test_a_coat_alone_and_a_sheen_alone(self):
         model = showroom()
@@ -789,7 +783,7 @@ class CoatVersionTest(TestCase):
         sliding = self.alone(showroom().LACQUER, sliding=True)
         self.assertEqual(sliding['version'], 17)
         self.assertEqual(self.alone(showroom().MATT, sliding=True)['version'],
-                         16)
+                         17)
 
     def test_a_choice_with_one_coated_side(self):
         model = showroom()
@@ -799,39 +793,6 @@ class CoatVersionTest(TestCase):
                         (Color('#ffe684'), model.LACQUER)):
             with self.subTest(on=on.name, off=off.name):
                 self.assertEqual(self.chosen(on, off)['version'], 17)
-
-    def test_a_look_without_a_coat_or_a_sheen_is_16(self):
-        model = showroom()
-        self.assertEqual(self.alone(model.MATT)['version'], 16)
-        self.assertEqual(self.chosen(model.MATT, model.FELT)['version'], 16)
-
-    def test_a_roughness_without_a_coat_is_not_17(self):
-        paint = SurfaceMaterial('paint', base_color='#5288a4', roughness=0.3,
-                                coat_roughness=0.2)
-        self.assertEqual(self.alone(paint)['version'], 16)
-        plain = SurfaceMaterial('plain', base_color='#123456', metallic=0.1,
-                                roughness=0.6, coat_roughness=0.2,
-                                sheen_roughness=0.1)
-        self.assertLess(self.alone(plain)['version'], 16)
-
-    def test_the_gate_reads_the_document(self):
-        from machinome.core.serializer import document_version
-        layered = {**MATT_LOOK, 'coat_weight': 0.5, 'coat_roughness': 0.03}
-        sheen = {**MATT_LOOK, 'sheen_weight': 1.0, 'sheen_roughness': 0.5,
-                 'sheen_tint': '#ffffff'}
-        for color in (layered, sheen,
-                      {'when': 'x', 'on': layered, 'off': '#ffffff'},
-                      {'when': 'x', 'on': MATT_LOOK, 'off': sheen}):
-            with self.subTest(color=color):
-                root = {'name': 'r', 'operations': [],
-                        'children': [{'name': 'c', 'operations': [],
-                                      'color': color}]}
-                self.assertEqual(document_version(root), 17)
-        for color in (MATT_LOOK, {'when': 'x', 'on': MATT_LOOK,
-                                  'off': '#ffffff'}):
-            with self.subTest(color=color):
-                root = {'name': 'r', 'operations': [], 'color': color}
-                self.assertEqual(document_version(root), 16)
 
     def test_a_numeric_snapshot_publishes_the_chosen_layer(self):
         node = showroom().Showroom()

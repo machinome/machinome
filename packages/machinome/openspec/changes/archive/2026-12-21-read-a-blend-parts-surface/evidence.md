@@ -1072,3 +1072,46 @@ point at the archived paths.
 - Not done: task 8.5, the reviewer's. Nothing was committed, installed or
   written under `projects/`; nothing was changed in
   `machinome/WTs/materials-base`.
+
+## After the merge of the one simulation model (the orchestrating agent, 21 December 2026)
+
+At the pilot's request the bench took in `unified-model` at `6d5e467a`
+(merge `3610eac5`): one model of signals and time, every document of one
+form declaring one version, 17. Both lines had taken version 17. The merge
+has them share it, a coat and a sheen being keys a look of the one form
+may carry; the version read off a coat or a sheen is gone with the ladder
+it stood on. That is the orchestrating agent's resolution, not a ruling.
+An Opus agent ported this change's tests to the one form; the
+orchestrating agent reviewed the port, ran the counts again and made the
+commit.
+
+- **The test project.** `tests/coat_project` declares `Showroom` and
+  `CountingShowroom`; the twin that declared `Time.running()` is removed.
+- **`tests/test_material_document.py`.** The hashes of the documents that
+  publish no coat and no sheen are recorded again from `6d5e467a` (the
+  script and its output are kept in the bench's ignored
+  `tests/_build_materials_evidence/c6/`): the eight colour fixtures, the
+  conditional bench and the three materials fixtures are, on this bench,
+  the bytes the one model alone publishes. Three tests whose subject was
+  the version a coat raised a document to are deleted
+  (`test_a_look_without_a_coat_or_a_sheen_is_16`,
+  `test_a_roughness_without_a_coat_is_not_17`,
+  `test_the_gate_reads_the_document`); that a `coat_roughness` under a
+  weight of 0 publishes no coat key is still held by
+  `test_a_roughness_without_a_coat_publishes_four_keys`.
+- **Nothing else moved.** The Blender node, `machinome/material.py` and
+  their tests are unchanged by the merge and the port:
+  `test_material.py`, `test_material_document.py`,
+  `test_material_openscad.py`, `test_blender_node.py`,
+  `test_blender_surface.py` and `test_leaf_contract_reach.py` give 255
+  passed with 4,692 subtests, and the studio's contract test 6 passed.
+- **The car.** Part B's copy was built and measured before the merge.
+  The car declares a running time base, which the one model removes, so
+  it is published again only once it is migrated, by that change's
+  campaign; nothing of it was run on the merged bench.
+- **The spec text** this change synced into `export` is carried, for the
+  one form, in the open change `unify-the-simulation-model`: its delta
+  renames "A document that publishes a coat or a sheen declares version
+  17" to "A look with a coat or a sheen publishes its keys", and its
+  inventory lists the three requirements of this cycle it touches
+  (item 8 there).

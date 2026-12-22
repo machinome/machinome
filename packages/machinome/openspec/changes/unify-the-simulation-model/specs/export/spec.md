@@ -1679,11 +1679,14 @@ one of four forms:
 
 - `null`, when it has none;
 - a `#rrggbb` string, when its look equals a plain colour — metallic 0.1,
-  roughness 0.6 and transmission 0 — however it was declared: a colour string
-  is published as written, and any other look as its lower-case hex;
+  roughness 0.6, transmission 0, and neither a coat nor a sheen — however it
+  was declared: a colour string is published as written, and any other look as
+  its lower-case hex;
 - the look object `{"base_color": "#rrggbb", "metallic": m, "roughness": r,
-  "transmission_weight": t}`, exactly these four keys, each number from 0 to
-  1, for every other look;
+  "transmission_weight": t}`, each number from 0 to 1, for every other look,
+  carrying exactly these four keys when the look has neither a coat nor a
+  sheen, and otherwise the keys of a coat or a sheen as well, as the
+  requirement "A look with a coat or a sheen publishes its keys" says;
 - the choice `{"when": C, "on": A, "off": B}`, for a look chosen by state, `C`
   published as the two-colour choice publishes its condition, in the same scope
   and through the same shared bindings as placement, and `A`, chosen where `C`
@@ -1696,8 +1699,8 @@ numeric snapshot SHALL publish the look its state chose.
 #### Scenario: A pane of glass
 
 - **WHEN** a model with a part declaring only `material = GLASS` is built
-- **THEN** that part's `color` is the look object of the glass and the document
-  declares version 17
+- **THEN** that part's `color` is the look object of the glass, with exactly its
+  four keys, and the document declares version 17
 
 #### Scenario: Paint over steel stays a colour
 
@@ -1717,6 +1720,58 @@ numeric snapshot SHALL publish the look its state chose.
   conditional placement
 - **THEN** it declares version 17 and carries its `machine` object, its look
   object and its conditional
+
+### Requirement: A look with a coat or a sheen publishes its keys
+
+A look object (`materials` capability) whose look has a coat, a coat weight
+above 0, SHALL carry `coat_weight` and `coat_roughness` beside its four keys,
+and one whose look has a sheen, a sheen weight above 0, SHALL carry
+`sheen_weight`, `sheen_roughness` and `sheen_tint`, each number from 0 to 1 and
+the tint a `#rrggbb` string. A look with a coat weight of 0 SHALL carry no coat
+key, and one with a sheen weight of 0 no sheen key, whatever its other coat or
+sheen parameters. A look with a coat or a sheen SHALL NOT be published as a
+`#rrggbb` string. The keys SHALL be written in the order `base_color`,
+`metallic`, `roughness`, `transmission_weight`, `coat_weight`,
+`coat_roughness`, `sheen_weight`, `sheen_roughness`, `sheen_tint`.
+
+A coat and a sheen are part of the document's one form and SHALL NOT change its
+version. Every producer — build, export and snapshot — SHALL publish the same
+forms.
+
+#### Scenario: A lacquered panel
+
+- **WHEN** a model with a part whose surface is
+  `SurfaceMaterial('lacquered paint', base_color='#5288a4', metallic=0.15,
+  roughness=0.27, coat_weight=0.5)` is built
+- **THEN** that part's `color` is `{"base_color": "#5288a4", "metallic": 0.15,
+  "roughness": 0.27, "transmission_weight": 0.0, "coat_weight": 0.5,
+  "coat_roughness": 0.03}` and the document declares version 17
+
+#### Scenario: A cloth with a sheen
+
+- **WHEN** a part's surface has sheen weight 1 and nothing else beyond the four
+- **THEN** its look object carries `sheen_weight`, `sheen_roughness` and
+  `sheen_tint` and no coat key
+
+#### Scenario: A roughness without a coat is not published
+
+- **WHEN** a part's surface sets `coat_roughness=0.2` and leaves `coat_weight`
+  at 0
+- **THEN** its look is published as it would be without the coat roughness
+
+#### Scenario: A coat on one side of a choice
+
+- **WHEN** a part's `color` is `when(switch > 0.5, LACQUER, MATT)`, only
+  `LACQUER` coated
+- **THEN** the choice's `on` is a look object carrying the coat's two keys and
+  its `off` a look object carrying neither
+
+#### Scenario: A coat beside a state and beside a conditional
+
+- **WHEN** a root whose tree declares a `State` publishes a coated look, and
+  another publishes a coated look and a conditional placement
+- **THEN** each declares version 17 and carries its `machine` object and its
+  coated look
 
 ### Requirement: A one-layer export cuts the tree
 
@@ -2003,3 +2058,6 @@ on".
 
 - FROM: `### Requirement: A document that publishes a look declares version 16`
 - TO: `### Requirement: A node's colour publishes its look`
+
+- FROM: `### Requirement: A document that publishes a coat or a sheen declares version 17`
+- TO: `### Requirement: A look with a coat or a sheen publishes its keys`

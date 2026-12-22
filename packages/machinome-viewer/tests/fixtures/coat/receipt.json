@@ -4,9 +4,8 @@
   "documents": {
     "posed": {
       "version": 17,
-      "program": false,
-      "clocked": false,
-      "sha256": "592773c61bbd9e9120f7c0bfc9095c7d5bbe05f34dcf445d1a149379f5133164",
+      "machine": true,
+      "sha256": "33c6625ef26f226d9a2fc874ee1b76c4f98ae92430e6e761210a3a8afbb97639",
       "models": {
         "models/coat_project/model-BareEnamel-035ab705f7b5.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
         "models/coat_project/model-BareIvory-5bf6bc28012d.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
@@ -149,11 +148,10 @@
         }
       }
     },
-    "running": {
+    "counting": {
       "version": 17,
-      "program": true,
-      "clocked": false,
-      "sha256": "816d1a7034a41e680497b4056565f1ab9e90d6ea1eea7afd0e9ddfffe5efb97c",
+      "machine": true,
+      "sha256": "ceea48fd5680607dcea56769073398bd98f12070b65ff94e1b59529d0b2da5a3",
       "models": {
         "models/coat_project/model-BareEnamel-035ab705f7b5.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
         "models/coat_project/model-BareIvory-5bf6bc28012d.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
@@ -171,8 +169,8 @@
         "models/coat_project/model-Velvet-e8171e90b582.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187"
       },
       "looks": {
-        "RunningShowroom": null,
-        "RunningShowroom/lacquered": {
+        "CountingShowroom": null,
+        "CountingShowroom/lacquered": {
           "base_color": "#5288a4",
           "metallic": 0.15,
           "roughness": 0.27,
@@ -180,13 +178,13 @@
           "coat_weight": 0.5,
           "coat_roughness": 0.03
         },
-        "RunningShowroom/matt": {
+        "CountingShowroom/matt": {
           "base_color": "#5288a4",
           "metallic": 0.15,
           "roughness": 0.27,
           "transmission_weight": 0.0
         },
-        "RunningShowroom/enamel": {
+        "CountingShowroom/enamel": {
           "base_color": "#be221b",
           "metallic": 0.08,
           "roughness": 0.25,
@@ -194,13 +192,13 @@
           "coat_weight": 0.5,
           "coat_roughness": 0.03
         },
-        "RunningShowroom/bare_enamel": {
+        "CountingShowroom/bare_enamel": {
           "base_color": "#be221b",
           "metallic": 0.08,
           "roughness": 0.25,
           "transmission_weight": 0.0
         },
-        "RunningShowroom/ivory": {
+        "CountingShowroom/ivory": {
           "base_color": "#e9ce92",
           "metallic": 0.0,
           "roughness": 0.32,
@@ -208,13 +206,13 @@
           "coat_weight": 0.18,
           "coat_roughness": 0.03
         },
-        "RunningShowroom/bare_ivory": {
+        "CountingShowroom/bare_ivory": {
           "base_color": "#e9ce92",
           "metallic": 0.0,
           "roughness": 0.32,
           "transmission_weight": 0.0
         },
-        "RunningShowroom/velvet": {
+        "CountingShowroom/velvet": {
           "base_color": "#e1caa4",
           "metallic": 0.0,
           "roughness": 0.88,
@@ -223,13 +221,13 @@
           "sheen_roughness": 0.5,
           "sheen_tint": "#ffffff"
         },
-        "RunningShowroom/felt": {
+        "CountingShowroom/felt": {
           "base_color": "#e1caa4",
           "metallic": 0.0,
           "roughness": 0.88,
           "transmission_weight": 0.0
         },
-        "RunningShowroom/satin": {
+        "CountingShowroom/satin": {
           "base_color": "#7c4f35",
           "metallic": 0.0,
           "roughness": 0.62,
@@ -240,7 +238,7 @@
           "sheen_roughness": 0.3,
           "sheen_tint": "#ffd8b0"
         },
-        "RunningShowroom/glass": {
+        "CountingShowroom/glass": {
           "base_color": "#a3c4cc",
           "metallic": 0.0,
           "roughness": 0.09,
@@ -248,8 +246,8 @@
           "coat_weight": 0.5,
           "coat_roughness": 0.03
         },
-        "RunningShowroom/plain": "#869093",
-        "RunningShowroom/bonnet": {
+        "CountingShowroom/plain": "#869093",
+        "CountingShowroom/bonnet": {
           "base_color": "#5288a4",
           "metallic": 0.15,
           "roughness": 0.27,
@@ -257,9 +255,9 @@
           "coat_weight": 0.5,
           "coat_roughness": 0.03
         },
-        "RunningShowroom/bonnet/panel": null,
-        "RunningShowroom/lamp": null,
-        "RunningShowroom/lamp/shade": {
+        "CountingShowroom/bonnet/panel": null,
+        "CountingShowroom/lamp": null,
+        "CountingShowroom/lamp/shade": {
           "when": "_b0",
           "on": {
             "base_color": "#5288a4",
@@ -276,154 +274,7 @@
             "transmission_weight": 0.0
           }
         },
-        "RunningShowroom/lamp/cushion": {
-          "when": "_b0",
-          "on": {
-            "base_color": "#e1caa4",
-            "metallic": 0.0,
-            "roughness": 0.88,
-            "transmission_weight": 0.0,
-            "sheen_weight": 1.0,
-            "sheen_roughness": 0.5,
-            "sheen_tint": "#ffffff"
-          },
-          "off": {
-            "base_color": "#e1caa4",
-            "metallic": 0.0,
-            "roughness": 0.88,
-            "transmission_weight": 0.0
-          }
-        }
-      }
-    },
-    "clocked": {
-      "version": 17,
-      "program": false,
-      "clocked": true,
-      "sha256": "0f06e6ef09d7c2e3ead9ce4091158393e700e5a9926f8dad74367c97e2393a0b",
-      "models": {
-        "models/coat_project/model-BareEnamel-035ab705f7b5.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
-        "models/coat_project/model-BareIvory-5bf6bc28012d.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
-        "models/coat_project/model-CoatedGlass-78c62e50ea58.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
-        "models/coat_project/model-Cushion-bb5bb45bc3ec.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
-        "models/coat_project/model-Enamel-7c5f3406ba65.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
-        "models/coat_project/model-Felt-61a44eaf1609.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
-        "models/coat_project/model-Ivory-f3adb67e9237.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
-        "models/coat_project/model-Lacquered-3482a9622ade.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
-        "models/coat_project/model-Matt-84a4b19e19aa.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
-        "models/coat_project/model-Plain-8b854ade2cd0.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
-        "models/coat_project/model-Satin-0bb6e61ef2b0.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
-        "models/coat_project/model-Shade-c01576cf2381.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
-        "models/coat_project/model-Undeclared-707556b4790a.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
-        "models/coat_project/model-Velvet-e8171e90b582.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187"
-      },
-      "looks": {
-        "ClockedShowroom": null,
-        "ClockedShowroom/lacquered": {
-          "base_color": "#5288a4",
-          "metallic": 0.15,
-          "roughness": 0.27,
-          "transmission_weight": 0.0,
-          "coat_weight": 0.5,
-          "coat_roughness": 0.03
-        },
-        "ClockedShowroom/matt": {
-          "base_color": "#5288a4",
-          "metallic": 0.15,
-          "roughness": 0.27,
-          "transmission_weight": 0.0
-        },
-        "ClockedShowroom/enamel": {
-          "base_color": "#be221b",
-          "metallic": 0.08,
-          "roughness": 0.25,
-          "transmission_weight": 0.0,
-          "coat_weight": 0.5,
-          "coat_roughness": 0.03
-        },
-        "ClockedShowroom/bare_enamel": {
-          "base_color": "#be221b",
-          "metallic": 0.08,
-          "roughness": 0.25,
-          "transmission_weight": 0.0
-        },
-        "ClockedShowroom/ivory": {
-          "base_color": "#e9ce92",
-          "metallic": 0.0,
-          "roughness": 0.32,
-          "transmission_weight": 0.0,
-          "coat_weight": 0.18,
-          "coat_roughness": 0.03
-        },
-        "ClockedShowroom/bare_ivory": {
-          "base_color": "#e9ce92",
-          "metallic": 0.0,
-          "roughness": 0.32,
-          "transmission_weight": 0.0
-        },
-        "ClockedShowroom/velvet": {
-          "base_color": "#e1caa4",
-          "metallic": 0.0,
-          "roughness": 0.88,
-          "transmission_weight": 0.0,
-          "sheen_weight": 1.0,
-          "sheen_roughness": 0.5,
-          "sheen_tint": "#ffffff"
-        },
-        "ClockedShowroom/felt": {
-          "base_color": "#e1caa4",
-          "metallic": 0.0,
-          "roughness": 0.88,
-          "transmission_weight": 0.0
-        },
-        "ClockedShowroom/satin": {
-          "base_color": "#7c4f35",
-          "metallic": 0.0,
-          "roughness": 0.62,
-          "transmission_weight": 0.0,
-          "coat_weight": 0.3,
-          "coat_roughness": 0.1,
-          "sheen_weight": 0.6,
-          "sheen_roughness": 0.3,
-          "sheen_tint": "#ffd8b0"
-        },
-        "ClockedShowroom/glass": {
-          "base_color": "#a3c4cc",
-          "metallic": 0.0,
-          "roughness": 0.09,
-          "transmission_weight": 0.91,
-          "coat_weight": 0.5,
-          "coat_roughness": 0.03
-        },
-        "ClockedShowroom/plain": "#869093",
-        "ClockedShowroom/bonnet": {
-          "base_color": "#5288a4",
-          "metallic": 0.15,
-          "roughness": 0.27,
-          "transmission_weight": 0.0,
-          "coat_weight": 0.5,
-          "coat_roughness": 0.03
-        },
-        "ClockedShowroom/bonnet/panel": null,
-        "ClockedShowroom/lamp": null,
-        "ClockedShowroom/lamp/shade": {
-          "when": "_b0",
-          "on": {
-            "base_color": "#5288a4",
-            "metallic": 0.15,
-            "roughness": 0.27,
-            "transmission_weight": 0.0,
-            "coat_weight": 0.5,
-            "coat_roughness": 0.03
-          },
-          "off": {
-            "base_color": "#5288a4",
-            "metallic": 0.15,
-            "roughness": 0.27,
-            "transmission_weight": 0.0
-          }
-        },
-        "ClockedShowroom/lamp/cushion": {
+        "CountingShowroom/lamp/cushion": {
           "when": "_b0",
           "on": {
             "base_color": "#e1caa4",
@@ -499,10 +350,10 @@
     ]
   },
   "sources": {
-    "packages/machinome/tests/coat_project/model.py": "71e1ad6d5d22adc1fec4e503a983b8687d1022f5d288be1b9fe56fc6fbd87a6b",
-    "packages/machinome/tests/coat_project/export_fixtures.py": "80d31d902a2c848550c1d4643eb1630a457ee088be59228edb76c52033ac807e",
+    "packages/machinome/tests/coat_project/model.py": "eec5f79ae9e44638b283c2ea3bfebc093f7b4c8d69a9f313c2ee1e9c737c52f6",
+    "packages/machinome/tests/coat_project/export_fixtures.py": "1e67f53cea2c79ebe2fbbfcdd2673ed9e3af4d4b403ecc43aa37a1c4fd9b928c",
     "packages/machinome/machinome/material.py": "621a151262fce45d4b27312b6658b1308e6a948c0d40e7a25bff41584e3258fa",
-    "packages/machinome/machinome/core/serializer.py": "082c00e1db8d6299c59e602fc4520ff526a9231ec4231c945203398c662fa320",
+    "packages/machinome/machinome/core/serializer.py": "21eb361e0b9051a3446c1b1eb52ef1f452ee3237d53540928f5ac499b882bf34",
     "uv.lock": "d6a2a6220f1e44333e77fb77100cb1abf8034985b8bdc7a7d6f31ff33e21481c"
   },
   "runtime": {

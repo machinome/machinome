@@ -6,7 +6,8 @@ The viewer SHALL render either portable `manifest.json` or normal-build
 `viewer.json`, reading their shared fields, and SHALL read ONE document
 form: version 17, the form every machine is published in, which carries
 what versions 14, 15 and 16 added — a colour chosen by a state, the
-conditional and the look. It SHALL refuse every other version by name,
+conditional and the look — and the coat and the sheen a look may carry. It
+SHALL refuse every other version by name,
 before anything is rendered, naming the version the document declares and
 the version it reads and saying to export the model again. This is the one
 place the viewer refuses an older document: no requirement of this package
@@ -3766,9 +3767,11 @@ The viewer SHALL accept a node colour choice `{when, on, off}` whose `on` and
 zero and `on` for a finite non-zero, and show the chosen look on the same body
 at every pose, from the same standing scope as placement, through ordinary
 controls, reset, restore and replay, with the admission and overlay rules a
-colour choice has. A look object SHALL have exactly the keys `base_color`,
-`metallic`, `roughness` and `transmission_weight`, a six-digit hex colour and
-numbers from 0 to 1, and any other SHALL be refused by name before rendering.
+colour choice has. A look object SHALL have the keys `base_color`, `metallic`,
+`roughness` and `transmission_weight`, a six-digit hex colour and numbers from
+0 to 1, and besides them only the keys of a coat and of a sheen that the
+requirement "A look's coat and sheen are read whole" admits; any other SHALL be
+refused by name before rendering.
 A look switched between see-through and opaque SHALL be drawn as each look
 is. The public assembly colour SHALL remain a string or `null`: the base
 colour of the look the part shows.
@@ -3782,7 +3785,83 @@ colour of the look the part shows.
 #### Scenario: A malformed look is refused
 
 - **WHEN** a document of the one form carries a look with `metallic` 2, a
-  colour `#5c7b8940` or a fifth key
+  colour `#5c7b8940` or a key that is none of a look's
+- **THEN** the viewer refuses it before rendering, naming the node
+
+### Requirement: A part with a coat or a sheen is drawn on three.js's physical material
+
+The viewer SHALL draw a part whose look has a coat (a `coat_weight` above 0) or a
+sheen (a `sheen_weight` above 0) on three.js's physical material, in the look's
+base colour, metalness, roughness and transmission as any part, with three.js's
+clear coat at the look's `coat_weight` and `coat_roughness`, and its sheen at
+the look's `sheen_weight`, `sheen_roughness` and `sheen_tint`. The sheen's
+colour SHALL always be the look's tint, white unless the look says otherwise,
+and never three.js's own default. A part whose look has neither SHALL be drawn
+on the standard material, exactly as a build of the viewer that draws no coat
+and no sheen draws it, so that a document publishing neither draws the same
+picture in both.
+
+Hovering, highlighting, dimming and ghosting SHALL act on such a part as on any
+part, through its colour, emissive colour and opacity, its coat and sheen
+staying as its look gives them. A look chosen by state SHALL switch a part
+between a look with a coat or a sheen and one without, on the same body. Flexible
+parts SHALL be drawn by the same rules; a marking SHALL keep its own plain
+colour. The public assembly colour SHALL remain the base colour of the look the
+part shows.
+
+#### Scenario: A lacquered panel beside its uncoated twin
+
+- **WHEN** the framework's scratch model's lacquered panel (coat weight 0.5) and
+  its uncoated twin are drawn
+- **THEN** the lacquered panel's pixels differ from its twin's, on average, by
+  more than those of one look drawn at two places do, while the twin is drawn as
+  a part without a coat always was
+
+#### Scenario: A cloth's sheen is white by default
+
+- **WHEN** a part whose look has sheen weight 1 and the default tint is drawn
+- **THEN** its sheen is drawn white, not black
+
+#### Scenario: A document without a coat or a sheen is unchanged
+
+- **WHEN** the scratch model of glass over an interior, a document of the one
+  form that publishes no coat and no sheen, is drawn by this viewer and by a
+  build of it that draws neither, from the same views
+- **THEN** each pair of pictures is equal pixel for pixel
+
+#### Scenario: A lamp switches a coat and a sheen
+
+- **WHEN** the scratch model's lamp is switched on, off and on
+- **THEN** its shade gains, loses and regains its coat, and its cushion its
+  sheen, on the same bodies, and no other pixel changes
+
+#### Scenario: A highlighted lacquered panel
+
+- **WHEN** a host highlights a lacquered panel and ghosts the others
+- **THEN** the panel is drawn in the highlight's emissive colour under its coat,
+  and a ghosted coated part at the ghost's opacity
+
+### Requirement: A look's coat and sheen are read whole
+
+A look object SHALL have, besides the keys `base_color`, `metallic`,
+`roughness` and `transmission_weight`, exactly one of: no other key; the coat's
+`coat_weight` and `coat_roughness`; the sheen's `sheen_weight`,
+`sheen_roughness` and `sheen_tint`; or both sets; each number from 0 to 1 and
+each colour a six-digit hex colour. Any other set of keys, and any other value,
+SHALL be refused by name before rendering, in a look object alone and in either
+side of a choice.
+
+#### Scenario: A coat and a sheen are read
+
+- **WHEN** a document of the one form carries a look with a coat, a look with a
+  sheen and a look with both
+- **THEN** the viewer reads all three and draws each part with what its look
+  carries
+
+#### Scenario: A malformed coat or sheen is refused
+
+- **WHEN** a document of the one form carries a look with `coat_weight` and no
+  `coat_roughness`, a `sheen_tint` of `white`, or a `coat_roughness` of 2
 - **THEN** the viewer refuses it before rendering, naming the node
 
 ## REMOVED Requirements
@@ -4087,3 +4166,6 @@ view, and the viewer draws before the call returns, with no frame loop.
 
 - FROM: `### Requirement: A page is told when a clocked machine's bank or drawing changes`
 - TO: `### Requirement: A page is told when the machine's bank changes`
+
+- FROM: `### Requirement: A document of version 17 is read`
+- TO: `### Requirement: A look's coat and sheen are read whole`

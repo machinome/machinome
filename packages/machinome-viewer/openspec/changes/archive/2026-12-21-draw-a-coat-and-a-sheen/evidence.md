@@ -743,3 +743,52 @@ places does, in the baseline spec and in this change's delta alike.
 `tests/test_licence.py`, red after the archive only because the move was
 not yet in git's index, is run again with the closing commit's files
 staged; the framework change's proposal records the whole review.
+
+## After the merge of the one simulation model (the orchestrating agent, 21 December 2026)
+
+At the pilot's request the bench took in `unified-model` at `6d5e467a`
+(merge `3610eac5`). The viewer there reads one document form, version 17,
+alone; both lines had taken API 36 and version 17, and the merge has them
+share the two, which is the orchestrating agent's resolution and not a
+ruling. An Opus agent ported this change's tests and fixtures to the one
+form, following the way that branch had ported the previous cycle's; the
+orchestrating agent reviewed the port, ran every count below again and
+made the commit.
+
+- **Fixtures.** `tests/fixtures/coat/` holds `posed` and `counting`
+  (`Showroom`, and its twin with a `State`), each of version 17 with a
+  `machine` block; the twin that declared a time base is gone with the
+  declaration. Every STL has the SHA-256 it had (`c691e2a4…`, one scaled
+  sphere); `root`, `bindings` and `drivers` of each manifest are those
+  committed before, the `animation` object gone and the `machine` block
+  added.
+- **Tests rewritten to the new rule**, in `coat.test.ts`: the three that
+  held a coat refused in a document declaring 16, or any look below 16,
+  "naming the node", now hold that such a document is refused by its
+  version before its looks are read, as the merged `look.test.ts` holds
+  of a look. The check of a coat against the version stays in `color.ts`
+  and no test fails without it; the same is true of the look's on that
+  branch. In `test_coat_drawing.py`, "each kind runs as its own" is "each
+  export mounts with its machine"; no pair, threshold or figure moved.
+- **Counts.** Widget: 74 files, 1898 tests passed, both type checks
+  clean (the merged branch alone: 73 files, 1844). The package's Python
+  and browser suite: 305 passed, 14 skipped, none failed (alone: 299
+  passed, 10 skipped); the skips are seven picture tests not asked for,
+  one build not asked for, one browser absent, and five of the lock that
+  wait for that project's migration.
+- **Figures**, software rendering, on the bundle `b9560affa10c…`: each
+  equal to the table above (lacquer 2.02, enamel 4.29, ivory 1.18, cloth
+  20.72; controls 0.93 and 0.75; the lamp 7,608 pixels changed, none
+  outside its two parts).
+- **Picture (b)** is now taken against the bundle built from `6d5e467a`
+  (`3581283f8223…`) on `materials/posed`: 0 of 518,400 pixels differ from
+  the default view and from the front. The car's build is a document of
+  an older form, which neither bundle opens: its two blocks of
+  `PicturesTest` wait for a build of the car in the one form.
+- **One test of the merged branch changed**: `src/names.test.ts` read the
+  ignored folders under `tests/` and failed on what picture runs keep
+  there (a copy of the bundle, which carries the table of refusals). It
+  now leaves out `_build*`, as the framework's test of the same rule
+  does; a kind word planted in a file under `tests/` still fails it.
+  Thirteen stale screenshots of tests that branch deleted were removed
+  from the ignored `tests/_shots`.

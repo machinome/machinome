@@ -5,8 +5,8 @@
  */
 
 // A part's coat and sheen (OpenSpec `draw-a-coat-and-a-sheen`, design
-// Decisions 1 to 5). From version 17 a look object may carry, beside its
-// four keys, a coat's `coat_weight` and `coat_roughness`, a sheen's
+// Decisions 1 to 5). In a document of the one form, version 17, a look
+// object may carry, beside its four keys, a coat's `coat_weight` and `coat_roughness`, a sheen's
 // `sheen_weight`, `sheen_roughness` and `sheen_tint`, or both. A look
 // with a coat or a sheen is drawn on three.js's physical material; every
 // other look on the standard material it was drawn on before. The
@@ -36,11 +36,10 @@ import {
 } from './presentation';
 import { assertRenderable } from './viewer';
 import { bindingTable } from './bindings';
-import { clockedScope } from './run/pose';
+import { bankScope } from './runtime/pose';
 import type { Manifest, ManifestNode } from './types';
 import posedFixture from '../../../../../tests/fixtures/coat/posed/manifest.json';
-import runningFixture from '../../../../../tests/fixtures/coat/running/manifest.json';
-import clockedFixture from '../../../../../tests/fixtures/coat/clocked/manifest.json';
+import countingFixture from '../../../../../tests/fixtures/coat/counting/manifest.json';
 import receipt from '../../../../../tests/fixtures/coat/receipt.json';
 
 const C = colorModule as any;
@@ -135,7 +134,7 @@ async function mounted(document: Manifest = posed()) {
   const owner = new MaterialPresentation();
   const tree = new T.WidgetTree(document.root, '/', null, table, undefined, owner);
   await tree.loaded;
-  const scope = (bank: Record<string, number>) => clockedScope(bank, 0, table);
+  const scope = (bank: Record<string, number>) => bankScope(bank, 0, table);
   tree.update(scope({ switch: 0 }));
   return { tree, owner, table, scope };
 }
@@ -175,7 +174,7 @@ describe('the look of a coat and a sheen (Decision 1)', () => {
 
   it('chooses the side of a choice with its coat and its sheen', () => {
     const table = bindingTable({ drivers: {}, bindings: [] } as unknown as Manifest, '/m.json');
-    const scope = (value: number) => clockedScope({ switch: value }, 0, table);
+    const scope = (value: number) => bankScope({ switch: value }, 0, table);
     const choice = { when: 'switch', on: SATIN, off: MATT };
     expect(C.resolveLook(choice, scope(1), 'shade')).toEqual({
       color: '#7c4f35', metalness: 0, roughness: 0.62, transmission: 0,
@@ -299,39 +298,39 @@ describe('the material of a coat or a sheen (Decision 2)', () => {
 });
 
 // ---------------------------------------------------------------------
-// Design Decision 3: admission of version 17.
+// Design Decision 3: admission in the one form, version 17.
 
-describe('a document of version 17 (Decision 3)', () => {
+describe('a document of the one form (Decision 3)', () => {
   /** The refusal of a key set, naming the node and the keys it has. */
   const keys = (names: string) =>
     new RegExp(`node enamel: color .*not \\{${names}\\}`);
 
   it.each([
-    ['posed', posedFixture, false, false],
-    ['running', runningFixture, false, true],
-    ['clocked', clockedFixture, true, false],
-  ])('reads the standard-produced %s document as its own kind', (_name, raw, clocked, running) => {
-    const loaded = assertRenderable(structuredClone(raw) as unknown as Manifest, '/showroom.json');
-    expect(loaded.machine !== null).toBe(clocked);
-    expect(loaded.program !== null).toBe(running);
+    ['posed', posedFixture],
+    ['counting', countingFixture],
+  ])('reads the standard-produced %s document with its machine', (_name, raw) => {
+    const document = structuredClone(raw) as unknown as Manifest;
+    expect(document.version).toBe(17);
+    const loaded = assertRenderable(document, '/showroom.json');
+    expect(loaded.machine).not.toBeNull();
   });
 
   it.each([
     ['a coat', LACQUER],
     ['a sheen', VELVET],
     ['both', SATIN],
-  ])('refuses %s in a document declaring version 16, naming the node and version 17', (_name, look) => {
+  ])('reads %s at version 17 and refuses it at 16 by the version, before its looks are read', (_name, look) => {
     expect(() => assertRenderable(only(['enamel'], look, 16), '/showroom.json'))
-      .toThrow(/node enamel.*version 17.*16/);
+      .toThrow(/version 16.*17/);
     expect(() => assertRenderable(only(['enamel'], look, 17), '/showroom.json')).not.toThrow();
   });
 
-  it('refuses a choice with a coated side at version 16 and reads it at 17', () => {
+  it('reads a choice with a coated side at version 17 and refuses it at 16 by the version', () => {
     const choice = { when: '_b0', on: LACQUER, off: MATT };
     expect(() => assertRenderable(only(['lamp', 'shade'], choice, 16), '/showroom.json'))
-      .toThrow(/node shade.*version 17.*16/);
+      .toThrow(/version 16.*17/);
     expect(() => assertRenderable(only(['lamp', 'shade'], { ...choice, on: MATT, off: VELVET }, 16), '/showroom.json'))
-      .toThrow(/node shade.*version 17.*16/);
+      .toThrow(/version 16.*17/);
     expect(() => assertRenderable(only(['lamp', 'shade'], choice, 17), '/showroom.json')).not.toThrow();
   });
 
@@ -372,9 +371,9 @@ describe('a document of version 17 (Decision 3)', () => {
       .toThrow(/node shade.*on side.*coat_roughness/);
   });
 
-  it('still refuses any look below version 16, naming version 16', () => {
+  it('refuses a coat in a document of a version before 16 by the version', () => {
     expect(() => assertRenderable(only(['enamel'], LACQUER, 15), '/showroom.json'))
-      .toThrow(/node enamel.*version 16.*15/);
+      .toThrow(/version 15.*17/);
   });
 });
 
@@ -587,8 +586,14 @@ describe('a look chosen by state, with a coat or a sheen on one side (Decision 5
 
   it('a flexible part switches between a coated and an uncoated look on the same body', async () => {
     const document: Manifest = {
-      format: 'machinome-export', version: 17, animation: { fps: 30, frames: 360 },
+      format: 'machinome-export', version: 17,
       drivers: { powered: { default: 0, range: null, unit: null, scale: null, dtype: null } },
+      states: {},
+      machine: {
+        identity: 'spring', clock: 'time', own: '_own', commits: [], bounds: [],
+        limits: { crossing_tolerance: 1e-12, max_crossings: 1000 },
+        rates: [], plays: [],
+      },
       root: { name: 'root', type: 'assembly', operations: [],
         color: { when: 'powered', on: SATIN, off: MATT },
         children: [{ name: 'spring', type: 'part', color: null, operations: [], flexible: {
@@ -603,7 +608,7 @@ describe('a look chosen by state, with a coat or a sheen on one side (Decision 5
     const table = bindingTable(document, '/spring.json');
     const tree = new T.WidgetTree(document.root, '/', null, table, undefined, new MaterialPresentation());
     await tree.loaded;
-    const scope = (powered: number) => clockedScope({ powered }, 0, table);
+    const scope = (powered: number) => bankScope({ powered }, 0, table);
     tree.update(scope(0));
     const spring = meshOf(tree.children[0]), place = placeOf(spring);
     expect(drawnValues(spring.material as THREE.Material)).toMatchObject({ physical: false, color: '5288a4', flatShading: true });

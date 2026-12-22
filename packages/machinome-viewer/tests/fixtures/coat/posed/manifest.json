@@ -1,10 +1,6 @@
 {
   "format": "machinome-export",
   "version": 17,
-  "animation": {
-    "fps": 30,
-    "frames": 360
-  },
   "drivers": {
     "switch": {
       "default": 0.0,
@@ -17,6 +13,7 @@
       "scale": null
     }
   },
+  "states": {},
   "instructions": {},
   "bindings": [
     {
@@ -24,11 +21,24 @@
       "expression": "(switch > 0.5)"
     }
   ],
+  "machine": {
+    "identity": "881d2ef2aaa6710c7549a0c37af9ceea207a1acace43834545bb2d18ff3d652c",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [],
+    "plays": []
+  },
   "root": {
     "name": "Showroom",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1797857378.1827698,
+    "mtime": 1797895446.8738852,
     "operations": [],
     "children": [
       {
@@ -42,7 +52,7 @@
           "coat_weight": 0.5,
           "coat_roughness": 0.03
         },
-        "mtime": 1797857378.1827698,
+        "mtime": 1797895446.8738852,
         "operations": [
           [
             "t",
@@ -65,7 +75,7 @@
           "roughness": 0.27,
           "transmission_weight": 0.0
         },
-        "mtime": 1797857378.1827698,
+        "mtime": 1797895446.8738852,
         "operations": [
           [
             "t",
@@ -90,7 +100,7 @@
           "coat_weight": 0.5,
           "coat_roughness": 0.03
         },
-        "mtime": 1797857378.1827698,
+        "mtime": 1797895446.8738852,
         "operations": [
           [
             "t",
@@ -113,7 +123,7 @@
           "roughness": 0.25,
           "transmission_weight": 0.0
         },
-        "mtime": 1797857378.1827698,
+        "mtime": 1797895446.8738852,
         "operations": [
           [
             "t",
@@ -138,7 +148,7 @@
           "coat_weight": 0.18,
           "coat_roughness": 0.03
         },
-        "mtime": 1797857378.1827698,
+        "mtime": 1797895446.8738852,
         "operations": [
           [
             "t",
@@ -161,7 +171,7 @@
           "roughness": 0.32,
           "transmission_weight": 0.0
         },
-        "mtime": 1797857378.1827698,
+        "mtime": 1797895446.8738852,
         "operations": [
           [
             "t",
@@ -187,7 +197,7 @@
           "sheen_roughness": 0.5,
           "sheen_tint": "#ffffff"
         },
-        "mtime": 1797857378.1827698,
+        "mtime": 1797895446.8738852,
         "operations": [
           [
             "t",
@@ -210,7 +220,7 @@
           "roughness": 0.88,
           "transmission_weight": 0.0
         },
-        "mtime": 1797857378.1827698,
+        "mtime": 1797895446.8738852,
         "operations": [
           [
             "t",
@@ -238,7 +248,7 @@
           "sheen_roughness": 0.3,
           "sheen_tint": "#ffd8b0"
         },
-        "mtime": 1797857378.1827698,
+        "mtime": 1797895446.8738852,
         "operations": [
           [
             "t",
@@ -263,7 +273,7 @@
           "coat_weight": 0.5,
           "coat_roughness": 0.03
         },
-        "mtime": 1797857378.1827698,
+        "mtime": 1797895446.8738852,
         "operations": [
           [
             "t",
@@ -281,7 +291,7 @@
         "name": "plain",
         "type": "LeafNode",
         "color": "#869093",
-        "mtime": 1797857378.1827698,
+        "mtime": 1797895446.8738852,
         "operations": [
           [
             "t",
@@ -306,7 +316,7 @@
           "coat_weight": 0.5,
           "coat_roughness": 0.03
         },
-        "mtime": 1797857378.1827698,
+        "mtime": 1797895446.8738852,
         "operations": [
           [
             "t",
@@ -322,7 +332,7 @@
             "name": "panel",
             "type": "LeafNode",
             "color": null,
-            "mtime": 1797857378.1827698,
+            "mtime": 1797895446.8738852,
             "operations": [],
             "model": "models/coat_project/model-Undeclared-707556b4790a.stl",
             "piece": "1c0109e164c3"
@@ -333,7 +343,7 @@
         "name": "lamp",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1797857378.1827698,
+        "mtime": 1797895446.8738852,
         "operations": [
           [
             "t",
@@ -365,7 +375,7 @@
                 "transmission_weight": 0.0
               }
             },
-            "mtime": 1797857378.1827698,
+            "mtime": 1797895446.8738852,
             "operations": [
               [
                 "t",
@@ -400,7 +410,7 @@
                 "transmission_weight": 0.0
               }
             },
-            "mtime": 1797857378.1827698,
+            "mtime": 1797895446.8738852,
             "operations": [
               [
                 "t",
@@ -452,7 +462,7 @@
     }
   ],
   "source": {
-    "revision": "d623de9632a5b2dea71133bab73838f4b69f27e7",
+    "revision": "3610eac55e27407e01223c952e09e2ed93e947cf",
     "dirty": true
   }
 }

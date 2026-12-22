@@ -286,6 +286,32 @@ the reviewer made the warning for several materials name the boolean
 modifier's Transfer setting, measured in Blender 4.0.2 as the only one that
 adds the cutter's slot. The pilot has not reviewed this record.
 
+## After the Merge of the One Simulation Model
+
+On 21 December 2026, at the pilot's request, the bench that holds this
+decision took in the branch `unified-model` (at `6d5e467a`), the change
+`unify-the-simulation-model`: every machine is published in one document
+form declaring one version, 17, read off no content, and the viewer reads
+that version alone. Both lines had taken document version 17 and viewer
+API 36. The merge has them share the two numbers: a coat and a sheen are
+keys a look of the one form may carry. That is the resolution of the
+orchestrating agent that made the merge, not a ruling of the pilot's, who
+may give the coat and the sheen numbers of their own.
+
+Of this record, on that line: a document declares 17 because it is of the
+one form, not because a look carries a coat or a sheen; the gate read off
+the content, the ladder above 16, 15 and 14, and the kinds of machine are
+gone; "a document without a coat or a sheen keeps its version and its
+bytes" is held against the one model's own documents, recorded at
+`6d5e467a` (`tests/test_material_document.py`, `RECORDED`). What a Blender
+part shows, what is read and said of its file, the kept reading, the five
+parameters, the keys of a look and their order, and OpenSCAD stand as
+decided. The spec text is carried in the open change's deltas (`export`:
+"A look with a coat or a sheen publishes its keys") until that change is
+archived. The car's copy was measured before the merge; the car is
+published in the one form only once it is migrated, which is that
+change's campaign.
+
 ## References
 
 - Change records: [proposal](../../../openspec/changes/archive/2026-12-21-read-a-blend-parts-surface/proposal.md),
