@@ -4087,3 +4087,18 @@ groups 1 to 4, project commit `923a8a1`); the framework was at
 The car's frame and the Enigma's key press follow with their own
 migrations, cleared by the pilot on 22 December 2026 ("After Curta you
 can proceed to Enigma and the Car.").
+
+## A blocked signal says what stopped it: ruled (22 December 2026)
+
+Put to the pilot on 22 December 2026 as the one open point of the
+Curta's plan and as this package's own gap (the review of the page's
+second part: the panel says "blocked after 0 digit" where it said "held
+by knob.travel"): a page's signal answered `{input, status, admitted}`
+and no stop, while a test reads the stops from `sim.run`. The two
+choices: add the stops to each entry of a page's answer, in the words a
+test reads; or leave the interface and have each app work the stopping
+part out again from the bank. **His answer: "add the stops".** The
+framework's ruling 21; this change's proposal, the requirements "A host
+operates the machine of every document" (the entry's `stops`) and "A
+request reports its outcome where it was made" (the panel names the
+coordinate), a new scenario, and task 4.21.

@@ -332,7 +332,11 @@ A signal SHALL answer a PROMISE of a LIST, one entry `{input, status,
 admitted}` per input the signal moved — a list of one for a signal on one
 input —, `admitted` being the travel since the signal was sent, in the
 input's design units, and `status` one of `active`, `completed`, `blocked`
-and `cancelled`: the words the producer's run reports a signal in. The
+and `cancelled`: the words the producer's run reports a signal in. Each
+entry SHALL also carry `stops`: for an entry that ended `blocked`, every
+stop that halted that input in the run that blocked it, each the record a
+run reports (`coordinate`, `side`, `bound`, `value`, `time`, `signals`);
+for every other entry, an empty list. The
 promise SHALL resolve once the signal has ended on every input it moved —
 arrived, halted by a stop, or replaced —, so that a page waiting for it
 before sending the next never sends two that overlap. A signal replaced
@@ -1792,7 +1796,7 @@ unchanged.
 Every signal a maker sends, from the panel or from a part, SHALL report its
 outcome at the control that sent it, in the words a signal's promise
 answers: completed; blocked, with the travel the machine admitted in the
-input's design units; cancelled, where a later signal on the same input
+input's design units and the coordinate that stopped it; cancelled, where a later signal on the same input
 replaced it or a restore or a reset ended it; or refused when it was sent,
 with the machine's own reason. A blocked signal SHALL NOT leave any
 remainder to be executed later. For a signal that moved several inputs the
@@ -1813,9 +1817,19 @@ it, so a control never appears to be carrying an input it no longer does.
 
 - **WHEN** a maker's gesture signals an input whose coordinate meets a
   declared stop part way
-- **THEN** the control reports the signal blocked and the travel admitted,
-  and a new gesture sends a fresh signal from where the input stands
-  rather than resuming the blocked one
+- **THEN** the control reports the signal blocked, the travel admitted and
+  the coordinate that stopped it, and a new gesture sends a fresh signal
+  from where the input stands rather than resuming the blocked one
+
+#### Scenario: A page learns what stopped its signal
+
+- **WHEN** a page awaits a signal on an input whose coordinate meets a
+  declared stop part way
+- **THEN** the entry answered for that input is `blocked` with the travel
+  admitted, and its `stops` holds the stop as a run reports it: the
+  coordinate that was stopped, the side of its range, what the bound and
+  the coordinate were worth there and the instant; an entry that
+  completed or was cancelled answers an empty `stops`
 
 #### Scenario: A refused run names what disagreed
 

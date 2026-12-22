@@ -54,7 +54,10 @@ A machine runs from the moment it is loaded. There is no play button.
 Every signal answers a list, one `{input, status, admitted}` per input it
 moved, a list of one for a single input (ruling 5); `admitted` is the travel
 since the signal was sent, in the input's units, and `status` one of
-`active`, `completed`, `blocked`, `cancelled` (ruling 4). The speed is a
+`active`, `completed`, `blocked`, `cancelled` (ruling 4). An entry that
+ended `blocked` also carries `stops`, the stops that halted that input, as
+a run reports them; any other entry carries an empty list (the framework's
+ruling 21, 22 December 2026: "add the stops"). The speed is a
 positive timescale; `setSpeed(0)` is refused, naming `machine().stop()`
 (ruling 1). A page's `?t=` is elapsed seconds, the machine run from rest to
 that instant before the first drawing; `?autoplay=` is gone (ruling 10).
