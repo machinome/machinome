@@ -1435,3 +1435,40 @@ the app's builder observed them.
 - **Taken up** as the change `unify-the-simulation-model` (its task 1.3):
   the branch before a crossing is read where the path resumes, and the
   corpus's `Teeth` counts 7.
+
+## A hover is judged only when the pointer moves, and the mount answers before a model's app has placed the picture
+
+- **Symptom, measured.** On the Curta's page (22 December 2026, this
+  branch at `9ff0365f`, headless Chromium through llvmpipe, about four
+  frames a second): `viewer.controls()` read as soon as `mount()` has
+  answered gives the crank's point as (644, 299); from about 2.7 s on it
+  gives (405, 286), the model's app having by then taken the picture into
+  its own area (`<Viewport>`), narrower than the host. A pointer brought
+  to the first point is judged over the crank while the picture is still
+  drawn across the host. When the picture moves, the canvas's title goes
+  on naming "lift crank · one revolution · turn crank" with the crank
+  240 px away, while the gesture handles stand at the crank's new place.
+  A press where the pointer is then picks nothing.
+
+- **Cause, as read.** `onPointerMove` marks the hover due and `pollHover`
+  judges it at the next frame (`src/viewer.ts`); nothing marks it due
+  when the picture changes under a still pointer: a new layout, a camera
+  move, a part the machine carries away. And `mount()` answers when the
+  viewer is ready, before the app's first layout has placed the viewport.
+
+- **What it cost.** Two page tests of the Curta. One hovered once at the
+  first point and waited 900 s for a handle. Corrected to hover until the
+  title named the part, it pressed at the first point in two runs of four
+  and pressed nothing (the press itself plays its revolution in six
+  seconds when it lands on the crank).
+
+- **Found** on 22 December 2026 in the Curta's migration (project change
+  `make-the-three-curtas-one`, task 5.4): the first by its builder, the
+  second by the review's probe, kept in the workspace as
+  `workflow/ongoing/unified-simulation-model-probes/curta_press_probe.py`.
+
+- **Not taken up.** The Curta's test reads the part's place again after
+  hovering and hovers again if it moved. A person meets it only by
+  resting the pointer on a part in a page's first seconds, or on a part
+  the machine then moves away.
+
