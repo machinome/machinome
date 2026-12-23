@@ -30,7 +30,6 @@ from solid2 import cube
 
 from machinome.expression_graph import free_names
 from machinome.expression_graph import as_node
-from machinome.math import abs as sym_abs, max as sym_max, min as sym_min
 from machinome.motion.joints import Bound, Prismatic
 from machinome.node.assembly import AssemblyNode
 from machinome.node.frames import Frame
@@ -50,9 +49,12 @@ from .machine_project.lock import Kinked, Lock
 from .machine_project.calculator import Standing
 from .machine_project.outside import Outside
 from .machine_project.freeze import Freeze
-from .machine_project.parts import Dial, Plate, Slide
 from .machine_project.pawl import (PITCH, Pawl, ScaledStroke, Stroke,
                                    TwoInputs, TwoStops)
+from .machine_project.stops import (LEVER_REST, PLAY, SEAT, SHORT, SHORTER,
+                                    SUMMED_RESTS, SUMMED_TARGETS, TARGET,
+                                    LiftedLever, Pinned, PinnedByTwo, Seated,
+                                    SeatedByTwo, lever, paired, summed)
 
 
 def signalled(sim, input_id, **words):
@@ -62,6 +64,15 @@ def signalled(sim, input_id, **words):
     ran = sim.run(1)
     found, = [one for one in ran.signals if one.input == input_id]
     return ran, found
+
+
+def signalled_together(sim, seconds, **targets):
+    """One signal to each of `targets`, sent at once and run for their
+    `seconds`: the run, and what it says of each signal, by input."""
+    for name, to in targets.items():
+        sim.signal(name, to=to, duration=seconds)
+    ran = sim.run(seconds)
+    return ran, {one.input: one for one in ran.signals}
 
 
 class CompileTest(BaseNodeTest):
@@ -419,56 +430,6 @@ class ClipTest(BaseNodeTest):
         self.assertEqual(sim.state['crank'], 36.0)
 
 
-#: Where a lever is sent, in millimetres, and the bounds a law may
-#: compute for it: the last numbers short of the target, one and two
-#: units in the last place away.
-TARGET = 3.9075
-SHORT = math.nextafter(TARGET, 0.0)
-SHORTER = math.nextafter(SHORT, 0.0)
-
-#: Where the lever rests: far enough from the target that the travel to
-#: `SHORT`, divided by the travel to `TARGET`, rounds to 1.
-LEVER_REST = -4.9425
-
-
-def lever(low, high, rest=LEVER_REST):
-    """A lever one input carries along one ranged joint, resting at
-    `rest`."""
-
-    class Lever(AssemblyNode):
-        height = Driver(default=rest, unit=Label('mm'))
-        slide = Slide(travel=Prismatic(axis=(0, 0, 1), range=(low, high)))
-        height.drives(slide.travel)
-
-    return Lever
-
-
-def paired(first, second):
-    """One input carrying two slides, each stopped by a high bound of
-    its own."""
-
-    class Paired(AssemblyNode):
-        height = Driver(default=LEVER_REST, unit=Label('mm'))
-        front = Slide(travel=Prismatic(axis=(0, 0, 1), range=(None, first)))
-        back = Slide(travel=Prismatic(axis=(0, 0, 1), range=(None, second)))
-        height.drives(front.travel)
-        height.drives(back.travel)
-
-    return Paired
-
-
-class LiftedLever(AssemblyNode):
-    """A lever and a plate, each carried by an input of its own: the
-    plate's stop breaks the lever's path where its instant falls."""
-
-    height = Driver(default=LEVER_REST, unit=Label('mm'))
-    lift = Driver(default=0.0, unit=Label('mm'))
-    slide = Slide(travel=Prismatic(axis=(0, 0, 1), range=(None, SHORT)))
-    plate = Plate(lift=Prismatic(axis=(0, 0, 1), range=(None, 9)))
-    height.drives(slide.travel)
-    lift.drives(plate.lift)
-
-
 class ShortOfTheTargetTest(BaseNodeTest):
     """A bound one unit in the last place short of where a signal is
     sent stops the signal there, as any other bound does: the landing is
@@ -552,51 +513,35 @@ class ShortOfTheTargetTest(BaseNodeTest):
         self.assertEqual(sim.state['height'], SHORT)
         self.assertEqual((ran.end, sim.time), (1.3, 1.3))
 
-
-#: A ring's play either way from its seat, in degrees, before a pin
-#: meets the frame; where the carriage's low bound stands along that
-#: play, in millimetres; and how much it rises per degree past it.
-PLAY = 1.95
-SEAT = 2.0
-RISE = 4.0
-
-#: How long the narrow pin of `Pinned` is, and where its wall stands.
-PIN = 0.01
-WALL = 2.5
-
-
-class Seated(AssemblyNode):
-    """A carriage standing on its low bound, and a ring that turns
-    `PLAY` degrees either way before that bound rises: a level flat at
-    its limit up to a kink, rising from there, and rising twice as fast
-    from twice the play on."""
-
-    ring = Driver(default=0.0, unit=Label('deg'))
-    lift = Driver(default=SEAT, unit=Label('mm'))
-    dial = Dial()
-    carriage = Slide(travel=Prismatic(axis=(0, 0, 1), range=(Bound(
-        lambda travel, turn: SEAT + RISE * sym_max(0.0, sym_abs(turn) - PLAY)
-        + RISE * sym_max(0.0, sym_abs(turn) - 2 * PLAY),
-        reads=(dial.turn,)), None)))
-    ring.drives(dial.turn)
-    lift.drives(carriage.travel)
-
-
-class Pinned(AssemblyNode):
-    """`Seated` with a narrow pin at the end of the play and a wall
-    behind it: the bound rises and falls back within `PIN` degrees, and
-    rises for good at `WALL`."""
-
-    ring = Driver(default=0.0, unit=Label('deg'))
-    lift = Driver(default=SEAT, unit=Label('mm'))
-    dial = Dial()
-    carriage = Slide(travel=Prismatic(axis=(0, 0, 1), range=(Bound(
-        lambda travel, turn: SEAT + RISE * sym_max(0.0, sym_min(
-            sym_abs(turn) - PLAY, PLAY + PIN - sym_abs(turn)))
-        + RISE * sym_max(0.0, sym_abs(turn) - WALL),
-        reads=(dial.turn,)), None)))
-    ring.drives(dial.turn)
-    lift.drives(carriage.travel)
+    def test_two_signals_are_stopped_an_instant_before_their_end(self):
+        """Two signals carry one slide, and its bound is the last number
+        short of the sum of their targets. Their path is landed in the
+        clock: from 1.11 s the last instant before the end of 2.68 s is
+        the whole of the way there as a rounded fraction, and the stop
+        is at that instant."""
+        began, seconds = 1.11, 2.68
+        end = began + seconds
+        last = math.nextafter(end, 0.0)
+        self.assertEqual((last - began) / (end - began), 1.0)
+        bound = math.nextafter(sum(SUMMED_TARGETS), -math.inf)
+        for way, limits in ((1.0, (None, bound)), (-1.0, (-bound, None))):
+            with self.subTest(way=way):
+                sim = Sim(summed([way * rest for rest in SUMMED_RESTS],
+                                 *limits)())
+                sim.run(began)
+                ring, sleeve = [way * to for to in SUMMED_TARGETS]
+                ran, found = signalled_together(sim, seconds, ring=ring,
+                                                sleeve=sleeve)
+                self.assertEqual({name: one.status
+                                  for name, one in found.items()},
+                                 {'ring': 'blocked', 'sleeve': 'blocked'})
+                stop, = ran.stops
+                self.assertEqual((stop.coordinate, stop.bound, stop.time),
+                                 ('slide.travel', way * bound, last))
+                self.assertLessEqual(way * stop.value, bound)
+                self.assertEqual(stop.value,
+                                 sim.state['ring'] + sim.state['sleeve'])
+                self.assertEqual((ran.end, sim.time), (end, end))
 
 
 class RisingFromAKinkTest(BaseNodeTest):
@@ -697,6 +642,151 @@ class RisingFromAKinkTest(BaseNodeTest):
                                      ('blocked', way * PLAY))
                     self.assertEqual([stop.coordinate for stop in ran.stops],
                                      ['carriage.travel'])
+
+
+#: Where a ring and a sleeve are sent together, in degrees: past the play
+#: as one sum, the two of a sign or against each other.
+TOGETHER = ((2.0, 1.0), (4.0, 1.0), (1.25, 1.25), (5.0, 5.0), (4.0, -1.0))
+
+
+class RisingFromAKinkTogetherTest(BaseNodeTest):
+    """The same bound with two signals moving its level together: both
+    are stopped where it rises, at the last instant the two stand inside
+    the play.
+
+    The kink is solved here as a fraction of the path, and the pairs of
+    `TOGETHER` are chosen as `PLAY` is: each reads the bound already
+    risen at it, which `residue` says before any signal is sent."""
+
+    def residue(self, sim, **targets):
+        """What the level reads above its limit at the first kink of
+        the path to `targets`, the level standing at or inside its limit
+        halfway there."""
+        entry = constraint(sim, 'carriage.travel', 'low')
+        values = entry.standing(sim._machine.bank)
+        limit = entry.threshold(values)
+        self.assertEqual(limit, 0.0)
+
+        def at(fraction):
+            return dict(values, **{
+                name: values[name] + (to - values[name]) * fraction
+                for name, to in targets.items()})
+
+        _plan, kinks, _shape = entry.together(tuple(targets))
+        kink = kinks.between(at, 0.0, 1.0)[0]
+        self.assertLessEqual(entry.level.evaluate(at(kink / 2.0)), limit)
+        return entry.level.evaluate(at(kink)) - limit
+
+    def halted(self, sim, seconds=1.0, **targets):
+        """Both signals sent together and both `blocked` by the
+        carriage's one stop, at the last instant at which the ring and
+        the sleeve, each a fraction of its way, add to no more than the
+        play."""
+        rests = {name: sim.state[name] for name in targets}
+        began = sim.time
+
+        def turn(instant):
+            if instant == ran.end:
+                return abs(sum(targets.values()))
+            part = (instant - began) / (ran.end - began)
+            return abs(sum(rests[name] + (to - rests[name]) * part
+                           for name, to in targets.items()))
+
+        ran, found = signalled_together(sim, seconds, **targets)
+        self.assertEqual({name: one.status for name, one in found.items()},
+                         {'ring': 'blocked', 'sleeve': 'blocked'})
+        stop, = ran.stops
+        self.assertEqual((stop.coordinate, stop.side, stop.bound, stop.value),
+                         ('carriage.travel', 'low', SEAT, sim.state['lift']))
+        self.assertLessEqual(turn(stop.time), PLAY)
+        self.assertGreater(
+            turn(math.nextafter(stop.time, math.inf)), PLAY,
+            f'stopped at {stop.time} s inside the play, '
+            f'{[one.admitted for one in found.values()]} admitted')
+        self.assertEqual(stop.signals,
+                         {name: sim.state[name] for name in targets})
+        self.assertEqual(abs(sum(stop.signals.values())), turn(stop.time))
+        self.assertEqual(sim.time, ran.end)
+
+    def test_both_are_stopped_where_the_bound_rises(self):
+        for ring, sleeve in TOGETHER:
+            for way in (1.0, -1.0):
+                with self.subTest(ring=way * ring, sleeve=way * sleeve):
+                    sim = Sim(SeatedByTwo())
+                    targets = {'ring': way * ring, 'sleeve': way * sleeve}
+                    residue = self.residue(sim, **targets)
+                    self.assertGreater(residue, 0.0)
+                    self.assertLess(residue, 1e-15)
+                    self.halted(sim, **targets)
+
+    def test_the_narrow_pin_is_not_passed(self):
+        """With the carriage at its limit, and one unit in the last
+        place above it, where the residue would place the crossing
+        halfway along the play and the walk would step over the pin."""
+        for lift in (SEAT, math.nextafter(SEAT, math.inf)):
+            for ring, sleeve in TOGETHER:
+                for way in (1.0, -1.0):
+                    with self.subTest(lift=lift, ring=way * ring,
+                                      sleeve=way * sleeve):
+                        sim = Sim(PinnedByTwo(), state={'lift': lift})
+                        targets = {'ring': way * ring, 'sleeve': way * sleeve}
+                        self.assertGreater(self.residue(sim, **targets), 0.0)
+                        self.halted(sim, **targets)
+
+    def test_a_path_ending_a_rounding_past_the_kink_is_stopped_at_it(self):
+        """The path ends at the first number past the play, and starts
+        at rest or at an instant from which the last two instants of the
+        path are one rounded distance away: there the stop is short of
+        the end by less than the fraction of the path can say."""
+        rests = {'ring': 0.418, 'sleeve': 0.392}
+        past = math.nextafter(PLAY, math.inf)
+        targets = {'ring': 0.445, 'sleeve': past - 0.445}
+        self.assertEqual(sum(targets.values()), past)
+        fine = 0.5 + 3 * 2.0 ** -53
+        end = fine + 1.25
+        self.assertEqual((math.nextafter(end, 0.0) - fine) / (end - fine), 1.0)
+        for began, seconds in ((0.0, 1.0), (fine, 1.25)):
+            for way in (1.0, -1.0):
+                with self.subTest(began=began, way=way):
+                    sim = Sim(SeatedByTwo(), state={
+                        name: way * rest for name, rest in rests.items()})
+                    if began:
+                        sim.run(began)
+                    self.halted(sim, seconds, **{
+                        name: way * to for name, to in targets.items()})
+
+    def test_the_play_itself_is_admitted_whole(self):
+        for ring, sleeve in ((1.0, 0.5), (1.0, 0.95), (3.0, -1.1),
+                             (-1.0, -0.95)):
+            with self.subTest(ring=ring, sleeve=sleeve):
+                sim = Sim(SeatedByTwo())
+                ran, found = signalled_together(sim, 1.0, ring=ring,
+                                                sleeve=sleeve)
+                self.assertEqual({name: (one.status, sim.state[name])
+                                  for name, one in found.items()},
+                                 {'ring': ('completed', ring),
+                                  'sleeve': ('completed', sleeve)})
+                self.assertEqual(ran.stops, ())
+
+    def test_a_bound_rising_from_the_start_admits_nothing(self):
+        """At the end of the play the bound rises from the start of the
+        path, through a kink where it steepens or with none ahead."""
+        self.assertEqual(1.0 + 0.95, PLAY)
+        for way in (1.0, -1.0):
+            for ring, sleeve in ((1.01, 0.96), (3.0, 0.5), (5.0, 5.0)):
+                with self.subTest(ring=way * ring, sleeve=way * sleeve):
+                    sim = Sim(SeatedByTwo(), state={'ring': way * 1.0,
+                                                    'sleeve': way * 0.95})
+                    ran, found = signalled_together(
+                        sim, 1.0, ring=way * ring, sleeve=way * sleeve)
+                    self.assertEqual({name: (one.status, one.admitted)
+                                      for name, one in found.items()},
+                                     {'ring': ('blocked', 0.0),
+                                      'sleeve': ('blocked', 0.0)})
+                    self.assertEqual(ran.stops[0].time, ran.origin)
+            _ran, found = signalled_together(sim, 1.0, ring=0.0, sleeve=0.0)
+            self.assertEqual({one.status for one in found.values()},
+                             {'completed'})
 
 
 class RequestTest(BaseNodeTest):

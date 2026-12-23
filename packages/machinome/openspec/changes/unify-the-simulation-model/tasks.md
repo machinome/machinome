@@ -447,7 +447,7 @@ How to read these tasks:
       elsewhere is introduced without being named in the report; the
       counters of `tests/test_machine_cost.py` stay as recorded.
 
-- [ ] 3.19 Left by 3.18. Red, in `tests/test_machine_bounds.py`: two
+- [x] 3.19 Left by 3.18. Red, in `tests/test_machine_bounds.py`: two
       signals moving one level together across a stretch where it stands
       at its limit and then rises are both answered `blocked` with
       nothing admitted today; they are stopped where the bound rises.

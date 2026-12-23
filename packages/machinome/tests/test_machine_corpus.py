@@ -26,6 +26,7 @@ so the claim is a field of the file and not a convention of its reader.
 """
 
 import json
+import math
 import os
 from unittest import TestCase
 
@@ -33,6 +34,8 @@ from machinome.simulation import Sim
 from machinome.simulation.enumeration import bind_declared_defaults
 
 from .base import BaseNodeTest
+from .machine_project.stops import (LEVER_REST, PLAY, SEAT, SHORT, SHORTER,
+                                    SUMMED_TARGETS)
 
 CORPUS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                       'machine-corpus.json')
@@ -193,8 +196,6 @@ class CorpusReplayTest(BaseNodeTest):
         are built on surfaces one representable value apart precisely so
         that difference is observable.
         """
-        import math
-
         entry = json.loads(json.dumps(next(
             one for one in self.corpus['machines']
             if one['name'] == 'UlpPair')))
@@ -528,7 +529,9 @@ class SignalInventoryTest(TestCase):
 
     def test_two_signals_moving_together(self):
         self.assertIn('two signals moving together',
-                      self.missing('Joint', 'Stroke', 'Product', 'Soroban'))
+                      self.missing('Joint', 'Stroke', 'Product', 'Soroban',
+                                   'LiftedLever', 'SeatedByTwo',
+                                   'SummedSlide'))
 
     def test_an_event_landed_in_the_clock(self):
         self.assertIn('an event landed in the clock',
@@ -631,6 +634,107 @@ class MemoryInventoryTest(TestCase):
                 self.assertGreater(len({
                     tuple(step['bank'][key] for key in sorted(memory))
                     for step in entry['requests']}), 1)
+
+
+class RoundedStopTest(TestCase):
+    """The stops a rounding would lose: a corpus missing a stop a
+    rounding short of where its signal is sent or of the instant two
+    signals end, or a bound flat at its limit up to a kink that is solved
+    a rounding past it, for one signal or for two, is refused, each with
+    the machines that carry it removed; and each is recorded where a hand
+    works it out to be."""
+
+    def missing(self, *names):
+        from tools.generate_machine_corpus import uncovered_features
+
+        return uncovered_features([entry for entry in corpus()['machines']
+                                   if entry['name'] not in names])
+
+    def runs(self, name):
+        """What each run of one machine's script returned."""
+        entry, = [one for one in corpus()['machines'] if one['name'] == name]
+        return [recorded for step, recorded
+                in zip(entry['script'], entry['requests']) if 'run' in step]
+
+    def statuses(self, run):
+        return {one['input']: one['status'] for one in run['signals']}
+
+    def test_a_stop_a_rounding_short_of_where_its_signal_is_sent(self):
+        self.assertIn('a stop a rounding short of where its signal is sent',
+                      self.missing('LiftedLever', 'PairedLevers'))
+
+    def test_a_bound_flat_at_its_limit_up_to_a_kink(self):
+        self.assertIn('a bound flat up to a kink solved past it',
+                      self.missing('Seated'))
+
+    def test_two_signals_moving_a_bound_flat_at_its_limit(self):
+        self.assertIn('two signals moving a bound flat up to a kink solved '
+                      'past it', self.missing('SeatedByTwo'))
+
+    def test_a_stop_a_rounding_short_of_the_instant_two_signals_end(self):
+        self.assertIn('a stop a rounding short of the instant two signals '
+                      'end', self.missing('SummedSlide', 'SeatedByTwo'))
+
+    def test_the_lever_is_stopped_at_its_bound(self):
+        """Alone, and with a plate whose stop breaks its path: the
+        lever's stop is then at the run's end and not past it."""
+        alone, beside = self.runs('LiftedLever')
+        self.assertEqual([(stop['coordinate'], stop['bound'], stop['signals'],
+                           stop['time']) for stop in alone['stops']],
+                         [('slide.travel', SHORT, {'height': SHORT}, 1.0)])
+        self.assertEqual(alone['signals'],
+                         [{'input': 'height', 'admitted': SHORT - LEVER_REST,
+                           'status': 'blocked'}])
+        self.assertEqual([(stop['coordinate'], stop['time'])
+                          for stop in beside['stops']],
+                         [('plate.lift', 1.3 * (9.0 / 39.2)),
+                          ('slide.travel', 1.3)])
+        self.assertEqual((beside['end'], beside['bank']['time'],
+                          beside['bank']['height']), (1.3, 1.3, SHORT))
+
+    def test_the_nearer_of_two_levers_stops_the_signal(self):
+        run, = self.runs('PairedLevers')
+        self.assertEqual([(stop['coordinate'], stop['bound'])
+                          for stop in run['stops']],
+                         [('back.travel', SHORTER)])
+        self.assertEqual(run['bank']['height'], SHORTER)
+
+    def test_the_ring_is_stopped_at_the_end_of_its_play(self):
+        self.assertEqual([(self.statuses(run), run['bank']['ring'],
+                           [stop['bound'] for stop in run['stops']])
+                          for run in self.runs('Seated')],
+                         [({'ring': 'blocked'}, PLAY, [SEAT]),
+                          ({'ring': 'blocked'}, -PLAY, [SEAT])])
+
+    def test_two_signals_are_stopped_at_the_end_of_the_play(self):
+        """Two of a sign, two against each other, and, from within the
+        play, a path that ends at the first number past it: where the two
+        stand adds to the play, or to the numbers just short of it that
+        the last instant inside the play gives."""
+        first, against, within, past = self.runs('SeatedByTwo')
+        self.assertEqual(self.statuses(within),
+                         {'ring': 'completed', 'sleeve': 'completed'})
+        for run, way in ((first, 1.0), (against, -1.0), (past, 1.0)):
+            with self.subTest(origin=run['origin'], way=way):
+                self.assertEqual(self.statuses(run),
+                                 {'ring': 'blocked', 'sleeve': 'blocked'})
+                turn = way * (run['bank']['ring'] + run['bank']['sleeve'])
+                self.assertLessEqual(turn, PLAY)
+                self.assertGreater(turn, PLAY - 4 * math.ulp(PLAY))
+        self.assertEqual(past['stops'][0]['time'],
+                         math.nextafter(past['end'], 0.0))
+
+    def test_two_signals_are_stopped_an_instant_before_their_end(self):
+        _still, run = self.runs('SummedSlide')
+        self.assertEqual(self.statuses(run),
+                         {'ring': 'blocked', 'sleeve': 'blocked'})
+        stop, = run['stops']
+        self.assertEqual(stop['time'], math.nextafter(run['end'], 0.0))
+        self.assertEqual((stop['time'] - run['origin'])
+                         / (run['end'] - run['origin']), 1.0)
+        self.assertEqual(stop['bound'],
+                         math.nextafter(sum(SUMMED_TARGETS), -math.inf))
+        self.assertLessEqual(stop['value'], stop['bound'])
 
 
 class NonFiniteGuardTest(TestCase):

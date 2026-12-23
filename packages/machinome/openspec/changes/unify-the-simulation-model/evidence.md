@@ -4466,3 +4466,225 @@ assignment written again
 builder's drafts kept beside it). The viewer's task 4.22 follows the
 same line in `clipJoint`.
 
+
+## 3.19 Several signals over a flat stretch, and a landing at the end of a joint piece
+
+On the bench at `6700faae`, with both edits of the reworded task. The
+machines are in a new module of the fixtures,
+`tests/machine_project/stops.py`, since the corpus runs them too: those of
+3.17 and 3.18 (`lever`, `paired`, `LiftedLever`, `Seated`, `Pinned` and
+their constants) moved there from `tests/test_machine_bounds.py` with the
+two bounds of `Seated` and `Pinned` written as functions, and beside them
+`SeatedByTwo` and `PinnedByTwo`, whose dial two inputs turn together,
+`summed` with its `SummedSlide`, and `PairedLevers`. The tests of 3.17 and
+3.18 are not changed by it and pass before and after.
+
+**Red** (`pytest tests/test_machine_bounds.py -q -k 'RisingFromAKinkTogether
+or ShortOfTheTarget'`, on the committed engine): 36 failed, 11 passed, 12
+subtests passed.
+
+    test_both_are_stopped_where_the_bound_rises (five pairs, each way)
+    AssertionError: 1.5e-323 not greater than 1.95 : stopped at 0.0 s inside the play, [0.0, 0.0] admitted
+    test_the_narrow_pin_is_not_passed (the carriage at its limit: ten)
+    AssertionError: 1.5e-323 not greater than 1.95 : stopped at 0.0 s inside the play, [0.0, 0.0] admitted
+    test_the_narrow_pin_is_not_passed (one unit above its limit: ten)
+    AssertionError: 2.5 not less than or equal to 1.95
+    AssertionError: {'ring': 'completed', 'sleeve': 'completed'} != {'ring': 'blocked', 'sleeve': 'blocked'}
+    test_a_path_ending_a_rounding_past_the_kink_is_stopped_at_it (from 0 s and from 0.5000000000000003 s, each way)
+    AssertionError: 0.81 not greater than 1.95 : stopped at 0.5000000000000003 s inside the play, [0.0, 0.0] admitted
+    test_two_signals_are_stopped_an_instant_before_their_end (each way)
+    JointRangeError: slide: joint 'travel' -- the coordinate 'slide.travel' -- declares a high bound of 7.265199999999999 mm, and the run sim.run(2.68) ends with it at 7.2652, which is outside it.
+
+| test | what it holds |
+| --- | --- |
+| `RisingFromAKinkTogetherTest.test_both_are_stopped_where_the_bound_rises` | two inputs of a sign and against each other, each way: both `blocked` by the one stop, at the last instant at which the two add to no more than the play |
+| `test_the_narrow_pin_is_not_passed` | the same before a pin 0.01 degrees long, the carriage at its limit and one unit in the last place above it |
+| `test_a_path_ending_a_rounding_past_the_kink_is_stopped_at_it` | the two faults together: from 0.5000000000000003 s this path admits nothing on the committed engine and with the landing's edit alone, and is refused with `JointRangeError` with the halfway reading alone |
+| `test_the_play_itself_is_admitted_whole`, `test_a_bound_rising_from_the_start_admits_nothing` | green before and after |
+| `ShortOfTheTargetTest.test_two_signals_are_stopped_an_instant_before_their_end` | no flat stretch: a run of 1.11 s, then two signals of 2.68 s whose sum is bounded one unit short, for a high and a low bound; the stop is at the last instant before the end |
+
+How a test knows: `residue` finds the first kink of the joint path as the
+engine solves it and asserts that the level there reads above its limit (by
+less than 1e-15 on `Seated`) and halfway to it does not, before a signal is
+sent; `halted` computes where the two inputs stand at an instant by hand and
+asserts that they add to no more than `PLAY` at the stop and to more one
+instant later. No number of a test comes from the engine's own level.
+
+**Each edit is needed.** Applied alone, in memory, to the committed source:
+the halfway reading leaves 4 failures (the landing of the slide and of the
+path ending past the kink from the finer clock, each way), the landing's
+comparison leaves 34 (every flat stretch).
+
+**Built** (`simulation/executor.py`). `Bounded._crossed_joint`: where a
+kinked level crosses on a straight stretch it is evaluated once more, halfway
+from the crossing to the stretch's end, and one still satisfied there answers
+the stretch's end. `Bounded.clip_joint`: `if landing >= stop: return None` in
+place of `if fraction >= 1.0`. No tolerance. Neither admits what a bound
+forbids: the first only says where the walk of `clip_joint` starts, and that
+walk ends at an instant at which the level itself evaluates as satisfied,
+with the next instant not; the second only turns answers of "no stop" into
+stops at such an instant.
+
+**The stop against exact fractions, the edits in the tree.** `clip_joint`
+called directly on the profiles of "3.19 Stopped", the same seed, 3,000 paths
+each; the first column is the committed engine, run again and equal to that
+section's:
+
+| profile | committed | now |
+| --- | --- | --- |
+| three ramps, flat exactly at the limit before the first | 330 early | none |
+| three ramps from any start | 103 early | none |
+| a pin and a ramp, the carriage at its limit | 768 early, 352 passed the pin | none, none |
+| the same, one unit above its limit | 649 early, 452 passed the pin | none, none |
+| of degree two, flat up to a jump | none | none |
+| of degree two, the same from any start | none | none |
+| of degree two with no jump | 2 early | 2 early |
+
+"Now" equals that section's column with both edits in memory, count for
+count. A check it did not make: whether the engine's own level, where the
+piece ends or is stopped, is above its limit, which is what the end of a run
+refuses. On the committed engine it is for 8 paths of the two pin rows; now
+for none of any row. 6,000 paths a row with another seed: none early, none
+passed, none above, in all seven rows.
+
+The two early stops of the last row are rises from the start of the path,
+as that section says, seen again in exact fractions: the level stands at its
+limit exactly, with a slope of 0 and a curve of 0.93 in one and a slope of
+0.0003 in the other. Admitting nothing is right.
+
+**Whole runs**, the campaigns of "3.19 Stopped":
+
+| | committed | now |
+| --- | --- | --- |
+| a sum bounded one unit short, 1,500 runs from 0 s | all stopped | all stopped |
+| after a run, both of two decimals, 1,500 | 14 `JointRangeError` | all stopped, inside |
+| from any instant under 1 s, 1,500 | 44 `JointRangeError` | all stopped, inside |
+| 300 paths ending a rounding past the kink, from 0 s | 146 with nothing admitted | 300 at the kink |
+| the same from 0.5000000000000003 s | 146 with nothing admitted, 14 `JointRangeError` | 300 at the kink |
+
+**The cost.** The six fixtures of `tests/test_machine_cost.py` give every
+counter as on the committed engine, `bound_evaluations` equal to `TODAY`
+on all six and `bound_clips` 4 for the stroke's 6, as before 3.17. The
+reading costs one evaluation where a joint path is stopped by a kinked level
+(`SeatedByTwo`, 2 and 0.4: 8 bound evaluations for 7) and none where it is
+not stopped, or the level has no kink, or is of degree two (2, 5 and 5, as
+before).
+
+**Green**: `tests/test_machine_bounds.py` and `tests/test_machine_cost.py`
+72 passed, 113 subtests.
+
+### The corpus
+
+**Red** (`pytest tests/test_machine_corpus.py -q -k RoundedStop`, the corpus
+as committed), new `RoundedStopTest`: 9 failed.
+
+    AssertionError: 'a stop a rounding short of its signal's target' not found in []
+    AssertionError: 'a stop a rounding short of the end of two signals' path' not found in []
+    AssertionError: 'a bound flat at its limit up to a kink' not found in []
+    AssertionError: 'two signals moving a bound flat at its limit up to a kink' not found in []
+    ValueError: not enough values to unpack (expected 1, got 0)      (the five tests of what each machine records)
+
+and with the generator's features named and the corpus still the committed
+one, `test_the_committed_corpus_covers_every_stated_feature` lists the four as
+missing. They were renamed while they were written, to the names below: the
+third as first written was met by `Kinked`, whose kink at 30 of 90 degrees
+every engine solves exactly, so a corpus without `Seated` was not refused. It
+now asks that the kink, solved as a fraction of the path, reads the level
+above its limit.
+
+**Generator** (`tools/generate_machine_corpus.py`): the module `stops`; four
+features in `REQUIRED` ('a stop a rounding short of where its signal is
+sent', 'a stop a rounding short of the instant two signals end', 'a bound
+flat up to a kink solved past it', 'two signals moving a bound flat up to a
+kink solved past it'), read off the published document and the records; five
+machines at the end of `CORPUS`, eleven runs. `_degree_of`'s inlining of the
+bindings is now `_inlined`, which the kinks are read from too.
+
+What each older engine answers where its answer differs (`7f8a41df` is before
+3.17; the committed one has 3.17 and 3.18). On the 44 machines the corpus had,
+all of them answer as recorded.
+
+| machine, run | recorded | before 3.17 | committed | halfway reading alone | landing alone |
+| --- | --- | --- | --- | --- | --- |
+| `LiftedLever`, alone | stopped at 3.9074999999999998 | `JointRangeError` | | | |
+| `LiftedLever`, beside the plate | the same, at 1.3 s | `JointRangeError` | | | |
+| `PairedLevers` | stopped by the nearer | `JointRangeError` | | | |
+| `Seated`, to 5 and to -5 | stopped at 1.95 and -1.95 | nothing admitted | | | |
+| `SeatedByTwo`, 2 and 1, -4 and 1 | stopped at 0.6499999999999999 s | nothing admitted | nothing admitted | | nothing admitted |
+| `SeatedByTwo`, ending past the kink | stopped at 1.7500000000000002 s | nothing admitted | nothing admitted | `JointRangeError` | nothing admitted |
+| `SummedSlide` | stopped at 3.6999999999999997 s | `JointRangeError` | `JointRangeError` | `JointRangeError` | |
+
+`LiftedLever` beside its plate and `PairedLevers` are 3.17's two consequences
+(no other name carried past its end where the fraction is 1; two stops in one
+input told apart by their landings), which the viewer's task 4.22 names.
+
+`SummedSlide` runs 1.2 s and then 2.5 s, where `tests/test_machine_bounds.py`
+has the 1.11 s and 2.68 s of "3.19 Stopped": the corpus holds for every run
+that its end less its origin is the seconds asked
+(`test_every_recorded_run_carries_both_its_instants`), and 3.79 less 1.11 is
+2.6799999999999997.
+
+**Regenerated** (`PYTHONPATH=$PWD python tools/generate_machine_corpus.py`):
+
+| | before | after |
+| --- | --- | --- |
+| machines (one scenario each) | 44 | 49 |
+| steps | 236 | 267 |
+| of them runs | 111 | 122 |
+| bytes | 339,059 | 366,607 |
+| SHA-256 | `6454f3056637ceffa13102633cf98975897d7e83f542e25264710d5d497ce774` | `a07a65269f621b76559cbcae99122f0fa4a55d0ba15d4a40f886890589c54778` |
+
+The file gains 1,185 lines and loses none: the committed text, up to its
+closing brackets, is the beginning of the new one.
+
+**Rewritten**: `SignalInventoryTest.test_two_signals_moving_together` also
+leaves out `LiftedLever`, `SeatedByTwo` and `SummedSlide`, which cover it now.
+
+**Green**: `tests/test_machine_corpus.py` 69 passed, 486 subtests. The
+simulation suite of the head of `tasks.md`: **1043 passed, 1368 subtests**,
+no failure (1028 and 1272 before; six tests more in
+`tests/test_machine_bounds.py`, nine in `tests/test_machine_corpus.py`). The
+whole framework suite was not run. Nothing under `packages/machinome-viewer/`
+was changed or run: its copy of the corpus is the old one until its task 4.22.
+
+### A finding, not part of this task and not changed: two inputs stopped at one instant by bounds of their own
+
+Two inputs, each carrying a slide of its own to a high bound of its own, both
+signalled at once, both bounds met at the same instant. The run is refused
+with `JointRangeError` in 621 of 3,000 such pairs, as many on the engine
+before 3.17 (`7f8a41df`) and on the committed one as now. One of them:
+`ring` from -1.0 to 6.7 with its bound at 2.85, `sleeve` from -1.8 to 8.2
+with its bound at 3.1999999999999997, over one second: both bounds are met
+halfway, and the run ends with the second slide at 3.2.
+
+`Machine._clip_piece` finds both stops, halts the piece at the first by its
+fraction, and puts every other name where that stop's fraction of the piece
+puts it (`_derived`): the second input lands a rounding past its own bound.
+The next piece halts it there with nothing admitted, and the end of the run
+finds it outside. `clip_joint` and `_crossed_joint` have no part in it.
+The same happens at the end of a path, where two stops round to one fraction
+of 1.0 (two levers of `ShortOfTheTargetTest` sent at once), and between a
+stop landed in an input and one landed in the clock (6 of 3,000, before and
+after this task). 3.17 tells apart by their landings two stops of ONE input;
+stops of different inputs are compared by fraction alone. Two stops whose
+instants differ by more than a rounding are not affected (each bound a
+million units in the last place short of its target: 3,000 of 3,000 are
+stopped).
+
+## Review of task 3.19 (23 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree.
+The engine's change read: the two lines decided, and no other
+(`clip_joint` compares the landing with the end of its piece;
+`_crossed_joint` reads the level halfway where it holds a kink). The
+corpus gained 1,185 lines and lost none; its digest is the one recorded.
+The simulation suite of the head of `tasks.md`: 1043 passed, 1368
+subtests, 31 s. The Curta on this engine (its worktree `unified-model`):
+its cost gate as recorded, identity and every counter; the installed
+pawl's bench, which stops the crank on its pawl, 7 passed.
+
+The builder's finding, two inputs stopped at one instant by bounds of
+their own, is recorded in `workflow/warts.md` and taken to task 3.21,
+before the viewer's task 4.22 so that the runtime follows the engine
+once.
+

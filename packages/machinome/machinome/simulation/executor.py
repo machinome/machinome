@@ -1896,7 +1896,9 @@ class Bounded:
         CLOCK: as `(fraction, instant)`, the last representable instant
         at which the level is satisfied, or None when the piece is
         clear. Every name is read at the fraction of the piece the
-        instant is."""
+        instant is. An instant short of the piece's end is a stop,
+        however near: the two are compared as they are, since the
+        instant's fraction of the piece may round to the whole of it."""
         if _COUNTS is not None:
             _count('bound_clips')
         plan, kinks, shape = self.together(names)
@@ -1943,7 +1945,7 @@ class Bounded:
         fraction = (landing - start) / (stop - start)
         if fraction <= 0.0:
             return 0.0, start
-        if fraction >= 1.0:
+        if landing >= stop:
             return None
         return fraction, landing
 
@@ -1951,7 +1953,12 @@ class Bounded:
                        left, right, threshold):
         """`_crossed` on one piece of the partition of a joint path: one
         division where the skeleton is straight, one square root per
-        monotone stretch where it is of degree two."""
+        monotone stretch where it is of degree two.
+
+        A straight stretch still satisfied halfway from its crossing to
+        its end stands at its limit, and the stop is at that end, as in
+        `_crossed`. A level of degree two holds no kink, so one flat
+        along a stretch rises only at a cut."""
         edges = (left, right)
         if kinks:
             def at(fraction):
@@ -1979,7 +1986,15 @@ class Bounded:
                 continue
             if above == below:
                 return high
-            return low + (high - low) * (threshold - below) / (above - below)
+            where = low + (high - low) * (threshold - below) / (above - below)
+            if kinks:
+                if _COUNTS is not None:
+                    _count('bound_evaluations')
+                halfway = plan._substituted(walk, steps, (where + high) / 2.0,
+                                            branches)
+                if halfway <= threshold:
+                    return high
+            return where
         return None
 
 
