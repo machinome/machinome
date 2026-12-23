@@ -451,14 +451,19 @@ How to read these tasks:
       signals moving one level together across a stretch where it stands
       at its limit and then rises are both answered `blocked` with
       nothing admitted today; they are stopped where the bound rises.
-      Then `clip_joint` and `_crossed_joint` find it there, by the check
-      3.18 gave `_crossed` and with no tolerance. Then the corpus the
-      viewer replays (`tests/test_machine_corpus.py` and its generator)
-      gains cases that only an engine with 3.17, 3.18 and this task
-      answers rightly: a bound one unit in the last place short of a
-      signal's target, a bound flat at its limit up to a kink for one
-      signal, and the same for two together; the corpus regenerated, the
-      cost counters as recorded.
+      And a landing a rounding short of the end of a joint piece, which
+      `clip_joint` takes for no stop today, so that the run is refused
+      with `JointRangeError` (evidence, "3.19 Stopped"): it is a stop.
+      Then `_crossed_joint` reads the level once more halfway along a
+      straight stretch, as 3.18 gave `_crossed`, and `clip_joint`
+      compares the landing with the end of its piece itself, as 3.17
+      gave `clip`; no tolerance. Then the corpus the viewer replays
+      (`tests/test_machine_corpus.py` and its generator) gains cases
+      that only an engine with 3.17, 3.18 and this task answers rightly:
+      a bound one unit in the last place short of a signal's target, a
+      bound flat at its limit up to a kink for one signal, the same for
+      two together, and a landing a rounding short of the end of a joint
+      piece; the corpus regenerated, the cost counters as recorded.
 
 - [x] 3.20 Found by the Enigma's keys (`workflow/warts.md`, 23 December
       2026). Red, in `tests/test_machine_cost.py`: a machine of many
