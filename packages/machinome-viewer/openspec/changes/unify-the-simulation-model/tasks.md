@@ -394,17 +394,24 @@ version 17). This is the framework's task 4.6.
   framework's task 4.8).
 
 - [ ] 4.22 The runtime stops a path where the framework's engine does
-      (framework tasks 3.17 to 3.19; waits on 3.19's corpus). Red: the
-      framework's regenerated corpus copied byte for byte, its replay
-      failing on the new cases (a bound one unit in the last place short
-      of the target taken for no stop and the run refused; a bound flat
-      at its limit up to a kink stopping the path at its start, for one
-      signal and for two together). Then `src/runtime/bounds.ts` lands
-      each as `Bounded.clip`, `_crossed`, `clip_joint` and
-      `_crossed_joint` now do, with the two consequences of 3.17 (two
-      stops in one input told apart by their landings; no other name
-      carried past its end when the fraction is 1). The corpus replayed
-      byte for byte, the counters equal to the framework's.
+      (framework tasks 3.17 to 3.19 and 3.21). Red: the framework's
+      regenerated corpus copied byte for byte, its replay failing on the
+      new machines and only on them (a bound one unit in the last place
+      short of the target taken for no stop and the run refused; a bound
+      flat at its limit up to a kink stopping the path at its start, for
+      one signal and for two together; a landing a rounding short of the
+      end of a joint piece; two inputs stopped at one instant by bounds
+      of their own, at the end of a path, by signals of no duration, and
+      beside a level both move). Then `src/runtime/bounds.ts` lands each
+      as `Bounded.clip`, `_crossed`, `clip_joint` and `_crossed_joint`
+      now do, and `src/runtime/machine.ts` with `path.ts` halts a piece
+      as `Machine._clip_piece` now does with `_halted`, `_exceeded` and
+      `_drawn_back`: two stops in one input told apart by their
+      landings; no other name carried past its end when the fraction is
+      1; no input past a landing found for it; a stop met when the
+      inputs it reads stand at its landing; no level above its limit at
+      the halted point. The corpus replayed byte for byte, the counters
+      equal to the framework's.
 
 ## 5. The manual and the records
 
