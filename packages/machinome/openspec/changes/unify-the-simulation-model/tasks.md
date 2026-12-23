@@ -460,6 +460,19 @@ How to read these tasks:
       signal, and the same for two together; the corpus regenerated, the
       cost counters as recorded.
 
+- [ ] 3.20 Found by the Enigma's keys (`workflow/warts.md`, 23 December
+      2026). Red, in `tests/test_machine_cost.py`: a machine of many
+      parts whose positions share one long expression is sent its first
+      signal of no duration, and the nodes visited to find which inputs
+      its positions read are counted: today they grow with the parts
+      times the expression, where the parts plus the expression suffice.
+      Then `_position_reads` visits a node of the published tree once
+      however many expressions share it. What it answers is unchanged,
+      the part named for each input included, on that machine and on
+      every machine of the suite; a signal of no duration is refused and
+      taken exactly as before; the counters already recorded in
+      `tests/test_machine_cost.py` stay as recorded.
+
 ## 4. The one document, with the viewer's companion
 
 - [x] 4.1 Red, `tests/test_machine_document.py` (renamed from

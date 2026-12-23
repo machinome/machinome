@@ -3246,3 +3246,29 @@ in `Bounded.clip` of `simulation/executor.py`; neither is triaged.
   is found. The Curta's test of it
   (`test_interlocks...test_each_ring_rest_blocks_both_directions_without_auto_lift`,
   three backward cases) stays red.
+
+## Found moving the Enigma to the one model (23 December 2026)
+
+From the project change `move-the-enigma-to-the-one-model` (the Enigma's
+worktree `unified-model`, its evidence under "Task 1.1" and "Review of
+groups 1 and 2"), with this branch at `a7babffd`. Taken to task 3.20 of
+`unify-the-simulation-model`.
+
+- **The first signal of no duration costs the Enigma two minutes.**
+  Before it takes or refuses a signal with `duration=0` the simulation
+  asks, once, which inputs every part's position reads
+  (`_position_reads` in `simulation/executor.py`, kept by `_placed`): a
+  signal of no duration on such an input is refused, since nothing moves
+  in zero time. It calls `free_names` once for every expression the
+  tree publishes, and each call walks that expression's whole graph
+  again from its root. The Enigma's 3,269 parts publish 38,332
+  expressions over one shared graph: 209,696,624 nodes visited, 139 s
+  for the one request, where the same request takes half a second on
+  the framework's main and the next of its kind a third of a second.
+  Naming a key is such a signal, so every session, and every test that
+  builds the machine and names a key, pays it once: four of the
+  Enigma's five ported test files take three to twenty-nine times what
+  they took (7 s to 201 s, 51 to 264, 79 to 255, 78 to 874). No counter
+  of `_counting` sees it. The page's engine makes the same refusal, from
+  its own reading of the document, and its first such signal takes
+  under a millisecond.
