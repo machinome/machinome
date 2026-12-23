@@ -1755,6 +1755,13 @@ class Bounded:
         self.joints[key] = entry
         return entry
 
+    def straight(self, names):
+        """Whether this constraint's level is one straight line along any
+        piece on which the drivers of `names` move: no jump, no kink and
+        no product of two of them."""
+        plan, _kinks, shape = self.together(names)
+        return shape == 'affine' and not plan.jumps
+
     ##############################################
     # The clip
 
@@ -3703,10 +3710,15 @@ class Machine:
         reads and the values it read at the landing, and the inputs
         halted -- every moving input the met levels read. A constraint
         reading one moving input is landed in it; one reading several is
-        landed in the clock. `None` where the piece is clear."""
+        landed in the clock. `None` where the piece is clear.
+
+        The point is one instant (`_halted`): every stop whose landing it
+        is at is met there, and no level is above its limit at it, those
+        several inputs move included (`_drawn_back`)."""
         moving = [name for name in target
                   if name != CLOCK_NAME and target[name] != point[name]]
         found = []
+        together = []
         for level in levels:
             bounded = level.bounded
             names = [name for name in moving if bounded.moves_with(name)]
@@ -3729,6 +3741,7 @@ class Machine:
                 landed = _derived(point, target, name, landing)
                 along = landing if target[name] > point[name] else -landing
             else:
+                together.append((level, names, values))
                 reached = bounded.clip_joint(values, point, target, names,
                                              level.threshold)
                 if reached is None:
@@ -3748,7 +3761,13 @@ class Machine:
         # landed: their fractions of the piece may round to one number.
         landed = min((entry for entry in found if entry[1] == first),
                      key=lambda entry: entry[2])[3]
-        met = [entry[4] for entry in found if entry[3] == landed]
+        landed = _halted(landed, first, found, target)
+        met = [stop for _fraction, _name, _along, own, stop in found
+               if all(landed[read] == own[read] for read in stop[1])]
+        settled = [level for level, _read, _held in met]
+        if _exceeded([entry for entry in together
+                      if entry[0] not in settled], landed):
+            landed, met = _drawn_back(together, point, landed, met)
         names = sorted({name for _level, read, _held in met for name in read})
         return landed, met, names
 
@@ -4658,6 +4677,93 @@ def _at_instant(first, end, instant):
     return {name: (instant if name == CLOCK_NAME else
                    first[name] + (end[name] - first[name]) * fraction)
             for name in end}
+
+
+def _halted(landed, first, found, end):
+    """Where every name stands on a piece to `end` halted at `landed`, the
+    point of the earliest of the stops `found` on it, landed in `first`.
+
+    The fraction of the piece that stop is puts every other name where it
+    is by a rounding, and the piece is halted at one instant. Where the
+    clock stands at the piece's end no time is left for another name to
+    go on, so each stands at its own end, or where the earliest stop landed
+    in the clock puts it; and no input stands past the landing of a stop
+    found for it."""
+    landed = dict(landed)
+    if first != CLOCK_NAME and landed[CLOCK_NAME] == end[CLOCK_NAME]:
+        timed = [own for _fraction, name, _along, own, _stop in found
+                 if name == CLOCK_NAME]
+        others = min(timed, key=lambda own: own[CLOCK_NAME], default=end)
+        landed = {**others, first: landed[first]}
+    for _fraction, name, _along, own, _stop in found:
+        if name != CLOCK_NAME:
+            nearer = min if end[name] > own[name] else max
+            landed[name] = nearer(landed[name], own[name])
+    return landed
+
+
+def _exceeded(together, at):
+    """The entries of `together`, `(level, names, values)`, whose level
+    is above its limit with its `names` where the path point `at` puts
+    them: each with the values it reads there."""
+    exceeded = []
+    for level, names, values in together:
+        if _COUNTS is not None:
+            _count('bound_evaluations')
+        held = dict(values)
+        for name in names:
+            held[name] = at[name]
+        if level.bounded.level.evaluate(held) > level.threshold:
+            exceeded.append((level, names, held))
+    return exceeded
+
+
+def _drawn_back(together, point, landed, met):
+    """`landed`, where a piece from `point` is halted with a level of
+    `together` above its limit, drawn back to the last instant at which
+    none is; and the stops met there.
+
+    `met` are the stops met at `landed`. An input landed in itself is at
+    its own bound, and stands there while the others are drawn back,
+    where every level that reads it is straight in the inputs that move it
+    and is inside its limit with it there: such a level comes inside
+    within the rounding that put it out. Otherwise every name is drawn
+    back along the piece, and what is met is the levels that the next
+    instant would exceed."""
+    start, end = point[CLOCK_NAME], landed[CLOCK_NAME]
+    stood = {name: landed[name] for _level, names, _held in met
+             if len(names) == 1 for name in names}
+
+    def at(instant):
+        if instant <= start:
+            return {**point, **stood}
+        if instant >= end:
+            return landed
+        return {**_at_instant(point, landed, instant), **stood}
+
+    if any(not stood.keys().isdisjoint(names)
+           and not level.bounded.straight(names)
+           for level, names, _values in together) or _exceeded(
+               together, at(start)):
+        stood = {}
+
+    def inside(instant):
+        # Where the piece starts nothing is admitted.
+        return float(instant <= start
+                     or not _exceeded(together, at(instant)))
+
+    instant = far_side_of(
+        inside, 0.0, end, -1.0,
+        lambda: _unstopped(together[0][0].bounded, CLOCK_NAME),
+        scale=max(abs(start), abs(end)))
+    drawn = at(instant)
+    if stood:
+        return drawn, [stop for stop in met
+                       if len(stop[1]) == 1 and stop[1][0] in stood]
+    return drawn, [
+        (level, names, {**values, **{name: drawn[name] for name in names}})
+        for level, names, values in _exceeded(
+            together, at(math.nextafter(instant, math.inf)))]
 
 
 def _sooner(name, landing, landed, earliest, point, end):

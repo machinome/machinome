@@ -15465,6 +15465,1898 @@
           ]
         }
       ]
+    },
+    {
+      "name": "HalfwayLevers",
+      "document": {
+        "format": "machinome-export",
+        "version": 17,
+        "drivers": {
+          "ring": {
+            "default": -1.0,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          },
+          "sleeve": {
+            "default": -1.8,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {},
+        "instructions": {},
+        "machine": {
+          "identity": "39515ce4f6854b04eff75d8401ed4deb9884330c277c145db288d21d61684a86",
+          "clock": "time",
+          "own": "_own",
+          "commits": [],
+          "bounds": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "ring",
+              "bound": 2.85,
+              "plan": null,
+              "shapes": {
+                "ring": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'one.travel'"
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "sleeve",
+              "bound": 3.1999999999999997,
+              "plan": null,
+              "shapes": {
+                "sleeve": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'two.travel'"
+            }
+          ],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Levers",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "one",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "ring"
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "two",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "sleeve"
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "ring",
+            "to": 6.7
+          }
+        },
+        {
+          "signal": {
+            "name": "sleeve",
+            "to": 8.2
+          }
+        },
+        {
+          "run": 1.0
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "ring": -1.0,
+            "sleeve": -1.8,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "ring": -1.0,
+            "sleeve": -1.8,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "ring": 2.85,
+            "sleeve": 3.1999999999999997,
+            "time": 1.0
+          },
+          "origin": 0.0,
+          "end": 1.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "bound": 2.85,
+              "value": 2.85,
+              "time": 0.5,
+              "signals": {
+                "ring": 2.85
+              }
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "bound": 3.1999999999999997,
+              "value": 3.1999999999999997,
+              "time": 0.5,
+              "signals": {
+                "sleeve": 3.1999999999999997
+              }
+            }
+          ],
+          "signals": [
+            {
+              "input": "ring",
+              "admitted": 3.85,
+              "status": "blocked"
+            },
+            {
+              "input": "sleeve",
+              "admitted": 5.0,
+              "status": "blocked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TwinLevers",
+      "document": {
+        "format": "machinome-export",
+        "version": 17,
+        "drivers": {
+          "ring": {
+            "default": -4.9425,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          },
+          "sleeve": {
+            "default": -4.9425,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {},
+        "instructions": {},
+        "machine": {
+          "identity": "b9d94c60a741751ad67000ece0eccda1c6f895f245dd16270f271ee37e81be52",
+          "clock": "time",
+          "own": "_own",
+          "commits": [],
+          "bounds": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "ring",
+              "bound": 3.9074999999999998,
+              "plan": null,
+              "shapes": {
+                "ring": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'one.travel'"
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "sleeve",
+              "bound": 3.9074999999999998,
+              "plan": null,
+              "shapes": {
+                "sleeve": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'two.travel'"
+            }
+          ],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Levers",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "one",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "ring"
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "two",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "sleeve"
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "ring",
+            "to": 3.9075
+          }
+        },
+        {
+          "signal": {
+            "name": "sleeve",
+            "to": 3.9075
+          }
+        },
+        {
+          "run": 1.0
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "ring": -4.9425,
+            "sleeve": -4.9425,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "ring": -4.9425,
+            "sleeve": -4.9425,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "ring": 3.9074999999999998,
+            "sleeve": 3.9074999999999998,
+            "time": 1.0
+          },
+          "origin": 0.0,
+          "end": 1.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "bound": 3.9074999999999998,
+              "value": 3.9074999999999998,
+              "time": 1.0,
+              "signals": {
+                "ring": 3.9074999999999998
+              }
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "bound": 3.9074999999999998,
+              "value": 3.9074999999999998,
+              "time": 1.0,
+              "signals": {
+                "sleeve": 3.9074999999999998
+              }
+            }
+          ],
+          "signals": [
+            {
+              "input": "ring",
+              "admitted": 8.85,
+              "status": "blocked"
+            },
+            {
+              "input": "sleeve",
+              "admitted": 8.85,
+              "status": "blocked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LateLevers",
+      "document": {
+        "format": "machinome-export",
+        "version": 17,
+        "drivers": {
+          "ring": {
+            "default": -9.0,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          },
+          "sleeve": {
+            "default": -2.9,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {},
+        "instructions": {},
+        "machine": {
+          "identity": "2c265d1c48dd5dc992dead437b0b0f03c31ea563f3725054f20228cad5e58a13",
+          "clock": "time",
+          "own": "_own",
+          "commits": [],
+          "bounds": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "ring",
+              "bound": 3.3999999999999995,
+              "plan": null,
+              "shapes": {
+                "ring": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'one.travel'"
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "sleeve",
+              "bound": 3.0999999999999996,
+              "plan": null,
+              "shapes": {
+                "sleeve": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'two.travel'"
+            }
+          ],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Levers",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "one",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "ring"
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "two",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "sleeve"
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "run": 2.5
+        },
+        {
+          "signal": {
+            "name": "ring",
+            "to": 3.4,
+            "duration": 1.5
+          }
+        },
+        {
+          "signal": {
+            "name": "sleeve",
+            "to": 3.1,
+            "duration": 1.5
+          }
+        },
+        {
+          "run": 1.5
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "ring": -9.0,
+            "sleeve": -2.9,
+            "time": 2.5
+          },
+          "origin": 0.0,
+          "end": 2.5,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        },
+        {
+          "bank": {
+            "ring": -9.0,
+            "sleeve": -2.9,
+            "time": 2.5
+          }
+        },
+        {
+          "bank": {
+            "ring": -9.0,
+            "sleeve": -2.9,
+            "time": 2.5
+          }
+        },
+        {
+          "bank": {
+            "ring": 3.3999999999999995,
+            "sleeve": 3.0999999999999996,
+            "time": 4.0
+          },
+          "origin": 2.5,
+          "end": 4.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "bound": 3.3999999999999995,
+              "value": 3.3999999999999995,
+              "time": 4.0,
+              "signals": {
+                "ring": 3.3999999999999995
+              }
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "bound": 3.0999999999999996,
+              "value": 3.0999999999999996,
+              "time": 4.0,
+              "signals": {
+                "sleeve": 3.0999999999999996
+              }
+            }
+          ],
+          "signals": [
+            {
+              "input": "ring",
+              "admitted": 12.399999999999999,
+              "status": "blocked"
+            },
+            {
+              "input": "sleeve",
+              "admitted": 6.0,
+              "status": "blocked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LeverAndFree",
+      "document": {
+        "format": "machinome-export",
+        "version": 17,
+        "drivers": {
+          "ring": {
+            "default": -9.0,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          },
+          "sleeve": {
+            "default": -2.9,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {},
+        "instructions": {},
+        "machine": {
+          "identity": "1e0bd490a1953e505340079330d965ef4159cdc1b6841162cde02618e5fb316b",
+          "clock": "time",
+          "own": "_own",
+          "commits": [],
+          "bounds": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "ring",
+              "bound": 3.3999999999999995,
+              "plan": null,
+              "shapes": {
+                "ring": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'one.travel'"
+            }
+          ],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Levers",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "one",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "ring"
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "two",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "sleeve"
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "run": 2.5
+        },
+        {
+          "signal": {
+            "name": "ring",
+            "to": 3.4,
+            "duration": 1.5
+          }
+        },
+        {
+          "signal": {
+            "name": "sleeve",
+            "to": 3.1,
+            "duration": 1.5
+          }
+        },
+        {
+          "run": 1.5
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "ring": -9.0,
+            "sleeve": -2.9,
+            "time": 2.5
+          },
+          "origin": 0.0,
+          "end": 2.5,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        },
+        {
+          "bank": {
+            "ring": -9.0,
+            "sleeve": -2.9,
+            "time": 2.5
+          }
+        },
+        {
+          "bank": {
+            "ring": -9.0,
+            "sleeve": -2.9,
+            "time": 2.5
+          }
+        },
+        {
+          "bank": {
+            "ring": 3.3999999999999995,
+            "sleeve": 3.1,
+            "time": 4.0
+          },
+          "origin": 2.5,
+          "end": 4.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "bound": 3.3999999999999995,
+              "value": 3.3999999999999995,
+              "time": 4.0,
+              "signals": {
+                "ring": 3.3999999999999995
+              }
+            }
+          ],
+          "signals": [
+            {
+              "input": "ring",
+              "admitted": 12.399999999999999,
+              "status": "blocked"
+            },
+            {
+              "input": "sleeve",
+              "admitted": 6.0,
+              "status": "completed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SummedLevers",
+      "document": {
+        "format": "machinome-export",
+        "version": 17,
+        "drivers": {
+          "ring": {
+            "default": -2.6,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          },
+          "sleeve": {
+            "default": -7.1,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {},
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(ring + sleeve)"
+          }
+        ],
+        "machine": {
+          "identity": "b1983640469a7b1985c295c197c8669c5b18a38e3d260a89c1ee47813eaf4c47",
+          "clock": "time",
+          "own": "_own",
+          "commits": [],
+          "bounds": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "ring",
+              "bound": 2.5,
+              "plan": null,
+              "shapes": {
+                "ring": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'one.travel'"
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "_b0",
+              "bound": 1.6500000000000001,
+              "plan": null,
+              "shapes": {
+                "ring": {
+                  "level": "affine",
+                  "jumps": []
+                },
+                "sleeve": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'two.travel'"
+            }
+          ],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Shared",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "one",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "ring"
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "two",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "_b0"
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "ring",
+            "to": 7.6
+          }
+        },
+        {
+          "signal": {
+            "name": "sleeve",
+            "to": 5.4
+          }
+        },
+        {
+          "run": 1.0
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "ring": -2.6,
+            "sleeve": -7.1,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "ring": -2.6,
+            "sleeve": -7.1,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "ring": 2.5,
+            "sleeve": -0.8499999999999999,
+            "time": 1.0
+          },
+          "origin": 0.0,
+          "end": 1.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "bound": 2.5,
+              "value": 2.5,
+              "time": 0.49999999999999994,
+              "signals": {
+                "ring": 2.5
+              }
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "bound": 1.6500000000000001,
+              "value": 1.6500000000000001,
+              "time": 0.5,
+              "signals": {
+                "sleeve": -0.8499999999999999
+              }
+            }
+          ],
+          "signals": [
+            {
+              "input": "ring",
+              "admitted": 5.1,
+              "status": "blocked"
+            },
+            {
+              "input": "sleeve",
+              "admitted": 6.25,
+              "status": "blocked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LeadingLevers",
+      "document": {
+        "format": "machinome-export",
+        "version": 17,
+        "drivers": {
+          "ring": {
+            "default": -2.9,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          },
+          "sleeve": {
+            "default": -0.4,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {},
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(ring - sleeve)"
+          }
+        ],
+        "machine": {
+          "identity": "fe8af8e36641661e8787d88e7748750b15f08dadf963b4e220c6859928341055",
+          "clock": "time",
+          "own": "_own",
+          "commits": [],
+          "bounds": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "ring",
+              "bound": 2.45,
+              "plan": null,
+              "shapes": {
+                "ring": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'one.travel'"
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "_b0",
+              "bound": 1.3499999999999999,
+              "plan": null,
+              "shapes": {
+                "ring": {
+                  "level": "affine",
+                  "jumps": []
+                },
+                "sleeve": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'two.travel'"
+            }
+          ],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Shared",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "one",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "ring"
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "two",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "_b0"
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "ring",
+            "to": 7.8
+          }
+        },
+        {
+          "signal": {
+            "name": "sleeve",
+            "to": 2.6
+          }
+        },
+        {
+          "run": 1.0
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "ring": -2.9,
+            "sleeve": -0.4,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "ring": -2.9,
+            "sleeve": -0.4,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "ring": 2.449999999999999,
+            "sleeve": 1.0999999999999996,
+            "time": 1.0
+          },
+          "origin": 0.0,
+          "end": 1.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "bound": 1.3499999999999999,
+              "value": 1.3499999999999992,
+              "time": 0.49999999999999994,
+              "signals": {
+                "ring": 2.449999999999999,
+                "sleeve": 1.0999999999999996
+              }
+            }
+          ],
+          "signals": [
+            {
+              "input": "ring",
+              "admitted": 5.349999999999999,
+              "status": "blocked"
+            },
+            {
+              "input": "sleeve",
+              "admitted": 1.4999999999999996,
+              "status": "blocked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RestingLevers",
+      "document": {
+        "format": "machinome-export",
+        "version": 17,
+        "drivers": {
+          "ring": {
+            "default": -7.9,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          },
+          "sleeve": {
+            "default": -7.9,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {},
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(sleeve - ring)"
+          }
+        ],
+        "machine": {
+          "identity": "01f3152f0c7b0484df6f2c17376bd831060f002d4d60199c21df320f8a2a500a",
+          "clock": "time",
+          "own": "_own",
+          "commits": [],
+          "bounds": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "ring",
+              "bound": -0.3,
+              "plan": null,
+              "shapes": {
+                "ring": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'one.travel'"
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "_b0",
+              "bound": 0.0,
+              "plan": null,
+              "shapes": {
+                "ring": {
+                  "level": "affine",
+                  "jumps": []
+                },
+                "sleeve": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'two.travel'"
+            }
+          ],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Shared",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "one",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "ring"
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "two",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "_b0"
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "ring",
+            "to": 1.1
+          }
+        },
+        {
+          "signal": {
+            "name": "sleeve",
+            "to": 1.1
+          }
+        },
+        {
+          "run": 1.0
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "ring": -7.9,
+            "sleeve": -7.9,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "ring": -7.9,
+            "sleeve": -7.9,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "ring": -0.3,
+            "sleeve": -0.3,
+            "time": 1.0
+          },
+          "origin": 0.0,
+          "end": 1.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "bound": -0.3,
+              "value": -0.3,
+              "time": 0.8444444444444443,
+              "signals": {
+                "ring": -0.3
+              }
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "bound": 0.0,
+              "value": 0.0,
+              "time": 0.8444444444444444,
+              "signals": {
+                "sleeve": -0.3
+              }
+            }
+          ],
+          "signals": [
+            {
+              "input": "ring",
+              "admitted": 7.6000000000000005,
+              "status": "blocked"
+            },
+            {
+              "input": "sleeve",
+              "admitted": 7.6000000000000005,
+              "status": "blocked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LiftBesideTwo",
+      "document": {
+        "format": "machinome-export",
+        "version": 17,
+        "drivers": {
+          "lift": {
+            "default": -8.8,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          },
+          "ring": {
+            "default": -0.3,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          },
+          "sleeve": {
+            "default": -7.2,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {},
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(ring + sleeve)"
+          }
+        ],
+        "machine": {
+          "identity": "f99e1b4f2820af80f4d07220a3732d3bed3be2d7eda6d1f6d571f92cde032790",
+          "clock": "time",
+          "own": "_own",
+          "commits": [],
+          "bounds": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "lift",
+              "bound": 8.099999999999998,
+              "plan": null,
+              "shapes": {
+                "lift": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'one.travel'"
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "_b0",
+              "bound": 5.699999999999999,
+              "plan": null,
+              "shapes": {
+                "ring": {
+                  "level": "affine",
+                  "jumps": []
+                },
+                "sleeve": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'two.travel'"
+            }
+          ],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Beside",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "one",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "lift"
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "two",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "_b0"
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "run": 0.7
+        },
+        {
+          "signal": {
+            "name": "lift",
+            "to": 8.1,
+            "duration": 2.5
+          }
+        },
+        {
+          "signal": {
+            "name": "ring",
+            "to": 1.2,
+            "duration": 2.5
+          }
+        },
+        {
+          "signal": {
+            "name": "sleeve",
+            "to": 4.5,
+            "duration": 2.5
+          }
+        },
+        {
+          "run": 2.5
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "lift": -8.8,
+            "ring": -0.3,
+            "sleeve": -7.2,
+            "time": 0.7
+          },
+          "origin": 0.0,
+          "end": 0.7,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        },
+        {
+          "bank": {
+            "lift": -8.8,
+            "ring": -0.3,
+            "sleeve": -7.2,
+            "time": 0.7
+          }
+        },
+        {
+          "bank": {
+            "lift": -8.8,
+            "ring": -0.3,
+            "sleeve": -7.2,
+            "time": 0.7
+          }
+        },
+        {
+          "bank": {
+            "lift": -8.8,
+            "ring": -0.3,
+            "sleeve": -7.2,
+            "time": 0.7
+          }
+        },
+        {
+          "bank": {
+            "lift": 8.099999999999998,
+            "ring": 1.2,
+            "sleeve": 4.499999999999999,
+            "time": 3.2
+          },
+          "origin": 0.7,
+          "end": 3.2,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "bound": 8.099999999999998,
+              "value": 8.099999999999998,
+              "time": 3.1999999999999997,
+              "signals": {
+                "lift": 8.099999999999998
+              }
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "bound": 5.699999999999999,
+              "value": 5.699999999999999,
+              "time": 3.1999999999999997,
+              "signals": {
+                "ring": 1.2,
+                "sleeve": 4.499999999999999
+              }
+            }
+          ],
+          "signals": [
+            {
+              "input": "lift",
+              "admitted": 16.9,
+              "status": "blocked"
+            },
+            {
+              "input": "ring",
+              "admitted": 1.5,
+              "status": "blocked"
+            },
+            {
+              "input": "sleeve",
+              "admitted": 11.7,
+              "status": "blocked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Latches",
+      "document": {
+        "format": "machinome-export",
+        "version": 17,
+        "drivers": {
+          "far": {
+            "default": 3.0,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          },
+          "left": {
+            "default": 0.0,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          },
+          "near": {
+            "default": 3.0,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          },
+          "right": {
+            "default": 0.0,
+            "range": null,
+            "unit": "mm",
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {},
+        "instructions": {},
+        "machine": {
+          "identity": "9884688e9ed9fcca8f5699d1632de44be9dd55e5a900189243798fe407172aa0",
+          "clock": "time",
+          "own": "_own",
+          "commits": [],
+          "bounds": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "near",
+              "bound": "(5.0 - left)",
+              "plan": null,
+              "shapes": {
+                "left": {
+                  "level": "affine",
+                  "jumps": []
+                },
+                "near": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'one.travel'"
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "unit": "mm",
+              "value": "far",
+              "bound": "(5.0 - right)",
+              "plan": null,
+              "shapes": {
+                "far": {
+                  "level": "affine",
+                  "jumps": []
+                },
+                "right": {
+                  "level": "affine",
+                  "jumps": []
+                }
+              },
+              "node": "Slide",
+              "joint": "travel",
+              "description": "the high bound of 'two.travel'"
+            }
+          ],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [],
+          "plays": []
+        },
+        "root": {
+          "name": "Latches",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "one",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "near"
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "two",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "t",
+                  [
+                    "0",
+                    "0",
+                    "far"
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "left",
+            "to": 5.0,
+            "duration": 0
+          }
+        },
+        {
+          "signal": {
+            "name": "right",
+            "to": 2.5,
+            "duration": 0
+          }
+        },
+        {
+          "run": 1.0
+        },
+        {
+          "reset": true
+        },
+        {
+          "signal": {
+            "name": "left",
+            "to": 1.0,
+            "duration": 0
+          }
+        },
+        {
+          "signal": {
+            "name": "right",
+            "to": 5.0,
+            "duration": 0
+          }
+        },
+        {
+          "run": 1.0
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "far": 3.0,
+            "left": 0.0,
+            "near": 3.0,
+            "right": 0.0,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "far": 3.0,
+            "left": 0.0,
+            "near": 3.0,
+            "right": 0.0,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "far": 3.0,
+            "left": 2.0,
+            "near": 3.0,
+            "right": 2.0,
+            "time": 1.0
+          },
+          "origin": 0.0,
+          "end": 1.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "one.travel",
+              "side": "high",
+              "bound": 3.0,
+              "value": 3.0,
+              "time": 0.0,
+              "signals": {
+                "left": 2.0
+              }
+            },
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "bound": 3.0,
+              "value": 3.0,
+              "time": 0.0,
+              "signals": {
+                "right": 2.0
+              }
+            }
+          ],
+          "signals": [
+            {
+              "input": "left",
+              "admitted": 2.0,
+              "status": "blocked"
+            },
+            {
+              "input": "right",
+              "admitted": 2.0,
+              "status": "blocked"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "far": 3.0,
+            "left": 0.0,
+            "near": 3.0,
+            "right": 0.0,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "far": 3.0,
+            "left": 0.0,
+            "near": 3.0,
+            "right": 0.0,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "far": 3.0,
+            "left": 0.0,
+            "near": 3.0,
+            "right": 0.0,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "far": 3.0,
+            "left": 1.0,
+            "near": 3.0,
+            "right": 2.0,
+            "time": 1.0
+          },
+          "origin": 0.0,
+          "end": 1.0,
+          "commits": [],
+          "stops": [
+            {
+              "coordinate": "two.travel",
+              "side": "high",
+              "bound": 3.0,
+              "value": 3.0,
+              "time": 0.0,
+              "signals": {
+                "right": 2.0
+              }
+            }
+          ],
+          "signals": [
+            {
+              "input": "left",
+              "admitted": 1.0,
+              "status": "completed"
+            },
+            {
+              "input": "right",
+              "admitted": 2.0,
+              "status": "blocked"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

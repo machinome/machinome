@@ -172,6 +172,11 @@ REQUIRED = (
     'a stop a rounding short of the instant two signals end',
     'a bound flat up to a kink solved past it',
     'two signals moving a bound flat up to a kink solved past it',
+    'an input another stop would carry past its own bound',
+    'an input another stop would leave short of its own as the run ends',
+    'a signal another stop would leave short of its target as the run ends',
+    'a level two signals move exceeded where another stop halts them',
+    'two signals of zero duration each stopped by a bound of its own',
 )
 
 
@@ -573,6 +578,75 @@ CORPUS = (
         {'signal': {'name': 'ring', 'to': 4.5534, 'duration': 2.5}},
         {'signal': {'name': 'sleeve', 'to': 2.7118, 'duration': 2.5}},
         {'run': 2.5},
+    ]},
+    # Two inputs stopped at one instant, each by a bound of its own: half
+    # way, and where the way to each bound is the whole of its path as a
+    # rounded fraction. The fraction of the path one stop is carries the
+    # other input a rounding past its bound, where it does not stand.
+    {'name': 'HalfwayLevers', 'script': [
+        {'signal': {'name': 'ring', 'to': 6.7}},
+        {'signal': {'name': 'sleeve', 'to': 8.2}},
+        {'run': 1.0},
+    ]},
+    {'name': 'TwinLevers', 'script': [
+        {'signal': {'name': 'ring', 'to': 3.9075}},
+        {'signal': {'name': 'sleeve', 'to': 3.9075}},
+        {'run': 1.0},
+    ]},
+    # From an instant whose clock rounds to the run's end where the first
+    # stop is: the other input stands at its own bound and not a rounding
+    # short of it, with no time left to reach it; and one with no bound at
+    # its target.
+    {'name': 'LateLevers', 'script': [
+        {'run': 2.5},
+        {'signal': {'name': 'ring', 'to': 3.4, 'duration': 1.5}},
+        {'signal': {'name': 'sleeve', 'to': 3.1, 'duration': 1.5}},
+        {'run': 1.5},
+    ]},
+    {'name': 'LeverAndFree', 'script': [
+        {'run': 2.5},
+        {'signal': {'name': 'ring', 'to': 3.4, 'duration': 1.5}},
+        {'signal': {'name': 'sleeve', 'to': 3.1, 'duration': 1.5}},
+        {'run': 1.5},
+    ]},
+    # A stop landed in an input and one landed in the clock at one
+    # instant: the ring to a bound of its own, and the two together to one
+    # on their sum, on how far the ring leads, and on how far the sleeve
+    # does, resting against the ring from the start; and a slide beside
+    # another that two other inputs move.
+    {'name': 'SummedLevers', 'script': [
+        {'signal': {'name': 'ring', 'to': 7.6}},
+        {'signal': {'name': 'sleeve', 'to': 5.4}},
+        {'run': 1.0},
+    ]},
+    {'name': 'LeadingLevers', 'script': [
+        {'signal': {'name': 'ring', 'to': 7.8}},
+        {'signal': {'name': 'sleeve', 'to': 2.6}},
+        {'run': 1.0},
+    ]},
+    {'name': 'RestingLevers', 'script': [
+        {'signal': {'name': 'ring', 'to': 1.1}},
+        {'signal': {'name': 'sleeve', 'to': 1.1}},
+        {'run': 1.0},
+    ]},
+    {'name': 'LiftBesideTwo', 'script': [
+        {'run': 0.7},
+        {'signal': {'name': 'lift', 'to': 8.1, 'duration': 2.5}},
+        {'signal': {'name': 'ring', 'to': 1.2, 'duration': 2.5}},
+        {'signal': {'name': 'sleeve', 'to': 4.5, 'duration': 2.5}},
+        {'run': 2.5},
+    ]},
+    # Two signals of zero duration on inputs that place no part, each
+    # closing the range of a slide of its own: no time passes between
+    # their stops, so each goes to its own, or to its target.
+    {'name': 'Latches', 'script': [
+        {'signal': {'name': 'left', 'to': 5.0, 'duration': 0}},
+        {'signal': {'name': 'right', 'to': 2.5, 'duration': 0}},
+        {'run': 1.0},
+        {'reset': True},
+        {'signal': {'name': 'left', 'to': 1.0, 'duration': 0}},
+        {'signal': {'name': 'right', 'to': 5.0, 'duration': 0}},
+        {'run': 1.0},
     ]},
 )
 
@@ -1036,6 +1110,7 @@ def uncovered_features(machines):
 
         banks = [_initial(document)]
         targets = {}
+        sudden = set()
         outside = False
         for script_step, step in zip(entry['script'], entry['requests']):
             before = banks[-1]
@@ -1048,6 +1123,9 @@ def uncovered_features(machines):
                     targets.update(_sent_to(sent, before, document))
                     if zero:
                         seen.add('a zero-duration signal admitted')
+                        sudden.add(sent['name'])
+                    else:
+                        sudden.discard(sent['name'])
                     declared = document['instructions'].get(sent['name'])
                     if declared is not None:
                         seen.add('an instruction signalled BY a travel'
@@ -1120,6 +1198,9 @@ def uncovered_features(machines):
                     seen.add('two signals moving a bound flat up to a kink '
                              'solved past it' if several else
                              'a bound flat up to a kink solved past it')
+            seen.update(_halted_at_one_instant(
+                step, before, targets, sudden, block['bounds'], bindings,
+                own))
             commits = step['commits']
             if any(one['relations'][0] in motor_readers for one in commits):
                 seen.add('a motor an event reads')
@@ -1254,6 +1335,61 @@ def _short_of_the_end(stop, before, step, targets):
         start, end = before[name], targets.get(name)
     return (end is not None and landed != end != start
             and (landed - start) / (end - start) == 1.0)
+
+
+def _halted_at_one_instant(step, before, targets, sudden, bounds, bindings,
+                           own):
+    """What this run records that an engine halting every input at the
+    fraction of the path its first stop is would answer otherwise: an
+    input that fraction carries past its own bound, or leaves short of it
+    or of its target with the clock at the run's end, or signals of zero
+    duration, which nothing separates; and a level two inputs move, above
+    its limit with each of them there."""
+    ways = {name: targets[name] - before[name]
+            for name in (one['input'] for one in step['signals'])
+            if targets.get(name, before.get(name)) != before.get(name)}
+    single = {name: landed for stop in step['stops']
+              if len(stop['signals']) == 1
+              for name, landed in stop['signals'].items() if name in ways}
+    if not single or len(ways) < 2:
+        return
+    first = min(single, key=lambda name: (single[name] - before[name])
+                / ways[name])
+    fraction = (single[first] - before[first]) / ways[first]
+    carried = {name: before[name] + way * fraction
+               for name, way in ways.items()}
+    carried[first] = single[first]
+    if ways.keys() <= sudden:
+        if len(single) > 1:
+            yield ('two signals of zero duration each stopped by a bound of '
+                   'its own')
+        return
+    ends = (fraction != 1.0 and step['origin'] + (
+        step['end'] - step['origin']) * fraction == step['end'])
+    for one in step['signals']:
+        name = one['input']
+        if name not in ways:
+            continue
+        way = math.copysign(1.0, ways[name])
+        if name in single:
+            if fraction == 1.0 and name != first or (
+                    way * (carried[name] - single[name]) > 0.0):
+                yield 'an input another stop would carry past its own bound'
+            elif ends and way * (carried[name] - single[name]) < 0.0:
+                yield ('an input another stop would leave short of its own '
+                       'as the run ends')
+        elif (ends and one['status'] == 'completed'
+              and carried[name] != targets[name]):
+            yield ('a signal another stop would leave short of its target '
+                   'as the run ends')
+    for bound in bounds:
+        read = [name for name, way in ways.items() if _level(
+            bound, {**before, name: targets[name]}, bindings, own)
+            != _level(bound, before, bindings, own)]
+        if len(read) > 1 and _level(bound, {**before, **carried}, bindings,
+                                    own) > 0.0:
+            yield ('a level two signals move exceeded where another stop '
+                   'halts them')
 
 
 def _flat_up_to_a_kink(bound, stop, before, targets, bindings, own):

@@ -3297,3 +3297,11 @@ branch. Taken to task 3.21.
   whose instants differ by more than a rounding are not affected. Two
   like controls sent together against like limits meet it.
 
+- **Two bounds that share an input, met within a rounding, list one
+  stop.** Left by task 3.21 (its evidence). Where a level two inputs
+  move is met a rounding before one input's own bound, it halts both,
+  and that input stands a rounding short of its bound: both signals are
+  `blocked` and inside both bounds, and the run's `stops` names the
+  shared level alone (328 of 1,000 pairs for a sum, up to 922 for a
+  difference; the engine before 3.21 did the same). Naming the second
+  stop would need a tolerance. Not triaged.

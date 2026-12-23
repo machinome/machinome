@@ -478,7 +478,7 @@ How to read these tasks:
       taken exactly as before; the counters already recorded in
       `tests/test_machine_cost.py` stay as recorded.
 
-- [ ] 3.21 Found building 3.19 (`workflow/warts.md`, 23 December 2026).
+- [x] 3.21 Found building 3.19 (`workflow/warts.md`, 23 December 2026).
       Red, in `tests/test_machine_bounds.py`: two inputs, each carrying a
       part to a bound of its own, signalled at once so that both bounds
       are met at one instant; the run raises `JointRangeError` today, the

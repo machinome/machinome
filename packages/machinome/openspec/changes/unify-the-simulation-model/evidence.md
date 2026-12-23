@@ -4688,3 +4688,312 @@ their own, is recorded in `workflow/warts.md` and taken to task 3.21,
 before the viewer's task 4.22 so that the runtime follows the engine
 once.
 
+## 3.21 Two inputs stopped at one instant, each by a bound of its own
+
+On the bench at `1b2a48d1`. The machines are in
+`tests/machine_project/stops.py`: `levers` (two inputs, a slide each),
+`shared` (the ring carries a slide alone and places a second with the
+sleeve, at their sum or at how far one stands ahead of the other), `beside`
+(one input on a slide, two others on another), `Latches` (two inputs that
+place no part, each closing the range of a slide). The tests are
+`AtOneInstantTest` in `tests/test_machine_bounds.py`.
+
+**Red** (`pytest tests/test_machine_bounds.py -q -k AtOneInstant`, on the
+committed engine): **52 failed, 10 passed**, 22 subtests; 40 of the 52 are
+`JointRangeError`, 4 say `completed` for `blocked`, 4 leave a free signal off
+its target, 4 leave a latch partway.
+
+    test_two_inputs_stopped_half_way_at_one_instant
+    test_two_inputs_stopped_at_the_end_of_their_path (from 0 s and from 2.9 s)
+    test_a_stop_in_an_input_and_one_in_the_clock
+    test_a_stop_in_the_clock_beside_one_in_an_input
+    test_a_level_two_inputs_move_is_inside_where_one_is_held_back
+    test_an_input_a_level_is_flat_in_is_not_carried_back_along_it
+    test_a_part_resting_against_one_that_is_stopped
+    JointRangeError: two: joint 'travel' -- the coordinate 'two.travel' -- declares a high bound of 3.1999999999999997 mm, and the run sim.run(1.0) ends with it at 3.2, which is outside it.
+    test_two_inputs_stopped_at_the_end_of_their_path (from 3 s and from 1.9 s)
+    AssertionError: {'ring': 'blocked', 'sleeve': 'completed'} != {'ring': 'blocked', 'sleeve': 'blocked'}
+    test_a_signal_another_ones_stop_leaves_at_its_target
+    AssertionError: Tuples differ: (2.6999999999999997, 2.4999999999999996) != (2.6999999999999997, 2.5)
+    test_two_signals_of_no_duration_are_each_carried_to_their_own
+    AssertionError: {'left': ('blocked', 2.0), 'right': ('completed', 2.5)} != {'left': ('blocked', 2.0), 'right': ('blocked', 2.0)}
+    AssertionError: Tuples differ: (2.0, 0.4) != (2.0, 1.0)
+
+`test_two_stops_apart_are_met_in_their_order` is green before and after: two
+stops 1, 2, 1,000 and 1,000,000 units in the last place of the instant apart,
+each order of declaration, are two pieces and two instants, to the number.
+
+A test knows that its bounds are met at one instant by exact fractions
+(`part`): each is within 2**-52 of half the way. `landed` reads the level of
+the input's own bound on both sides: satisfied where the input stands, not at
+the next number. For a sum two inputs share the second half is not asked where
+the sum reads its limit exactly: the test as first written asked it, and failed
+on the engine as built for `ring` 2.45 and `sleeve` 1.0999999999999996, whose
+sum is 3.55, the limit, and is still 3.55 at the sleeve's next number. A level
+at its limit admits no travel (`Bounded.clip`), so the test was wrong.
+
+### The rule the task gives is needed and is not enough
+
+"On a piece that is halted no input is carried past a landing found for it on
+that piece" ends the 621. Four things it does not reach, each seen on the
+committed engine:
+
+1. **The run is over before the second input is at its bound, and nothing is
+   raised.** The first stop is a fraction of the piece short of 1, and the
+   clock at that fraction rounds to the piece's end. The second input is then
+   a rounding SHORT of its landing, not past it; no time is left, so no piece
+   follows, and the run answers `completed` for a signal its bound forbids,
+   with its stop lost. It needs a run that does not start at 0 s, which is why
+   the counts of 3.19 do not have it: 403 of 1,000 pairs whose bounds are one
+   unit short of their targets, sent from an instant of two decimals; 719 of
+   1,000 from an instant about 1,000 s.
+2. **The same leaves a signal with no bound short of its target**, and says
+   `completed`: 316 of 1,000. One stop is enough.
+3. **Two signals of no duration** have no instant between them, and are halted
+   at a fraction all the same: the one that is not first is left there, far
+   from its target or its bound, and `completed`. The latch sent to 1 mm stands
+   at 0.4.
+4. **A level that two inputs move** is read at a point off their path. With
+   the ring held at its own bound a rounding before the fraction the sleeve is
+   put at, `sleeve - ring` reads above its limit: neither input is past a
+   landing of its own, and the run is refused. With round numbers it is
+   frequent: 6 of the first 98 pairs of one decimal sent half way for
+   `ring - sleeve`, 6 of the first 70 for a part resting against another that
+   meets a wall.
+
+What is built, therefore:
+
+- where the clock stands at the piece's end, the piece is over: every other
+  input stands at its own end, or where the first stop landed in the clock puts
+  it, if one is found (1, 2, 3);
+- no input stands past a landing found for it: the rule of the task;
+- a level several inputs move is read at the point the piece is halted at, and
+  where it is above its limit the piece is drawn back to the last instant at
+  which it is not (4).
+
+### What was built (`simulation/executor.py`)
+
+- `_halted`, called by `Machine._clip_piece` once the earliest stop is found:
+  the first two rules above. Where the clock is short of the piece's end only
+  the second acts, and it moves an input only toward where it came from.
+- a stop is met where the inputs IT reads stand at its landing. The whole
+  point was compared, every other name and the clock included, which is a
+  rounding of another stop's fraction.
+- `_exceeded` and `_drawn_back`: the third rule. An input landed in itself
+  stays at its own bound while the others come back, where every level that
+  reads it is straight along the piece (`Bounded.straight`) and is inside with
+  it there; otherwise all come back together. The instant is found by
+  `far_side_of`, the walk by representable numbers `clip_joint` uses.
+
+There is no tolerance: each comparison is of two numbers for equality or
+order. `_derived` and `_at_instant`, which events use too, are unchanged, and
+so are `clip` and `clip_joint`.
+
+Why nothing a bound forbids is admitted. Each input's place on a halted piece
+is one of: the landing of a bound of its own, which `clip` returns satisfied; a
+place nearer its start than that; or, with the clock at the piece's end, its
+end, where no bound of its own was found on the way to it. Every level several
+inputs move is then read at that very point, and one above its limit draws the
+piece back until none is. The judgement at the end of a run is unchanged and
+raises as before if any of this were wrong; in all the counts below it does
+not raise once.
+
+Each part taken out in turn, `tests/test_machine_bounds.py` and
+`tests/test_machine_corpus.py` on the engine that is left (counted before the
+last test named below was written):
+
+| left out | failures |
+| --- | --- |
+| everything but the task's own rule | 39 |
+| the piece over where the clock is at its end | 18 |
+| no input past a landing found for it (the task's rule) | 27 |
+| a stop met by the inputs it reads | 22 |
+| the piece drawn back | 21 |
+| an input at its own bound staying there meanwhile | 12 |
+| that only where the levels reading it are straight | 0, then 2 |
+| that only where they are inside with it there | 5 |
+
+The straightness was pinned by nothing until
+`test_an_input_a_level_is_flat_in_is_not_carried_back_along_it` was written for
+it: a level the sleeve stops moving a quarter of the way along. Without the
+condition 206 of 1,500 such pairs carry the sleeve back to that quarter, from
+-0.75 to -4.1 in the first; the committed engine refuses the same 206.
+
+### Counted again
+
+The counters of 3.19, the same pairs and seeds:
+
+| | committed | with this task |
+| --- | --- | --- |
+| both half way, 3,000 | 621 `JointRangeError` | 3,000 stopped |
+| two levers, both bounds 1 unit short, 3,000 | 760 | 3,000 stopped |
+| 2 units short | 228 | 3,000 stopped |
+| 3 units short | 211 | 3,000 stopped |
+| 1,000,000 units short | 0 | 3,000 stopped |
+| levers of two decimals, both half way | 617 | 3,000 stopped |
+| a stop in an input and one in the clock, 3,000, each order of declaration | 6 and 6 | 0 and 0; 2,726 with one stop, 274 with two |
+| whole runs of two signals to a kink, 3 of 1,500 | all inside | all inside |
+| 300 paths ending past the kink, twice | at the kink | at the kink |
+
+Those counts ask whether a run raises. The families below ask what it answers:
+statuses, places, that a `completed` signal is at its target, that a `blocked`
+one has a stop, and that all of it is what the same machine answers in exact
+fractions, its limits moved by no more than 10**-12. 1,000 machines a line,
+from 0 s and from an instant of two decimals; the bounds are exact fractions
+rounded once, for the engine's own formula hides the fault.
+
+| both met at one instant | committed, right (0 s / two decimals) | with this task |
+| --- | --- | --- |
+| own and own, half way | 777 / 789 | 1,000 / 1,000 |
+| own and own, at any fraction | 870 / 882 | 1,000 / 1,000 |
+| own and own, one unit short of the end | 778 / 368 | 1,000 / 1,000 |
+| own and own, one to three units short | 909 / 592 | 1,000 / 1,000 |
+| own and own, a million units short | 1,000 / 1,000 | 1,000 / 1,000 |
+| three of their own | 770 / 752 | 1,000 / 1,000 |
+| own, and a signal with no bound | 1,000 / 684 | 1,000 / 1,000 |
+| own, and a sum with it, at a fraction | 974 / 986 | 1,000 / 1,000 |
+| own, and a sum with it, one unit short | 993 / 998 | 1,000 / 1,000 |
+| own, and how far the other is ahead | 943 / 953 | 1,000 / 1,000 |
+| own, and how far it is ahead of the other | 897 / 937 | 1,000 / 1,000 |
+| own, and a sum of two others, at a fraction | 987 / 993 | 1,000 / 1,000 |
+| own, and a sum of two others, one unit short | 999 / 998 | 1,000 / 1,000 |
+| two sums of four inputs | 1,000 / 1,000 | 1,000 / 1,000 |
+| two levels sharing one of three inputs | 983 / 993 | 1,000 / 1,000 |
+| resting against one that meets a wall | 958 / 969 | 1,000 / 1,000 |
+| 0.25 mm from one that meets a wall | 1,000 / 1,000 | 1,000 / 1,000 |
+| resting, beside a third that meets a wall | 944 / 956 | 1,000 / 1,000 |
+| one short of its end, another ending there or later | 823 | 1,000 |
+
+A bent or a squared level beside an input's own bound (a product, the larger
+of two, a sum flat up to a kink, seven laws, 200 machines each half way and at
+the end; not judged by exact fractions): of the 2,647 whose level moves, 44
+`JointRangeError` and 14
+`completed` off their target before, none of either after, and nothing past
+its own bound.
+
+**Not always two stops.** Where the two bounds share an input and the level
+both inputs move is met a rounding before the input's own bound, it halts both
+inputs and the input stands that rounding short of its own bound, which it has
+not reached. Both are `blocked`, inside both bounds, and the run lists one
+stop, on the committed engine as with this task: 328 of 1,000 for a sum from
+0 s, 674 from an instant of two decimals, 888 and 922 for how far the input is
+ahead of the other. `LeadingLevers` of the corpus is one. To list the second
+stop the engine would have to call a bound met from a rounding away, which is a
+tolerance. Two bounds that share no input list both stops in every pair
+counted, whether landed in an input or in the clock.
+
+**What is apart is answered as before.** 2,000 pairs whose stops are a million
+units of the instant apart, and 2,000 machines of one to four inputs and one
+to four slides with limits anywhere on the way: status, place, every field of
+every stop, equal to the last bit on both engines, 4,000 of 4,000.
+
+**The cost.** The six fixtures of `tests/test_machine_cost.py` give every
+counter as on the committed engine, and so do the four paths two signals move
+together that 3.19 counted (8, 2, 5 and 5 bound evaluations). A halted piece
+now evaluates once each level that several moving inputs move and that is not
+itself met there; a piece that is not halted, and a machine whose levels each
+read one moving input, evaluate nothing more. Of the 2,000 random machines
+1,160 have such a level: 27,847 bound evaluations for 26,756 over all of them.
+The 2,000 pairs of two inputs on a slide each: 34,823 on both. `bound_clips`
+is equal machine by machine.
+
+### The corpus
+
+**Red** (`pytest tests/test_machine_corpus.py -q`, the features and machines
+named, the corpus still the committed one), new `OneInstantTest`: 10 failed:
+`test_the_committed_corpus_covers_every_stated_feature` lists the five features
+as missing, and nine say `not enough values to unpack (expected 1, got 0)`, no
+such machine being in it.
+
+**Generator**: five features in `REQUIRED`, read off the published document and
+the records by `_halted_at_one_instant`; nine machines at the end of `CORPUS`,
+13 runs. The first run of the generator refused its own corpus: the first
+machine chosen for "an input another stop would leave short of its own as the
+run ends" loses its stop but stands exactly at its bound. Another pair was
+found that is left short, and `LateLevers` and `LeverAndFree` are made of it.
+
+What the committed engine answers for the same scripts. On the 49 machines the
+corpus had, it answers as recorded, and so does the engine as built.
+
+| machine | recorded | committed engine |
+| --- | --- | --- |
+| `HalfwayLevers` | both `blocked` at their own bounds | `JointRangeError` |
+| `TwinLevers` | both `blocked` at the end of the path | `JointRangeError` |
+| `LateLevers` | both `blocked`, both stops at 4.0 s | the second `completed`, its stop lost |
+| `LeverAndFree` | the free one `completed` at its target | `completed` short of it |
+| `SummedLevers` | both `blocked` | `JointRangeError` |
+| `LeadingLevers` | both `blocked` | `JointRangeError` |
+| `RestingLevers` | both `blocked` | `JointRangeError` |
+| `LiftBesideTwo` | all three `blocked` | `JointRangeError` |
+| `Latches`, 5 and 2.5 | both `blocked` at 2 mm | the second `completed`, partway |
+| `Latches`, 1 and 5 | at 1 mm and stopped at 2 mm | the first `completed` at 0.4 mm |
+
+**Regenerated**:
+
+| | before | after |
+| --- | --- | --- |
+| machines (one scenario each) | 49 | 58 |
+| steps | 267 | 302 |
+| of them runs | 122 | 135 |
+| bytes | 366,607 | 411,426 |
+| SHA-256 | `a07a65269f621b76559cbcae99122f0fa4a55d0ba15d4a40f886890589c54778` | `93c0fa805dc055d67e014ebcca512abe67a0f10674592aad2270179d12cad1d1` |
+
+The file gains 1,892 lines and loses none: the committed text, up to its
+closing brackets, is the beginning of the new one.
+
+**Rewritten**: five tests of `tests/test_machine_corpus.py` leave out, of the
+corpus they ask to be refused, the new machines that carry the feature too.
+What each asserts is unchanged.
+`SignalInventoryTest.test_two_signals_moving_together` (all nine),
+`test_a_halt_of_one_of_two_signals` (`LeverAndFree`, `Latches`),
+`test_a_zero_duration_signal_admitted_and_refused` (`Latches`);
+`RoundedStopTest.test_a_stop_a_rounding_short_of_where_its_signal_is_sent`
+(`TwinLevers`, `LateLevers`, `LiftBesideTwo`),
+`test_a_stop_a_rounding_short_of_the_instant_two_signals_end`
+(`LiftBesideTwo`).
+
+**Green**: `tests/test_machine_bounds.py` and `tests/test_machine_cost.py` 82
+passed, 187 subtests; `tests/test_machine_corpus.py` 79 passed, 565 subtests.
+The simulation suite of the head of `tasks.md`: **1063 passed, 1521 subtests**,
+no failure (1043 and 1368 before). The whole framework suite was not run.
+
+### The page's runtime (read, not changed and not run)
+
+It has the same fault, in `runtime/machine.ts` of the viewer's widget and not
+in `bounds.ts`: `clipPiece` takes the earliest stop by its fraction, puts every
+other name where that fraction does, and compares whole points (`samePoint`)
+to say what is met. `pathOf` has the same loop, so the run that ends with an
+input or a free signal short, and two signals of no duration halted partway,
+are there too. For its task 4.22: `derived` (`path.ts`) and both
+`if (fraction >= 1) return null` of `bounds.ts` are still those of before 3.17
+and 3.19, and `clipPiece` does not tell two stops in one input apart by their
+landings.
+
+## Review of task 3.21 (23 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree.
+
+The engine's change read. `_clip_piece` still finds each stop as before
+(`clip`, `clip_joint`, `_derived` and `_at_instant` are untouched); what
+is new is where the piece is halted. `_halted` moves no input further
+than its own landing, and carries a name to its end only where the clock
+already stands at the piece's end. `_exceeded` and `_drawn_back` only
+take travel away: the piece is drawn back, by the walk every landing
+uses, to the last instant at which no level several inputs move is above
+its limit. Nothing reaches a value its own level was not evaluated at
+and found satisfied. No tolerance.
+
+Run again: the simulation suite of the head of `tasks.md`, 1063 passed,
+1521 subtests, 33 s; the corpus gained 1,892 lines and lost none, its
+digest the one recorded. The Curta on this engine (its worktree
+`unified-model`): its cost gate as recorded, identity and every counter;
+the installed pawl's bench 7 passed, the drive's capture bench 8 passed,
+its machine's tests (`test_curta.py` without the mesh class) 21 passed
+and 52 subtests.
+
+One limit stays, as the builder says: where two bounds share an input
+and are met within a rounding, both signals are `blocked` inside both
+bounds and only one stop is listed. It is recorded in
+`workflow/warts.md`, not triaged. The page's runtime has the fault this
+task removes, and the viewer's task 4.22 is reworded to take it.
+
