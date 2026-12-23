@@ -8,8 +8,9 @@ The counters are a private seam of the executor, off unless a test turns
 them on and imported by no public module. They count work that does not
 depend on the machine the suite runs on -- relations examined, calls to
 the event locator, evaluations of an event level and of a bound level,
-solves, poses -- so the cost of the engine is pinned by numbers a test
-can state exactly, where milliseconds could only be recorded.
+solves, poses, nodes of the published tree -- so the cost of the engine
+is pinned by numbers a test can state exactly, where milliseconds could
+only be recorded.
 
 `TODAY` is what a fixed script of requests on the fixtures of
 `tests/machine_project/` cost the executor when this file was written,
@@ -18,13 +19,17 @@ what the script did. Every later change to the engine is held to those
 numbers by the same script sent as signals and runs.
 """
 
-from machinome.simulation import Sim
+from machinome.simulation import Driver, Sim
 from machinome.simulation.executor import _counting
+from machinome.units.label import Label
 
 from .base import BaseNodeTest
 from .machine_project.clearing import Clearer
 from .machine_project.counter import Counter, KinkedCounter
+from .machine_project.gate import Gate
+from .machine_project.parts import Dial
 from .machine_project.pawl import Pawl, Stroke
+from .machine_project.plays import PlayTrain, Pressed
 from .machine_project.register import Register
 
 
@@ -33,7 +38,7 @@ from .machine_project.register import Register
 COUNTERS = ('requests', 'events', 'commits', 'relations_examined',
             'next_event_calls', 'level_evaluations', 'solves',
             'quadratic_solves', 'kink_cut_calls', 'bound_clips',
-            'bound_evaluations', 'poses')
+            'bound_evaluations', 'poses', 'position_nodes')
 
 
 #: The fixed script: per fixture, the model, the bank it starts from and
@@ -386,3 +391,107 @@ class MotorTest(BaseNodeTest):
                     self.assertEqual(
                         sim.node.shaft.turn.value,
                         float(Fraction(rate) * Fraction(sim.time)))
+
+
+def train(parts, terms):
+    """A machine of `parts` dials turned by one shaft, and the shaft by
+    the crank through a law of `terms` additions: every dial's position
+    is one multiplication over the shaft's whole expression. Its button
+    places no part."""
+    def long(source, target):
+        def law(crank):
+            turned = crank
+            for term in range(1, terms + 1):
+                turned = turned + term
+            return turned
+        return law
+
+    class Train(Pressed):
+        crank = Driver(default=0.0, unit=Label('deg'))
+        shaft = Dial()
+        dials = Dial().repeat(parts)
+
+        crank.drives(shaft.turn, law=long)
+        shaft.turn.drives(dials.turn, ratio=2.0)
+
+    return Train
+
+
+class PositionReadsTest(BaseNodeTest):
+    """What the first signal of no duration asks: which inputs the
+    parts' positions read, each with the first part that reads it."""
+
+    def visited(self, parts, terms):
+        """The nodes of the published tree the first signal of no
+        duration visits."""
+        sim = Sim(train(parts, terms)())
+        with _counting() as counts:
+            sim.signal('button', to=1, duration=0)
+        return counts['position_nodes']
+
+    def test_a_shared_expression_is_visited_once(self):
+        """The shaft's expression, one name and two nodes a term, is
+        visited once whatever the dials over it; a dial adds its own
+        multiplication and ratio."""
+        for parts, terms in ((5, 50), (10, 50), (20, 50), (20, 100)):
+            with self.subTest(parts=parts, terms=terms):
+                self.assertEqual(self.visited(parts, terms),
+                                 1 + 2 * terms + 2 * parts)
+
+    def test_it_is_asked_once(self):
+        sim = Sim(train(5, 50)())
+        sim.signal('button', to=1, duration=0)
+        with _counting() as counts:
+            sim.signal('button', to=1, duration=0)
+            with self.assertRaises(ValueError):
+                sim.signal('crank', to=1, duration=0)
+        self.assertEqual(counts['position_nodes'], 0)
+
+    def test_the_first_part_is_named_for_each_input(self):
+        """The shaft for the crank, though every dial after it reads it
+        too, in the words a refusal has."""
+        sim = Sim(train(3, 4)())
+        self.assertEqual(list(sim._machine._placed().items()),
+                         [('crank', 'shaft')])
+        with self.assertRaises(ValueError) as caught:
+            sim.signal('crank', by=90, duration=0)
+        self.assertEqual(
+            str(caught.exception),
+            "signal('crank', ...) gives duration=0, and the position of "
+            "'shaft' reads 'crank': nothing moves in zero time. Give the "
+            "signal a duration; a signal of zero duration is for an input "
+            "that only triggers events.")
+
+    def test_a_part_reads_what_an_earlier_part_does_not(self):
+        """Three parts over one expression, each with an input of its
+        own beside it: the first part answers for what they share, each
+        for its own, a flexible part among them."""
+        from .flexible_project.spring import Spring
+
+        class Rig(Pressed):
+            lift = Driver(default=0.0, unit=Label('mm'))
+            preload = Driver(default=0.0, unit=Label('mm'))
+            trim = Driver(default=0.0, unit=Label('deg'))
+            first = Dial()
+            spring = Spring()
+            last = Dial()
+
+            lift.drives(first.turn, law=lambda a, b: lambda x: 2 * x + 1)
+            (first.turn & preload).drives(
+                spring.height, law=lambda a, b: lambda x, y: 40 - x - y)
+            (spring.height & trim).drives(
+                last.turn, law=lambda a, b: lambda x, y: x + y)
+
+        self.assertEqual(list(Sim(Rig())._machine._placed().items()),
+                         [('lift', 'first'), ('preload', 'spring'),
+                          ('trim', 'last')])
+
+    def test_a_play_and_a_shared_quotient(self):
+        """A follower reads its source and what the play holds; the
+        gate's shutter reads the crank through an expression its
+        document publishes apart."""
+        self.assertEqual(list(Sim(PlayTrain())._machine._placed().items()),
+                         [('_play0_held', 'y'), ('x', 'y'),
+                          ('_play1_held', 'z')])
+        self.assertEqual(list(Sim(Gate())._machine._placed().items()),
+                         [('crank', 'shutter')])

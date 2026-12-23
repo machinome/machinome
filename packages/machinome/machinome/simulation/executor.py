@@ -102,13 +102,15 @@ def _enter():
 #: evaluations of an event level (two for each solve, which evaluates
 #: the level at both ends of a stretch), solves, the square roots of a
 #: level of degree two, kink cuts, bound clips, evaluations of a bound
-#: level, and poses. Off, each counted site costs one global read.
+#: level, poses, and nodes of the published tree visited to find which
+#: inputs its parts' positions read. Off, each counted site costs one
+#: global read.
 _COUNTS = None
 
 _COUNTERS = ('requests', 'events', 'commits', 'relations_examined',
              'next_event_calls', 'level_evaluations', 'solves',
              'quadratic_solves', 'kink_cut_calls', 'bound_clips',
-             'bound_evaluations', 'poses')
+             'bound_evaluations', 'poses', 'position_nodes')
 
 
 @contextmanager
@@ -4561,19 +4563,25 @@ def _position_reads(root, machine):
     where the play holds it. A colour a state chooses is not a position,
     and is not read; nor is what a rate has carried, its `travel`: an
     input read only by a rate law changes the part's speed and not where
-    it stands."""
+    it stands.
+
+    Each node of the published graph is visited once, however many
+    expressions share it: a name below a node already visited was found
+    there, for the same part or for one before it, and the first part is
+    the one a name is given."""
     from machinome.core.serializer import serialize_node, symbolic_document
 
     with symbolic_document(root, machine, travel=False):
         tree = serialize_node(root, lambda node: None, graph_values=True)
     found = {}
+    seen = set()
 
     def walk(entry, path):
         names = set()
         for operation in entry.get('operations', ()):
-            _names_in(operation, names)
+            _names_in(operation, names, seen)
         if 'flexible' in entry:
-            _names_in(entry['flexible'].get('params', {}), names)
+            _names_in(entry['flexible'].get('params', {}), names, seen)
         for name in sorted(names):
             found.setdefault(name, '.'.join(path) or type(root).__name__)
         for child in entry.get('children', ()):
@@ -4583,18 +4591,24 @@ def _position_reads(root, machine):
     return found
 
 
-def _names_in(value, found):
-    """Every free name of every expression inside `value`, a published
-    value made of numbers, expressions, lists and mappings."""
+def _names_in(value, found, seen):
+    """Add to `found` the free names of every expression inside `value`,
+    a published value made of numbers, expressions, lists and mappings,
+    that are not below a node of `seen`, and to `seen` every node
+    visited."""
     node = symbolic(value)
     if node is not None:
-        found.update(free_names(node))
+        before = len(seen)
+        found.update(item.text for item in postorder([node], seen)
+                     if item.kind == 'name')
+        if _COUNTS is not None:
+            _count('position_nodes', len(seen) - before)
     elif isinstance(value, (list, tuple)):
         for item in value:
-            _names_in(item, found)
+            _names_in(item, found, seen)
     elif isinstance(value, dict):
         for item in value.values():
-            _names_in(item, found)
+            _names_in(item, found, seen)
 
 
 ##############################################

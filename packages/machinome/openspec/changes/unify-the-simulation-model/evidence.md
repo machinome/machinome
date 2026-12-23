@@ -4277,3 +4277,192 @@ of both (`runtime/bounds.ts`, the viewer's task 4.22), which the corpus
 does not tell apart today. Recorded and not made a task: a stretch flat
 only because two slopes cancel still stops early where the level halfway
 itself reads above its limit, and curing it would need a tolerance.
+
+## 3.20 The first signal of no duration visits a shared expression once
+
+On the bench at `3db0100e`. The nodes are counted by a counter of
+`_counting` of their own, `position_nodes`, counted in `_names_in`: none of
+the twelve before it is touched, and it stands at zero for any run or signal
+that asks nothing.
+
+**The machine of the test** (`train(parts, terms)` in
+`tests/test_machine_cost.py`): a crank turns a shaft through a law of
+`terms` additions, the shaft turns `parts` dials, and a button that places
+no part is sent the signal. The shaft's expression is `1 + 2 * terms`
+nodes; a dial adds its multiplication and its ratio.
+
+**Red**, with the counter over the committed walk
+(`pytest tests/test_machine_cost.py -q`): 4 failed, 11 passed, 26 subtests,
+the four being the sizes of `test_a_shared_expression_is_visited_once`:
+
+    AssertionError: 616 != 111     (5 dials, 50 terms)
+    AssertionError: 1131 != 121    (10 dials, 50 terms)
+    AssertionError: 2161 != 141    (20 dials, 50 terms)
+    AssertionError: 4261 != 241    (20 dials, 100 terms)
+
+`(parts + 1) * (1 + 2 * terms) + 2 * parts` before,
+`1 + 2 * terms + 2 * parts` after. On 800 dials over 1,000 terms: 1,604,401
+nodes and 0.71 s before, 3,601 nodes and 0.06 s after, the tree's own
+serialization, which is not changed, included in both times.
+
+**Built.** `postorder` (`expression_graph.py`) takes the set of nodes
+already visited from a caller that walks one graph in several calls; left
+out, it is as it was. `_position_reads` keeps one such set for the whole
+tree. A name below a node already visited was found there, for the same part
+or for one before it in the walk, and a name keeps the first part it is
+given: so what is not walked again could add nothing.
+
+**What it answers is unchanged.** Compared as ordered lists of
+`(input, part)`, so the order the names are found in too:
+
+| compared | how | result |
+| --- | --- | --- |
+| every class of `tests/machine_project/` and `tests/flexible_project/spring.py` a simulation can be built over, 101 of them, 75 with an answer that is not empty | the answers written to a file on the committed walk and again after | the two files are identical, byte for byte |
+| every machine the simulation suite builds a `Sim` over: 939 machines of 168 classes, 782 not empty, 39 with a play, one with a flexible part | after each test, both walks over the same machine, by a plugin kept out of the repository | no difference |
+
+Three that differ in kind are held by tests, which passed on the committed
+walk as well: `Rig`, in the test, where a flexible spring is the first part
+to read `preload` and shares the expression before it
+(`test_a_part_reads_what_an_earlier_part_does_not`); `PlayTrain`, whose
+follower `y` is named for `x` and for what the play holds, and `Gate`, whose
+document gives the crank to the shutter only through a binding
+(`test_a_play_and_a_shared_quotient`). The refusal is compared whole, word
+for word, in `test_the_first_part_is_named_for_each_input`; and
+`test_it_is_asked_once` counts no node for the second signal.
+
+**Green**: `tests/test_machine_cost.py` and `tests/test_expression_graphs.py`
+26 passed, 54 subtests; the counters recorded in `TODAY` as they were. The
+simulation suite, run with that plugin: 1028 passed, 1272 subtests. The
+Enigma was not run: its two minutes are the project's to measure again.
+
+## 3.19 Stopped: the halfway reading alone does not put the joint path right
+
+Not done, and nothing of it is in the tree: no engine line, no test, no case
+of the corpus. The task takes the joint path to be cured by the check 3.18
+gave `_crossed`; its assignment says to stop where that check alone does not
+suffice. It does not. What follows was measured with the edits applied in
+memory to the bench's own source, on the bench at `3db0100e` with 3.20.
+
+**The red is as the task says.** On `Seated` with the dial turned by the sum
+of two inputs, both signalled over a second (2 and 1, 4 and 1, 1.25 and 1.25,
+5 and 5, each way): both `blocked`, nothing admitted, the stop at the run's
+start. On `Pinned` the same way, the carriage one unit in the last place
+above its bound, the narrow pin is passed: 2 and 1 are stopped at a sum of
+2.5, the wall; 1.25 and 1.25 complete.
+
+**The halfway reading cures that**, in `_crossed_joint` as in `_crossed`:
+
+    where = low + (high - low) * (threshold - below) / (above - below)
+    if kinks:
+        halfway = plan._substituted(walk, steps, (where + high) / 2.0,
+                                    branches)
+        if halfway <= threshold:
+            return high
+    return where
+
+`clip_joint` called directly on 3,000 random paths a profile, two inputs
+moving, checked with `fractions.Fraction`; "early" is stopped more than 1e-9
+of the path before the exact level is 1e-12 above its limit, "passed" is
+admitted beyond that point:
+
+| profile | the bench | with the halfway reading |
+| --- | --- | --- |
+| three ramps, flat exactly at the limit before the first | 330 early | none |
+| three ramps from any start | 103 early | none |
+| a pin 0.001 to 1 degree long and a ramp, the carriage at its limit | 768 early, 352 passed the pin | none, none |
+| the same, one unit above its limit | 649 early, 452 passed the pin | none, none |
+| of degree two, flat up to a jump and a product of two inputs past it | none | none |
+| of degree two, the same from any start | none | none |
+| of degree two with no jump | 2 early | 2 early |
+
+**Degree two needs no such reading.** A level of degree two holds no kink
+(`_degree` refuses one), and a polynomial flat along a stretch is flat
+everywhere, so it can only rise from a flat stretch at a jump, where the path
+is already cut. The two early stops are not flat: both rise from the start of
+the path, with a slope so small that the exact level is 1e-12 above its limit
+only a millionth of the way along.
+
+**What it does not cure.** `clip_joint` ends with `if fraction >= 1.0: return
+None`, the comparison 3.17 took out of `clip`. "3.18" above says it has no
+such twin because the clock is never negative; that is wrong. From an instant
+whose last place is finer than that of the path's end, the distances to the
+end and to the number before it can round to one:
+
+    (1.7500000000000004 - 0.5000000000000003)      1.25
+    (nextafter(1.7500000000000004, 0) - 0.5000000000000003)      1.25
+
+The stop is then taken for none, and the run is refused at its end with
+`JointRangeError`. It needs no flat stretch and is there today. A bound one
+unit in the last place short of the sum of two targets, 1,500 runs each:
+
+| sent at | over | refused with `JointRangeError` |
+| --- | --- | --- |
+| 0 s | 0.10 to 3.00 s | none |
+| 0.01 to 3.00 s, two decimals | 0.10 to 3.00 s, two decimals | 14 |
+| any instant under 1 s | 1.01 to 1.99 s, two decimals | 44 |
+
+One of the 14: a run of 1.11 s, then `ring` from -3.1811 to 4.5534 and
+`sleeve` from -7.6438 to 2.7118 over 2.68 s, their sum bounded at
+`math.nextafter(4.5534 + 2.7118, -math.inf)`. A duration of exactly one
+second hides it: the distance is then a power of two and exact.
+
+**The two meet on a flat stretch**, where a path ends a rounding past the
+kink. 300 paths on the two-input `Seated` ending at
+`math.nextafter(PLAY, math.inf)`, the clock starting at 0.5000000000000003 s:
+
+| | stopped at the kink | nothing admitted | `JointRangeError` |
+| --- | --- | --- | --- |
+| the bench | 140 | 146 | 14 |
+| the halfway reading alone | 279 | 0 | 21 |
+| and the landing compared with the end | 300 | 0 | 0 |
+
+So the halfway reading alone turns seven answers that admit too little into
+refused runs. From 0 s it stops all 300 at the kink.
+
+**What would put it right**, not applied because it is more than the check
+the task names: 3.17's own comparison, in `clip_joint`,
+
+    if landing >= stop:
+        return None
+
+in place of the rounded fraction. No tolerance. With both edits in memory the
+simulation suite is as without them (1028 passed, 1272 subtests, the cost
+counters as recorded), as it is with the first alone, and the five tests
+drafted for the task pass (17 failures and subtest failures on the bench, one
+with the first edit alone: the path above).
+
+**The corpus** is not begun. Its cases for two signals wait on this, and the
+viewer's task 4.22 waits on one corpus with all of them; regenerated now it
+would be regenerated again. It stands at 44 machines, 236 steps, SHA-256
+`6454f3056637ceffa13102633cf98975897d7e83f542e25264710d5d497ce774`. The
+viewer's `clipJoint` holds the same `fraction >= 1` (`runtime/bounds.ts`),
+which its task does not name.
+
+## Review of task 3.20, and what 3.19 is given (23 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree.
+
+**3.20.** The change read: `postorder` takes the nodes already visited,
+`_position_reads` keeps one such set for its whole walk, and the set
+holds the nodes themselves, so none is freed and met again under another
+identity while the walk lasts. A name below a node already visited was
+given to the part whose walk visited it, which is that part or one before
+it, so `setdefault` answers as before. The simulation suite of the head
+of `tasks.md`: 1028 passed, 1272 subtests, 30 s. The Curta's cost gate on
+this engine (its worktree `unified-model`, `_build-scratch/m2.py`): the
+machine's identity and every recorded counter as before, the new counter
+at 0, a stroke of the crank asking no such question. The Enigma's two
+minutes are measured in its own worktree once its environment holds this
+commit, and recorded there.
+
+**3.19.** The builder's stop is right, and so is what it found: the
+check the task named does not suffice. `clip_joint` is to compare the
+landing with the end of the piece itself, as 3.17 gave `clip`
+(`if landing >= stop: return None`). That is no tolerance: a landing
+short of the end is a stop however near, and the two instants are
+compared as they are. Task 3.19 is reworded to say so, and its
+assignment written again
+(`assignment_3_19b.md` of the workspace's build folder, with the
+builder's drafts kept beside it). The viewer's task 4.22 follows the
+same line in `clipJoint`.
+

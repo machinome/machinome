@@ -460,7 +460,7 @@ How to read these tasks:
       signal, and the same for two together; the corpus regenerated, the
       cost counters as recorded.
 
-- [ ] 3.20 Found by the Enigma's keys (`workflow/warts.md`, 23 December
+- [x] 3.20 Found by the Enigma's keys (`workflow/warts.md`, 23 December
       2026). Red, in `tests/test_machine_cost.py`: a machine of many
       parts whose positions share one long expression is sent its first
       signal of no duration, and the nodes visited to find which inputs
