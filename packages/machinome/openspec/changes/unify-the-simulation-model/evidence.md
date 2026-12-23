@@ -4997,3 +4997,380 @@ bounds and only one stop is listed. It is recorded in
 `workflow/warts.md`, not triaged. The page's runtime has the fault this
 task removes, and the viewer's task 4.22 is reworded to take it.
 
+
+## A run is not refused where the same run in pieces is not (23 December 2026)
+
+On the bench `WTs/unified-model-runs`, cut from `unified-model` at
+`c1a9de02`. Ordered beside `tasks.md`, which does not list it.
+
+### Red
+
+On a copy of the calculators' Poleni in the scratchpad, by the kept
+script: one signal of nine turns as one run of 54 s raises
+`JointRangeError`, `Register_and_carry.Units.weight.rise` ending at
+175.58 mm for a bound of 146, "Split the request at that event"; nine runs
+of 6 s end `blocked` at 146.0, at 36.73909132586961 s, the drive at
+7964.345479552177.
+
+The cause: every stop of a run was located over the bank the run started
+from. A turn completed inside the run changes a state the weight's height
+reads, the stop is not where it was looked for, and the judgement at the
+run's end finds the weight past it.
+
+Two small machines of the framework's tests, `tests/machine_project/winder.py`:
+`Winder` (a weight wound 10 mm in each turn, the turns a state, the thread
+42.5 mm) and `Shutter` (a crank closes and opens a limit a slide runs to).
+`tests/test_machine_long_run.py`, 15 tests, on the engine before the
+change:
+
+    pytest tests/test_machine_long_run.py -q
+    machinome.motion.joints.JointRangeError: weight: ... high bound of 42.5 mm, and the run sim.run(8) ends with it at 80.0 ...
+    machinome.motion.joints.JointRangeError: slide: ... high bound of 3.0 mm, and the run sim.run(1.0) ends with it at 8.0 ...
+    AssertionError: {'crank': ('completed', 360.0), 'feed': ('completed', 8.0)} != {'crank': ('completed', 360.0), 'feed': ('blocked', 3.0)}
+    21 failed, 4 passed, 8 subtests passed     (the failed subtests counted)
+
+The third is the same fault without a refusal: where the limit has opened
+again by the run's end, the long run carried the slide through it.
+
+### Built
+
+`machinome/simulation/executor.py`:
+
+- an event that changes a state a stop reads has that stop read again,
+  over the bank the event left (`_Level.after`, `Machine._read_again`), and
+  the first place the rest of the path meets one is kept (`_first_met`); a
+  later event reads again, so a limit that opens before the part comes to
+  it halts nothing. Where the machine comes to that place the path ends and
+  goes on as after any stop (`_cut_short`). An event that changes no state
+  a stop reads costs nothing (`_bound_states`);
+- a stop located where the run starts stays where it is. So a run none of
+  whose events moves a stop nearer is what it was, to the last bit;
+- the path is a list of `_Piece`, each with the stops met where it ends and
+  the inputs that stop moving there, in place of five lists kept in step;
+- `_commit_out_of_range` no longer says to split the run. It is raised only
+  where an event itself leaves a part outside its range, which shorter runs
+  do not avoid, and its message says so.
+
+**The page's runtime had the same fault** (`runtime/machine.ts`,
+`runtime/bounds.ts`): a new `runtime/long-run.test.ts`, 6 tests on
+the two machines' documents, 5 failed on the sources before the change
+with the same refusals. A page meets it where it opens at an instant, one
+run from rest. Corrected function for function: `levelAfter`, `readAgain`,
+`firstMet`, `cutShort`, `reachedOn`, `arrived`.
+
+### Green
+
+    pytest tests/test_machine_long_run.py     15 passed
+    the simulation suite of the head of tasks.md     1078 passed, 1564 subtests passed
+    npx --no-install vitest run src/runtime     16 files, 330 tests passed
+    tsc --noEmit, and -p tsconfig.app.json     clean
+
+`tests/test_machine_cost.py`: every counter at its record. The corpus, the
+framework's and the page's replay of it: unchanged. The guard against a
+machine that never settles: its tests untouched and green. The Poleni: the
+run of 54 s answers what the nine runs answer, digit for digit.
+
+Random machines, in the scratchpad:
+
+- 1,500 runs on the engine before and after: 1,349 equal to the last bit
+  (112 refused by both), 116 refused before and run now, 35 another answer
+  (a part halted at a limit it was carried through before);
+- 700 runs of 2 s against the same in 512 pieces: before, 5 refused where
+  the pieces are not; now, none;
+- 3,004 runs on both engines, this one and the page's: every bank, event,
+  stop, status and refusal equal to the last bit, and the counters
+  `events` and `bound_clips` equal.
+
+### Where a long run and its pieces still differ
+
+- **A limit an event OPENS.** The long run is halted where the limit stood
+  when the run began; its pieces go on (`Gate`: 300 admitted for 1000).
+  ADR-126 decided it, `test_the_gate_shows_the_coarseness_of_one_clip_per_request`
+  pins it as deliberate and the corpus records it. Left as it is; 4 of the
+  700 runs above. Nothing is refused by it.
+- **An event that itself leaves a part outside**, brought back inside by
+  its signal before the run ends: the long run is judged at its end and
+  stands; a piece that ends between is refused. 59 of the 700. As before.
+
+### Texts that say otherwise now
+
+Not changed, for the session: that the stops are read once per run and not
+again between events is written in ADR-126, in `docs/architecture.md` (the
+paragraph before "Nothing stops a clock"), in the studio's skills
+`machinome-api` ("The clip is computed ONCE") and `machinome` ("A request
+is the unit"); the viewer's spec says of the threshold that it is read
+ONCE. The simulation spec's "The halt" does not say what an event inside
+the run does to a stop.
+
+## An event on the edge a run ended on is found by the run that leaves it (23 December 2026)
+
+On the same bench, after the section above.
+
+### Red
+
+`strict_departure.py` on the engine as it was: 0 events of 1 in each of the
+nine cases. The wheel stands at 0.5, where `ceil(-wheel - .5)` reads -1.
+The engine asked for the far side of a surface a path starts on at the
+next representable value only; `-wheel - .5` at the value next to 0.5 still
+rounds to -1, so the surface was taken as already passed.
+
+New machines, `tests/machine_project/edges.py`, and
+`tests/test_machine_edges.py`, 8 tests: the nine cases; the event found
+once, and once in each of three more goings and returns; two inputs that
+leave the edge together, where the event lands in the clock; a run that
+ends before the level has left the rounding of its edge; the switch of a
+motor's rate; and the surface touched and not crossed (nine cases), crossed
+by the next run, and stood on.
+
+    pytest tests/test_machine_edges.py -q
+    AssertionError: 0 != 1
+    AssertionError: 0.0 != 100.0 within 9 places (100.0 difference)
+    23 failed, 7 passed, 16 subtests passed     (the failed subtests counted)
+
+The second is the fault where a motor's rate switches at the edge
+(`10 * (wheel + .5 < 1)`): the switch was lost and the fan stood still for
+the whole run, 0 degrees for 100. With two inputs, landed in the clock, the
+event was lost in every case that began at 0 s.
+
+**The page lost the same events.** `runtime/edges.test.ts` in the viewer's
+suite, 38 tests on the same documents: 22 failed on the sources as they
+were, the nine cases, four of the nine with two inputs, and the nine of
+the motor.
+
+### Built
+
+`Committing._first_rising` and `_first_rising_joint` in
+`machinome/simulation/executor.py`; `nextEvent` and `nextEventJoint` in the
+viewer's `runtime/events.ts`, the same way. Where the next representable
+value reads the branch the path starts in, the branch is read once more
+further on, half way to the next crossing or at the path's end where there
+is none. Another branch there is an event of this path, landed by the walk
+every landing uses, from the start. The same branch is a surface already
+passed, or one the run has not left yet, which the next run finds.
+
+The added reading is made only where a value of the level beside the
+surface reads a higher branch (`_may_leave`, `mayLeave`), which is told from
+the surface and evaluates no level: a `floor` or a `>=` reads its highest
+branch on the surface. No tolerance is added.
+
+### Green
+
+    strict_departure.py          1 event of 1, nine times
+    pytest tests/test_machine_edges.py      8 passed, 38 subtests passed
+    npx --no-install vitest run src/runtime/edges.test.ts      38 passed
+
+`tests/test_machine_cost.py` at its records and the viewer's
+`counters.test.ts` green: no recorded counter moved. In the scratchpad:
+
+- 1,956 runs that end on a surface of a random straight level or leave it,
+  one input or two: the events against how far the level's own branch rose.
+  Before, 62 were wrong; now none, nor in 9,852 more;
+- 5,912 runs of the machines of `edges.py` and of `Ceiling` on both
+  engines: banks, events and statuses equal to the last bit, and the five
+  counters compared equal.
+
+### A record this moves: the corpus's `Ceiling`
+
+One test is red in each suite, and the record was not changed:
+
+    tests/test_machine_corpus.py  CorpusReplayTest.test_the_framework_reproduces_its_own_corpus
+    AssertionError: 2 != 1 : Ceiling step 1 {'run': 1.0}
+    src/runtime/machine-corpus.test.ts  "replays Ceiling": expected 2 to be 1
+
+`Ceiling` counts at `ceil(crank / 360)` and starts at 0, on the edge: 0
+there and 1 past it. Its step from 0 to 1 is at 8.94e-322, the first value
+whose 360th part is not rounded to 0, hundreds of values past the start. It
+is this same fault, which 1.4 above found, recorded and left for the
+session. The run by 500 now commits two events, at 8.94e-322 and at
+360.00000000000006, and the count ends at 2 for 1; by 1 and then by 499
+also gives 2. No rule was found that gives the nine cases and leaves this
+one out, short of a threshold on how small a step counts, which would be a
+tolerance.
+
+The generator, run into the scratchpad, changes `Ceiling` and nothing else:
+one commit added and the count 2 for 1 in two places, SHA-256
+`bbd1326b2a9effcdb974a23d6827a7729fbd87ca93aefabc7e39e98135f6c5e6`. Against
+that file the framework's replay passes and so does the viewer's, but for
+its pins: 411,724 bytes for 411,426, the digest, and 2,743 recorded numbers
+for 2,740 in two places. To take it: `tools/generate_machine_corpus.py`, the copy
+to the viewer's `src/machine-corpus.json`, and those pins in
+`machine-corpus.test.ts`.
+
+In the projects' sources (read, not run) `ceil` states an event in the Enigma,
+whose law is kept clear of the half on purpose, and in the Lumiere of 1896,
+which starts off its surface; the comparisons were not searched.
+
+### Texts that say otherwise now
+
+Not changed, for the session: the simulation spec, "A run solves its path
+event by event", point 2, last sentence ("the far side asked for at the
+next representable value the path reaches"), and the entry of
+`workflow/warts.md` on `Ceiling`.
+
+## A machine at rest costs a page nothing but its clock (23 December 2026)
+
+On the same bench, after the two sections above. The page's runtime only.
+
+### Measured
+
+A frame at rest is one run of the frame's seconds with nothing on its way.
+On the corpus's documents, in Node, the runtime alone, a run of 1/60 s
+(medians of 21 series of 300, after 3,000 runs, on a host shared with
+other work):
+
+| machine | bounds | before | now |
+| --- | --- | --- | --- |
+| `Soroban` | 8 | 44.2 us | 0.26 us |
+| `Calculator` | 3 | 15.0 us | 0.40 us |
+| `Gate` | 2 | 12.7 us | 0.31 us |
+| `Counter` | none | 4.0 us | 0.73 us |
+| `Joint`, whose events read the time | none | 33 us | the same work |
+
+And a whole frame of the mounted viewer (jsdom, three.js's renderer
+replaced by one that draws nothing), `Soroban` with its bounds repeated in
+the document to stand for a larger machine:
+
+| bounds | before | now |
+| --- | --- | --- |
+| 8 | 70 us | 4.8 us |
+| 40 | 260 us | 3.5 us |
+| 160 | 884 us | 2.4 us |
+
+884 us is what the Leibniz's builder measured on a page, 0.7 to 0.9 ms.
+The projects themselves were not run.
+
+**Where the time goes: the stops.** By V8's profiler, of the 812 us a run
+takes with 160 bounds, 642 are in `levelReading`, which reads where each
+bounded part stands and how far from its bound, and 124 in `judgedRun`,
+which reads each again at the end. Three expressions a bound a run,
+whatever moves: nothing did. The committing relations cost nothing at
+rest, unless one reads the time. The time grows with the number of bounds,
+whether or not anything is asked.
+
+### Red
+
+`runtime/rest.test.ts`, 62 tests on the corpus's 58 machines, counting
+every expression the runtime evaluates:
+
+    npx --no-install vitest run src/runtime/rest.test.ts
+    Soroban: a frame moves the clock and evaluates nothing → expected 1536 to be +0
+    Calculator: ... → expected 576 to be +0
+    Tests  30 failed | 32 passed (62)
+
+in 64 frames each, on every machine with a bound and no event on the time.
+
+### Built
+
+Six lines at the head of `runTo` (`runtime/machine.ts`): with no signal on
+its way, none to list as ended since the last run, and no event level that
+reads the clock, the run moves the clock, poses and answers an empty run.
+A stop cannot read the clock, a document whose stop does being refused at
+load, so each stands as the last run left it. The pose is made as before,
+so a part a motor turns, which stands by the time, still moves.
+
+What the tests show goes on, and why it is safe:
+
+- the nine machines of the corpus whose events read the time, named in the
+  test, evaluate in every frame, and `Joint` fires its beats at 0.5 and
+  1 s with nothing asked;
+- a signal on its way keeps the machine going until the frame it ends in,
+  and the frame after it lists nothing and evaluates nothing;
+- a signal ended between two runs is still listed `cancelled` by the next;
+- the first frame after a signal, and the 39 after it, answer and evaluate
+  exactly what they do on a machine that made one run in place of the
+  frames at rest (`Gate`, its bound met on the way).
+
+What it does not touch: a frame while anything is on its way reads every
+bound, as before, and so does a machine whose events read the time. The
+framework's `sim.run` reads them too with nothing on its way; it is called
+once and not sixty times a second, and was left.
+
+### Green
+
+    npx --no-install vitest run src/runtime/rest.test.ts      62 passed
+    counters.test.ts      green, every record as it was
+
+## The suites after the three corrections of runs (23 December 2026)
+
+On the bench `WTs/unified-model-runs`, with everything above in the tree:
+
+    the simulation suite of the head of tasks.md
+      1 failed, 1086 passed, 1601 subtests passed
+    npx --no-install vitest run      (the widget's suite)
+      1 failed, 2057 passed (2058)
+    tsc --noEmit, and -p tsconfig.app.json      clean
+    pytest tests      (the viewer's Python and browser tests, on the bundle
+                       made again by currency.ensure_current())
+      305 passed, 14 skipped, 285 subtests passed
+    pytest tests      (the framework's whole suite, once)
+      6 failed, 5248 passed, 35 skipped, 19194 subtests passed
+
+The one failure of the first two is `Ceiling`, above. Of the six of the
+last, it is one; three (`test_material_declaration.StepTest`) read
+`tests/step_project/two_products.step`, which git ignores and
+`test_step_node.py` writes later in the same run, so they fail the first
+time in a checkout that never ran it (run again after: that file's 46
+passed); two (`test_tutorial_counter`) build chapters 7 to 9 of the
+tutorial, still written in the earlier form (`Time.running()`,
+`Sim(..., dt=)`). None of the five is about a run's path or events; they
+were not run on the engine before the change.
+
+## Review of the three corrections of runs (23 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree on
+the bench `WTs/unified-model-runs`.
+
+**The corpus's `Ceiling` is taken.** `ceil(crank / 360)` is 0 at 0 and 1
+past it, and a run by 500 ends at 2: the two events the engine now commits
+are the right count, and the one event recorded before was the fault this
+work corrects, which task 1.4 had found and left. Regenerated by me with
+`tools/generate_machine_corpus.py`: 411,724 bytes, SHA-256 `bbd1326b…`, as
+the builder's scratch copy; compared machine by machine with the file
+before, `Ceiling` is the only one of the 58 that differs. Copied to the
+viewer's `src/machine-corpus.json` byte for byte, and the pins of
+`machine-corpus.test.ts` moved with it: the size, the digest
+(`3a276cac…`), and 2,743 recorded numbers for 2,740 in two places.
+
+**Run again by me**, the host's load between 2 and 6:
+
+- the kept reproduction `strict_departure.py`: 1 event of 1 in its nine
+  cases;
+- `tests/test_machine_long_run.py`, `test_machine_edges.py`,
+  `test_machine_cost.py`, `test_machine_corpus.py`: 113 passed, 676
+  subtests;
+- the simulation suite of the head of `tasks.md`: 1086 passed, 1602
+  subtests, none failed;
+- the viewer's `machine-corpus`, `edges`, `long-run`, `rest` and
+  `counters` tests: 205 passed; its whole suite: 78 files, 2058 passed;
+  both type checks clean.
+
+**Not run again**: the Poleni's run of 54 s on the scratch copy, the
+random comparisons of the two engines, the measures of a frame at rest,
+the framework's whole suite, the viewer's Python and browser tests (run
+after the two benches are joined).
+
+**What a run now does, against what was decided before.** ADR-126 reads
+every stop once, where the request starts, and tells a project that needs
+more to split its request. With time running nobody splits a run: a page
+runs frame by frame and a test runs to a late instant, and ruling 20 says a
+run is never refused for being long. A stop that an event of the run moves
+NEARER is therefore read again and halts the part in the same run; the
+refusal that said to split is gone. A stop that an event moves AWAY is
+still read where the run began (`Gate`, 300 for 1000), because ADR-126, a
+test and the corpus hold it so and no project has met it; a page, which
+runs in frames, already goes on through such a gate. That asymmetry is
+left as a finding and is the pilot's to rule if a project meets it.
+
+**Texts to bring in line when the change's documents are closed**, none
+changed here: ADR-126 ("NOT recomputed between events", "splits the
+request"); `docs/architecture.md`, the paragraph before "Nothing stops a
+clock"; the studio's skills `machinome-api` ("The clip is computed ONCE")
+and `machinome` ("A request is the unit"); the simulation spec, "A run
+solves its path event by event", point 2, last sentence; the viewer's spec,
+"threshold ONCE"; the entry on `Ceiling` in `workflow/warts.md`.
+
+**Before the branch is taken into `unified-model`**: the projects already
+moved are run on it (an event on an edge a machine starts on now fires as
+the machine leaves it, which a project's law may never have met), and the
+Curta's cost is read again.
+

@@ -28,7 +28,7 @@
 // came back.
 
 import {
-  clip, clipJoint, drawnBack, exceeded, levelReading, movesWith,
+  clip, clipJoint, drawnBack, exceeded, levelAfter, levelReading, movesWith,
   tooManyStopsAtOnce,
 } from './bounds';
 import type {
@@ -242,9 +242,44 @@ function shown(value: unknown): string {
  * duration in seconds. */
 type Prepared = [string, ManifestDriver, number, number, number];
 
-/** One piece of a run's path: the point it starts at, the point it ends
- * at, and the inputs whose signals are on their way along it. */
-type Piece = [Point, Point, string[]];
+/** One straight piece of a run's path: the point it starts at and the one
+ * it ends at; the inputs whose signals are on their way along it, and those
+ * that stop moving where it ends; the stops met there, and the inputs they
+ * halt, each where it is halted (`_Piece`). */
+interface Piece {
+  first: Point;
+  last: Point;
+  moving: string[];
+  ending: Set<string>;
+  stops: Stop[];
+  halted: Map<string, number>;
+}
+
+const pieceOf = (first: Point, last: Point, moving: string[]): Piece => ({
+  first, last, moving, ending: new Set(), stops: [], halted: new Map(),
+});
+
+/** The earliest stop on a piece: the point it halts the piece at, each
+ * constraint met there, and the inputs halted (`clipPiece`). */
+type Reached = [Point, Met[], string[]];
+
+/** Where a run's path first meets a constraint as an event of the run left
+ * it: the piece, by its place in the path, and the stop. */
+type Cut = [number, Reached];
+
+/** The point the machine comes to on the piece `at` of `path`: its end, or
+ * `cut` where that is on it (`_reached`). */
+function reachedOn(path: Piece[], at: number, cut: Cut | null): Point {
+  return cut !== null && cut[0] === at ? cut[1][0] : path[at].last;
+}
+
+/** Take out of `motions` every signal that has arrived by `instant`
+ * (`_arrived`). */
+function arrived(motions: Map<string, Signal>, instant: number): void {
+  for (const [inputId, signal] of [...motions]) {
+    if (signal.ends <= instant) motions.delete(inputId);
+  }
+}
 
 /** A stop found on a piece: the fraction of the piece it is, the name it
  * landed in, its landing there, signed so that the lesser is the nearer,
@@ -326,6 +361,10 @@ MachineRuntime & SignalsAndRuns {
   const memory = new Set(machine.memory);
   /** Whether anything keeps memory a run captures. */
   const memorised = machine.rates.length > 0 || machine.plays.length > 0;
+  /** Every state some constraint reads: an event that changes none of them
+   * leaves every stop of its run where it was located. */
+  const boundStates = new Set(machine.bounds.flatMap(
+    (bound) => bound.names.filter((name) => name in machine.states)));
 
   /** Capture into `after`, at `instant`, every motor whose rate's course
    * changes there: whose rate reads an input of `inputs`, a signal on
@@ -767,7 +806,7 @@ MachineRuntime & SignalsAndRuns {
    * at is met there, and no level is above its limit at it, those several
    * inputs move included (`_drawn_back`). */
   const clipPiece = (levels: LevelReading[], point: Point, target: Point):
-  [Point, Met[], string[]] | null => {
+  Reached | null => {
     const moving = Object.keys(target).filter(
       (name) => name !== CLOCK && target[name] !== point[name]);
     const found: Halt[] = [];
@@ -856,19 +895,23 @@ MachineRuntime & SignalsAndRuns {
   /** One straight piece from `point` toward `target`, clipped at the
    * first stop on it (`Machine._piece`). */
   const piece = (levels: LevelReading[], point: Point, target: Point,
-                 motions: Map<string, Signal>, pieces: Piece[],
-                 stops: Stop[], halted: Map<string, number>): Point => {
+                 motions: Map<string, Signal>, path: Piece[]): Point => {
     const moving = [...motions.keys()];
     const reached = levels.length > 0
       ? clipPiece(levels, point, target) : null;
-    if (reached === null) {
-      if (!samePoint(target, point)) pieces.push([point, target, moving]);
-      return target;
-    }
-    const [landed, met, names] = reached;
-    for (const [level, read, held] of met) {
-      const { bound } = level;
-      stops.push({
+    const landed = reached === null ? target : reached[0];
+    if (!samePoint(landed, point)) path.push(pieceOf(point, landed, moving));
+    if (reached !== null) halt(path[path.length - 1], reached, motions);
+    return landed;
+  };
+
+  /** Write down the stops `reached` (`clipPiece`), which halt the machine
+   * where `ended` ends, and take the inputs they halt out of `motions`
+   * (`_Piece.halt`). */
+  const halt = (ended: Piece, [landed, met, names]: Reached,
+                motions: Map<string, Signal>): void => {
+    for (const [{ bound }, read, held] of met) {
+      ended.stops.push({
         coordinate: bound.coordinate,
         side: bound.side,
         bound: evaluateExpression(machine, bound.bound, held),
@@ -879,51 +922,52 @@ MachineRuntime & SignalsAndRuns {
     }
     for (const inputId of names) {
       motions.delete(inputId);
-      halted.set(inputId, landed[inputId]);
+      ended.halted.set(inputId, landed[inputId]);
     }
-    if (!samePoint(landed, point)) pieces.push([point, landed, moving]);
-    return landed;
   };
 
-  /** A run's path as straight pieces, broken where a signal of zero
+  /** Note where `ended` ends every input of `before` whose signal is no
+   * longer on its way. */
+  const stopped = (ended: Piece, before: Iterable<string>,
+                   motions: Map<string, Signal>): void => {
+    for (const inputId of before) {
+      if (!motions.has(inputId)) ended.ending.add(inputId);
+    }
+  };
+
+  /** A run's path as straight pieces, in order, the first of them the
+   * point it starts at, with no travel. Broken where a signal of zero
    * duration has been carried, where a signal arrives and where a stop
-   * halts one; the stops met and the inputs halted, each where it was
-   * halted. Every stop is located here, ONCE, over the bank as the run
-   * found it and before the first event (`Machine._path`). */
+   * halts one. Every stop is located here over the bank as the run found
+   * it and before the first event; an event that changes what one reads
+   * cuts the rest of the path short where the stop then stands
+   * (`Machine._path`, `cutShort`). */
   const pathOf = (levels: LevelReading[], motions: Map<string, Signal>,
-                  origin: number, end: number):
-  { pieces: Piece[]; stops: Stop[]; halted: Map<string, number>;
-    stopping: Set<string>[]; early: Set<string> } => {
+                  origin: number, end: number): Piece[] => {
     let point: Point = { [CLOCK]: origin };
     for (const inputId of motions.keys()) point[inputId] = bank[inputId];
-    const pieces: Piece[] = [];
-    const stops: Stop[] = [];
-    const halted = new Map<string, number>();
-    // Per piece, the inputs that stop moving where it ends; and those that
-    // stop where the run starts, before any piece.
-    const stopping: Set<string>[] = [];
-    const early = new Set<string>();
-    const stopped = (before: Set<string>, counted: number): void => {
-      const gone = [...before].filter((inputId) => !motions.has(inputId));
-      for (let at = counted; at < pieces.length; at += 1) {
-        stopping.push(new Set());
-      }
-      if (gone.length === 0) return;
-      const into = stopping.length > 0 ? stopping[stopping.length - 1] : early;
-      for (const inputId of gone) into.add(inputId);
-    };
+    const path: Piece[] = [pieceOf(point, point, [])];
     const sudden = [...motions.values()]
       .filter((signal) => signal.ends === signal.began);
     if (sudden.length > 0) {
       const target = { ...point };
       for (const signal of sudden) target[signal.input] = signal.target;
-      const before = new Set(motions.keys());
-      const counted = pieces.length;
-      point = piece(levels, point, target, motions, pieces, stops, halted);
+      const before = [...motions.keys()];
+      point = piece(levels, point, target, motions, path);
       for (const signal of sudden) motions.delete(signal.input);
-      stopped(before, counted);
+      stopped(path[path.length - 1], before, motions);
     }
-    let instant = origin;
+    timedPath(levels, motions, point, end, path);
+    return path;
+  };
+
+  /** The path from `from` to the instant `end` with the signals of
+   * `motions` on their way, added to `path` piece by piece
+   * (`Machine._timed_path`). */
+  const timedPath = (levels: LevelReading[], motions: Map<string, Signal>,
+                     from: Point, end: number, path: Piece[]): void => {
+    let point = from;
+    let instant = point[CLOCK];
     while (instant < end) {
       let boundary = end;
       for (const signal of motions.values()) {
@@ -938,16 +982,71 @@ MachineRuntime & SignalsAndRuns {
         target[inputId] = signal === undefined
           ? point[inputId] : signalAt(signal, boundary);
       }
-      const before = new Set(motions.keys());
-      const counted = pieces.length;
-      point = piece(levels, point, target, motions, pieces, stops, halted);
+      const before = [...motions.keys()];
+      point = piece(levels, point, target, motions, path);
       instant = point[CLOCK];
-      for (const [inputId, signal] of [...motions]) {
-        if (signal.ends <= instant) motions.delete(inputId);
-      }
-      stopped(before, counted);
+      arrived(motions, instant);
+      stopped(path[path.length - 1], before, motions);
     }
-    return { pieces, stops, halted, stopping, early };
+  };
+
+  /** An event at `point`, on the piece `at` of `path`, has changed the
+   * states `changed`, and `working` holds what it left: each constraint
+   * that reads one is read again, into `after`. Returns where the rest of
+   * the path first meets one so read, or `null`; `cut` is that place as it
+   * was before the event (`Machine._read_again`). */
+  const readAgain = (changed: ReadonlySet<string>, levels: LevelReading[],
+                     after: Map<number, LevelReading>,
+                     working: Record<string, number>, path: Piece[],
+                     at: number, point: Point, cut: Cut | null):
+  Cut | null => {
+    const fresh = new Map<number, LevelReading>();
+    levels.forEach((level, index) => {
+      if (!level.bound.names.some((name) => changed.has(name))) return;
+      fresh.set(index, levelAfter(machine, level, working));
+    });
+    for (const [index, level] of fresh) after.set(index, level);
+    // Where the path met none of them, those that read nothing of what
+    // changed are still not met.
+    return firstMet(cut === null ? fresh : after, path, at, point);
+  };
+
+  /** Where the path from `point`, on its piece `at`, first meets a
+   * constraint of `after`: the piece, by its place in `path`, and the stop
+   * (`clipPiece`); `null` where it meets none (`Machine._first_met`). */
+  const firstMet = (after: ReadonlyMap<number, LevelReading>, path: Piece[],
+                    at: number, point: Point): Cut | null => {
+    for (let index = at; index < path.length; index += 1) {
+      const stop = clipPiece([...after.values()],
+                             index === at ? point : path[index].first,
+                             path[index].last);
+      if (stop !== null) return [index, stop];
+    }
+    return null;
+  };
+
+  /** The machine has come to `cut`, a stop as an event of this run left it:
+   * `path` ends there and is continued as it is after any stop, with the
+   * signals not halted. Returns where the path so continued first meets a
+   * constraint of `after`, or `null` (`Machine._cut_short`).
+   *
+   * A stop located over the bank the run started from stays where it is:
+   * what an event changes halts a signal sooner, never later. */
+  const cutShort = (levels: LevelReading[],
+                    after: ReadonlyMap<number, LevelReading>, path: Piece[],
+                    [at, stop]: Cut, moving: ReadonlyMap<string, Signal>,
+                    end: number): Cut | null => {
+    const [landed] = stop;
+    const { first, moving: inputs } = path[at];
+    const motions = new Map(inputs.map(
+      (inputId) => [inputId, moving.get(inputId) as Signal]));
+    const ended = pieceOf(first, landed, inputs);
+    path.splice(at, path.length - at, ended);
+    halt(ended, stop, motions);
+    arrived(motions, landed[CLOCK]);
+    stopped(ended, inputs, motions);
+    timedPath(levels, motions, landed, end, path);
+    return firstMet(after, path, at, landed);
   };
 
   /** Every compiled constraint, over the bank a run ends at
@@ -967,10 +1066,11 @@ MachineRuntime & SignalsAndRuns {
           `${evaluateExpression(machine, bound.bound, values)} ` +
           `${bound.unit ?? 'units'}, and ${asked} ends with it at ` +
           `${evaluateExpression(machine, bound.chain, values)}, which is ` +
-          'outside it. The stop read that bound over the bank the run ' +
-          'STARTED from; an event inside the run committed a state that ' +
-          'moved it. The run committed nothing: the bank, the tree and the ' +
-          'signals on their way stand as they were.');
+          'outside it. An event inside the run wrote a state that left it ' +
+          'there: a stop halts a signal, and nothing halts what an event ' +
+          'writes. The run committed nothing: the bank, the tree and the ' +
+          'signals on their way stand as they were. Write a value that ' +
+          'leaves the part inside its range, or give the range room for it.');
       }
     }
   };
@@ -1032,11 +1132,23 @@ MachineRuntime & SignalsAndRuns {
   const runTo = (end: number, asked: string): Run => {
     if (COUNTING.counts !== null) count('requests');
     const origin = bank[CLOCK];
+    if (signals.size === 0 && replaced.size === 0 && !readsClock) {
+      // At rest: nothing on its way, nothing to list and no event that
+      // reads the time. Only the clock moves, and no stop reads it (a
+      // document whose stop does is refused), so every stop stands as the
+      // last run left it and there is nothing to locate or to judge.
+      posed({ ...bank, [CLOCK]: end });
+      return { origin, end, commits: [], stops: [], signals: [] };
+    }
     const moving = new Map(signals);
     const levels = machine.bounds.map(
       (bound) => levelReading(machine, bound, bank));
-    const { pieces, stops, halted, stopping, early } = pathOf(
-      levels, new Map(moving), origin, end);
+    const path = pathOf(levels, new Map(moving), origin, end);
+    // Every constraint reading a state an event of this run has changed,
+    // by its place in `levels`, as it reads since; and where the rest of
+    // the path first meets one.
+    const after = new Map<number, LevelReading>();
+    let cut: Cut | null = null;
     const working: Record<string, number> = { ...bank };
     const commits: Commit[] = [];
     // Each run starts every relation's row afresh.
@@ -1045,24 +1157,27 @@ MachineRuntime & SignalsAndRuns {
       // A motor whose rate reads an input a signal starts to carry here is
       // captured here, where the rate's course changes, and so is a play
       // whose chain that input starts.
-      const starting = new Set(early);
+      const starting = new Set(path[0].ending);
       for (const [inputId, signal] of moving) {
         if (signal.began === origin) starting.add(inputId);
       }
       capture(working, working, origin, starting);
     }
-    for (let at = 0; at < pieces.length; at += 1) {
-      const [first, last, inputs] = pieces[at];
-      const ending = stopping[at];
+    // An event may cut short the path ahead of the machine, so each piece
+    // is read off it when the machine comes to it.
+    for (let at = 0; at < path.length; at += 1) {
+      const { first, moving: inputs } = path[at];
+      let last = reachedOn(path, at, cut);
       // A piece of no duration: signals of zero duration carried at the
       // standing clock.
-      const timeless = first[CLOCK] === last[CLOCK];
+      const timeless = first[CLOCK] === path[at].last[CLOCK];
       let point: Point = { ...first };
       Object.assign(working, point);
       while (!samePoint(point, last)) {
         const events = nextEvents(working, first, point, last);
         if (events.length === 0) break;
         let resume: Point | null = null;
+        const changed = new Set<string>();
         for (let index = 0; index < events.length; index += 1) {
           const [found, name, landing, all] = events[index];
           let firing = all;
@@ -1102,6 +1217,11 @@ MachineRuntime & SignalsAndRuns {
               staged[identifier] = written[identifier];
             }
           }
+          for (const identifier of Object.keys(staged)) {
+            if (staged[identifier] !== working[identifier]) {
+              changed.add(identifier);
+            }
+          }
           Object.assign(working, landed, staged);
           if (memorised) {
             // A motor whose rate switched here, or reads a state written
@@ -1129,9 +1249,18 @@ MachineRuntime & SignalsAndRuns {
         }
         point = resume as Point;
         Object.assign(working, point);
+        if ([...changed].some((identifier) => boundStates.has(identifier))) {
+          cut = readAgain(changed, levels, after, working, path, at, point,
+                          cut);
+          last = reachedOn(path, at, cut);
+        }
+      }
+      if (cut !== null && cut[0] === at) {
+        cut = cutShort(levels, after, path, cut, moving, end);
       }
       Object.assign(working, last);
-      if (ending.size > 0 && memorised) {
+      const { ending } = path[at];
+      if (at > 0 && ending.size > 0 && memorised) {
         // A signal arrived or was halted where the piece ends: the motors
         // whose rates read its input are captured, and the plays whose
         // chain it starts.
@@ -1140,6 +1269,8 @@ MachineRuntime & SignalsAndRuns {
     }
     judgedRun(levels, working, asked);
     posed(working);
+    const stops = path.flatMap((one) => one.stops);
+    const halted = new Map(path.flatMap((one) => [...one.halted]));
     // The run stands: what became of each signal is written now, and not
     // before, so a refused run leaves every signal on its way.
     const outcomes: Outcome[] = [...replaced.values()].map((signal) => ({

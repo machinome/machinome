@@ -287,22 +287,33 @@ class Committing:
 
         direction = math.copysign(1.0, delta)
         scale = max(abs(start), abs(endpoint))
-        for index, (where, _level) in enumerate(found):
+        for index, (where, level) in enumerate(found):
             if where == 0.0:
                 # The path BEGINS on this surface, so there is no piece
                 # behind it to read a branch from: the branch the
                 # request stands in is read AT THE START, and the far
                 # side is asked for at the NEXT REPRESENTABLE VALUE the
-                # path reaches. Where that reads the same branch the
-                # machine already stands on the far side -- a request
-                # resuming from its own landing -- and the surface is
-                # not this request's. Where it differs, the landing is
-                # that value and the surface is this request's first
-                # event (closure 1).
+                # path reaches. Where it differs, the landing is that
+                # value and the surface is this request's first event
+                # (closure 1). Where it reads the same branch, either
+                # the machine already stands on the far side -- a
+                # request resuming from its own landing -- and the
+                # surface is not this request's, or the level's own
+                # arithmetic rounds that value back onto the surface,
+                # and the far side lies further along: which of the two
+                # is read where the path comes to its next crossing, or
+                # to its end.
                 before = branch_at(start)
                 if branch_at(math.nextafter(
                         start, math.copysign(math.inf, delta))) == before:
-                    continue
+                    if not self._may_leave(jump, level, before):
+                        continue
+                    further = (
+                        branch_at(endpoint) if index + 1 == len(found)
+                        else _branch_of(jump, self._level_at(
+                            jump, standing, steps, edges[index + 2] / 2.0)))
+                    if further == before:
+                        continue
             elif index == 0:
                 # The piece before the first crossing opens where the
                 # path RESUMED, so its branch is read there and nowhere
@@ -333,6 +344,18 @@ class Committing:
             if after > before or (self.either and after != before):
                 return where, landing
         return None
+
+    def _may_leave(self, jump, level, branch):
+        """Whether an event can fire where a path leaves the surface at
+        `level`, on which it reads `branch`: whether a value of the level
+        beside it reads a higher branch, or any other where a change
+        either way fires. The level is not evaluated: a `floor` or a
+        `>=` already reads its highest branch on the surface, and leaving
+        it raises nothing."""
+        return any(
+            beside > branch or (self.either and beside != branch)
+            for beside in (_branch_of(jump, math.nextafter(level, far))
+                           for far in (-math.inf, math.inf)))
 
     def joint(self, names):
         """This relation's jump along a piece on which every name of
@@ -410,14 +433,23 @@ class Committing:
                 values[name] = at[name]
             return evaluated(values)
 
-        for index, (where, _level) in enumerate(found):
+        for index, (where, level) in enumerate(found):
             if where == 0.0:
                 # The piece resumes ON this surface: the branch it stands
                 # in is read where it resumed, and the far side asked for
-                # at the next representable instant (closure 1).
+                # at the next representable instant (closure 1), or
+                # further along where that one still rounds onto the
+                # surface, as in `_first_rising`.
                 before = evaluated(standing)
                 if branch_at(math.nextafter(start, math.inf)) == before:
-                    continue
+                    if not self._may_leave(jump, level, before):
+                        continue
+                    further = (
+                        branch_at(stop) if index + 1 == len(found)
+                        else _branch_of(jump, self._level_at(
+                            jump, standing, steps, edges[index + 2] / 2.0)))
+                    if further == before:
+                        continue
             elif index == 0:
                 # The branch before the first crossing is read where the
                 # piece resumed, and nowhere between there and it.
@@ -2018,6 +2050,21 @@ class _Level:
         self.values = bounded.standing(bank)
         self.threshold = bounded.threshold(self.values)
 
+    def after(self, bank):
+        """This constraint as the rest of the run meets it, once an event
+        has left `bank` with another value for a state it reads: every
+        name read from there, its OWN coordinate still at the value the
+        run started from. The threshold is the run's own; where the event
+        itself left the coordinate beyond it, the level it left, so the
+        coordinate may come back and may not go further."""
+        again = _Level.__new__(_Level)
+        again.bounded = self.bounded
+        again.values = {name: bank[name] for name in self.bounded.names}
+        again.values[_OWN] = self.values[_OWN]
+        again.threshold = max(self.threshold,
+                              self.bounded.level.evaluate(again.values))
+        return again
+
 
 ##############################################
 # Compiling the bounds of a tree
@@ -2306,14 +2353,16 @@ def _too_many_stops(bounded, input_id, delta, count):
 
 
 def _commit_out_of_range(level, held, asked):
-    """A COMMIT inside a request carried a compiled coordinate outside
-    its bound, judged by the simulation itself, over the final
-    bank, through the same chain the clip used.
+    """A COMMIT inside a run left a compiled coordinate outside its
+    bound, judged by the simulation itself, over the final bank, through
+    the same chain the clip used.
 
+    What a signal carries to a bound, wherever an event has put it, is
+    halted there (`Machine._cut_short`), so only what an event itself
+    wrote is judged here, and the run is refused however short it is.
     Raised as `JointRangeError` -- the kind the joints capability
-    already exports for exactly this -- so what a maker sees for a
-    commit that carries a joint out of range is cycle 1's behaviour
-    unchanged: the request commits NOTHING and never poses.
+    already exports for exactly this: the run commits NOTHING and never
+    poses.
     """
     from machinome.motion.joints import (JointRangeError, _binding_site,
                                          _where)
@@ -2325,11 +2374,12 @@ def _commit_out_of_range(level, held, asked):
         f"coordinate '{bounded.coordinate}' -- declares a {bounded.side} "
         f'bound of {bounded.bound.evaluate(held)} '
         f"{bounded.unit or 'units'}, and {asked} ends with it at "
-        f'{bounded.chain.evaluate(held)}, which is outside it. The clip '
-        f'read that bound over the bank the request STARTED from; an '
-        f'event inside the request committed a state that moved it. The '
-        f'request committed nothing: the bank, the tree and the record '
-        f'stand as they were. Split the request at that event.')
+        f'{bounded.chain.evaluate(held)}, which is outside it. An event '
+        f'inside the run wrote a state that left it there: a stop halts a '
+        f'signal, and nothing halts what an event writes. The run '
+        f'committed nothing: the bank, the tree and the record stand as '
+        f'they were. Write a value that leaves the part inside its range, '
+        f'or give the range room for it.')
 
 
 def _unstopped(bounded, input_id):
@@ -2656,6 +2706,10 @@ class Machine:
         #: Every input a part's position reads, derived the first time a
         #: signal of zero duration asks (`_placed`).
         self._positions = None
+        #: Every state some constraint reads: an event that changes none
+        #: of them leaves every stop of its run where it was located.
+        self._bound_states = frozenset(states) & frozenset().union(*(
+            bounded.names for bounded in self.bounds))
         #: Per relation and per constraint, the inputs whose motion can
         #: move its level, the clock included where the relations read
         #: it: what decides, piece by piece, what is examined at all.
@@ -3474,8 +3528,13 @@ class Machine:
         origin = self.bank[CLOCK_NAME]
         signals = dict(self._signals)
         levels = [_Level(bounded, self.bank) for bounded in self.bounds]
-        pieces, stops, halted, stopping, early = self._path(
-            levels, signals, origin, end)
+        path = self._path(levels, signals, origin, end)
+        #: Every constraint reading a state an event of this run has
+        #: changed, by its place in `levels`, as it reads since; and where
+        #: the rest of the path first meets one: the piece, by its place in
+        #: `path`, and the stop (`_clip_piece`).
+        after = {}
+        cut = None
         working = dict(self.bank)
         commits = []
         fired = {} if fired is None else fired
@@ -3483,13 +3542,19 @@ class Machine:
             # A motor whose rate reads an input a signal starts to carry
             # here is captured here, where the rate's course changes, and
             # so is a play whose chain that input starts.
-            self._capture(working, working, origin, inputs=early | {
+            self._capture(working, working, origin, inputs=path[0].ending | {
                 input_id for input_id, signal in signals.items()
                 if signal.began == origin})
-        for (first, last, moving), ending in zip(pieces, stopping):
+        # An event may cut short the path ahead of the machine, so each
+        # piece is read off it when the machine comes to it.
+        at = 0
+        while at < len(path):
+            piece = path[at]
+            first = piece.first
+            last = _reached(path, at, cut)
             # A piece of no duration: signals of zero duration carried
             # at the standing clock.
-            timeless = first[CLOCK_NAME] == last[CLOCK_NAME]
+            timeless = first[CLOCK_NAME] == piece.last[CLOCK_NAME]
             point = dict(first)
             working.update(point)
             while point != last:
@@ -3497,6 +3562,7 @@ class Machine:
                 if not events:
                     break
                 resume = None
+                changed = set()
                 for index, (landed, name, landing, firing) in enumerate(
                         events):
                     if index:
@@ -3533,6 +3599,9 @@ class Machine:
                                                    relation, name, landing)
                             writers[identifier] = relation
                         staged.update(written)
+                    changed.update(identifier for identifier, value
+                                   in staged.items()
+                                   if value != working[identifier])
                     working.update(landed)
                     working.update(staged)
                     if self._memorised:
@@ -3552,23 +3621,34 @@ class Machine:
                             [relation.described for relation in events],
                             dict(staged), landed[CLOCK_NAME],
                             {input_id: landed[input_id]
-                             for input_id in moving}))
+                             for input_id in piece.moving}))
                     # The path resumes from every name's own landing,
                     # so no event fired at this instant can fire again.
                     resume = dict(landed)
                 point = resume
                 working.update(point)
-            working.update(last)
-            if ending and self._memorised:
+                if not changed.isdisjoint(self._bound_states):
+                    cut = self._read_again(changed, levels, after, working,
+                                           path, at, point, cut)
+                    last = _reached(path, at, cut)
+            if cut is not None and cut[0] == at:
+                cut = self._cut_short(levels, after, path, cut, signals, end)
+                piece = path[at]
+            working.update(piece.last)
+            if at and piece.ending and self._memorised:
                 # A signal arrived or was halted where the piece ends:
                 # the motors whose rates read its input are captured, and
                 # the plays whose chain it starts.
-                self._capture(working, working, last[CLOCK_NAME],
-                              inputs=ending)
+                self._capture(working, working, piece.last[CLOCK_NAME],
+                              inputs=piece.ending)
+            at += 1
         self._judged(levels, working, asked)
         self._posed(working, marked=True)
         # The run stands: what became of each signal is written now, and
         # not before, so a refused run leaves every signal on its way.
+        stops = [stop for piece in path for stop in piece.stops]
+        halted = {input_id: where for piece in path
+                  for input_id, where in piece.halted.items()}
         outcomes = []
         for signal in self._replaced.values():
             outcomes.append(_Outcome(signal.input, signal.admitted(working),
@@ -3612,49 +3692,36 @@ class Machine:
         after.update(held)
 
     def _path(self, levels, signals, origin, end):
-        """A run's path as straight pieces `(first, last, moving)`: the
-        point each starts at and the one it ends at, every input with a
-        signal on its way and the clock by name, and the inputs whose
-        signals are on their way along it. Broken where a signal of zero
-        duration has been carried, where a signal arrives and where a
-        stop halts one. Every stop is located here, ONCE, over the bank
-        as the run found it and before the first event, exactly as a
-        request clips its path. Returns the pieces, the stops met, the
-        inputs halted, each where it was halted, the inputs that stop
-        moving where each piece ends, and those that stop where the run
-        starts."""
+        """A run's path as straight pieces, in order (`_Piece`), the
+        first of them the point it starts at, with no travel. Broken
+        where a signal of zero duration has been carried, where a signal
+        arrives and where a stop halts one. Every stop is located here
+        over the bank as the run found it and before the first event; an
+        event that changes what one reads cuts the rest of the path short
+        where the stop then stands (`_cut_short`)."""
         motions = dict(signals)
         point = {CLOCK_NAME: origin}
         for input_id in motions:
             point[input_id] = self.bank[input_id]
-        pieces = []
-        stops = []
-        halted = {}
-        stopping = []
-        early = set()
-
-        def stopped(before, count):
-            # The inputs that stopped moving where the last piece ends --
-            # or, where no piece was added, where the previous one ended.
-            gone = before - set(motions)
-            stopping.extend(set() for _ in range(len(pieces) - count))
-            if not gone:
-                return
-            (stopping[-1] if stopping else early).update(gone)
-
+        path = [_Piece(point, point, ())]
         sudden = [signal for signal in motions.values()
                   if signal.ends == signal.began]
         if sudden:
             target = dict(point)
             for signal in sudden:
                 target[signal.input] = signal.target
-            before, count = set(motions), len(pieces)
-            point = self._piece(levels, point, target, motions, pieces,
-                                stops, halted)
+            before = set(motions)
+            point = self._piece(levels, point, target, motions, path)
             for signal in sudden:
                 motions.pop(signal.input, None)
-            stopped(before, count)
-        instant = origin
+            path[-1].ending |= before - set(motions)
+        self._timed_path(levels, motions, point, end, path)
+        return path
+
+    def _timed_path(self, levels, motions, point, end, path):
+        """The path from `point` to the instant `end` with the signals of
+        `motions` on their way, added to `path` piece by piece."""
+        instant = point[CLOCK_NAME]
         while instant < end:
             boundary = end
             for signal in motions.values():
@@ -3666,43 +3733,73 @@ class Machine:
                     signal = motions.get(input_id)
                     target[input_id] = (point[input_id] if signal is None
                                         else signal.at(boundary))
-            before, count = set(motions), len(pieces)
-            point = self._piece(levels, point, target, motions, pieces,
-                                stops, halted)
+            before = set(motions)
+            point = self._piece(levels, point, target, motions, path)
             instant = point[CLOCK_NAME]
-            for input_id, signal in list(motions.items()):
-                if signal.ends <= instant:
-                    del motions[input_id]
-            stopped(before, count)
-        return pieces, stops, halted, stopping, early
+            _arrived(motions, instant)
+            path[-1].ending |= before - set(motions)
 
-    def _piece(self, levels, point, target, motions, pieces, stops,
-               halted):
+    def _piece(self, levels, point, target, motions, path):
         """One straight piece from `point` toward `target`, clipped at
-        the first stop on it: the piece is appended to `pieces`, the
-        stops met to `stops`, the inputs they halt are taken out of
-        `motions` and into `halted`, and the point the piece ends at is
-        returned."""
+        the first stop on it and added to `path` where it has any travel:
+        the inputs its stops halt are taken out of `motions`, and the
+        point the piece ends at is returned."""
         moving = tuple(motions)
         reached = self._clip_piece(levels, point, target) if levels else None
-        if reached is None:
-            if target != point:
-                pieces.append((point, target, moving))
-            return target
-        landed, met, names = reached
-        for level, read, held in met:
-            bounded = level.bounded
-            stops.append(Stop(
-                bounded.coordinate, bounded.side,
-                bounded.bound.evaluate(held), bounded.chain.evaluate(held),
-                landed[CLOCK_NAME],
-                {input_id: landed[input_id] for input_id in read}))
-        for input_id in names:
-            motions.pop(input_id, None)
-            halted[input_id] = landed[input_id]
+        landed = target if reached is None else reached[0]
         if landed != point:
-            pieces.append((point, landed, moving))
+            path.append(_Piece(point, landed, moving))
+        if reached is not None:
+            path[-1].halt(reached, motions)
         return landed
+
+    def _read_again(self, changed, levels, after, working, path, at, point,
+                    cut):
+        """An event at `point`, on the piece `at` of `path`, has changed
+        the states `changed`, and `working` holds what it left: each
+        constraint that reads one is read again, into `after`. Returns
+        where the rest of the path first meets one so read, or None; `cut`
+        is that place as it was before the event."""
+        fresh = {index: level.after(working)
+                 for index, level in enumerate(levels)
+                 if not changed.isdisjoint(level.bounded.names)}
+        after.update(fresh)
+        # Where the path met none of them, those that read nothing of what
+        # changed are still not met.
+        return self._first_met(fresh if cut is None else after, path, at,
+                               point)
+
+    def _first_met(self, after, path, at, point):
+        """Where the path from `point`, on its piece `at`, first meets a
+        constraint of `after`: the piece, by its place in `path`, and the
+        stop (`_clip_piece`). None where it meets none."""
+        for index in range(at, len(path)):
+            piece = path[index]
+            stop = self._clip_piece(list(after.values()),
+                                    point if index == at else piece.first,
+                                    piece.last)
+            if stop is not None:
+                return index, stop
+        return None
+
+    def _cut_short(self, levels, after, path, cut, signals, end):
+        """The machine has come to `cut`, a stop as an event of this run
+        left it: `path` ends there and is continued as it is after any
+        stop, with the signals not halted. Returns where the path so
+        continued first meets a constraint of `after`, or None.
+
+        A stop located over the bank the run started from stays where it
+        is: what an event changes halts a signal sooner, never later."""
+        at, stop = cut
+        landed = stop[0]
+        piece = path[at]
+        motions = {input_id: signals[input_id] for input_id in piece.moving}
+        path[at:] = [_Piece(piece.first, landed, piece.moving)]
+        path[at].halt(stop, motions)
+        _arrived(motions, landed[CLOCK_NAME])
+        path[at].ending |= set(piece.moving) - set(motions)
+        self._timed_path(levels, motions, landed, end, path)
+        return self._first_met(after, path, at, landed)
 
     def _clip_piece(self, levels, point, target):
         """The earliest stop on one straight piece: the point it halts
@@ -4647,6 +4744,56 @@ def _names_in(value, found, seen):
 
 ##############################################
 # The arithmetic of a run's path
+
+class _Piece:
+    """One straight piece of a run's path: the point it starts at and the
+    one it ends at, every input with a signal on its way and the clock by
+    name; the inputs whose signals are on their way along it, and those
+    that stop moving where it ends; the stops met there, and the inputs
+    they halt, each where it is halted."""
+
+    __slots__ = ('first', 'last', 'moving', 'ending', 'stops', 'halted')
+
+    def __init__(self, first, last, moving):
+        self.first = first
+        self.last = last
+        self.moving = moving
+        self.ending = set()
+        self.stops = []
+        self.halted = {}
+
+    def halt(self, reached, motions):
+        """Write down the stops `reached` (`Machine._clip_piece`), which
+        halt the machine where this piece ends, and take the inputs they
+        halt out of `motions`."""
+        landed, met, names = reached
+        for level, read, held in met:
+            bounded = level.bounded
+            self.stops.append(Stop(
+                bounded.coordinate, bounded.side,
+                bounded.bound.evaluate(held), bounded.chain.evaluate(held),
+                landed[CLOCK_NAME],
+                {input_id: landed[input_id] for input_id in read}))
+        for input_id in names:
+            motions.pop(input_id, None)
+            self.halted[input_id] = landed[input_id]
+
+
+def _reached(path, at, cut):
+    """The point the machine comes to on the piece `at` of `path`: its end,
+    or `cut` where that is on it (`Machine._first_met`)."""
+    if cut is not None and cut[0] == at:
+        return cut[1][0]
+    return path[at].last
+
+
+def _arrived(motions, instant):
+    """Take out of `motions` every signal that has arrived by
+    `instant`."""
+    for input_id, signal in list(motions.items()):
+        if signal.ends <= instant:
+            del motions[input_id]
+
 
 def _derived(point, end, name, landing):
     """The whole path point at which the moving `name` stands at

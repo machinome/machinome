@@ -84,6 +84,26 @@ export function levelReading(machine: LoadedMachine,
   };
 }
 
+/** `reading` as the rest of the run meets it, once an event has left `bank`
+ * with another value for a state it reads: every name read from there, its
+ * OWN coordinate still at the value the run started from. The threshold is
+ * the run's own; where the event itself left the coordinate beyond it, the
+ * level it left, so the coordinate may come back and may not go further
+ * (`_Level.after`). */
+export function levelAfter(machine: LoadedMachine, reading: LevelReading,
+                           bank: Record<string, number>): LevelReading {
+  const { bound } = reading;
+  const values: Record<string, number> = {};
+  for (const name of bound.names) values[name] = bank[name];
+  values[machine.own] = reading.values[machine.own];
+  return {
+    bound,
+    values,
+    threshold: Math.max(reading.threshold,
+                        evaluateExpression(machine, bound.level, values)),
+  };
+}
+
 function held(reading: LevelReading, inputId: string,
               value: number): Record<string, number> {
   const values = { ...reading.values };

@@ -7418,7 +7418,7 @@
         },
         {
           "bank": {
-            "count": 1,
+            "count": 2,
             "crank": 500.0,
             "time": 1.0
           },
@@ -7429,12 +7429,24 @@
               "relations": [
                 "(crank, count) commits count"
               ],
+              "time": 0.0,
+              "signals": {
+                "crank": 8.94e-322
+              },
+              "targets": {
+                "count": 1
+              }
+            },
+            {
+              "relations": [
+                "(crank, count) commits count"
+              ],
               "time": 0.7200000000000001,
               "signals": {
                 "crank": 360.00000000000006
               },
               "targets": {
-                "count": 1
+                "count": 2
               }
             }
           ],

@@ -283,6 +283,20 @@ function located(host: PathHost, machine: LoadedMachine,
   return { found, complete };
 }
 
+/** Whether an event can fire where a path leaves the surface at `level`,
+ * on which it reads `branch`: whether a value of the level beside it reads a
+ * higher branch, or any other where a change either way fires
+ * (`Committing._may_leave`). The level is not evaluated: a `floor` or a `>=`
+ * already reads its highest branch on the surface, and leaving it raises
+ * nothing. */
+function mayLeave(jump: EventJump, level: number, branch: number,
+                  either: boolean): boolean {
+  return [-Infinity, Infinity].some((far) => {
+    const beside = branchOf(jump.primitive, nextAfter(level, far));
+    return beside > branch || (either && beside !== branch);
+  });
+}
+
 /** The earliest RISING crossing of `commit`'s level on the straight path
  * from `start` to the admitted `endpoint`, or `null`
  * (`Committing.next_event`).
@@ -316,6 +330,12 @@ export function nextEvent(machine: LoadedMachine, commit: LoadedCommit,
   };
   const branchAt = (value: number): number =>
     branchOf(jump.primitive, levelAt(value));
+  /** The branch at the fraction `t` of the path. */
+  const branchOn = (t: number): number => {
+    if (COUNTING.counts !== null) count('level_evaluations');
+    return branchOf(jump.primitive, evaluateExpression(
+      host, commit.level, alongTo(standing, steps, t, final)));
+  };
 
   const direction = copySign(delta);
   const scale = Math.max(Math.abs(start), Math.abs(endpoint));
@@ -328,15 +348,24 @@ export function nextEvent(machine: LoadedMachine, commit: LoadedCommit,
         // The path BEGINS on this surface, so there is no piece behind it
         // to read a branch from: the branch the request stands in is read
         // AT THE START, and the far side is asked for at the NEXT
-        // REPRESENTABLE VALUE the path reaches. Where that reads the same
-        // branch the machine already stands on the far side -- a request
+        // REPRESENTABLE VALUE the path reaches. Where it differs, the
+        // landing is that value and the surface is this request's first
+        // event (ADR-128 closure 1). Where it reads the same branch,
+        // either the machine already stands on the far side -- a request
         // resuming from its own landing -- and the surface is not this
-        // request's. Where it differs, the landing is that value and the
-        // surface is this request's first event (ADR-128 closure 1).
+        // request's, or the level's own arithmetic rounds that value back
+        // onto the surface, and the far side lies further along: which of
+        // the two is read where the path comes to its next crossing, or to
+        // its end.
         before = branchAt(start);
         if (branchAt(nextAfter(start, direction > 0 ? Infinity : -Infinity))
             === before) {
-          continue;
+          if (!mayLeave(jump, found[index][1], before, commit.either)) {
+            continue;
+          }
+          const further = index + 1 === found.length ? branchAt(endpoint)
+            : branchOn(edges[index + 2] / 2);
+          if (further === before) continue;
         }
       } else if (index === 0) {
         // The piece before the first crossing opens where the path
@@ -346,11 +375,7 @@ export function nextEvent(machine: LoadedMachine, commit: LoadedCommit,
         // the event would be lost.
         before = branchAt(start);
       } else {
-        if (COUNTING.counts !== null) count('level_evaluations');
-        const values = alongTo(standing, steps, (edges[index] + where) / 2,
-                               final);
-        before = branchOf(jump.primitive,
-                          evaluateExpression(host, commit.level, values));
+        before = branchOn((edges[index] + where) / 2);
       }
       const star = where === 1 ? endpoint : start + delta * where;
       const landing = farSideOf(branchAt, before, star,
@@ -446,6 +471,12 @@ export function nextEventJoint(machine: LoadedMachine, commit: LoadedCommit,
     for (const name of names) values[name] = at[name];
     return evaluated(values);
   };
+  /** The branch at the fraction `t` of the piece. */
+  const branchOn = (t: number): number => {
+    if (COUNTING.counts !== null) count('level_evaluations');
+    return branchOf(jump.primitive, evaluateExpression(
+      host, commit.level, alongTo(standing, steps, t, final)));
+  };
 
   const firstRising = (found: Crossing[]): LocatedEvent | null => {
     const edges = [0, ...found.map(([where]) => where), 1];
@@ -455,19 +486,23 @@ export function nextEventJoint(machine: LoadedMachine, commit: LoadedCommit,
       if (where === 0) {
         // The piece resumes ON this surface: the branch it stands in is
         // read where it resumed, and the far side asked for at the next
-        // representable instant.
+        // representable instant, or further along where that one still
+        // rounds onto the surface, as in `nextEvent`.
         before = evaluated(standing);
-        if (branchAt(nextAfter(start, Infinity)) === before) continue;
+        if (branchAt(nextAfter(start, Infinity)) === before) {
+          if (!mayLeave(jump, found[index][1], before, commit.either)) {
+            continue;
+          }
+          const further = index + 1 === found.length ? branchAt(stop)
+            : branchOn(edges[index + 2] / 2);
+          if (further === before) continue;
+        }
       } else if (index === 0) {
         // The branch before the first crossing is read where the piece
         // resumed, and nowhere between there and it.
         before = evaluated(standing);
       } else {
-        if (COUNTING.counts !== null) count('level_evaluations');
-        const values = alongTo(standing, steps, (edges[index] + where) / 2,
-                               final);
-        before = branchOf(jump.primitive,
-                          evaluateExpression(host, commit.level, values));
+        before = branchOn((edges[index] + where) / 2);
       }
       const star = where === 1 ? stop : start + (stop - start) * where;
       const landing = farSideOf(branchAt, before, star, 1,
