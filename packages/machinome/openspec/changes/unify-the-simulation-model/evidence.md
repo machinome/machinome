@@ -5374,3 +5374,54 @@ moved are run on it (an event on an edge a machine starts on now fires as
 the machine leaves it, which a project's law may never have met), and the
 Curta's cost is read again.
 
+## The projects already moved, on the corrections joined (23 December 2026)
+
+By the session that ordered the work. The corrections of runs (`c7566be3`)
+and the viewer's evaluation without copies (`1cfe1461`, from the bench
+`WTs/unified-model-speed`) are joined on this branch at `c22e9685`; the
+bundle made again by `currency.ensure_current()`, 719,649 bytes. The
+widget's whole suite on the joined tree: 79 files, 2072 passed; both type
+checks clean.
+
+**The projects' own tests**, each from a copy of its committed tree in the
+scratchpad (`git archive`), on this bench's interpreter, one at a time, the
+host's load between 5 and 40:
+
+| | Result | As on `c1a9de02` |
+| --- | --- | --- |
+| the Leibniz (`calculators-reconstruction` `b304f09`) | 44 passed | 44 |
+| the Braun | 51 passed | 51 |
+| the abacus, `machinome test abacus/abacus.py --mesh --volume-epsilon 0.000001 --no-verdict-store` | 32 passed | 32, run beside it |
+| Moxon's press (`printing-presses-reconstruction` `b57ad14`) | 10 passed | 10 |
+| the New Series press | 12 passed | 12 |
+| the Pilot press | 36 passed | 36 |
+
+**The Curta's cost** (`_build-scratch/m2.py` of its worktree at `6f5b797`):
+requests 243, events 238, poses 243, relations examined 76,320, next-event
+calls 57,357, level evaluations 173,533, engine commits 242, commits 238,
+registers 1946 and 2: all as recorded. Two counters rise, as the builder
+foresaw: bound clips 5,760 for 5,526 and bound evaluations 11,924 for
+11,456, the stops read again after an event that changes a state they
+read. That is 234 more readings in 238 events, 4 % of the bound
+evaluations and nothing of the 173,533 level evaluations. Taken: it is
+what the correction costs, and the Curta's record of these two counters is
+now these numbers.
+
+**The pages**, each a copy of the export served to the pilot with this
+bench's bundle in place of its own, by the project's own check, one at a
+time, the load between 11 and 23:
+
+| | Result |
+| --- | --- |
+| the Braun, `scripts/check_app.py` | status 0, 48 s |
+| the Leibniz, `scripts/check_browser.py` | status 0, 72 s |
+| the calculators' `scripts/check_animation_speed.py`, `braun` and `leibniz` | both passed, 59 s |
+| Moxon's press, `scripts/check_browser.py` | status 0, 337 s |
+| the New Series press, `scripts/browser.py` with the longer click limit | status 0, 301 s |
+| the Pilot press, `scripts/check_app.py` whole | status 0, 935 s, where the same check took 1,165 s on the bundle before |
+
+Not run: the Curta's tests, the Enigma (it holds a copy of the framework of
+its own, at `374fa78e`), the projects other sessions moved (the water
+works, the lathe, the sewing machine, the Engenho), the frames' script
+time on a page by my own hand.
+
