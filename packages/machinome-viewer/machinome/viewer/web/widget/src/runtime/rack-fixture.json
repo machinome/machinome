@@ -1,0 +1,4328 @@
+{
+ "generated_by": "the framework engine, a scratch script on the bench",
+ "document": {
+  "format": "machinome-export",
+  "version": 17,
+  "drivers": {
+   "lever": {
+    "default": 0.0,
+    "range": [
+     0,
+     90
+    ],
+    "unit": "deg",
+    "dtype": null,
+    "scale": null
+   },
+   "out0": {
+    "default": 0.0,
+    "range": [
+     0,
+     40.0
+    ],
+    "unit": "mm",
+    "dtype": null,
+    "scale": null
+   },
+   "out1": {
+    "default": 0.0,
+    "range": [
+     0,
+     40.0
+    ],
+    "unit": "mm",
+    "dtype": null,
+    "scale": null
+   },
+   "out2": {
+    "default": 0.0,
+    "range": [
+     0,
+     40.0
+    ],
+    "unit": "mm",
+    "dtype": null,
+    "scale": null
+   },
+   "out3": {
+    "default": 0.0,
+    "range": [
+     0,
+     40.0
+    ],
+    "unit": "mm",
+    "dtype": null,
+    "scale": null
+   },
+   "out4": {
+    "default": 0.0,
+    "range": [
+     0,
+     40.0
+    ],
+    "unit": "mm",
+    "dtype": null,
+    "scale": null
+   },
+   "out5": {
+    "default": 0.0,
+    "range": [
+     0,
+     40.0
+    ],
+    "unit": "mm",
+    "dtype": null,
+    "scale": null
+   },
+   "out6": {
+    "default": 0.0,
+    "range": [
+     0,
+     40.0
+    ],
+    "unit": "mm",
+    "dtype": null,
+    "scale": null
+   },
+   "out7": {
+    "default": 0.0,
+    "range": [
+     0,
+     40.0
+    ],
+    "unit": "mm",
+    "dtype": null,
+    "scale": null
+   }
+  },
+  "states": {
+   "count0": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count1": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count10": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count11": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count12": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count13": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count14": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count15": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count16": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count17": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count18": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count19": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count2": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count20": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count21": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count22": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count23": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count3": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count4": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count5": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count6": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count7": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count8": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   },
+   "count9": {
+    "default": 0,
+    "range": [
+     0,
+     9
+    ],
+    "unit": null,
+    "dtype": "int",
+    "scale": null
+   }
+  },
+  "instructions": {
+   "Open": {
+    "targets": {
+     "lever": 0.0
+    },
+    "duration": 2.0
+   },
+   "Pull": {
+    "targets": {
+     "lever": 90.0
+    },
+    "duration": 2.0
+   }
+  },
+  "bindings": [
+   {
+    "name": "_b0",
+    "expression": "(count0 + 1)"
+   },
+   {
+    "name": "_b1",
+    "expression": "(_b0 + count23)"
+   },
+   {
+    "name": "_b2",
+    "expression": "(_b1 % 10)"
+   },
+   {
+    "name": "_b3",
+    "expression": "(10 < 0.0)"
+   },
+   {
+    "name": "_b4",
+    "expression": "(count1 + 1)"
+   },
+   {
+    "name": "_b5",
+    "expression": "(_b4 + count0)"
+   },
+   {
+    "name": "_b6",
+    "expression": "(_b5 % 10)"
+   },
+   {
+    "name": "_b7",
+    "expression": "(count2 + 1)"
+   },
+   {
+    "name": "_b8",
+    "expression": "(_b7 + count1)"
+   },
+   {
+    "name": "_b9",
+    "expression": "(_b8 % 10)"
+   },
+   {
+    "name": "_b10",
+    "expression": "(count3 + 1)"
+   },
+   {
+    "name": "_b11",
+    "expression": "(_b10 + count2)"
+   },
+   {
+    "name": "_b12",
+    "expression": "(_b11 % 10)"
+   },
+   {
+    "name": "_b13",
+    "expression": "(count4 + 1)"
+   },
+   {
+    "name": "_b14",
+    "expression": "(_b13 + count3)"
+   },
+   {
+    "name": "_b15",
+    "expression": "(_b14 % 10)"
+   },
+   {
+    "name": "_b16",
+    "expression": "(count5 + 1)"
+   },
+   {
+    "name": "_b17",
+    "expression": "(_b16 + count4)"
+   },
+   {
+    "name": "_b18",
+    "expression": "(_b17 % 10)"
+   },
+   {
+    "name": "_b19",
+    "expression": "(count6 + 1)"
+   },
+   {
+    "name": "_b20",
+    "expression": "(_b19 + count5)"
+   },
+   {
+    "name": "_b21",
+    "expression": "(_b20 % 10)"
+   },
+   {
+    "name": "_b22",
+    "expression": "(count7 + 1)"
+   },
+   {
+    "name": "_b23",
+    "expression": "(_b22 + count6)"
+   },
+   {
+    "name": "_b24",
+    "expression": "(_b23 % 10)"
+   },
+   {
+    "name": "_b25",
+    "expression": "(count8 + 1)"
+   },
+   {
+    "name": "_b26",
+    "expression": "(_b25 + count7)"
+   },
+   {
+    "name": "_b27",
+    "expression": "(_b26 % 10)"
+   },
+   {
+    "name": "_b28",
+    "expression": "(count9 + 1)"
+   },
+   {
+    "name": "_b29",
+    "expression": "(_b28 + count8)"
+   },
+   {
+    "name": "_b30",
+    "expression": "(_b29 % 10)"
+   },
+   {
+    "name": "_b31",
+    "expression": "(count10 + 1)"
+   },
+   {
+    "name": "_b32",
+    "expression": "(_b31 + count9)"
+   },
+   {
+    "name": "_b33",
+    "expression": "(_b32 % 10)"
+   },
+   {
+    "name": "_b34",
+    "expression": "(count11 + 1)"
+   },
+   {
+    "name": "_b35",
+    "expression": "(_b34 + count10)"
+   },
+   {
+    "name": "_b36",
+    "expression": "(_b35 % 10)"
+   },
+   {
+    "name": "_b37",
+    "expression": "(count12 + 1)"
+   },
+   {
+    "name": "_b38",
+    "expression": "(_b37 + count11)"
+   },
+   {
+    "name": "_b39",
+    "expression": "(_b38 % 10)"
+   },
+   {
+    "name": "_b40",
+    "expression": "(count13 + 1)"
+   },
+   {
+    "name": "_b41",
+    "expression": "(_b40 + count12)"
+   },
+   {
+    "name": "_b42",
+    "expression": "(_b41 % 10)"
+   },
+   {
+    "name": "_b43",
+    "expression": "(count14 + 1)"
+   },
+   {
+    "name": "_b44",
+    "expression": "(_b43 + count13)"
+   },
+   {
+    "name": "_b45",
+    "expression": "(_b44 % 10)"
+   },
+   {
+    "name": "_b46",
+    "expression": "(count15 + 1)"
+   },
+   {
+    "name": "_b47",
+    "expression": "(_b46 + count14)"
+   },
+   {
+    "name": "_b48",
+    "expression": "(_b47 % 10)"
+   },
+   {
+    "name": "_b49",
+    "expression": "(count16 + 1)"
+   },
+   {
+    "name": "_b50",
+    "expression": "(_b49 + count15)"
+   },
+   {
+    "name": "_b51",
+    "expression": "(_b50 % 10)"
+   },
+   {
+    "name": "_b52",
+    "expression": "(count17 + 1)"
+   },
+   {
+    "name": "_b53",
+    "expression": "(_b52 + count16)"
+   },
+   {
+    "name": "_b54",
+    "expression": "(_b53 % 10)"
+   },
+   {
+    "name": "_b55",
+    "expression": "(count18 + 1)"
+   },
+   {
+    "name": "_b56",
+    "expression": "(_b55 + count17)"
+   },
+   {
+    "name": "_b57",
+    "expression": "(_b56 % 10)"
+   },
+   {
+    "name": "_b58",
+    "expression": "(count19 + 1)"
+   },
+   {
+    "name": "_b59",
+    "expression": "(_b58 + count18)"
+   },
+   {
+    "name": "_b60",
+    "expression": "(_b59 % 10)"
+   },
+   {
+    "name": "_b61",
+    "expression": "(count20 + 1)"
+   },
+   {
+    "name": "_b62",
+    "expression": "(_b61 + count19)"
+   },
+   {
+    "name": "_b63",
+    "expression": "(_b62 % 10)"
+   },
+   {
+    "name": "_b64",
+    "expression": "(count21 + 1)"
+   },
+   {
+    "name": "_b65",
+    "expression": "(_b64 + count20)"
+   },
+   {
+    "name": "_b66",
+    "expression": "(_b65 % 10)"
+   },
+   {
+    "name": "_b67",
+    "expression": "(count22 + 1)"
+   },
+   {
+    "name": "_b68",
+    "expression": "(_b67 + count21)"
+   },
+   {
+    "name": "_b69",
+    "expression": "(_b68 % 10)"
+   },
+   {
+    "name": "_b70",
+    "expression": "(count23 + 1)"
+   },
+   {
+    "name": "_b71",
+    "expression": "(_b70 + count22)"
+   },
+   {
+    "name": "_b72",
+    "expression": "(_b71 % 10)"
+   },
+   {
+    "name": "_b73",
+    "expression": "(lever < 3)"
+   },
+   {
+    "name": "_b74",
+    "expression": "(lever - 3)"
+   },
+   {
+    "name": "_b75",
+    "expression": "(40.0 - _own)"
+   },
+   {
+    "name": "_b76",
+    "expression": "(out0 < 1)"
+   },
+   {
+    "name": "_b77",
+    "expression": "(_b73 * _b76)"
+   },
+   {
+    "name": "_b78",
+    "expression": "(out0 - 1)"
+   },
+   {
+    "name": "_b79",
+    "expression": "(out1 < 1)"
+   },
+   {
+    "name": "_b80",
+    "expression": "(_b77 * _b79)"
+   },
+   {
+    "name": "_b81",
+    "expression": "(out1 - 1)"
+   },
+   {
+    "name": "_b82",
+    "expression": "(out2 < 1)"
+   },
+   {
+    "name": "_b83",
+    "expression": "(_b80 * _b82)"
+   },
+   {
+    "name": "_b84",
+    "expression": "(out2 - 1)"
+   },
+   {
+    "name": "_b85",
+    "expression": "(out3 < 1)"
+   },
+   {
+    "name": "_b86",
+    "expression": "(_b83 * _b85)"
+   },
+   {
+    "name": "_b87",
+    "expression": "(out3 - 1)"
+   },
+   {
+    "name": "_b88",
+    "expression": "(out4 < 1)"
+   },
+   {
+    "name": "_b89",
+    "expression": "(_b86 * _b88)"
+   },
+   {
+    "name": "_b90",
+    "expression": "(out4 - 1)"
+   },
+   {
+    "name": "_b91",
+    "expression": "(out5 < 1)"
+   },
+   {
+    "name": "_b92",
+    "expression": "(_b89 * _b91)"
+   },
+   {
+    "name": "_b93",
+    "expression": "(out5 - 1)"
+   },
+   {
+    "name": "_b94",
+    "expression": "(out6 < 1)"
+   },
+   {
+    "name": "_b95",
+    "expression": "(_b92 * _b94)"
+   },
+   {
+    "name": "_b96",
+    "expression": "(out6 - 1)"
+   }
+  ],
+  "machine": {
+   "identity": "3ffac961e6d13b250dd26f05877cbc6fcfce5bf099fdfcf0466da10c195c21f2",
+   "clock": "time",
+   "own": "_own",
+   "commits": [
+    {
+     "sources": [
+      "lever",
+      "count23",
+      "count0"
+     ],
+     "targets": [
+      "count0"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 3.5)"
+     },
+     "law": [
+      "(_b2 + (10 * ((_b2 != 0.0) * ((_b2 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count23, count0) commits count0",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count0",
+      "count1"
+     ],
+     "targets": [
+      "count1"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 7.0)"
+     },
+     "law": [
+      "(_b6 + (10 * ((_b6 != 0.0) * ((_b6 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count0, count1) commits count1",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count1",
+      "count2"
+     ],
+     "targets": [
+      "count2"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 10.5)"
+     },
+     "law": [
+      "(_b9 + (10 * ((_b9 != 0.0) * ((_b9 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count1, count2) commits count2",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count2",
+      "count3"
+     ],
+     "targets": [
+      "count3"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 14.0)"
+     },
+     "law": [
+      "(_b12 + (10 * ((_b12 != 0.0) * ((_b12 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count2, count3) commits count3",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count3",
+      "count4"
+     ],
+     "targets": [
+      "count4"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 17.5)"
+     },
+     "law": [
+      "(_b15 + (10 * ((_b15 != 0.0) * ((_b15 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count3, count4) commits count4",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count4",
+      "count5"
+     ],
+     "targets": [
+      "count5"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 21.0)"
+     },
+     "law": [
+      "(_b18 + (10 * ((_b18 != 0.0) * ((_b18 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count4, count5) commits count5",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count5",
+      "count6"
+     ],
+     "targets": [
+      "count6"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 24.5)"
+     },
+     "law": [
+      "(_b21 + (10 * ((_b21 != 0.0) * ((_b21 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count5, count6) commits count6",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count6",
+      "count7"
+     ],
+     "targets": [
+      "count7"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 28.0)"
+     },
+     "law": [
+      "(_b24 + (10 * ((_b24 != 0.0) * ((_b24 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count6, count7) commits count7",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count7",
+      "count8"
+     ],
+     "targets": [
+      "count8"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 31.5)"
+     },
+     "law": [
+      "(_b27 + (10 * ((_b27 != 0.0) * ((_b27 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count7, count8) commits count8",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count8",
+      "count9"
+     ],
+     "targets": [
+      "count9"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 35.0)"
+     },
+     "law": [
+      "(_b30 + (10 * ((_b30 != 0.0) * ((_b30 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count8, count9) commits count9",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count9",
+      "count10"
+     ],
+     "targets": [
+      "count10"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 38.5)"
+     },
+     "law": [
+      "(_b33 + (10 * ((_b33 != 0.0) * ((_b33 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count9, count10) commits count10",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count10",
+      "count11"
+     ],
+     "targets": [
+      "count11"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 42.0)"
+     },
+     "law": [
+      "(_b36 + (10 * ((_b36 != 0.0) * ((_b36 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count10, count11) commits count11",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count11",
+      "count12"
+     ],
+     "targets": [
+      "count12"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 45.5)"
+     },
+     "law": [
+      "(_b39 + (10 * ((_b39 != 0.0) * ((_b39 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count11, count12) commits count12",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count12",
+      "count13"
+     ],
+     "targets": [
+      "count13"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 49.0)"
+     },
+     "law": [
+      "(_b42 + (10 * ((_b42 != 0.0) * ((_b42 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count12, count13) commits count13",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count13",
+      "count14"
+     ],
+     "targets": [
+      "count14"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 52.5)"
+     },
+     "law": [
+      "(_b45 + (10 * ((_b45 != 0.0) * ((_b45 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count13, count14) commits count14",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count14",
+      "count15"
+     ],
+     "targets": [
+      "count15"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 56.0)"
+     },
+     "law": [
+      "(_b48 + (10 * ((_b48 != 0.0) * ((_b48 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count14, count15) commits count15",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count15",
+      "count16"
+     ],
+     "targets": [
+      "count16"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 59.5)"
+     },
+     "law": [
+      "(_b51 + (10 * ((_b51 != 0.0) * ((_b51 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count15, count16) commits count16",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count16",
+      "count17"
+     ],
+     "targets": [
+      "count17"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 63.0)"
+     },
+     "law": [
+      "(_b54 + (10 * ((_b54 != 0.0) * ((_b54 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count16, count17) commits count17",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count17",
+      "count18"
+     ],
+     "targets": [
+      "count18"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 66.5)"
+     },
+     "law": [
+      "(_b57 + (10 * ((_b57 != 0.0) * ((_b57 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count17, count18) commits count18",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count18",
+      "count19"
+     ],
+     "targets": [
+      "count19"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 70.0)"
+     },
+     "law": [
+      "(_b60 + (10 * ((_b60 != 0.0) * ((_b60 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count18, count19) commits count19",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count19",
+      "count20"
+     ],
+     "targets": [
+      "count20"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 73.5)"
+     },
+     "law": [
+      "(_b63 + (10 * ((_b63 != 0.0) * ((_b63 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count19, count20) commits count20",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count20",
+      "count21"
+     ],
+     "targets": [
+      "count21"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 77.0)"
+     },
+     "law": [
+      "(_b66 + (10 * ((_b66 != 0.0) * ((_b66 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count20, count21) commits count21",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count21",
+      "count22"
+     ],
+     "targets": [
+      "count22"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 80.5)"
+     },
+     "law": [
+      "(_b69 + (10 * ((_b69 != 0.0) * ((_b69 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count21, count22) commits count22",
+     "stated_by": "Rack"
+    },
+    {
+     "sources": [
+      "lever",
+      "count22",
+      "count23"
+     ],
+     "targets": [
+      "count23"
+     ],
+     "at": {
+      "primitive": ">=",
+      "level": "(lever - 84.0)"
+     },
+     "law": [
+      "(_b72 + (10 * ((_b72 != 0.0) * ((_b72 < 0.0) != _b3))))"
+     ],
+     "shapes": {
+      "lever": "affine"
+     },
+     "description": "(lever, count22, count23) commits count23",
+     "stated_by": "Rack"
+    }
+   ],
+   "bounds": [
+    {
+     "coordinate": "slide0.travel",
+     "side": "low",
+     "unit": "mm",
+     "value": "out0",
+     "bound": "(_own * (1 - _b73))",
+     "plan": {
+      "skeleton": "((_own * (1 - _j0)) - out0)",
+      "jumps": [
+       {
+        "name": "_j0",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine"
+       ]
+      },
+      "out0": {
+       "level": "affine",
+       "jumps": [
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the low bound of 'slide0.travel'"
+    },
+    {
+     "coordinate": "slide0.travel",
+     "side": "high",
+     "unit": "mm",
+     "value": "out0",
+     "bound": "(_own + (_b75 * _b73))",
+     "plan": {
+      "skeleton": "(out0 - (_own + (_b75 * _j1)))",
+      "jumps": [
+       {
+        "name": "_j1",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine"
+       ]
+      },
+      "out0": {
+       "level": "affine",
+       "jumps": [
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the high bound of 'slide0.travel'"
+    },
+    {
+     "coordinate": "slide1.travel",
+     "side": "low",
+     "unit": "mm",
+     "value": "out1",
+     "bound": "(_own * (1 - _b77))",
+     "plan": {
+      "skeleton": "((_own * (1 - (_j2 * _j3))) - out1)",
+      "jumps": [
+       {
+        "name": "_j2",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j3",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine"
+       ]
+      },
+      "out1": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the low bound of 'slide1.travel'"
+    },
+    {
+     "coordinate": "slide1.travel",
+     "side": "high",
+     "unit": "mm",
+     "value": "out1",
+     "bound": "(_own + (_b75 * _b77))",
+     "plan": {
+      "skeleton": "(out1 - (_own + (_b75 * (_j4 * _j5))))",
+      "jumps": [
+       {
+        "name": "_j4",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j5",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine"
+       ]
+      },
+      "out1": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the high bound of 'slide1.travel'"
+    },
+    {
+     "coordinate": "slide2.travel",
+     "side": "low",
+     "unit": "mm",
+     "value": "out2",
+     "bound": "(_own * (1 - _b80))",
+     "plan": {
+      "skeleton": "((_own * (1 - ((_j6 * _j7) * _j8))) - out2)",
+      "jumps": [
+       {
+        "name": "_j6",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j7",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       },
+       {
+        "name": "_j8",
+        "primitive": "<",
+        "level": "_b81",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine",
+        "constant"
+       ]
+      },
+      "out1": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "affine"
+       ]
+      },
+      "out2": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the low bound of 'slide2.travel'"
+    },
+    {
+     "coordinate": "slide2.travel",
+     "side": "high",
+     "unit": "mm",
+     "value": "out2",
+     "bound": "(_own + (_b75 * _b80))",
+     "plan": {
+      "skeleton": "(out2 - (_own + (_b75 * ((_j9 * _j10) * _j11))))",
+      "jumps": [
+       {
+        "name": "_j9",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j10",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       },
+       {
+        "name": "_j11",
+        "primitive": "<",
+        "level": "_b81",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine",
+        "constant"
+       ]
+      },
+      "out1": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "affine"
+       ]
+      },
+      "out2": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the high bound of 'slide2.travel'"
+    },
+    {
+     "coordinate": "slide3.travel",
+     "side": "low",
+     "unit": "mm",
+     "value": "out3",
+     "bound": "(_own * (1 - _b83))",
+     "plan": {
+      "skeleton": "((_own * (1 - (((_j12 * _j13) * _j14) * _j15))) - out3)",
+      "jumps": [
+       {
+        "name": "_j12",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j13",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       },
+       {
+        "name": "_j14",
+        "primitive": "<",
+        "level": "_b81",
+        "affine": true
+       },
+       {
+        "name": "_j15",
+        "primitive": "<",
+        "level": "_b84",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine",
+        "constant",
+        "constant"
+       ]
+      },
+      "out1": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "affine",
+        "constant"
+       ]
+      },
+      "out2": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "affine"
+       ]
+      },
+      "out3": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the low bound of 'slide3.travel'"
+    },
+    {
+     "coordinate": "slide3.travel",
+     "side": "high",
+     "unit": "mm",
+     "value": "out3",
+     "bound": "(_own + (_b75 * _b83))",
+     "plan": {
+      "skeleton": "(out3 - (_own + (_b75 * (((_j16 * _j17) * _j18) * _j19))))",
+      "jumps": [
+       {
+        "name": "_j16",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j17",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       },
+       {
+        "name": "_j18",
+        "primitive": "<",
+        "level": "_b81",
+        "affine": true
+       },
+       {
+        "name": "_j19",
+        "primitive": "<",
+        "level": "_b84",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine",
+        "constant",
+        "constant"
+       ]
+      },
+      "out1": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "affine",
+        "constant"
+       ]
+      },
+      "out2": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "affine"
+       ]
+      },
+      "out3": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the high bound of 'slide3.travel'"
+    },
+    {
+     "coordinate": "slide4.travel",
+     "side": "low",
+     "unit": "mm",
+     "value": "out4",
+     "bound": "(_own * (1 - _b86))",
+     "plan": {
+      "skeleton": "((_own * (1 - ((((_j20 * _j21) * _j22) * _j23) * _j24))) - out4)",
+      "jumps": [
+       {
+        "name": "_j20",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j21",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       },
+       {
+        "name": "_j22",
+        "primitive": "<",
+        "level": "_b81",
+        "affine": true
+       },
+       {
+        "name": "_j23",
+        "primitive": "<",
+        "level": "_b84",
+        "affine": true
+       },
+       {
+        "name": "_j24",
+        "primitive": "<",
+        "level": "_b87",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out1": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant"
+       ]
+      },
+      "out2": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant"
+       ]
+      },
+      "out3": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine"
+       ]
+      },
+      "out4": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the low bound of 'slide4.travel'"
+    },
+    {
+     "coordinate": "slide4.travel",
+     "side": "high",
+     "unit": "mm",
+     "value": "out4",
+     "bound": "(_own + (_b75 * _b86))",
+     "plan": {
+      "skeleton": "(out4 - (_own + (_b75 * ((((_j25 * _j26) * _j27) * _j28) * _j29))))",
+      "jumps": [
+       {
+        "name": "_j25",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j26",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       },
+       {
+        "name": "_j27",
+        "primitive": "<",
+        "level": "_b81",
+        "affine": true
+       },
+       {
+        "name": "_j28",
+        "primitive": "<",
+        "level": "_b84",
+        "affine": true
+       },
+       {
+        "name": "_j29",
+        "primitive": "<",
+        "level": "_b87",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out1": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant"
+       ]
+      },
+      "out2": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant"
+       ]
+      },
+      "out3": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine"
+       ]
+      },
+      "out4": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the high bound of 'slide4.travel'"
+    },
+    {
+     "coordinate": "slide5.travel",
+     "side": "low",
+     "unit": "mm",
+     "value": "out5",
+     "bound": "(_own * (1 - _b89))",
+     "plan": {
+      "skeleton": "((_own * (1 - (((((_j30 * _j31) * _j32) * _j33) * _j34) * _j35))) - out5)",
+      "jumps": [
+       {
+        "name": "_j30",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j31",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       },
+       {
+        "name": "_j32",
+        "primitive": "<",
+        "level": "_b81",
+        "affine": true
+       },
+       {
+        "name": "_j33",
+        "primitive": "<",
+        "level": "_b84",
+        "affine": true
+       },
+       {
+        "name": "_j34",
+        "primitive": "<",
+        "level": "_b87",
+        "affine": true
+       },
+       {
+        "name": "_j35",
+        "primitive": "<",
+        "level": "_b90",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out1": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out2": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant"
+       ]
+      },
+      "out3": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant"
+       ]
+      },
+      "out4": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine"
+       ]
+      },
+      "out5": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the low bound of 'slide5.travel'"
+    },
+    {
+     "coordinate": "slide5.travel",
+     "side": "high",
+     "unit": "mm",
+     "value": "out5",
+     "bound": "(_own + (_b75 * _b89))",
+     "plan": {
+      "skeleton": "(out5 - (_own + (_b75 * (((((_j36 * _j37) * _j38) * _j39) * _j40) * _j41))))",
+      "jumps": [
+       {
+        "name": "_j36",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j37",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       },
+       {
+        "name": "_j38",
+        "primitive": "<",
+        "level": "_b81",
+        "affine": true
+       },
+       {
+        "name": "_j39",
+        "primitive": "<",
+        "level": "_b84",
+        "affine": true
+       },
+       {
+        "name": "_j40",
+        "primitive": "<",
+        "level": "_b87",
+        "affine": true
+       },
+       {
+        "name": "_j41",
+        "primitive": "<",
+        "level": "_b90",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out1": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out2": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant"
+       ]
+      },
+      "out3": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant"
+       ]
+      },
+      "out4": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine"
+       ]
+      },
+      "out5": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the high bound of 'slide5.travel'"
+    },
+    {
+     "coordinate": "slide6.travel",
+     "side": "low",
+     "unit": "mm",
+     "value": "out6",
+     "bound": "(_own * (1 - _b92))",
+     "plan": {
+      "skeleton": "((_own * (1 - ((((((_j42 * _j43) * _j44) * _j45) * _j46) * _j47) * _j48))) - out6)",
+      "jumps": [
+       {
+        "name": "_j42",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j43",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       },
+       {
+        "name": "_j44",
+        "primitive": "<",
+        "level": "_b81",
+        "affine": true
+       },
+       {
+        "name": "_j45",
+        "primitive": "<",
+        "level": "_b84",
+        "affine": true
+       },
+       {
+        "name": "_j46",
+        "primitive": "<",
+        "level": "_b87",
+        "affine": true
+       },
+       {
+        "name": "_j47",
+        "primitive": "<",
+        "level": "_b90",
+        "affine": true
+       },
+       {
+        "name": "_j48",
+        "primitive": "<",
+        "level": "_b93",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out1": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out2": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out3": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant"
+       ]
+      },
+      "out4": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant"
+       ]
+      },
+      "out5": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine"
+       ]
+      },
+      "out6": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the low bound of 'slide6.travel'"
+    },
+    {
+     "coordinate": "slide6.travel",
+     "side": "high",
+     "unit": "mm",
+     "value": "out6",
+     "bound": "(_own + (_b75 * _b92))",
+     "plan": {
+      "skeleton": "(out6 - (_own + (_b75 * ((((((_j49 * _j50) * _j51) * _j52) * _j53) * _j54) * _j55))))",
+      "jumps": [
+       {
+        "name": "_j49",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j50",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       },
+       {
+        "name": "_j51",
+        "primitive": "<",
+        "level": "_b81",
+        "affine": true
+       },
+       {
+        "name": "_j52",
+        "primitive": "<",
+        "level": "_b84",
+        "affine": true
+       },
+       {
+        "name": "_j53",
+        "primitive": "<",
+        "level": "_b87",
+        "affine": true
+       },
+       {
+        "name": "_j54",
+        "primitive": "<",
+        "level": "_b90",
+        "affine": true
+       },
+       {
+        "name": "_j55",
+        "primitive": "<",
+        "level": "_b93",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out1": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out2": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out3": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant"
+       ]
+      },
+      "out4": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant"
+       ]
+      },
+      "out5": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine"
+       ]
+      },
+      "out6": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the high bound of 'slide6.travel'"
+    },
+    {
+     "coordinate": "slide7.travel",
+     "side": "low",
+     "unit": "mm",
+     "value": "out7",
+     "bound": "(_own * (1 - _b95))",
+     "plan": {
+      "skeleton": "((_own * (1 - (((((((_j56 * _j57) * _j58) * _j59) * _j60) * _j61) * _j62) * _j63))) - out7)",
+      "jumps": [
+       {
+        "name": "_j56",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j57",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       },
+       {
+        "name": "_j58",
+        "primitive": "<",
+        "level": "_b81",
+        "affine": true
+       },
+       {
+        "name": "_j59",
+        "primitive": "<",
+        "level": "_b84",
+        "affine": true
+       },
+       {
+        "name": "_j60",
+        "primitive": "<",
+        "level": "_b87",
+        "affine": true
+       },
+       {
+        "name": "_j61",
+        "primitive": "<",
+        "level": "_b90",
+        "affine": true
+       },
+       {
+        "name": "_j62",
+        "primitive": "<",
+        "level": "_b93",
+        "affine": true
+       },
+       {
+        "name": "_j63",
+        "primitive": "<",
+        "level": "_b96",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out1": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out2": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out3": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out4": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant"
+       ]
+      },
+      "out5": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant"
+       ]
+      },
+      "out6": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine"
+       ]
+      },
+      "out7": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the low bound of 'slide7.travel'"
+    },
+    {
+     "coordinate": "slide7.travel",
+     "side": "high",
+     "unit": "mm",
+     "value": "out7",
+     "bound": "(_own + (_b75 * _b95))",
+     "plan": {
+      "skeleton": "(out7 - (_own + (_b75 * (((((((_j64 * _j65) * _j66) * _j67) * _j68) * _j69) * _j70) * _j71))))",
+      "jumps": [
+       {
+        "name": "_j64",
+        "primitive": "<",
+        "level": "_b74",
+        "affine": true
+       },
+       {
+        "name": "_j65",
+        "primitive": "<",
+        "level": "_b78",
+        "affine": true
+       },
+       {
+        "name": "_j66",
+        "primitive": "<",
+        "level": "_b81",
+        "affine": true
+       },
+       {
+        "name": "_j67",
+        "primitive": "<",
+        "level": "_b84",
+        "affine": true
+       },
+       {
+        "name": "_j68",
+        "primitive": "<",
+        "level": "_b87",
+        "affine": true
+       },
+       {
+        "name": "_j69",
+        "primitive": "<",
+        "level": "_b90",
+        "affine": true
+       },
+       {
+        "name": "_j70",
+        "primitive": "<",
+        "level": "_b93",
+        "affine": true
+       },
+       {
+        "name": "_j71",
+        "primitive": "<",
+        "level": "_b96",
+        "affine": true
+       }
+      ]
+     },
+     "shapes": {
+      "lever": {
+       "level": "constant",
+       "jumps": [
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out0": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out1": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out2": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out3": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      },
+      "out4": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant",
+        "constant"
+       ]
+      },
+      "out5": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine",
+        "constant"
+       ]
+      },
+      "out6": {
+       "level": "constant",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "affine"
+       ]
+      },
+      "out7": {
+       "level": "affine",
+       "jumps": [
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant",
+        "constant"
+       ]
+      }
+     },
+     "node": "Slide",
+     "joint": "travel",
+     "description": "the high bound of 'slide7.travel'"
+    }
+   ],
+   "limits": {
+    "crossing_tolerance": 1e-12,
+    "max_crossings": 1000
+   },
+   "rates": [],
+   "plays": []
+  },
+  "root": {
+   "name": "Rack",
+   "type": "AssemblyNode",
+   "color": null,
+   "operations": [],
+   "children": [
+    {
+     "name": "arm",
+     "type": "LeafNode",
+     "color": null,
+     "operations": [
+      [
+       "r",
+       "lever",
+       [
+        0,
+        0,
+        1
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "slide0",
+     "type": "LeafNode",
+     "color": null,
+     "operations": [
+      [
+       "t",
+       [
+        "out0",
+        "0",
+        "0"
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "slide1",
+     "type": "LeafNode",
+     "color": null,
+     "operations": [
+      [
+       "t",
+       [
+        "out1",
+        "0",
+        "0"
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "slide2",
+     "type": "LeafNode",
+     "color": null,
+     "operations": [
+      [
+       "t",
+       [
+        "out2",
+        "0",
+        "0"
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "slide3",
+     "type": "LeafNode",
+     "color": null,
+     "operations": [
+      [
+       "t",
+       [
+        "out3",
+        "0",
+        "0"
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "slide4",
+     "type": "LeafNode",
+     "color": null,
+     "operations": [
+      [
+       "t",
+       [
+        "out4",
+        "0",
+        "0"
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "slide5",
+     "type": "LeafNode",
+     "color": null,
+     "operations": [
+      [
+       "t",
+       [
+        "out5",
+        "0",
+        "0"
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "slide6",
+     "type": "LeafNode",
+     "color": null,
+     "operations": [
+      [
+       "t",
+       [
+        "out6",
+        "0",
+        "0"
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "slide7",
+     "type": "LeafNode",
+     "color": null,
+     "operations": [
+      [
+       "t",
+       [
+        "out7",
+        "0",
+        "0"
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "script": [
+  {
+   "signal": {
+    "name": "out2",
+    "to": 12
+   }
+  },
+  {
+   "run": 1
+  },
+  {
+   "signal": {
+    "name": "Pull"
+   }
+  },
+  {
+   "run": 0.5
+  },
+  {
+   "run": 0.7
+  },
+  {
+   "run": 0.8
+  },
+  {
+   "signal": {
+    "name": "out5",
+    "to": 20
+   }
+  },
+  {
+   "run": 1
+  },
+  {
+   "signal": {
+    "name": "Open"
+   }
+  },
+  {
+   "run": 2
+  },
+  {
+   "signal": {
+    "name": "out2",
+    "to": 0
+   }
+  },
+  {
+   "run": 1
+  },
+  {
+   "signal": {
+    "name": "Pull"
+   }
+  },
+  {
+   "run": 2
+  }
+ ],
+ "steps": [
+  {
+   "bank": {
+    "count0": 0,
+    "count1": 0,
+    "count10": 0,
+    "count11": 0,
+    "count12": 0,
+    "count13": 0,
+    "count14": 0,
+    "count15": 0,
+    "count16": 0,
+    "count17": 0,
+    "count18": 0,
+    "count19": 0,
+    "count2": 0,
+    "count20": 0,
+    "count21": 0,
+    "count22": 0,
+    "count23": 0,
+    "count3": 0,
+    "count4": 0,
+    "count5": 0,
+    "count6": 0,
+    "count7": 0,
+    "count8": 0,
+    "count9": 0,
+    "lever": 0.0,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 0.0,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 0.0
+   }
+  },
+  {
+   "bank": {
+    "count0": 0,
+    "count1": 0,
+    "count10": 0,
+    "count11": 0,
+    "count12": 0,
+    "count13": 0,
+    "count14": 0,
+    "count15": 0,
+    "count16": 0,
+    "count17": 0,
+    "count18": 0,
+    "count19": 0,
+    "count2": 0,
+    "count20": 0,
+    "count21": 0,
+    "count22": 0,
+    "count23": 0,
+    "count3": 0,
+    "count4": 0,
+    "count5": 0,
+    "count6": 0,
+    "count7": 0,
+    "count8": 0,
+    "count9": 0,
+    "lever": 0.0,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 12,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 1.0
+   },
+   "origin": 0.0,
+   "end": 1.0,
+   "commits": [],
+   "stops": [],
+   "signals": [
+    {
+     "input": "out2",
+     "admitted": 12.0,
+     "status": "completed"
+    }
+   ]
+  },
+  {
+   "bank": {
+    "count0": 0,
+    "count1": 0,
+    "count10": 0,
+    "count11": 0,
+    "count12": 0,
+    "count13": 0,
+    "count14": 0,
+    "count15": 0,
+    "count16": 0,
+    "count17": 0,
+    "count18": 0,
+    "count19": 0,
+    "count2": 0,
+    "count20": 0,
+    "count21": 0,
+    "count22": 0,
+    "count23": 0,
+    "count3": 0,
+    "count4": 0,
+    "count5": 0,
+    "count6": 0,
+    "count7": 0,
+    "count8": 0,
+    "count9": 0,
+    "lever": 0.0,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 12,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 1.0
+   }
+  },
+  {
+   "bank": {
+    "count0": 1,
+    "count1": 2,
+    "count10": 0,
+    "count11": 0,
+    "count12": 0,
+    "count13": 0,
+    "count14": 0,
+    "count15": 0,
+    "count16": 0,
+    "count17": 0,
+    "count18": 0,
+    "count19": 0,
+    "count2": 3,
+    "count20": 0,
+    "count21": 0,
+    "count22": 0,
+    "count23": 0,
+    "count3": 4,
+    "count4": 5,
+    "count5": 6,
+    "count6": 0,
+    "count7": 0,
+    "count8": 0,
+    "count9": 0,
+    "lever": 22.5,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 12,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 1.5
+   },
+   "origin": 1.0,
+   "end": 1.5,
+   "commits": [
+    {
+     "relations": [
+      "(lever, count23, count0) commits count0"
+     ],
+     "time": 1.0777777777777777,
+     "signals": {
+      "lever": 3.5
+     },
+     "targets": {
+      "count0": 1
+     }
+    },
+    {
+     "relations": [
+      "(lever, count0, count1) commits count1"
+     ],
+     "time": 1.1555555555555554,
+     "signals": {
+      "lever": 7.0
+     },
+     "targets": {
+      "count1": 2
+     }
+    },
+    {
+     "relations": [
+      "(lever, count1, count2) commits count2"
+     ],
+     "time": 1.2333333333333334,
+     "signals": {
+      "lever": 10.5
+     },
+     "targets": {
+      "count2": 3
+     }
+    },
+    {
+     "relations": [
+      "(lever, count2, count3) commits count3"
+     ],
+     "time": 1.3111111111111111,
+     "signals": {
+      "lever": 14.0
+     },
+     "targets": {
+      "count3": 4
+     }
+    },
+    {
+     "relations": [
+      "(lever, count3, count4) commits count4"
+     ],
+     "time": 1.3888888888888888,
+     "signals": {
+      "lever": 17.5
+     },
+     "targets": {
+      "count4": 5
+     }
+    },
+    {
+     "relations": [
+      "(lever, count4, count5) commits count5"
+     ],
+     "time": 1.4666666666666668,
+     "signals": {
+      "lever": 21.0
+     },
+     "targets": {
+      "count5": 6
+     }
+    }
+   ],
+   "stops": [],
+   "signals": [
+    {
+     "input": "lever",
+     "admitted": 22.5,
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "bank": {
+    "count0": 1,
+    "count1": 2,
+    "count10": 1,
+    "count11": 2,
+    "count12": 3,
+    "count13": 4,
+    "count14": 5,
+    "count15": 0,
+    "count16": 0,
+    "count17": 0,
+    "count18": 0,
+    "count19": 0,
+    "count2": 3,
+    "count20": 0,
+    "count21": 0,
+    "count22": 0,
+    "count23": 0,
+    "count3": 4,
+    "count4": 5,
+    "count5": 6,
+    "count6": 7,
+    "count7": 8,
+    "count8": 9,
+    "count9": 0,
+    "lever": 54.00000000000001,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 12,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 2.2
+   },
+   "origin": 1.5,
+   "end": 2.2,
+   "commits": [
+    {
+     "relations": [
+      "(lever, count5, count6) commits count6"
+     ],
+     "time": 1.5444444444444445,
+     "signals": {
+      "lever": 24.5
+     },
+     "targets": {
+      "count6": 7
+     }
+    },
+    {
+     "relations": [
+      "(lever, count6, count7) commits count7"
+     ],
+     "time": 1.6222222222222222,
+     "signals": {
+      "lever": 28.0
+     },
+     "targets": {
+      "count7": 8
+     }
+    },
+    {
+     "relations": [
+      "(lever, count7, count8) commits count8"
+     ],
+     "time": 1.7,
+     "signals": {
+      "lever": 31.5
+     },
+     "targets": {
+      "count8": 9
+     }
+    },
+    {
+     "relations": [
+      "(lever, count8, count9) commits count9"
+     ],
+     "time": 1.7777777777777777,
+     "signals": {
+      "lever": 35.0
+     },
+     "targets": {
+      "count9": 0
+     }
+    },
+    {
+     "relations": [
+      "(lever, count9, count10) commits count10"
+     ],
+     "time": 1.8555555555555556,
+     "signals": {
+      "lever": 38.5
+     },
+     "targets": {
+      "count10": 1
+     }
+    },
+    {
+     "relations": [
+      "(lever, count10, count11) commits count11"
+     ],
+     "time": 1.9333333333333333,
+     "signals": {
+      "lever": 42.0
+     },
+     "targets": {
+      "count11": 2
+     }
+    },
+    {
+     "relations": [
+      "(lever, count11, count12) commits count12"
+     ],
+     "time": 2.011111111111111,
+     "signals": {
+      "lever": 45.5
+     },
+     "targets": {
+      "count12": 3
+     }
+    },
+    {
+     "relations": [
+      "(lever, count12, count13) commits count13"
+     ],
+     "time": 2.088888888888889,
+     "signals": {
+      "lever": 49.0
+     },
+     "targets": {
+      "count13": 4
+     }
+    },
+    {
+     "relations": [
+      "(lever, count13, count14) commits count14"
+     ],
+     "time": 2.166666666666667,
+     "signals": {
+      "lever": 52.5
+     },
+     "targets": {
+      "count14": 5
+     }
+    }
+   ],
+   "stops": [],
+   "signals": [
+    {
+     "input": "lever",
+     "admitted": 54.00000000000001,
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "bank": {
+    "count0": 1,
+    "count1": 2,
+    "count10": 1,
+    "count11": 2,
+    "count12": 3,
+    "count13": 4,
+    "count14": 5,
+    "count15": 6,
+    "count16": 7,
+    "count17": 8,
+    "count18": 9,
+    "count19": 0,
+    "count2": 3,
+    "count20": 1,
+    "count21": 2,
+    "count22": 3,
+    "count23": 4,
+    "count3": 4,
+    "count4": 5,
+    "count5": 6,
+    "count6": 7,
+    "count7": 8,
+    "count8": 9,
+    "count9": 0,
+    "lever": 90.0,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 12,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 3.0
+   },
+   "origin": 2.2,
+   "end": 3.0,
+   "commits": [
+    {
+     "relations": [
+      "(lever, count14, count15) commits count15"
+     ],
+     "time": 2.2444444444444445,
+     "signals": {
+      "lever": 56.0
+     },
+     "targets": {
+      "count15": 6
+     }
+    },
+    {
+     "relations": [
+      "(lever, count15, count16) commits count16"
+     ],
+     "time": 2.3222222222222224,
+     "signals": {
+      "lever": 59.5
+     },
+     "targets": {
+      "count16": 7
+     }
+    },
+    {
+     "relations": [
+      "(lever, count16, count17) commits count17"
+     ],
+     "time": 2.4,
+     "signals": {
+      "lever": 63.0
+     },
+     "targets": {
+      "count17": 8
+     }
+    },
+    {
+     "relations": [
+      "(lever, count17, count18) commits count18"
+     ],
+     "time": 2.477777777777778,
+     "signals": {
+      "lever": 66.5
+     },
+     "targets": {
+      "count18": 9
+     }
+    },
+    {
+     "relations": [
+      "(lever, count18, count19) commits count19"
+     ],
+     "time": 2.5555555555555554,
+     "signals": {
+      "lever": 70.0
+     },
+     "targets": {
+      "count19": 0
+     }
+    },
+    {
+     "relations": [
+      "(lever, count19, count20) commits count20"
+     ],
+     "time": 2.6333333333333333,
+     "signals": {
+      "lever": 73.5
+     },
+     "targets": {
+      "count20": 1
+     }
+    },
+    {
+     "relations": [
+      "(lever, count20, count21) commits count21"
+     ],
+     "time": 2.7111111111111112,
+     "signals": {
+      "lever": 77.0
+     },
+     "targets": {
+      "count21": 2
+     }
+    },
+    {
+     "relations": [
+      "(lever, count21, count22) commits count22"
+     ],
+     "time": 2.7888888888888888,
+     "signals": {
+      "lever": 80.5
+     },
+     "targets": {
+      "count22": 3
+     }
+    },
+    {
+     "relations": [
+      "(lever, count22, count23) commits count23"
+     ],
+     "time": 2.8666666666666667,
+     "signals": {
+      "lever": 84.0
+     },
+     "targets": {
+      "count23": 4
+     }
+    }
+   ],
+   "stops": [],
+   "signals": [
+    {
+     "input": "lever",
+     "admitted": 90.0,
+     "status": "completed"
+    }
+   ]
+  },
+  {
+   "bank": {
+    "count0": 1,
+    "count1": 2,
+    "count10": 1,
+    "count11": 2,
+    "count12": 3,
+    "count13": 4,
+    "count14": 5,
+    "count15": 6,
+    "count16": 7,
+    "count17": 8,
+    "count18": 9,
+    "count19": 0,
+    "count2": 3,
+    "count20": 1,
+    "count21": 2,
+    "count22": 3,
+    "count23": 4,
+    "count3": 4,
+    "count4": 5,
+    "count5": 6,
+    "count6": 7,
+    "count7": 8,
+    "count8": 9,
+    "count9": 0,
+    "lever": 90.0,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 12,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 3.0
+   }
+  },
+  {
+   "bank": {
+    "count0": 1,
+    "count1": 2,
+    "count10": 1,
+    "count11": 2,
+    "count12": 3,
+    "count13": 4,
+    "count14": 5,
+    "count15": 6,
+    "count16": 7,
+    "count17": 8,
+    "count18": 9,
+    "count19": 0,
+    "count2": 3,
+    "count20": 1,
+    "count21": 2,
+    "count22": 3,
+    "count23": 4,
+    "count3": 4,
+    "count4": 5,
+    "count5": 6,
+    "count6": 7,
+    "count7": 8,
+    "count8": 9,
+    "count9": 0,
+    "lever": 90.0,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 12,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 4.0
+   },
+   "origin": 3.0,
+   "end": 4.0,
+   "commits": [],
+   "stops": [
+    {
+     "coordinate": "slide5.travel",
+     "side": "high",
+     "bound": 0.0,
+     "value": 0.0,
+     "time": 3.0,
+     "signals": {
+      "out5": 0.0
+     }
+    }
+   ],
+   "signals": [
+    {
+     "input": "out5",
+     "admitted": 0.0,
+     "status": "blocked"
+    }
+   ]
+  },
+  {
+   "bank": {
+    "count0": 1,
+    "count1": 2,
+    "count10": 1,
+    "count11": 2,
+    "count12": 3,
+    "count13": 4,
+    "count14": 5,
+    "count15": 6,
+    "count16": 7,
+    "count17": 8,
+    "count18": 9,
+    "count19": 0,
+    "count2": 3,
+    "count20": 1,
+    "count21": 2,
+    "count22": 3,
+    "count23": 4,
+    "count3": 4,
+    "count4": 5,
+    "count5": 6,
+    "count6": 7,
+    "count7": 8,
+    "count8": 9,
+    "count9": 0,
+    "lever": 90.0,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 12,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 4.0
+   }
+  },
+  {
+   "bank": {
+    "count0": 1,
+    "count1": 2,
+    "count10": 1,
+    "count11": 2,
+    "count12": 3,
+    "count13": 4,
+    "count14": 5,
+    "count15": 6,
+    "count16": 7,
+    "count17": 8,
+    "count18": 9,
+    "count19": 0,
+    "count2": 3,
+    "count20": 1,
+    "count21": 2,
+    "count22": 3,
+    "count23": 4,
+    "count3": 4,
+    "count4": 5,
+    "count5": 6,
+    "count6": 7,
+    "count7": 8,
+    "count8": 9,
+    "count9": 0,
+    "lever": 0.0,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 12,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 6.0
+   },
+   "origin": 4.0,
+   "end": 6.0,
+   "commits": [],
+   "stops": [],
+   "signals": [
+    {
+     "input": "lever",
+     "admitted": -90.0,
+     "status": "completed"
+    }
+   ]
+  },
+  {
+   "bank": {
+    "count0": 1,
+    "count1": 2,
+    "count10": 1,
+    "count11": 2,
+    "count12": 3,
+    "count13": 4,
+    "count14": 5,
+    "count15": 6,
+    "count16": 7,
+    "count17": 8,
+    "count18": 9,
+    "count19": 0,
+    "count2": 3,
+    "count20": 1,
+    "count21": 2,
+    "count22": 3,
+    "count23": 4,
+    "count3": 4,
+    "count4": 5,
+    "count5": 6,
+    "count6": 7,
+    "count7": 8,
+    "count8": 9,
+    "count9": 0,
+    "lever": 0.0,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 12,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 6.0
+   }
+  },
+  {
+   "bank": {
+    "count0": 1,
+    "count1": 2,
+    "count10": 1,
+    "count11": 2,
+    "count12": 3,
+    "count13": 4,
+    "count14": 5,
+    "count15": 6,
+    "count16": 7,
+    "count17": 8,
+    "count18": 9,
+    "count19": 0,
+    "count2": 3,
+    "count20": 1,
+    "count21": 2,
+    "count22": 3,
+    "count23": 4,
+    "count3": 4,
+    "count4": 5,
+    "count5": 6,
+    "count6": 7,
+    "count7": 8,
+    "count8": 9,
+    "count9": 0,
+    "lever": 0.0,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 0,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 7.0
+   },
+   "origin": 6.0,
+   "end": 7.0,
+   "commits": [],
+   "stops": [],
+   "signals": [
+    {
+     "input": "out2",
+     "admitted": -12,
+     "status": "completed"
+    }
+   ]
+  },
+  {
+   "bank": {
+    "count0": 1,
+    "count1": 2,
+    "count10": 1,
+    "count11": 2,
+    "count12": 3,
+    "count13": 4,
+    "count14": 5,
+    "count15": 6,
+    "count16": 7,
+    "count17": 8,
+    "count18": 9,
+    "count19": 0,
+    "count2": 3,
+    "count20": 1,
+    "count21": 2,
+    "count22": 3,
+    "count23": 4,
+    "count3": 4,
+    "count4": 5,
+    "count5": 6,
+    "count6": 7,
+    "count7": 8,
+    "count8": 9,
+    "count9": 0,
+    "lever": 0.0,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 0,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 7.0
+   }
+  },
+  {
+   "bank": {
+    "count0": 6,
+    "count1": 9,
+    "count10": 1,
+    "count11": 4,
+    "count12": 8,
+    "count13": 3,
+    "count14": 9,
+    "count15": 6,
+    "count16": 4,
+    "count17": 3,
+    "count18": 3,
+    "count19": 4,
+    "count2": 3,
+    "count20": 6,
+    "count21": 9,
+    "count22": 3,
+    "count23": 8,
+    "count3": 8,
+    "count4": 4,
+    "count5": 1,
+    "count6": 9,
+    "count7": 8,
+    "count8": 8,
+    "count9": 9,
+    "lever": 90.0,
+    "out0": 0.0,
+    "out1": 0.0,
+    "out2": 0,
+    "out3": 0.0,
+    "out4": 0.0,
+    "out5": 0.0,
+    "out6": 0.0,
+    "out7": 0.0,
+    "time": 9.0
+   },
+   "origin": 7.0,
+   "end": 9.0,
+   "commits": [
+    {
+     "relations": [
+      "(lever, count23, count0) commits count0"
+     ],
+     "time": 7.0777777777777775,
+     "signals": {
+      "lever": 3.5
+     },
+     "targets": {
+      "count0": 6
+     }
+    },
+    {
+     "relations": [
+      "(lever, count0, count1) commits count1"
+     ],
+     "time": 7.155555555555556,
+     "signals": {
+      "lever": 7.0
+     },
+     "targets": {
+      "count1": 9
+     }
+    },
+    {
+     "relations": [
+      "(lever, count1, count2) commits count2"
+     ],
+     "time": 7.233333333333333,
+     "signals": {
+      "lever": 10.5
+     },
+     "targets": {
+      "count2": 3
+     }
+    },
+    {
+     "relations": [
+      "(lever, count2, count3) commits count3"
+     ],
+     "time": 7.311111111111111,
+     "signals": {
+      "lever": 14.0
+     },
+     "targets": {
+      "count3": 8
+     }
+    },
+    {
+     "relations": [
+      "(lever, count3, count4) commits count4"
+     ],
+     "time": 7.388888888888889,
+     "signals": {
+      "lever": 17.5
+     },
+     "targets": {
+      "count4": 4
+     }
+    },
+    {
+     "relations": [
+      "(lever, count4, count5) commits count5"
+     ],
+     "time": 7.466666666666667,
+     "signals": {
+      "lever": 21.0
+     },
+     "targets": {
+      "count5": 1
+     }
+    },
+    {
+     "relations": [
+      "(lever, count5, count6) commits count6"
+     ],
+     "time": 7.544444444444444,
+     "signals": {
+      "lever": 24.5
+     },
+     "targets": {
+      "count6": 9
+     }
+    },
+    {
+     "relations": [
+      "(lever, count6, count7) commits count7"
+     ],
+     "time": 7.622222222222222,
+     "signals": {
+      "lever": 28.0
+     },
+     "targets": {
+      "count7": 8
+     }
+    },
+    {
+     "relations": [
+      "(lever, count7, count8) commits count8"
+     ],
+     "time": 7.7,
+     "signals": {
+      "lever": 31.5
+     },
+     "targets": {
+      "count8": 8
+     }
+    },
+    {
+     "relations": [
+      "(lever, count8, count9) commits count9"
+     ],
+     "time": 7.777777777777778,
+     "signals": {
+      "lever": 35.0
+     },
+     "targets": {
+      "count9": 9
+     }
+    },
+    {
+     "relations": [
+      "(lever, count9, count10) commits count10"
+     ],
+     "time": 7.855555555555555,
+     "signals": {
+      "lever": 38.5
+     },
+     "targets": {
+      "count10": 1
+     }
+    },
+    {
+     "relations": [
+      "(lever, count10, count11) commits count11"
+     ],
+     "time": 7.933333333333334,
+     "signals": {
+      "lever": 42.0
+     },
+     "targets": {
+      "count11": 4
+     }
+    },
+    {
+     "relations": [
+      "(lever, count11, count12) commits count12"
+     ],
+     "time": 8.011111111111111,
+     "signals": {
+      "lever": 45.5
+     },
+     "targets": {
+      "count12": 8
+     }
+    },
+    {
+     "relations": [
+      "(lever, count12, count13) commits count13"
+     ],
+     "time": 8.088888888888889,
+     "signals": {
+      "lever": 49.0
+     },
+     "targets": {
+      "count13": 3
+     }
+    },
+    {
+     "relations": [
+      "(lever, count13, count14) commits count14"
+     ],
+     "time": 8.166666666666666,
+     "signals": {
+      "lever": 52.5
+     },
+     "targets": {
+      "count14": 9
+     }
+    },
+    {
+     "relations": [
+      "(lever, count14, count15) commits count15"
+     ],
+     "time": 8.244444444444444,
+     "signals": {
+      "lever": 56.0
+     },
+     "targets": {
+      "count15": 6
+     }
+    },
+    {
+     "relations": [
+      "(lever, count15, count16) commits count16"
+     ],
+     "time": 8.322222222222223,
+     "signals": {
+      "lever": 59.5
+     },
+     "targets": {
+      "count16": 4
+     }
+    },
+    {
+     "relations": [
+      "(lever, count16, count17) commits count17"
+     ],
+     "time": 8.4,
+     "signals": {
+      "lever": 63.0
+     },
+     "targets": {
+      "count17": 3
+     }
+    },
+    {
+     "relations": [
+      "(lever, count17, count18) commits count18"
+     ],
+     "time": 8.477777777777778,
+     "signals": {
+      "lever": 66.5
+     },
+     "targets": {
+      "count18": 3
+     }
+    },
+    {
+     "relations": [
+      "(lever, count18, count19) commits count19"
+     ],
+     "time": 8.555555555555555,
+     "signals": {
+      "lever": 70.0
+     },
+     "targets": {
+      "count19": 4
+     }
+    },
+    {
+     "relations": [
+      "(lever, count19, count20) commits count20"
+     ],
+     "time": 8.633333333333333,
+     "signals": {
+      "lever": 73.5
+     },
+     "targets": {
+      "count20": 6
+     }
+    },
+    {
+     "relations": [
+      "(lever, count20, count21) commits count21"
+     ],
+     "time": 8.71111111111111,
+     "signals": {
+      "lever": 77.0
+     },
+     "targets": {
+      "count21": 9
+     }
+    },
+    {
+     "relations": [
+      "(lever, count21, count22) commits count22"
+     ],
+     "time": 8.78888888888889,
+     "signals": {
+      "lever": 80.5
+     },
+     "targets": {
+      "count22": 3
+     }
+    },
+    {
+     "relations": [
+      "(lever, count22, count23) commits count23"
+     ],
+     "time": 8.866666666666667,
+     "signals": {
+      "lever": 84.0
+     },
+     "targets": {
+      "count23": 8
+     }
+    }
+   ],
+   "stops": [],
+   "signals": [
+    {
+     "input": "lever",
+     "admitted": 90.0,
+     "status": "completed"
+    }
+   ]
+  }
+ ]
+}

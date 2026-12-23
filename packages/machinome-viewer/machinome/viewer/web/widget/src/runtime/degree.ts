@@ -14,11 +14,10 @@
 // parabola's vertex, then landed by the far-side walk: the square root
 // only says where to start the walk, and never decides a landing.
 
-import { structureOf, valueOf } from '../expressions';
+import { structureOf } from '../expressions';
 import type { NodeId } from '../expressions';
-import { surfacesOf } from './primitives';
+import { evaluateNode, surfacesOf } from './primitives';
 import type { PathHost, ProgramJump } from './primitives';
-import { nest } from './scope';
 import { COUNTING, count } from './counters';
 
 /** The node a name resolves to through the document's bindings, or
@@ -81,9 +80,6 @@ export function coefficientsOf(host: PathHost, expression: string,
                                standing: Record<string, number>,
                                steps: Record<string, number>): Coefficients {
   const memo = new Map<NodeId, Coefficients>();
-  const scope = {
-    time: 0, drivers: nest(standing), bindings: host.bindings.roots(),
-  };
   const visit = (id: NodeId): Coefficients => {
     const kept = memo.get(id);
     if (kept !== undefined) return kept;
@@ -104,7 +100,7 @@ export function coefficientsOf(host: PathHost, expression: string,
         found = [-a[0], -a[1], -a[2]];
       } else if (!(node.kind === 'binary'
                    && ['+', '-', '*', '/'].includes(node.op as string))) {
-        found = [Number(valueOf(id, scope)), 0, 0];
+        found = [evaluateNode(host, id, standing), 0, 0];
       } else if (node.op === '+') {
         const [a, b] = parts;
         found = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];

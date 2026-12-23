@@ -697,7 +697,8 @@ function readMember(owner: unknown, part: string): unknown {
     ? (owner as Record<string, unknown>)[part] : undefined;
 }
 
-function resolveName(parts: readonly string[], scope: EvalScope): unknown {
+function resolveName(parts: readonly string[], scope: EvalScope,
+                     read: ReadNode): unknown {
   const [first, ...rest] = parts;
   let value: unknown;
   if (first === TIME_ID) {
@@ -708,7 +709,7 @@ function resolveName(parts: readonly string[], scope: EvalScope): unknown {
     // undeclared driver. Its root is a node like any other -- this
     // recurses into the SAME memoized walk, so a binding read by many
     // operations costs one resolution per pass however many reach it.
-    value = valueOf(scope.bindings.get(first)!, scope);
+    value = read(scope.bindings.get(first)!, scope);
   } else if (scope.drivers !== undefined && first in scope.drivers) {
     value = (scope.drivers as Record<string, unknown>)[first];
   } else if (first in context) {
@@ -850,55 +851,86 @@ function ensurePass(scope: EvalScope): void {
   lastScope = scope;
 }
 
-function compute(id: NodeId, scope: EvalScope): unknown {
+/** How the walk reads a node it needs: through the pass's memo (`valueOf`)
+ * or through a machine's own (`KeptValues`). */
+type ReadNode = (id: NodeId, scope: EvalScope) => unknown;
+
+/** One node, its children read by `read`. */
+function compute(id: NodeId, scope: EvalScope, read: ReadNode): unknown {
   const node = nodes[id];
   switch (node.kind) {
     case 'const':
       return node.value;
     case 'name':
-      return resolveName(node.parts, scope);
+      return resolveName(node.parts, scope, read);
     case 'unary':
-      return applyUnary(node.op, valueOf(node.target, scope));
+      return applyUnary(node.op, read(node.target, scope));
     case 'binary': {
       // && and || short-circuit their right side (D1): the right node
       // is not even visited, let alone resolved and stamped, unless it
       // is needed.
       if (node.op === '&&') {
-        const left = valueOf(node.left, scope);
-        return left ? valueOf(node.right, scope) : left;
+        const left = read(node.left, scope);
+        return left ? read(node.right, scope) : left;
       }
       if (node.op === '||') {
-        const left = valueOf(node.left, scope);
-        return left || valueOf(node.right, scope);
+        const left = read(node.left, scope);
+        return left || read(node.right, scope);
       }
-      return applyBinary(node.op, valueOf(node.left, scope), valueOf(node.right, scope));
+      return applyBinary(node.op, read(node.left, scope), read(node.right, scope));
     }
     case 'call': {
-      const callee = valueOf(node.callee, scope) as (...args: unknown[]) => unknown;
-      const args = node.args.map((arg) => valueOf(arg, scope));
+      const callee = read(node.callee, scope) as (...args: unknown[]) => unknown;
+      const args = node.args.map((arg) => read(arg, scope));
       return callee(...args);
     }
     case 'member':
-      return readMember(valueOf(node.owner, scope), node.name);
+      return readMember(read(node.owner, scope), node.name);
     case 'index': {
-      const owner = valueOf(node.owner, scope);
-      const key = valueOf(node.key, scope) as PropertyKey;
+      const owner = read(node.owner, scope);
+      const key = read(node.key, scope) as PropertyKey;
       return owner != null ? (owner as Record<PropertyKey, unknown>)[key] : null;
     }
     case 'ternary':
-      return valueOf(node.predicate, scope)
-        ? valueOf(node.whenTrue, scope) : valueOf(node.whenFalse, scope);
+      return read(node.predicate, scope)
+        ? read(node.whenTrue, scope) : read(node.whenFalse, scope);
     case 'array':
-      return node.items.map((item) => valueOf(item, scope));
+      return node.items.map((item) => read(item, scope));
     case 'object': {
       const result: Record<string, unknown> = {};
       node.names.forEach((name, i) => {
-        result[name] = valueOf(node.values[i], scope);
+        result[name] = read(node.values[i], scope);
       });
       return result;
     }
     default:
       throw new Error(`Unsupported node kind ${(node as Node).kind}`);
+  }
+}
+
+/** Every node `id`'s value is computed from. A name that is a binding has
+ * the binding's root as its ONE dependency (D3), so it changes exactly
+ * when the binding's own expression does; `$t` and any other name have
+ * none. */
+function dependenciesOf(id: NodeId, bindings?: ReadonlyMap<string, NodeId>):
+readonly NodeId[] {
+  const node = nodes[id];
+  switch (node.kind) {
+    case 'const': return [];
+    case 'name': {
+      if (node.parts[0] === TIME_ID) return [];
+      const binding = bindings?.get(node.parts[0]);
+      return binding === undefined ? [] : [binding];
+    }
+    case 'unary': return [node.target];
+    case 'binary': return [node.left, node.right];
+    case 'call': return [node.callee, ...node.args];
+    case 'member': return [node.owner];
+    case 'index': return [node.owner, node.key];
+    case 'ternary': return [node.predicate, node.whenTrue, node.whenFalse];
+    case 'array': return node.items;
+    case 'object': return node.values;
+    default: return [];
   }
 }
 
@@ -914,11 +946,143 @@ export function valueOf(id: NodeId, scope: EvalScope): unknown {
     const slot = servedSlotOf[id];
     if (slot >= 0) return servedKinds[slot] === 1 ? servedSlots[slot] !== 0 : servedSlots[slot];
   }
-  const result = compute(id, scope);
+  const result = compute(id, scope, valueOf);
   nodeValue[id] = result;
   nodeStamp[id] = passCounter;
   resolutions += 1;
   return result;
+}
+
+// ---------------------------------------------------------------------
+// The values a machine's expressions keep from one evaluation to the next.
+//
+// A step of the runtime evaluates hundreds of expressions, each over a
+// record of its own: the machine's readings where a piece of the path
+// starts, where it ends or at a point between, with a bound's own
+// coordinate or the branches of its jumps set beside them. A pass stands
+// for one whole set of values, so nearly every one of those evaluations
+// would start another, and would need its readings nested into a scope
+// first.
+//
+// Here a node is kept with the NAMES IT READS, and stands until one of them
+// is read as another value. Every evaluation begins by reading each name of
+// its expression from the record it was handed, a qualified id by its whole
+// name, and only then walks; so nothing computed from other values can be
+// answered, whatever was evaluated in between and whatever the caller does
+// to its record afterwards, and no record is copied or kept.
+//
+// The walk is the pass's own `compute`, so a node is worth what a pass over
+// the same values makes it. It takes every function of the OpenSCAD context
+// for a function of its arguments, which `random` alone is not: no
+// expression the framework publishes calls it.
+// ---------------------------------------------------------------------
+
+/** What a name was last read as, and the reading at which that changed. */
+interface Reading { readonly name: string; value: unknown; changed: number; }
+
+/** A node's value, the names it is computed from, and the reading it was
+ * computed at, -1 where it has not been. `own` is the name the node itself
+ * is, where it is one a record may hold. */
+interface KeptNode {
+  readonly reads: readonly Reading[]; readonly own: Reading | null;
+  value: unknown; computed: number;
+}
+
+/** What a name the record does not hold is read as. */
+const NOT_HELD = Symbol('not held');
+
+export class KeptValues {
+  private generation = -1;
+  private scope: EvalScope = { time: 0 };
+  /** Rises each time a name is read as another value. */
+  private now = 0;
+  private readings = new Map<string, Reading>();
+  private kept = new Map<NodeId, KeptNode>();
+
+  /** `id` over `values`, a name of the document resolved through
+   * `bindings`, the document's own. Called with `id` and `bindings`
+   * acquired inside the same `withExpressions`. */
+  valueOf(id: NodeId, values: Readonly<Record<string, number>>,
+          bindings?: ReadonlyMap<string, NodeId>): unknown {
+    if (this.generation !== storeGeneration
+        || this.scope.bindings !== bindings) {
+      this.generation = storeGeneration;
+      this.scope = { time: 0, bindings };
+      this.readings.clear();
+      this.kept.clear();
+    }
+    for (const reading of this.nodeAt(id).reads) {
+      const held: unknown = values[reading.name];
+      const value = typeof held === 'number'
+        || Object.prototype.hasOwnProperty.call(values, reading.name)
+        ? held : NOT_HELD;
+      if (Object.is(value, reading.value)) continue;
+      this.now += 1;
+      reading.value = value;
+      reading.changed = this.now;
+    }
+    return this.read(id);
+  }
+
+  private readonly read = (id: NodeId): unknown => {
+    const kept = this.nodeAt(id);
+    if (this.stands(kept)) return kept.value;
+    // A name the record holds is the value just read of it. One it does not
+    // hold resolves as it does in a scope with no driver: a function of the
+    // context, or nothing.
+    kept.value = kept.own !== null && kept.own.value !== NOT_HELD
+      ? kept.own.value : compute(id, this.scope, this.read);
+    kept.computed = this.now;
+    resolutions += 1;
+    return kept.value;
+  };
+
+  private stands({ reads, computed }: KeptNode): boolean {
+    if (computed < 0) return false;
+    for (const reading of reads) if (reading.changed > computed) return false;
+    return true;
+  }
+
+  private nodeAt(id: NodeId): KeptNode {
+    let found = this.kept.get(id);
+    if (found === undefined) {
+      const own = this.readingOf(id);
+      found = {
+        reads: own === null ? this.readsOf(id) : [own], own,
+        value: undefined, computed: -1,
+      };
+      this.kept.set(id, found);
+    }
+    return found;
+  }
+
+  /** The reading of the name `id` is, `null` where it is no name, or one
+   * the document gives a value to: `$t` or a binding. */
+  private readingOf(id: NodeId): Reading | null {
+    const node = nodes[id];
+    if (node.kind !== 'name' || node.parts[0] === TIME_ID
+        || this.scope.bindings?.has(node.parts[0]) === true) return null;
+    let reading = this.readings.get(node.name);
+    if (reading === undefined) {
+      reading = { name: node.name, value: undefined, changed: 0 };
+      this.readings.set(node.name, reading);
+    }
+    return reading;
+  }
+
+  /** Every name `id`'s dependencies read, a binding read through: one
+   * dependency's own list where it holds them all, which most nodes'
+   * does. */
+  private readsOf(id: NodeId): readonly Reading[] {
+    let widest: readonly Reading[] = [];
+    const all = new Set<Reading>();
+    for (const one of dependenciesOf(id, this.scope.bindings)) {
+      const { reads } = this.nodeAt(one);
+      if (reads.length > widest.length) widest = reads;
+      for (const reading of reads) all.add(reading);
+    }
+    return all.size === widest.length ? widest : [...all];
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -2092,27 +2256,7 @@ export class PathValue {
               private readonly bindings?: ReadonlyMap<string, NodeId>) {}
 
   private childrenOf(id: NodeId): readonly NodeId[] {
-    const node = nodes[id];
-    switch (node.kind) {
-      case 'const': return [];
-      case 'name': {
-        if (node.parts[0] === TIME_ID) return [];
-        const binding = this.bindings?.get(node.parts[0]);
-        // D3: a name that is a binding has the binding's root as its ONE
-        // child, so it moves exactly when the binding's own expression
-        // does.
-        return binding === undefined ? [] : [binding];
-      }
-      case 'unary': return [node.target];
-      case 'binary': return [node.left, node.right];
-      case 'call': return [node.callee, ...node.args];
-      case 'member': return [node.owner];
-      case 'index': return [node.owner, node.key];
-      case 'ternary': return [node.predicate, node.whenTrue, node.whenFalse];
-      case 'array': return node.items;
-      case 'object': return node.values;
-      default: return [];
-    }
+    return dependenciesOf(id, this.bindings);
   }
 
   private postorder(): NodeId[] {
