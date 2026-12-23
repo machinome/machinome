@@ -4617,3 +4617,274 @@ level that jumps being drawn back as if it were straight, or the levels
 already met being asked again what they exceed. The bundle is not
 rebuilt in the tree: it is made current where it is handed out.
 
+
+## What a step evaluates, counted on the framework's own ground (23 December 2026)
+
+Bench `unified-model-speed`, cut from `unified-model` at `c1a9de02`. The
+finding is the viewer's log's, "The fresh scope of every evaluation, on
+the one model".
+
+No machine of the viewer's tests or of the corpus has some tens of
+readings: the largest of the corpus, `Calculator`, has eleven. So a
+machine of thirty-four was written, published and run by the framework's
+engine (`src/runtime/rack-fixture.json`): one lever carried slowly to 90
+degrees, eight slides, none of which may move while the lever is down or a
+slide before it is out (sixteen bounds), and twenty-four counts, each
+written where the lever passes a place of its own. Its record holds the
+three separate runs of the first pull, one slide stopped, and an opening
+and a pull back.
+
+Counted per step of a sixtieth of a second, over 60 steps with the lever
+or the crank under way. "The least" is each node computed once in the step
+for each set of values of the names it reads.
+
+| | guarded rack | `Calculator` |
+| --- | --- | --- |
+| readings | 34 | 11 |
+| evaluations | 553.1 | 35.6 |
+| copies `nest` makes | 554.1 | 36.6 |
+| ids it splits | 4,724.1 | 131.1 |
+| passes the memo starts | 544.7 | 34.5 |
+| nodes computed | 3,032.6 | 258.4 |
+| values of the moving input in the step | 4.7 | 4.1 |
+| nodes at the least | 412.8 | 79.8 |
+
+One copy of each is the pose's, which is owed. The readings change four or
+five times in a step: where a piece of the path starts, where it ends, and
+the points between at which a bound's jumps are judged. That is what the
+copies and the passes should be at the most; they are one for each
+evaluation, because every evaluation gets a record of its own (the names
+that expression may read, with a bound's own coordinate or its jumps'
+branches set beside them) and the memo compares whole scopes.
+
+On the Pilot press's document (42 readings, 28 commits, 30 bounds, 3,809
+bindings), in node, no page:
+
+| a step | at rest | lever pulled | press opened |
+| --- | --- | --- | --- |
+| evaluations | 90 | 2,909.8 | 2,909.7 |
+| copies | 90 | 2,909.8 | 2,909.8 |
+| ids split | 382 | 44,816 | 44,836 |
+| passes | 77 | 2,883.2 | 2,883.5 |
+| nodes computed | 3,259 | 19,653 | 19,632 |
+
+A step of the pull reads the lever at four values. Of one step's 2,890
+evaluations, 1,955 are `partitionOf` in `bounds.ts` reading the branches
+of a bound's earlier jumps again at each later one: that is how both
+engines walk a plan, and it is left as it is.
+
+## The test that holds a step to what it needs, red (23 December 2026)
+
+`src/runtime/evaluation.test.ts`, fourteen tests. On the runtime as it
+stood, `npx --no-install vitest run src/runtime/evaluation.test.ts`: five
+failed, nine passed. The five:
+
+    copies the readings of the guarded rack at most once for each state
+      it reads the machine in
+        step 0: expected 537 to be less than or equal to 3
+    computes a node of the guarded rack again only where a name it reads
+      was read as another value since
+        step 0: expected 2979 to be less than or equal to 329
+    copies the readings of the corpus's calculator at most once for each
+      state it reads the machine in
+        step 0: expected 36 to be less than or equal to 3
+    computes a node of the corpus's calculator again only where a name it
+      reads was read as another value since
+        step 0: expected 254 to be less than or equal to 105
+    two expressions evaluated against the same state compute what they
+      share once, each handed the names it reads
+        expected 18 to be less than or equal to 7
+
+The nine that passed hold what may not change: the rack answers what the
+framework's engine answered, and a number is the plain walk's over the
+values handed to it, after the caller has changed its record, with another
+expression evaluated in between, with -0 and 0, with a name not held,
+through each document's own bindings, after the store was let go, where the
+walk refuses, at a kink's level, and for every expression of the corpus's
+machines and of the rack, 686 of them evaluated twice each, over values
+changed a few at a time.
+
+The bound on the nodes was first written as the least of the table above,
+the pose's nodes counted in. A correction that keeps one value a node does
+not reach it: where a name goes to another value and comes back, the node
+is computed again, and the pose keeps a memo of its own. The bound the test
+holds is the one named in its title, over the runtime's nodes alone.
+
+## What the runtime does now when it evaluates (23 December 2026)
+
+In `expressions.ts` (`KeptValues`), `runtime/primitives.ts`
+(`evaluateNode`, which `evaluateExpression` and `kinkLevel` call) and
+`runtime/degree.ts`. `events.ts`, `bounds.ts`, `machine.ts`, the document
+and the page are not touched.
+
+The assignment asks for a new scope for each state. There is no scope any
+more: a machine keeps, for each node of its expressions, the last value and
+the names it was computed from. Every evaluation first reads each name of
+its expression from the record it was handed, a qualified id by its whole
+name; a node stands only while every name it reads is still read as the
+same value (`Object.is`), and is otherwise computed by the same walk the
+pose uses, its children read through this memo and not the shared one. No
+record is copied and none is kept, so there is no object that could change
+under an expression. What is kept is dropped when the store of expressions
+is let go or the document's bindings are another table.
+
+`along` in `primitives.ts` builds its record with a plain loop, the same
+names in the same order: it was the first function of the profile once the
+copies were gone, and is 0.3 to 0.4 ms of a step of the Pilot by itself.
+
+The test: fourteen of fourteen. The counts per step, on the same machines
+and by the same script:
+
+| | rack before | rack after | `Calculator` before | after |
+| --- | --- | --- | --- | --- |
+| evaluations | 553.1 | 553.1 | 35.6 | 35.6 |
+| copies | 554.1 | 1.0 | 36.6 | 1.0 |
+| ids split | 4,724.1 | 34.0 | 131.1 | 11.0 |
+| passes | 544.7 | 0.0 | 34.5 | 0.0 |
+| nodes computed | 3,032.6 | 458.4 | 258.4 | 107.1 |
+| nodes at the least | 412.8 | | 79.8 | |
+
+The one copy left is the pose's. On the Pilot's document, in node:
+
+| a step | rest before | after | pull before | after |
+| --- | --- | --- | --- | --- |
+| evaluations | 90 | 90 | 2,909.8 | 2,909.8 |
+| copies | 90 | 0 | 2,909.8 | 0 |
+| passes | 77 | 0 | 2,883.2 | 0 |
+| nodes computed | 3,259 | 7.2 | 19,653 | 1,006.9 |
+
+The runtime's own counters (`counters.ts`) are the same number for number
+in both: 74 level evaluations, 46.3 bound evaluations and 23 clips a step
+of the pull. The processor's time of a step in node, three runs of each,
+six rounds of a pull and an opening, load 1.7 to 1.9: 5.7 to 6.6 ms before,
+1.1 to 1.8 ms after, the first round of each run the slowest.
+
+The answers, before against after:
+
+- a digest of every run and every bank of those rounds (1,560 steps) is the
+  same, `0da774b72d47bab8`; of six rounds of the New Series' cycle too,
+  `b686f43ac32bd510`;
+- 40,000 evaluations of the Pilot's 4,026 expressions and 40,000 of the New
+  Series' 1,119, over values changed a few at a time and records handed
+  whole or in part: none differs, compared with `Object.is`.
+
+A machine of the Pilot's size holds 861 KB more after a pull and an
+opening where it held 427 KB. The pose's walk costs what it cost: about 0.5
+ms over all 3,809 bindings, before and after.
+
+Four answers do change, none of them in a document the framework
+publishes, by the same probe on both:
+
+- `random()` was drawn again at every new set of values, and repeated while
+  they stood; it is drawn once now and repeated while the names beside it
+  stand. No module of the framework or of the mechanics names `random`;
+- `dial.turn`, where the record holds `dial` and not `dial.turn`, threw a
+  `TypeError`, and is `NaN` now, as any other name the record does not hold
+  was and is;
+- `dial`, where the record holds `dial` and `dial.turn`, was `NaN`, the
+  nested copy having lost it, and is its value now;
+- `max(1, 2)`, where the record holds `max.turn`, threw, and is 2 now.
+
+No recorded number of the suite moved, and no test was changed.
+
+## The page, before and after (23 December 2026)
+
+By the press builder's `frame.py` and `calls.py`, copied to scratch, on the
+museum's export, the one-model export as it was, and a copy of that with
+`machinome-viewer.js` replaced by this bench's bundle. The three took turns
+in one run, twice, the order reversed the second time. Milliseconds of
+script a frame (script, native and collection), nothing drawn. Nothing is
+said of drawing time.
+
+The Pilot, load 2.4 to 3.9:
+
+| | museum | one model before | one model after |
+| --- | --- | --- | --- |
+| the movements from their buttons | 6.357 | 7.172 | 4.272 |
+| turn 1, turn 2 | 6.501, 6.216 | 7.349, 6.999 | 4.209, 4.333 |
+| drag of the lever | 8.141 | 9.187 | 6.006 |
+| Play | 7.889 | 8.666 | 5.954 |
+| at rest | 0.093 | 0.507 | 0.191 |
+| copies a frame, a pull and an opening | 358.8 | 2,602.2 | 1.0 |
+| copies a frame at rest | 0 | 90.0 | 0 |
+| calls a frame, a pull and an opening | 131,006 | 204,207 | 149,136 |
+| calls a frame at rest | 62 | 18,733 | 6,418 |
+
+`nest` was 1.65 ms of the frame before, and is not among the page's first
+twenty-five functions after. The three drew 305, 265 and 248 frames for the
+same two movements, so the calls a frame compare only roughly: in all they
+are 40.0, 54.1 and 37.0 million.
+
+The New Series, its own script of the same work (`frame.py` of its folder,
+made to take turns), load 0.4 to 1.9; `calls.py` ran for half a minute
+beside the first turn by mistake, and was run again alone for the counts:
+
+| | museum | one model before | one model after |
+| --- | --- | --- | --- |
+| the movements from their buttons | 2.249 | 2.128 | 2.016 |
+| turn 1, turn 2 | 2.381, 2.117 | 2.174, 2.082 | 2.062, 1.970 |
+| drag of the flywheel | 2.209 | 2.434 | 2.208 |
+| Play | 2.082 | 1.999 | 1.710 |
+| at rest | 0.054 | 0.160 | 0.100 |
+| copies a frame, a paper and the wheel home | 106.0 | 214.6 | 0.9 |
+| copies a frame at rest | 0 | 30.0 | 0 |
+| calls a frame, the same | 47,306 | 49,372 | 45,384 |
+| calls a frame at rest | 32 | 3,970 | 2,523 |
+
+The page at rest gained too, though nothing here leaves it alone: its
+evaluations are made as before (90 a step on the Pilot) and nearly all
+find their nodes standing.
+
+## The whole suite after it (23 December 2026)
+
+    npx --no-install vitest run
+    Test Files  76 passed (76)
+    Tests  1966 passed (1966)
+
+load 0.4 to 2.7, 27 s; fourteen of them are `evaluation.test.ts`.
+`tsc --noEmit` and `tsc --noEmit -p tsconfig.app.json` clean. The corpus,
+`expression-lifetime`, `expression-reuse`, `flat-pass-parity` and
+`counters` as they were. The bundle was made by `currency.ensure_current()`
+on the bench's python. Of the package's Python tests, those that check the
+bundle or run a machine in it (`test_bundle`, `test_currency`,
+`test_app_bundle`, `test_packaging`, `test_licence`,
+`test_calculator_document`, `test_lock_document`,
+`test_regulator_document`, `test_conditional_document`,
+`test_direct_motion`, `test_real_time_playback`): 89 passed, 5 skipped, the
+five of `test_lock_document`, which wait for that project's migration. The
+package's other Python tests were not run.
+
+Left as it is, and what it would take: `partitionOf` in `bounds.ts` reads
+the branch of every earlier jump again at each later one, 1,955 of a step's
+2,890 evaluations on the Pilot. It is the walk of both engines, so it is
+changed in both or in neither; each of those evaluations is now a lookup
+and a comparison of its names.
+
+## Review of the evaluation without copies (23 December 2026)
+
+By the session that ordered the work, on the builder's uncommitted tree on
+the bench `WTs/unified-model-speed`.
+
+**Run again by me**, the host's load between 3 and 6: the widget's whole
+suite, 76 files, 1966 passed; both type checks clean. **Not run again**:
+the counts per step, the digests of the two presses' runs, the 80,000
+evaluations compared, the pages' frames, the package's Python tests (run
+after the two benches are joined, on the bundle that holds both).
+
+**Taken as built.** The assignment asked for one scope per state; the
+builder kept no scope at all, and a node's value stands only while every
+name it reads is read as the same value from the record handed in. The
+rule the fresh scope served holds by construction, and the tests that
+guard it pass untouched. No word a page or an app writes changed, and no
+recorded number moved.
+
+**The four answers that change** are all outside what the framework
+publishes: `random()` is in no law the framework or the mechanics can
+write, and the other three were a throw or a lost value where a record
+held a name and a longer name beside it.
+
+**Left for a later hand**, measured here and not built: `partitionOf` in
+`runtime/bounds.ts` reads every earlier jump's branch again at each later
+one, 1,955 of the 2,890 evaluations of a step of the Pilot press, in both
+engines alike.
+

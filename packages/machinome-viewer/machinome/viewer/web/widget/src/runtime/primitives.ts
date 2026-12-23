@@ -14,9 +14,8 @@
 // function for function).
 
 import type { BindingTable } from '../bindings';
-import { valueOf, withExpressions } from '../expressions';
+import { KeptValues, withExpressions } from '../expressions';
 import type { KinkLevel, NodeId, PathShape } from '../expressions';
-import { nest } from './scope';
 
 /** A law cannot be compiled into the running program, or cannot be
  * integrated over a tick: its level quantity meets a division by zero
@@ -101,16 +100,30 @@ export interface PathHost {
   nodeOf(expression: string): NodeId;
 }
 
-/** One published expression, evaluated over one set of values.
+/** What each machine's expressions keep between two evaluations
+ * (`KeptValues`), as long as the machine is held. */
+const KEPT = new WeakMap<PathHost, KeptValues>();
+
+/** One node of the document's graph over one set of values: the one place
+ * the runtime reads a value of an expression.
  *
- * The one place the runtime evaluates a published expression. Every call
- * builds a FRESH scope object: `expressions.ts` memoizes by a pass stamp
- * and takes an identity fast path -- a scope object it has already seen
- * is assumed to hold the same values -- so an engine that reused one
- * object and mutated it between evaluations would read the PREVIOUS
- * evaluation's memoized numbers, silently and everywhere. The rule is
- * kept by having exactly one call site rather than by discipline at
- * many.
+ * An expression is never answered from values other than the ones handed
+ * here. A scope kept and changed between two evaluations would let the
+ * shared pass answer the PREVIOUS evaluation's numbers, silently and
+ * everywhere, so no scope is kept: `KeptValues` reads each name of the
+ * expression from `values` at every call, and keeps a node only while the
+ * names it reads are read as the same values. */
+export function evaluateNode(program: PathHost, id: NodeId,
+                             values: Record<string, number>): number {
+  let kept = KEPT.get(program);
+  if (kept === undefined) {
+    kept = new KeptValues();
+    KEPT.set(program, kept);
+  }
+  return Number(kept.valueOf(id, values, program.bindings.roots()));
+}
+
+/** One published expression, evaluated over one set of values.
  *
  * `values` carries the names this expression may read: an edge's sources
  * and, inside a jump plan, that plan's branch placeholders. A binding
@@ -123,14 +136,8 @@ export function evaluateExpression(
   expression: string,
   values: Record<string, number>,
 ): number {
-  return withExpressions(() => {
-    const value = valueOf(program.nodeOf(expression), {
-      time: 0,
-      drivers: nest(values),
-      bindings: program.bindings.roots(),
-    });
-    return typeof value === 'number' ? value : Number(value);
-  });
+  return withExpressions(
+    () => evaluateNode(program, program.nodeOf(expression), values));
 }
 
 /** A KINK's LEVEL QUANTITY at one point of the path: `x` for `abs(x)`
@@ -144,14 +151,9 @@ export function kinkLevel(program: PathHost, kink: KinkLevel,
                           values: Record<string, number>): number {
   return withExpressions(() => {
     kink = kink.current?.() ?? kink;
-    const scope = {
-      time: 0,
-      drivers: nest(values),
-      bindings: program.bindings.roots(),
-    };
-    const a = Number(valueOf(kink.a, scope));
+    const a = evaluateNode(program, kink.a, values);
     if (kink.b === null) return a;
-    return a - Number(valueOf(kink.b, scope));
+    return a - evaluateNode(program, kink.b, values);
   });
 }
 
@@ -253,8 +255,11 @@ export function noLevel(primitive: string, described: string,
 export function along(start: Record<string, number>,
                       delta: Record<string, number>,
                       t: number): Record<string, number> {
-  return Object.fromEntries(Object.keys(start).map(
-    (name) => [name, start[name] + (delta[name] ?? 0) * t]));
+  const values: Record<string, number> = {};
+  for (const name of Object.keys(start)) {
+    values[name] = start[name] + (delta[name] ?? 0) * t;
+  }
+  return values;
 }
 
 /** A jump's surfaces between two values of its level quantity. */
