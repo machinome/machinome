@@ -3272,3 +3272,28 @@ groups 1 and 2"), with this branch at `a7babffd`. Taken to task 3.20 of
   of `_counting` sees it. The page's engine makes the same refusal, from
   its own reading of the document, and its first such signal takes
   under a millisecond.
+
+## Found building task 3.19 (23 December 2026)
+
+By the builder of task 3.19 of `unify-the-simulation-model` (its
+evidence, "A finding, not part of this task and not changed"), on this
+branch. Taken to task 3.21.
+
+- **Two inputs stopped at one instant by bounds of their own end the run
+  with an error.** Two inputs, each carrying a slide to a high bound of
+  its own, signalled at once so that both bounds are met at the same
+  instant: the run is refused with `JointRangeError` in 621 of 3,000
+  random pairs, as many on the engine before 3.17 as now. One of them:
+  `ring` from -1.0 to 6.7 with its bound at 2.85 and `sleeve` from -1.8
+  to 8.2 with its bound at 3.1999999999999997, over one second; both
+  bounds are met halfway, and the run ends with the second slide at 3.2.
+  `Machine._clip_piece` finds both stops, halts the piece at the first
+  by its fraction, and puts every other name where that fraction of the
+  piece puts it (`_derived`): the second input lands a rounding past its
+  own bound, the next piece halts it there with nothing admitted, and
+  the end of the run finds it outside. The same at the end of a path,
+  where two stops round to one fraction of 1.0, and between a stop
+  landed in an input and one landed in the clock (6 of 3,000). Two stops
+  whose instants differ by more than a rounding are not affected. Two
+  like controls sent together against like limits meet it.
+

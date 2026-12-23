@@ -478,6 +478,21 @@ How to read these tasks:
       taken exactly as before; the counters already recorded in
       `tests/test_machine_cost.py` stay as recorded.
 
+- [ ] 3.21 Found building 3.19 (`workflow/warts.md`, 23 December 2026).
+      Red, in `tests/test_machine_bounds.py`: two inputs, each carrying a
+      part to a bound of its own, signalled at once so that both bounds
+      are met at one instant; the run raises `JointRangeError` today, the
+      second input a rounding past its own bound. Both are answered
+      `blocked`, each standing where its own bound lands it, both stops
+      among the run's `stops`, nothing raised; the same where the two
+      stops are at the end of the path, and where one is landed in an
+      input and the other in the clock. Then on a piece that is halted
+      `Machine._clip_piece` carries no input past a landing found for it
+      on that piece. No tolerance: stops whose instants differ by more
+      than a rounding are answered as today, in the order they are met.
+      The corpus gains cases only an engine with this task answers
+      rightly; the cost counters as recorded.
+
 ## 4. The one document, with the viewer's companion
 
 - [x] 4.1 Red, `tests/test_machine_document.py` (renamed from
