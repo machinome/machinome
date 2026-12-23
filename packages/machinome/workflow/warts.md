@@ -3305,3 +3305,12 @@ branch. Taken to task 3.21.
   shared level alone (328 of 1,000 pairs for a sum, up to 922 for a
   difference; the engine before 3.21 did the same). Naming the second
   stop would need a tolerance. Not triaged.
+- **No test notices two branches of the piece halted at one instant.**
+  Left by the viewer's task 4.22 (its evidence), whose builder changed
+  the runtime's copy in eleven ways to see which tests fail: a level
+  that jumps drawn back as if it were straight (`Bounded.straight`'s
+  test of the plan's jumps, in `_drawn_back`) fails none, in
+  `AtOneInstantTest` or in the corpus; nor does asking the levels
+  already met what they exceed (`settled`, in `_clip_piece`). Not
+  triaged.
+

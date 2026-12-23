@@ -1492,3 +1492,17 @@ the app's builder observed them.
   signal the machine could refuse. What an app would read to be told is
   a new interface, the pilot's to ratify.
 
+## A bound published as `-0.0` is read as `0`
+
+- **As read** (`src/runtime/document.ts`, this branch at `f78f08e5`):
+  a bound's number is taken through `String(bound.bound)`, which writes
+  `0` for a negative zero. A stop at such a bound reports `0` where the
+  framework's engine reports `-0.0`; nothing else differs.
+
+- **Found** on 23 December 2026 by the builders of the viewer's task
+  4.22 (change `unify-the-simulation-model`): 4 of 1,396 random machines
+  and 1 of 1,427 differ from the framework's engine in this alone. No
+  machine of the corpus has such a bound.
+
+- **Not taken up.**
+

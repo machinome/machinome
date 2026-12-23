@@ -466,8 +466,8 @@ describe('the producer\'s own corpus passes the clock guard', () => {
         .not.toThrow();
     }
     // Every machine banks the clock, so every bound of the corpus is
-    // checked: thirty-seven of them.
-    expect(bounded).toBe(37);
+    // checked: sixty-one of them.
+    expect(bounded).toBe(61);
   });
 });
 

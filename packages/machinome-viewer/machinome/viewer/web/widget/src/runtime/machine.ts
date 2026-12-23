@@ -28,9 +28,12 @@
 // came back.
 
 import {
-  clip, clipJoint, levelReading, movesWith, tooManyStopsAtOnce,
+  clip, clipJoint, drawnBack, exceeded, levelReading, movesWith,
+  tooManyStopsAtOnce,
 } from './bounds';
-import type { MachineStop, JointPlan, LevelReading } from './bounds';
+import type {
+  JointPlan, LevelReading, MachineStop, Met, Together,
+} from './bounds';
 import { degreeOf } from './degree';
 import { committed, halfToEven } from './commit';
 import {
@@ -44,9 +47,12 @@ import { COUNTING, count } from './counters';
 import { nextEvent, nextEventJoint, shapeAlong } from './events';
 import type { EventJump } from './events';
 import {
-  admittedOf, atInstant, derived, samePoint, signalAt, sooner,
+  admittedOf, atInstant, derived, halted as haltedAt, samePoint, signalAt,
+  sooner,
 } from './path';
-import type { Located, Point, Signal, SignalStatus } from './path';
+import type {
+  Landed, Located, Point, Signal, SignalStatus,
+} from './path';
 import { nextAfter } from './primitives';
 import type { ManifestDriver, ManifestInstruction } from '../types';
 import { evaluateExpression } from './primitives';
@@ -240,9 +246,14 @@ type Prepared = [string, ManifestDriver, number, number, number];
  * at, and the inputs whose signals are on their way along it. */
 type Piece = [Point, Point, string[]];
 
-/** A constraint met on a piece: its reading, the moving inputs its level
- * reads, and the values it read where it was met. */
-type Met = [LevelReading, string[], Record<string, number>];
+/** A stop found on a piece: the fraction of the piece it is, the name it
+ * landed in, its landing there, signed so that the lesser is the nearer,
+ * the whole path point that is, and the constraint met. */
+interface Halt extends Landed {
+  fraction: number;
+  along: number;
+  stop: Met;
+}
 
 /** A relation's last event in a run: its instant, the name it landed in,
  * its landing there, and how many it has fired in a row with no time
@@ -750,12 +761,17 @@ MachineRuntime & SignalsAndRuns {
   /** The earliest stop on one straight piece: the point it halts the
    * piece at, each constraint met there with the moving names it reads
    * and the values it read at the landing, and the inputs halted
-   * (`Machine._clip_piece`). */
+   * (`Machine._clip_piece`).
+   *
+   * The point is one instant (`_halted`): every stop whose landing it is
+   * at is met there, and no level is above its limit at it, those several
+   * inputs move included (`_drawn_back`). */
   const clipPiece = (levels: LevelReading[], point: Point, target: Point):
   [Point, Met[], string[]] | null => {
     const moving = Object.keys(target).filter(
       (name) => name !== CLOCK && target[name] !== point[name]);
-    const found: [number, Point, Met][] = [];
+    const found: Halt[] = [];
+    const shared: Together[] = [];
     for (const level of levels) {
       const { bound } = level;
       const names = moving.filter((name) => movesWith(bound, name));
@@ -768,23 +784,27 @@ MachineRuntime & SignalsAndRuns {
       }
       const reading = { bound, values, threshold: level.threshold };
       let fraction: number;
+      let name: string;
+      let along: number;
       let landed: Point;
       if (names.length === 1) {
         // Landed in the one moving input the level reads.
-        const [name] = names;
+        [name] = names;
         // Along a piece time passes on, every surface is honest work; one
         // of no duration crossing more than the maximum is a signal that
         // wants a duration.
         const delta = target[name] - point[name];
         const timed = target[CLOCK] !== point[CLOCK];
         const reached = clip(
-          machine, reading, name, point[name], delta,
+          machine, reading, name, point[name], delta, target[name],
           timed ? null : machine.limits.maxCrossings,
-          (found) => tooManyStopsAtOnce(bound, name, delta, found,
-                                        machine.limits.maxCrossings));
+          (crossed) => tooManyStopsAtOnce(bound, name, delta, crossed,
+                                          machine.limits.maxCrossings));
         if (reached === null) continue;
         fraction = reached.fraction;
         landed = derived(point, target, name, reached.landing);
+        along = target[name] > point[name]
+          ? reached.landing : -reached.landing;
       } else {
         // Landed in the clock, along every moving input it reads.
         const joint = together(bound, names);
@@ -793,24 +813,42 @@ MachineRuntime & SignalsAndRuns {
             `${bound.description}: its level reads ${names.join(', ')}, ` +
             'which move together on this piece and along which it curves.');
         }
+        shared.push({ level, names, values, joint });
         const reached = clipJoint(machine, reading, joint, point, target,
                                   names);
         if (reached === null) continue;
         fraction = reached.fraction;
         landed = atInstant(point, target, reached.landing);
+        name = CLOCK;
+        along = reached.landing;
       }
       const held = { ...values };
       for (const one of names) held[one] = landed[one];
-      found.push([fraction, landed, [level, names, held]]);
+      found.push({ fraction, name, along, landed, stop: [level, names, held] });
     }
     if (found.length === 0) return null;
     let earliest = found[0];
     for (const entry of found) {
-      if (entry[0] < earliest[0]) earliest = entry;
+      if (entry.fraction < earliest.fraction) earliest = entry;
     }
-    const landed = earliest[1];
-    const met = found.filter((entry) => samePoint(entry[1], landed))
-      .map((entry) => entry[2]);
+    // Two stops landed in one name are told apart by where each landed:
+    // their fractions of the piece may round to one number.
+    const first = earliest.name;
+    earliest = found.find((entry) => entry.name === first) as Halt;
+    for (const entry of found) {
+      if (entry.name === first && entry.along < earliest.along) {
+        earliest = entry;
+      }
+    }
+    let landed = haltedAt(earliest.landed, first, found, target);
+    let met = found.filter((entry) => entry.stop[1].every(
+      (read) => landed[read] === entry.landed[read]))
+      .map((entry) => entry.stop);
+    const settled = new Set(met.map(([level]) => level));
+    if (exceeded(machine, shared.filter((entry) => !settled.has(entry.level)),
+                 landed).length > 0) {
+      [landed, met] = drawnBack(machine, shared, point, landed, met);
+    }
     const names = [...new Set(met.flatMap(([, read]) => read))].sort();
     return [landed, met, names];
   };

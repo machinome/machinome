@@ -5,8 +5,9 @@
  */
 
 // A declared STOP, and where it clips a request
-// (`simulation/executor.py`'s `Bounded`, `_Level` and `Stop`; OpenSpec
-// `execute-the-commit`, design §8; machinome ADR-126).
+// (`simulation/executor.py`'s `Bounded`, `_Level`, `Stop`, `_exceeded` and
+// `_drawn_back`; OpenSpec `execute-the-commit`, design §8; machinome
+// ADR-126).
 //
 //     high side:   g(t) = value(t) - bound(t)
 //     low  side:   g(t) = bound(t) - value(t)
@@ -21,7 +22,7 @@
 // ONE walk, two directions.
 
 import {
-  along, branchOf, copySign, deduplicated, farSideOf, kinkBreaks, merged,
+  branchOf, copySign, deduplicated, farSideOf, kinkBreaks, merged, nextAfter,
   noLevel,
 } from './primitives';
 import {
@@ -141,12 +142,12 @@ function unstopped(bound: LoadedBound,
 }
 
 /** The skeleton with this piece's branches substituted
- * (`JumpPlan._substituted`). */
+ * (`JumpPlan._substituted`). `point(t)` gives the values the plan reads
+ * at `t`. */
 function substituted(machine: LoadedMachine, skeleton: string,
-                     walk: Record<string, number>,
-                     steps: Record<string, number>, t: number,
+                     point: (t: number) => Record<string, number>, t: number,
                      branches: Record<string, number>): number {
-  const values = along(walk, steps, t);
+  const values = point(t);
   for (const name in branches) {
     if (Object.prototype.hasOwnProperty.call(branches, name)) {
       values[name] = branches[name];
@@ -162,19 +163,27 @@ function substituted(machine: LoadedMachine, skeleton: string,
  * A piece whose LEFT end already exceeds it is one the level STEPPED
  * across at the cut behind it: the stop is at the end of the last piece
  * on which the level was satisfied, which is the landing rule with no
- * special case. */
+ * special case.
+ *
+ * A stretch between two kinks is straight, so one that rises exceeds
+ * `threshold` everywhere past its crossing. One still satisfied halfway
+ * from there to its end does not rise along it: it stands at its limit,
+ * and its end, a kink that was solved, is read a rounding beyond, where
+ * the bound has begun to rise. The stop is at that end, and the walk of
+ * `clip` lands it. */
 function crossedOn(machine: LoadedMachine, reading: LevelReading,
-                   inputId: string, walk: Record<string, number>,
-                   steps: Record<string, number>,
+                   inputId: string,
+                   point: (t: number) => Record<string, number>,
                    branches: Record<string, number>, left: number,
                    right: number, threshold: number): number | null {
   const plan = reading.bound.plans.get(inputId);
   if (plan === undefined) return null;
   const { skeleton } = plan.plan;
+  const kinked = plan.kinks !== null && plan.kinks.length > 0;
   let edges = [left, right];
-  if (plan.kinks !== null && plan.kinks.length > 0) {
+  if (kinked) {
     const at = (t: number): Record<string, number> => {
-      const values = along(walk, steps, t);
+      const values = point(t);
       for (const name in branches) {
         if (Object.prototype.hasOwnProperty.call(branches, name)) {
           values[name] = branches[name];
@@ -183,19 +192,27 @@ function crossedOn(machine: LoadedMachine, reading: LevelReading,
       return values;
     };
     edges = [left, ...kinkBreaks(
-      plan.kinks, (kink, t) => kinkLevel(machine, kink, at(t)), left, right,
+      plan.kinks as readonly KinkLevel[],
+      (kink, t) => kinkLevel(machine, kink, at(t)), left, right,
       machine.limits.crossingTolerance), right];
   }
   for (let at = 0; at < edges.length - 1; at += 1) {
     const low = edges[at];
     const high = edges[at + 1];
     if (COUNTING.counts !== null) count('bound_evaluations', 2);
-    const below = substituted(machine, skeleton, walk, steps, low, branches);
-    const above = substituted(machine, skeleton, walk, steps, high, branches);
+    const below = substituted(machine, skeleton, point, low, branches);
+    const above = substituted(machine, skeleton, point, high, branches);
     if (below > threshold) return low;
     if (above <= threshold) continue;
     if (above === below) return high;
-    return low + (high - low) * (threshold - below) / (above - below);
+    const where = low + (high - low) * (threshold - below) / (above - below);
+    if (kinked) {
+      if (COUNTING.counts !== null) count('bound_evaluations');
+      const halfway = substituted(machine, skeleton, point,
+                                  (where + high) / 2, branches);
+      if (halfway <= threshold) return high;
+    }
+    return where;
   }
   return null;
 }
@@ -352,6 +369,11 @@ function partitionOf(machine: LoadedMachine, plan: ProgramPlan,
  * `{fraction, landing}`, or `null` when it stops nothing
  * (`Bounded.clip`).
  *
+ * The path ends at `endpoint` itself, which `start + delta` may round
+ * away from. A landing short of it is a stop, however near: the two are
+ * compared as they are, since the landing's fraction of the travel may
+ * round to the whole of it.
+ *
  * The path is partitioned at the level's OWN jump surfaces; on each
  * piece every jump node holds one branch, so the skeleton is affine or
  * kinked there and its crossing of `threshold` is ONE DIVISION. The
@@ -360,6 +382,7 @@ function partitionOf(machine: LoadedMachine, plan: ProgramPlan,
  * by EVALUATING the level and never by comparing a float to a bound. */
 export function clip(machine: LoadedMachine, reading: LevelReading,
                      inputId: string, start: number, delta: number,
+                     endpoint: number,
                      most: number | null = machine.limits.maxCrossings,
                      refused: (found: number | null) => Error
                        = (found) => tooManyStops(
@@ -379,7 +402,9 @@ export function clip(machine: LoadedMachine, reading: LevelReading,
     if (Object.prototype.hasOwnProperty.call(walk, name)) steps[name] = 0;
   }
   steps[inputId] = delta;
-  const point = (t: number): Record<string, number> => along(walk, steps, t);
+  const final = { [inputId]: endpoint };
+  const point = (t: number): Record<string, number> =>
+    alongTo(walk, steps, t, final);
   let cuts: number[];
   try {
     cuts = partitionOf(machine, plan.plan, point, true, most, bound);
@@ -393,8 +418,8 @@ export function clip(machine: LoadedMachine, reading: LevelReading,
     const right = cuts[at + 1];
     const branches = branchesOf(machine, plan.plan, point, (left + right) / 2,
                                 plan.plan.jumps.length, bound);
-    crossed = crossedOn(machine, reading, inputId, walk, steps, branches,
-                        left, right, reading.threshold);
+    crossed = crossedOn(machine, reading, inputId, point, branches, left,
+                        right, reading.threshold);
     if (crossed !== null) break;
   }
   if (crossed === null) return null;
@@ -410,7 +435,7 @@ export function clip(machine: LoadedMachine, reading: LevelReading,
     // (ADR-128's closure).
     return { fraction: 0, landing: start };
   }
-  const star = start + delta * crossed;
+  const star = point(crossed)[inputId];
   const direction = copySign(delta);
   const satisfied = (value: number): number => {
     if (COUNTING.counts !== null) count('bound_evaluations');
@@ -419,10 +444,10 @@ export function clip(machine: LoadedMachine, reading: LevelReading,
   };
   const landing = farSideOf(satisfied, 0, star, -direction,
                             () => unstopped(bound, inputId),
-                            Math.max(Math.abs(start), Math.abs(start + delta)));
+                            Math.max(Math.abs(start), Math.abs(endpoint)));
   const fraction = (landing - start) / delta;
   if (fraction <= 0) return { fraction: 0, landing: start };
-  if (fraction >= 1) return null;
+  if (direction * (endpoint - landing) <= 0) return null;
   return { fraction, landing };
 }
 
@@ -438,7 +463,12 @@ export interface JointPlan {
 
 /** `crossedOn` on one piece of the partition of a joint path: one
  * division where the skeleton is straight, one square root per monotone
- * stretch where it is of degree two (`Bounded._crossed_joint`). */
+ * stretch where it is of degree two (`Bounded._crossed_joint`).
+ *
+ * A straight stretch still satisfied halfway from its crossing to its end
+ * stands at its limit, and the stop is at that end, as in `crossedOn`. A
+ * level of degree two holds no kink, so one flat along a stretch rises
+ * only at a cut. */
 function crossedJoint(machine: LoadedMachine, joint: JointPlan,
                       walk: Record<string, number>,
                       steps: Record<string, number>,
@@ -449,10 +479,12 @@ function crossedJoint(machine: LoadedMachine, joint: JointPlan,
   const at = (t: number): Record<string, number> => ({
     ...alongTo(walk, steps, t, final), ...branches,
   });
+  const kinked = joint.kinks !== null && joint.kinks.length > 0;
   let edges = [left, right];
-  if (joint.kinks !== null && joint.kinks.length > 0) {
+  if (kinked) {
     edges = [left, ...kinkBreaks(
-      joint.kinks, (kink, t) => kinkLevel(machine, kink, at(t)), left, right,
+      joint.kinks as readonly KinkLevel[],
+      (kink, t) => kinkLevel(machine, kink, at(t)), left, right,
       machine.limits.crossingTolerance), right];
   }
   for (let index = 0; index < edges.length - 1; index += 1) {
@@ -471,7 +503,14 @@ function crossedJoint(machine: LoadedMachine, joint: JointPlan,
     }
     if (above <= threshold) continue;
     if (above === below) return high;
-    return low + (high - low) * (threshold - below) / (above - below);
+    const where = low + (high - low) * (threshold - below) / (above - below);
+    if (kinked) {
+      if (COUNTING.counts !== null) count('bound_evaluations');
+      const halfway = evaluateExpression(machine, skeleton,
+                                         at((where + high) / 2));
+      if (halfway <= threshold) return high;
+    }
+    return where;
   }
   return null;
 }
@@ -481,7 +520,9 @@ function crossedJoint(machine: LoadedMachine, joint: JointPlan,
  * (`Bounded.clip_joint`): `{fraction, landing}` with `landing` the last
  * representable instant at which the level is satisfied, or `null` when
  * the piece is clear. Every name is read at the fraction of the piece the
- * instant is. */
+ * instant is. An instant short of the piece's end is a stop, however near:
+ * the two are compared as they are, since the instant's fraction of the
+ * piece may round to the whole of it. */
 export function clipJoint(machine: LoadedMachine, reading: LevelReading,
                           joint: JointPlan, first: Point, end: Point,
                           names: readonly string[]):
@@ -533,6 +574,89 @@ export function clipJoint(machine: LoadedMachine, reading: LevelReading,
                             Math.max(Math.abs(start), Math.abs(stop)));
   const fraction = (landing - start) / (stop - start);
   if (fraction <= 0) return { fraction: 0, landing: start };
-  if (fraction >= 1) return null;
+  if (landing >= stop) return null;
   return { fraction, landing };
+}
+
+/** A constraint met on a piece: its reading, the moving inputs its level
+ * reads, and the values it read where it was met. */
+export type Met = [LevelReading, string[], Record<string, number>];
+
+/** A constraint whose level several inputs moving on a piece read: its
+ * reading, those inputs, the values it reads where the piece starts, and
+ * its plan along them. */
+export interface Together {
+  level: LevelReading;
+  names: string[];
+  values: Record<string, number>;
+  joint: JointPlan;
+}
+
+/** The entries of `together` whose level is above its limit with its
+ * `names` where the path point `at` puts them, each with the values it
+ * reads there (`_exceeded`). */
+export function exceeded(machine: LoadedMachine, together: readonly Together[],
+                         at: Point): Met[] {
+  const found: Met[] = [];
+  for (const { level, names, values } of together) {
+    if (COUNTING.counts !== null) count('bound_evaluations');
+    const held = { ...values };
+    for (const name of names) held[name] = at[name];
+    if (evaluateExpression(machine, level.bound.level, held)
+        > level.threshold) {
+      found.push([level, names, held]);
+    }
+  }
+  return found;
+}
+
+/** `landed`, where a piece from `point` is halted with a level of
+ * `together` above its limit, drawn back to the last instant at which none
+ * is; and the stops met there (`_drawn_back`).
+ *
+ * `met` are the stops met at `landed`. An input landed in itself is at its
+ * own bound, and stands there while the others are drawn back, where every
+ * level that reads it is straight in the inputs that move it
+ * (`Bounded.straight`) and is inside its limit with it there: such a level
+ * comes inside within the rounding that put it out. Otherwise every name is
+ * drawn back along the piece, and what is met is the levels that the next
+ * instant would exceed. */
+export function drawnBack(machine: LoadedMachine,
+                          together: readonly Together[], point: Point,
+                          landed: Point, met: Met[]): [Point, Met[]] {
+  const start = point[CLOCK];
+  const end = landed[CLOCK];
+  let stood: Point = {};
+  for (const [, names] of met) {
+    if (names.length === 1) stood[names[0]] = landed[names[0]];
+  }
+  const at = (instant: number): Point => {
+    if (instant <= start) return { ...point, ...stood };
+    if (instant >= end) return landed;
+    return { ...atInstant(point, landed, instant), ...stood };
+  };
+  const stands = (name: string): boolean =>
+    Object.prototype.hasOwnProperty.call(stood, name);
+  if (together.some(({ names, joint }) => names.some(stands)
+        && (joint.shape !== 'affine' || joint.plan.jumps.length > 0))
+      || exceeded(machine, together, at(start)).length > 0) {
+    stood = {};
+  }
+  // Where the piece starts nothing is admitted.
+  const inside = (instant: number): number => Number(
+    instant <= start || exceeded(machine, together, at(instant)).length === 0);
+  const instant = farSideOf(inside, 0, end, -1,
+                            () => unstopped(together[0].level.bound, CLOCK),
+                            Math.max(Math.abs(start), Math.abs(end)));
+  const drawn = at(instant);
+  if (Object.keys(stood).length > 0) {
+    return [drawn, met.filter(([, names]) =>
+      names.length === 1 && stands(names[0]))];
+  }
+  return [drawn, exceeded(machine, together, at(nextAfter(instant, Infinity)))
+    .map(([level, names, values]) => {
+      const held = { ...values };
+      for (const name of names) held[name] = drawn[name];
+      return [level, names, held];
+    })];
 }

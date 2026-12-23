@@ -393,7 +393,7 @@ version 17). This is the framework's task 4.6.
   browser suites green, the counters equal to their recorded values (the
   framework's task 4.8).
 
-- [ ] 4.22 The runtime stops a path where the framework's engine does
+- [x] 4.22 The runtime stops a path where the framework's engine does
       (framework tasks 3.17 to 3.19 and 3.21). Red: the framework's
       regenerated corpus copied byte for byte, its replay failing on the
       new machines and only on them (a bound one unit in the last place

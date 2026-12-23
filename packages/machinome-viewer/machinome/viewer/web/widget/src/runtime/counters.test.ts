@@ -334,6 +334,29 @@ describe('signals and runs cost what today\'s requests cost', () => {
 });
 
 // ---------------------------------------------------------------------
+// A bound with two kinks beside each other, on the corpus's own script of
+// `Seated`. The kink cut first is solved on the whole path and the other
+// on the shorter stretch the first leaves, a rounding away, so the order
+// decides where the bound is read and how often: as often as the
+// framework's engine reads it.
+// ---------------------------------------------------------------------
+
+describe('two kinks of one bound are cut in the framework\'s order', () => {
+  it('and the bound of `Seated` is read as often', () => {
+    const machine = machineOf('Seated');
+    const counts = counting(() => {
+      machine.signal('ring', { to: 5 });
+      machine.run(1);
+      machine.reset();
+      machine.signal('ring', { to: -5 });
+      machine.run(1);
+    });
+    expect(counts.bound_clips).toBe(2);
+    expect(counts.bound_evaluations).toBe(14);
+  });
+});
+
+// ---------------------------------------------------------------------
 // A motor nothing reads costs a run nothing but its pose, however fast it
 // turns and however the time is cut, and its part stands exactly where
 // its rate has carried it (the framework's `test_machine_cost.MotorTest`).

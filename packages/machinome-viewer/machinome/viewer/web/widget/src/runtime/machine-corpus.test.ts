@@ -269,14 +269,14 @@ describe('the corpus', () => {
   });
 
   it('is the producer\'s file, byte for byte', () => {
-    expect(CORPUS_BYTES.length).toBe(339059);
+    expect(CORPUS_BYTES.length).toBe(411426);
     expect(createHash('md5').update(CORPUS_BYTES).digest('hex'))
-      .toBe('63228848bff20b067a7e27706b7159e5');
+      .toBe('15347aa1f1fa01b9aeb17c8cc5ac45c8');
   });
 
-  it('carries forty-four machines, each a version 17 document with its '
+  it('carries fifty-eight machines, each a version 17 document with its '
      + '`machine` block and its tree, each recording every step', () => {
-    expect(fixture.machines.length).toBe(44);
+    expect(fixture.machines.length).toBe(58);
     for (const entry of fixture.machines) {
       expect(entry.document.version, entry.name).toBe(17);
       expect(entry.document.machine, entry.name).toBeDefined();
@@ -303,9 +303,9 @@ describe('the census', () => {
     (total, entry) => total + entry.requests.reduce(
       (sum, one) => sum + numbersIn(one), 0), 0);
 
-  it('is 236 steps and 2312 recorded numbers over 44 machines', () => {
-    expect(steps).toBe(236);
-    expect(numbers).toBe(2312);
+  it('is 302 steps and 2740 recorded numbers over 58 machines', () => {
+    expect(steps).toBe(302);
+    expect(numbers).toBe(2740);
   });
 
   it('names only machines the corpus carries as waiting, each with a '
@@ -378,8 +378,8 @@ describe('the census, closed', () => {
   it('waits for nothing: every machine of the corpus replays whole', () => {
     expect(WAITING).toEqual({});
     expect(compared.machines.size).toBe(fixture.machines.length);
-    expect(compared.steps).toBe(236);
-    expect(compared.numbers).toBe(2312);
+    expect(compared.steps).toBe(302);
+    expect(compared.numbers).toBe(2740);
   });
 });
 

@@ -4346,3 +4346,274 @@ Read and run again before the commit, by the session that assigned them.
     `{input, status, admitted}`; it names `stops` and what it holds. No
     entry was added to the manual's test: the entry's type is no
     interface of the handle.
+
+## 4.22 Stopped after the third step: a machine green for two steps turns red again
+
+On the bench at `f78f08e5`. Steps 1 to 3 of the four are in the tree; the
+fourth is not. The assignment stops the work where a step turns a passing
+case red, and the third does: `TwinLevers`. What follows of the fourth step
+was measured with the edit applied in memory to the bench's own sources (a
+vitest configuration outside the bench whose `load` answers the edited
+file). The box is not ticked.
+
+### Red
+
+The framework's `tests/machine-corpus.json` copied over
+`src/machine-corpus.json` with `cp`; `cmp` equal, SHA-256
+`93c0fa805dc055d67e014ebcca512abe67a0f10674592aad2270179d12cad1d1`.
+
+    npx --no-install vitest run src/runtime/machine-corpus.test.ts
+    Tests  18 failed | 52 passed (70)
+
+Five of the 18 are the pins of the old file and the replay's own count. The
+other 13 are new machines; the 44 old ones pass.
+
+| machine | what the runtime answered |
+| --- | --- |
+| `LiftedLever` | `JointRangeError`: `slide.travel` ends at 3.9075, its bound 3.9074999999999998 |
+| `PairedLevers` | `JointRangeError`: `back.travel` ends at 3.9075, its bound 3.9074999999999993 |
+| `SeatedByTwo` | nothing admitted: its stop at 0 s for 0.6499999999999999 |
+| `SummedSlide` | `JointRangeError`: `slide.travel` ends at 7.2652, its bound 7.265199999999999 |
+| `HalfwayLevers` | `JointRangeError`: `two.travel` ends at 3.2, its bound 3.1999999999999997 |
+| `TwinLevers` | `JointRangeError`: `one.travel` ends at 3.9075, its bound 3.9074999999999998 |
+| `LateLevers` | one stop for two |
+| `LeverAndFree` | the free sleeve at 3.099999999999999 for 3.1 |
+| `SummedLevers` | `JointRangeError`: `two.travel` ends at 1.6500000000000004, its bound 1.6500000000000001 |
+| `LeadingLevers` | `JointRangeError`: `two.travel` ends at 1.35, its bound 1.3499999999999999 |
+| `RestingLevers` | `JointRangeError`: `two.travel` ends at 1.0547118733938987e-15, its bound 0 |
+| `LiftBesideTwo` | `JointRangeError`: `one.travel` ends at 8.1, its bound 8.099999999999998 |
+| `Latches` | one stop for two |
+
+**`Seated` is the fourteenth and passes on the old runtime.** The framework
+records that an engine without the halfway reading admits nothing there. It
+does, where the play's kink is solved at 0.39 of the path: 0.39 * 5 reads the
+bound 8.9e-16 above its limit. The runtime solves it at 0.38999999999999996,
+which reads the limit exactly. See "The order of the kinks" below.
+
+So two of the changes had no red in the corpus, and a new
+`src/runtime/stops.test.ts` (17 tests, on the corpus's documents, values by
+hand) gives them one, seen with step 1 in the tree:
+
+- the halfway reading for one signal: `Seated` sent to
+  1.9500000000000002, 2.5 and 3 degrees, each way, six failed with nothing
+  admitted; to 5 and 10 it passed, as in the corpus;
+- two stops in one input told apart by their landings: the corpus publishes
+  its bounds sorted by coordinate, so in `PairedLevers` the nearer is always
+  read first and step 1 alone puts it right. With the two bounds exchanged
+  in the document: `JointRangeError`, `front.travel` ending at
+  3.9074999999999998, its bound 3.9074999999999993.
+
+The pins of the copied file: `machine-corpus.test.ts` (411,426 bytes, md5
+`15347aa1f1fa01b9aeb17c8cc5ac45c8`, 58 machines, 302 steps, 2,740 recorded
+numbers) and `document.test.ts` (61 bounds for 37).
+
+### The steps
+
+| after | machines of the corpus still failing |
+| --- | --- |
+| 1, a landing short of the end is a stop | `LiftedLever` (its end 1.3000000000000003 for 1.3), `SeatedByTwo`, `HalfwayLevers`, `LateLevers`, `LeverAndFree`, `SummedLevers`, `LeadingLevers`, `RestingLevers`, `LiftBesideTwo`, `Latches` |
+| 2, a flat bound stops where it rises | the same without `SeatedByTwo`; `Seated`'s six tests pass |
+| 3, stops in one input by landing, no name past its end at a fraction of 1 | `HalfwayLevers`, **`TwinLevers`**, `LateLevers`, `LeverAndFree`, `SummedLevers`, `LeadingLevers`, `RestingLevers`, `LiftBesideTwo`, `Latches`; the exchanged pair passes |
+
+**`TwinLevers`, green after steps 1 and 2 and red after 3.** Two levers sent
+from -4.9425 to 3.9075, each bound 3.9074999999999998. The first lever's stop
+is a fraction of 1. Before step 3 the second lever was put at
+`-4.9425 + 8.85 * 1`, which rounds to 3.9074999999999998, its own bound, by
+accident. Step 3 puts it at its end, 3.9075, and only the fourth step holds
+it to its own landing.
+
+The framework's engine did the same. Its first and third steps were one
+commit, so it never stood between them; its engine at `94a4dd26`, which has
+the three steps and not the fourth, run over the same scripts, fails on
+these nine machines and no other, each at the step of the script where the
+runtime does, `TwinLevers` with `JointRangeError`.
+
+### The tree as it stands
+
+    npx --no-install vitest run
+    Test Files  1 failed | 73 passed (74)
+    Tests  11 failed | 1883 passed (1894)
+
+the nine machines and the replay's two closing counts. `counters.test.ts`
+28 passed. Both type checks clean.
+
+### The fourth step, in memory
+
+`halted` (`path.ts`), `exceeded` and `drawnBack` (`bounds.ts`), called by
+`clipPiece`, as `_halted`, `_exceeded` and `_drawn_back`. The nearer of two
+places is chosen by a comparison and not by `Math.min`, which answers -0 for
+0 and -0 where the framework's `min` keeps the first.
+
+- The corpus: 58 machines, 302 steps, 2,740 numbers, bit for bit. The whole
+  suite: 74 files, 1,894 tests passed. Its types are clean.
+- 1,396 random machines on the framework's engine and on the runtime (two
+  levers half way and at any tenth, one unit short of their ends, one beside
+  a free signal, a slide shared at the sum, the lead, the lag and a sum flat
+  up to a kink, one beside two others; each way, from 0 s and from two
+  decimals, some run in two parts): every counter equal; every status,
+  place, instant and stop equal but the sign of a zero in 4 (below). The
+  tree as it stands answers 183 of the 1,396 otherwise, those 4 included.
+
+### The counters
+
+The corpus's scripts counted on both. With the fourth step, 55 of 58
+machines are equal in every counter the two share. `Register` and
+`Calculator` differ by two locator calls each, the difference recorded in
+1.1. `Seated` costs 18 bound evaluations for 14.
+
+**The order of the kinks.** `kinkLevels` (`src/expressions.ts`) says it lists
+an expression's kinks in its own postorder, and walks the last operand first;
+the framework's `postorder` walks the first operand first. A kink nested in
+another is still cut first, so each is solved; but two beside each other are
+cut in the other order, and the second is solved on a shorter stretch, a
+rounding away. With the operands pushed last first, in memory: `Seated` 14
+for 14 and 56 machines of 58 equal. On 1,500 random paths of a bound with two
+ramps, for one signal and for two, no answer differs either way; the bound
+evaluations differ in 110 as the file is and in none with the order
+corrected. The whole suite passes with it. Not changed: the task does not
+name the file.
+
+**A zero's sign.** A bound the document publishes as -0.0 is read as 0
+(`document.ts`, `String(bound.bound)`), so a stop there reports a bound of 0
+where the framework's reports -0.0. No machine of the corpus has one. Found
+by the count above and not changed.
+
+## 4.22 The order of the kinks and the fourth step
+
+On the tree the section above left, still uncommitted at `f78f08e5`. The
+nine machines it leaves red were decided to be expected, and both edits it
+measured in memory to go in: the order of the kinks first, then the fourth
+step.
+
+### The order of the kinks: red
+
+Two tests, on the tree as found:
+
+    npx --no-install vitest run src/expressions.test.ts src/runtime/counters.test.ts
+    Tests  2 failed | 115 passed (117)
+
+- `expressions.test.ts`, "reports two kinks beside each other in the order
+  written": of `4 max(0, lever - 1) + 4 max(0, lever - 3)`, `kinkLevels`
+  lists the second first (`expected [ 59, 97 ] to deeply equal [ 97, 59 ]`,
+  the ids of the two operands).
+- `counters.test.ts`, "the bound of `Seated` is read as often": `expected
+  18 to be 14`. 14 is what the framework's engine counts over the same
+  script, counted again here.
+
+### The order of the kinks: built
+
+`kinkLevels` (`src/expressions.ts`) pushes an expression's operands last
+first, as `expression_graph.postorder` does with `reversed(node.children)`,
+so the first is walked first. Both tests pass. `Seated`'s kinks on the way
+to 5 degrees are cut at 0.39 and 0.78, where the framework cuts them, for
+0.38999999999999996 and 0.78 before. The corpus: the same nine machines
+red and no other.
+
+### The fourth step: red
+
+`machine-corpus.test.ts` with the kinks in order and without the step, 11
+failed: the replay's two closing counts and
+
+| machine | what the runtime answered |
+| --- | --- |
+| `HalfwayLevers` | `two.travel` ends at 3.2, its bound 3.1999999999999997 |
+| `TwinLevers` | `two.travel` ends at 3.9075, its bound 3.9074999999999998 |
+| `LateLevers` | one stop for two |
+| `LeverAndFree` | the free sleeve at 3.099999999999999 for 3.1 |
+| `SummedLevers` | `two.travel` ends at 1.6500000000000004, its bound 1.6500000000000001 |
+| `LeadingLevers` | `two.travel` ends at 1.35, its bound 1.3499999999999999 |
+| `RestingLevers` | `two.travel` ends at 1.0547118733938987e-15, its bound 0 |
+| `LiftBesideTwo` | `two.travel` ends at 5.7, its bound 5.699999999999999 |
+| `Latches` | one stop for two |
+
+### The fourth step: built
+
+| the runtime | the framework's `executor.py` |
+| --- | --- |
+| `halted` (`path.ts`) | `_halted` |
+| `exceeded` (`bounds.ts`) | `_exceeded` |
+| `drawnBack` (`bounds.ts`) | `_drawn_back`, with `Bounded.straight` read where it is asked |
+| the end of `clipPiece` (`machine.ts`) | the end of `Machine._clip_piece` |
+
+All 58 machines of the corpus replay, 302 steps and 2,740 numbers, bit for
+bit; the file is the framework's (`cmp`, SHA-256 `93c0fa80...`).
+
+**Which test holds which part.** Eleven changes were made to the step in
+memory, one at a time, and `stops.test.ts`, the replay and the counters run
+on each. The corpus sees eight. The three it did not see:
+
+- a level that is not straight in the inputs that move it, where the input
+  landed in itself is not left standing: now held by two tests added to
+  `stops.test.ts`, "a level flat in an input past a kink", the framework's
+  `test_an_input_a_level_is_flat_in_is_not_carried_back_along_it` on the
+  document of `SummedLevers` with its second slide, rests and bounds
+  changed. Written after the step was in; run on the sources without it,
+  both fail (`two.travel` ends at 0.44999999999999996, its bound
+  0.44999999999999984; -1.4000000000000001 and -1.4000000000000004);
+- the same for a level that jumps, which no test of the runtime holds;
+- asking the levels already met whether they are exceeded, which changes no
+  answer in these tests.
+
+### The counters
+
+The corpus's own scripts counted on both engines, in the twelve counters
+the two share: 56 machines of 58 equal in every one. The other two:
+
+| machine | `nextEvent` calls | level evaluations | solves |
+| --- | --- | --- | --- |
+| `Register` | 18 for 20 | 122 for 132 | 18 for 20 |
+| `Calculator` | 43 for 45 | 292 for 302 | 43 for 45 |
+
+It is the difference 1.1 found on `Register`: one call, five evaluations
+and one solve for each run that moves `operand` alone, whose level the
+stroke does not move and the document does not publish. Each script has two
+such runs.
+
+### Both engines on machines the corpus does not have
+
+With new seeds, and both edits in the tree:
+
+- 1,427 machines whose stops meet at one instant (the eight families of the
+  section above): every counter equal, and every answer but one, a bound
+  published as -0.0 and read as 0, the difference recorded above;
+- 1,500 paths of a bound with two ramps, for one signal and for two: no
+  answer and no count of bound evaluations differs.
+
+### Green
+
+    npx --no-install vitest run
+    Test Files  74 passed (74)
+    Tests  1898 passed (1898)
+
+1,894 and the four new. `tsc --noEmit` and `tsc --noEmit -p
+tsconfig.app.json` clean. The bundle in `dist/` was not rebuilt: the
+sources are newer than it.
+
+## Review of task 4.22 (23 December 2026)
+
+By the session that ordered the work, on the two builders' uncommitted
+tree. The first builder stopped after the third step, as it was told to
+when a passing machine turned red; it showed that the framework's engine
+with three steps and not the fourth fails the same nine machines at the
+same steps, and going on was decided by this session, with the order of
+the kinks. The second applied both.
+
+Read: `bounds.ts`, `machine.ts`, `path.ts` and `expressions.ts` against
+`executor.py` and `expression_graph.py` as committed at `93516791`,
+function for function (`clip`, `crossedOn`, `clipJoint`, `crossedJoint`,
+`derived`, `halted`, `exceeded`, `drawnBack`, the end of `clipPiece`,
+`kinkLevels`). No tolerance; the nearer of two places is chosen by
+comparison where Python's `min` and `max` keep the sign of a zero.
+
+Run again: the widget's corpus is the framework's file (`cmp`); the
+whole suite, 74 files and 1,898 tests passed, 25 s; `tsc --noEmit` and
+`-p tsconfig.app.json` clean. The counters over the corpus's scripts and
+the random machines on both engines are the builders' runs and were not
+run again.
+
+Left, recorded in the two packages' `workflow/warts.md`: a bound
+published as `-0.0` is read as `0`; no test in either engine notices a
+level that jumps being drawn back as if it were straight, or the levels
+already met being asked again what they exceed. The bundle is not
+rebuilt in the tree: it is made current where it is handed out.
+
