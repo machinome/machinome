@@ -127,9 +127,9 @@ describe('the panel', () => {
 
   it('reports a press WHERE IT WAS MADE, by the instruction\'s name', () => {
     const held: PanelOutcome = {
-      status: 'completed', admitted: 12, unit: 'deg', message: null,
+      status: 'blocked', admitted: 12, unit: 'deg', message: null,
       stops: [{ coordinate: 'knob.travel', side: 'high', bound: 0, value: 0,
-                input: 12, fraction: 1 }],
+                time: 0.5, signals: { crank: 12 } }],
     };
     const layer = panelControlLayer({
       machine: MACHINE, values: {}, focus: null,
@@ -137,7 +137,7 @@ describe('the panel', () => {
     });
     expect(layer.instructions[0].outcome).toBe(held);
     expect(formatPanelOutcome(layer.instructions[0].outcome))
-      .toBe('moved 12 deg, held by knob.travel (high 0)');
+      .toBe('blocked after 12 deg, held by knob.travel (high 0)');
     // And an instruction's outcome does NOT leak onto a driver of the
     // same layer: the two are keyed in one table, by different names.
     for (const input of layer.inputs) expect(input.outcome).toBe(null);
@@ -358,6 +358,13 @@ describe('the panel', () => {
       { input: 'a', status: 'completed', admitted: 2, unit: 'deg' },
       { input: 'b', status: 'blocked', admitted: 1, unit: null },
     ] })).toBe('a moved 2 deg; b blocked after 1');
+    // Each entry names the stops that halted its own input.
+    const stop = { coordinate: 'b.travel', side: 'high' as const, bound: 1,
+                   value: 1, time: 0.5, signals: { b: 1 } };
+    expect(formatPanelOutcome({ ...base, status: 'blocked', entries: [
+      { input: 'a', status: 'completed', admitted: 2, unit: 'deg', stops: [] },
+      { input: 'b', status: 'blocked', admitted: 1, unit: null, stops: [stop] },
+    ] })).toBe('a moved 2 deg; b blocked after 1, held by b.travel (high 1)');
   });
 
   it('keeps `range` presentation and never a clamp', () => {
@@ -369,23 +376,23 @@ describe('the panel', () => {
     expect(control.slider?.position).toBe(9);
   });
 
-  it('reports the STOPS that truncated a request, at the control that '
+  it('reports the STOPS that blocked a signal, at the control that '
      + 'made it', () => {
     const held: PanelOutcome = {
-      status: 'completed',
+      status: 'blocked',
       admitted: 0,
       unit: 'digit',
       message: null,
       stops: [{
         coordinate: 'knob.travel', side: 'low', bound: 0, value: 0,
-        input: 0, fraction: 0,
+        time: 2, signals: { selector: 0 },
       }],
     };
     expect(formatPanelOutcome(held))
-      .toBe('held by knob.travel (low 0)');
+      .toBe('blocked after 0 digit, held by knob.travel (low 0)');
     const partial: PanelOutcome = { ...held, admitted: -2 };
     expect(formatPanelOutcome(partial))
-      .toBe('moved -2 digit, held by knob.travel (low 0)');
+      .toBe('blocked after -2 digit, held by knob.travel (low 0)');
     const whole: PanelOutcome = {
       status: 'completed', admitted: 3, unit: 'digit', message: null,
       stops: [],

@@ -1,10 +1,14 @@
 import {createHash} from 'node:crypto';
 import {readFile,writeFile,mkdir,rename} from 'node:fs/promises';
-import {dirname} from 'node:path';
+import {dirname,relative,isAbsolute} from 'node:path';
 import {spawn} from 'node:child_process';
-// The directory a source's relative paths resolve against: a movie's root, or
-// the directory of a YAML episode's production settings.
-export const sourceBase=e=>e.paths.base??dirname(e.paths.production);
+// The directory a movie's relative paths resolve against: its root.
+export const sourceBase=e=>e.paths.base;
+// Whether `path` is `root` or lies beneath it.
+export function contained(root,path) {
+  const rel=relative(root,path);
+  return !isAbsolute(rel) && rel!=='..' && !rel.startsWith('../');
+}
 export const hash=value=>createHash('sha256').update(value).digest('hex');
 export const fileHash=async path=>hash(await readFile(path));
 export async function json(path,value){await mkdir(dirname(path),{recursive:true});await writeFile(path+'.tmp',JSON.stringify(value,null,2)+'\n');await rename(path+'.tmp',path);}

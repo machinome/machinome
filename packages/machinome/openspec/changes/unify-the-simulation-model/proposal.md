@@ -175,7 +175,8 @@ machine.run();                                        // time runs again
 
 A machine runs from the moment it is loaded. There is no play button.
 Every signal answers a list, one `{input, status, admitted}` per input it
-moved, a list of one for a single input. The speed is a positive
+moved, a list of one for a single input; an entry that ended `blocked`
+also lists the stops that halted it (ruling 21). The speed is a positive
 timescale; `setSpeed(0)` is refused, naming `machine().stop()`. A page's
 `?t=` (and the Sphinx directive's `:t:`), `machinome snapshot --time` and
 `machinome viewer capture --time` are elapsed seconds, the machine run from
@@ -447,6 +448,20 @@ given; `inventory.md` and `design.md` cite them as "ruling n".
     still refused by name. Nothing a developer writes changes. How the
     engine tells a long run from a runaway is shown failing first; if no
     clean way exists it returns to him. "accept".
+21. **A blocked signal says on a page what stopped it** (ruled on
+    22 December 2026: "add the stops"). Ruling 5 gave a page's signal one
+    entry `{input, status, admitted}` per input, and no stop, while a
+    test reads the stops from `sim.run`. The Curta's panel is the
+    finding: it names the part that stopped a motion ("the positioning
+    ball stopped it, at its upper limit") and on the one model could only
+    work that out again from the bank, for each of its ten kinds of stop;
+    the viewer's own panel had lost "held by knob.travel" the same way.
+    Each entry of a page's signal answer therefore also carries `stops`:
+    the stops that halted that input when the signal ended `blocked`, each
+    the record a run reports (`coordinate`, `side`, `bound`, `value`,
+    `time`, `signals`), and an empty list for an entry that was not
+    blocked. Nothing changes in Python, where the run already lists its
+    stops beside its signals.
 
 ## Known and not solved
 

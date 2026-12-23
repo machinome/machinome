@@ -54,7 +54,10 @@ Request and inspect motion
 
    Send a signal on an input, ``{to}`` or ``{by}`` over ``duration`` seconds
    of the machine's time, or the signals a named instruction states, and
-   answer a promise of one ``{input, status, admitted}`` per input it moved.
+   answer a promise of one ``{input, status, admitted, stops}`` per input it
+   moved. ``stops`` lists, for an input that ended ``blocked``, the stops
+   that halted it, each as a run reports it (``coordinate``, ``side``,
+   ``bound``, ``value``, ``time``, ``signals``); it is empty otherwise.
 
 .. js:method:: MachineHandle.stop()
 

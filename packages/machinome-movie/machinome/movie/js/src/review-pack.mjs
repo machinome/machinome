@@ -1,5 +1,5 @@
 // Review material is decoded from the published MP4, not browser screenshots.
-// This module intentionally imports neither episode nor timeline code.
+// This module intentionally imports neither the movie's loader nor timeline code.
 import {randomUUID} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';

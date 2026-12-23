@@ -428,6 +428,71 @@ How to read these tasks:
       back is bounded the same way. Then the simulation suite and the
       whole suite again.
 
+- [x] 3.17 Found by the Curta's reversing lever (`workflow/warts.md`,
+      22 December 2026). Red, in `tests/test_machine_bounds.py`: an input
+      whose high bound is one unit in the last place below the value a
+      signal sends it to (and the same from above, for a low bound). The
+      run raises `JointRangeError` today. It is answered as any other
+      stop: the signal `blocked` at the bound with what it admitted, its
+      stop among the run's `stops`, nothing raised. Then `Bounded.clip`
+      no longer takes a landing short of the target for no stop.
+- [x] 3.18 Found by the Curta's clearing ring (the same record). Red, in
+      the same file: a bound that stands at its limit along the first
+      stretch of a path and rises from a kink, where the level at the end
+      of the flat stretch reads a rounding residue above the limit (the
+      test builds one that does, and says how it knows). The signal is
+      answered `blocked` with nothing admitted today. It is stopped where
+      the bound rises, in both directions of travel. Then `Bounded.clip`
+      and `_crossed` find it there. No tolerance a developer could meet
+      elsewhere is introduced without being named in the report; the
+      counters of `tests/test_machine_cost.py` stay as recorded.
+
+- [x] 3.19 Left by 3.18. Red, in `tests/test_machine_bounds.py`: two
+      signals moving one level together across a stretch where it stands
+      at its limit and then rises are both answered `blocked` with
+      nothing admitted today; they are stopped where the bound rises.
+      And a landing a rounding short of the end of a joint piece, which
+      `clip_joint` takes for no stop today, so that the run is refused
+      with `JointRangeError` (evidence, "3.19 Stopped"): it is a stop.
+      Then `_crossed_joint` reads the level once more halfway along a
+      straight stretch, as 3.18 gave `_crossed`, and `clip_joint`
+      compares the landing with the end of its piece itself, as 3.17
+      gave `clip`; no tolerance. Then the corpus the viewer replays
+      (`tests/test_machine_corpus.py` and its generator) gains cases
+      that only an engine with 3.17, 3.18 and this task answers rightly:
+      a bound one unit in the last place short of a signal's target, a
+      bound flat at its limit up to a kink for one signal, the same for
+      two together, and a landing a rounding short of the end of a joint
+      piece; the corpus regenerated, the cost counters as recorded.
+
+- [x] 3.20 Found by the Enigma's keys (`workflow/warts.md`, 23 December
+      2026). Red, in `tests/test_machine_cost.py`: a machine of many
+      parts whose positions share one long expression is sent its first
+      signal of no duration, and the nodes visited to find which inputs
+      its positions read are counted: today they grow with the parts
+      times the expression, where the parts plus the expression suffice.
+      Then `_position_reads` visits a node of the published tree once
+      however many expressions share it. What it answers is unchanged,
+      the part named for each input included, on that machine and on
+      every machine of the suite; a signal of no duration is refused and
+      taken exactly as before; the counters already recorded in
+      `tests/test_machine_cost.py` stay as recorded.
+
+- [x] 3.21 Found building 3.19 (`workflow/warts.md`, 23 December 2026).
+      Red, in `tests/test_machine_bounds.py`: two inputs, each carrying a
+      part to a bound of its own, signalled at once so that both bounds
+      are met at one instant; the run raises `JointRangeError` today, the
+      second input a rounding past its own bound. Both are answered
+      `blocked`, each standing where its own bound lands it, both stops
+      among the run's `stops`, nothing raised; the same where the two
+      stops are at the end of the path, and where one is landed in an
+      input and the other in the clock. Then on a piece that is halted
+      `Machine._clip_piece` carries no input past a landing found for it
+      on that piece. No tolerance: stops whose instants differ by more
+      than a rounding are answered as today, in the order they are met.
+      The corpus gains cases only an engine with this task answers
+      rightly; the cost counters as recorded.
+
 ## 4. The one document, with the viewer's companion
 
 - [x] 4.1 Red, `tests/test_machine_document.py` (renamed from

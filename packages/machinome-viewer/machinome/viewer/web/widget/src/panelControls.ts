@@ -24,25 +24,28 @@ import {
   formatReadout, navigableChildren, scopedIds, SliderPlan,
 } from './controls';
 import { ladderFor } from './playback';
+import { heldBy } from './runControls';
 import type { OutcomeReport, OutcomeStatus } from './runControls';
-import type { MachineStop } from './runtime/bounds';
+import type { Stop } from './runtime/machine';
 import { ManifestDriver, ManifestInstruction } from './types';
 
 export type { OutcomeStatus };
 
 /** What became of the last request a control issued (design §13), on
- * `runControls.ts`'s own shape, widened by the STOPS that truncated the
- * travel.
+ * `runControls.ts`'s own shape, widened by the STOPS that blocked the
+ * signal, each as the run reported it.
  *
  * A gesture an interlock holds is REPORTED, not swallowed: `admitted: 0`
  * with a stop naming the coordinate, the side and the bound is what a
  * maker must see when the knob will not move, and it is the difference
  * between an operable machine and a broken control. */
 export interface PanelOutcome extends OutcomeReport {
-  stops: readonly MachineStop[];
-  /** Every input the signal moved, where it got to, in its own unit. */
+  stops: readonly Stop[];
+  /** Every input the signal moved, where it got to, in its own unit, and
+   * the stops that halted it. */
   entries?: readonly { input: string; status: OutcomeStatus;
-                       admitted: number; unit: string | null }[];
+                       admitted: number; unit: string | null;
+                       stops?: readonly Stop[] }[];
 }
 
 /** One driver's control: a HANDLE. */
@@ -490,27 +493,22 @@ export function formatPanelOutcome(report: PanelOutcome | null): string {
   if (report.status === 'active') return 'running…';
   if (report.entries !== undefined && report.entries.length > 1) {
     return report.entries.map((entry) => `${entry.input} ${ended(
-      entry.status, entry.admitted, entry.unit, [])}`).join('; ');
+      entry.status, entry.admitted, entry.unit, entry.stops ?? [])}`).join('; ');
   }
   return ended(report.status, report.admitted, report.unit, report.stops);
 }
 
 function ended(status: OutcomeStatus, admitted: number | null,
-               unit: string | null, stops: readonly MachineStop[]): string {
+               unit: string | null, stops: readonly Stop[]): string {
   const travelled = admitted === null
     ? '' : `${formatDisplay(admitted)}${unit === null ? '' : ` ${unit}`}`;
-  if (stops.length > 0) {
-    const held = stops
-      .map((stop) => `${stop.coordinate} (${stop.side} ${formatDisplay(
-        stop.bound)})`)
-      .join(', ');
-    return admitted === 0 ? `held by ${held}` : `moved ${travelled}, held by ${held}`;
-  }
   if (status === 'cancelled') {
     return admitted === null ? 'cancelled' : `cancelled after ${travelled}`;
   }
   if (status === 'blocked') {
-    return admitted === null ? 'blocked' : `blocked after ${travelled}`;
+    // The travel admitted, and the coordinate that stopped it.
+    const blocked = admitted === null ? 'blocked' : `blocked after ${travelled}`;
+    return stops.length === 0 ? blocked : `${blocked}, held by ${heldBy(stops)}`;
   }
   return admitted === null ? 'completed' : `moved ${travelled}`;
 }

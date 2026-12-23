@@ -364,9 +364,54 @@ version 17). This is the framework's task 4.6.
   in a real page; milliseconds and counters recorded in `evidence.md` (the
   framework's task 4.7). A difference in events is a finding, never a
   tolerance.
+- [x] 4.20 A slow host keeps the wall's pace. Red, `src/runtime/clock.test.ts`
+  and a mount test with a clock the test controls: at four frames a second
+  a signal of six seconds ends six seconds of wall time after it was sent,
+  each frame running a quarter second; a stall of ten seconds advances the
+  clock by half a second at speed 1 and by five at speed 10, the rest
+  lost. Fails: the cap is four sixtieths of a second. Then `clockCap` is
+  half a wall second at the current speed, the comments of `clock.ts`
+  say why, and every test that pinned four frames' worth is brought to
+  it, each named. The corpus replay and the counters do not move.
+- [x] 4.21 A blocked signal says what stopped it (the framework's ruling
+  21). Red, `src/machine-change.test.ts` or the handle's own test file,
+  `app/app.test.tsx` and `src/panel.test.ts`: a page's signal blocked by a
+  declared stop answers an entry whose `stops` holds that stop as
+  `run(seconds)` reports it for the same signal on a stopped machine;
+  completed and cancelled entries answer an empty list; a signal of
+  several inputs lists each input's own stops; the panel's report of a blocked gesture names the
+  coordinate that stopped it. Fails: an entry has no `stops`. Then the
+  entries carry them, the panel reports the coordinate, the manual's test
+  gets its entry, the API version is raised once more, and the Python
+  tests that read a blocked report are brought to it, each named.
+  `usePlayer()` is not changed: its promise answers `'ended'` or
+  `'stopped'` as ratified, a halt and a landing not told apart; an app
+  that wants the stop sends its signal through `useViewer().machine()`.
+  The task's first wording asked for it by the ordering session's
+  mistake, corrected in review on 22 December 2026.
 - [x] 4.19 Group end: the widget's suite and the package's Python and
   browser suites green, the counters equal to their recorded values (the
   framework's task 4.8).
+
+- [x] 4.22 The runtime stops a path where the framework's engine does
+      (framework tasks 3.17 to 3.19 and 3.21). Red: the framework's
+      regenerated corpus copied byte for byte, its replay failing on the
+      new machines and only on them (a bound one unit in the last place
+      short of the target taken for no stop and the run refused; a bound
+      flat at its limit up to a kink stopping the path at its start, for
+      one signal and for two together; a landing a rounding short of the
+      end of a joint piece; two inputs stopped at one instant by bounds
+      of their own, at the end of a path, by signals of no duration, and
+      beside a level both move). Then `src/runtime/bounds.ts` lands each
+      as `Bounded.clip`, `_crossed`, `clip_joint` and `_crossed_joint`
+      now do, and `src/runtime/machine.ts` with `path.ts` halts a piece
+      as `Machine._clip_piece` now does with `_halted`, `_exceeded` and
+      `_drawn_back`: two stops in one input told apart by their
+      landings; no other name carried past its end when the fraction is
+      1; no input past a landing found for it; a stop met when the
+      inputs it reads stand at its landing; no level above its limit at
+      the halted point. The corpus replayed byte for byte, the counters
+      equal to the framework's.
 
 ## 5. The manual and the records
 

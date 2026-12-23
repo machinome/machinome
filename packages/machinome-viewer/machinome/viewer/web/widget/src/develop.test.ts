@@ -339,7 +339,7 @@ describe('the development page keeps or resets the machine by its identity', () 
     // The signal goes on from where it stood, and arrives.
     await frames(150);
     expect(viewer.machine()!.state().crank).toBe(360);
-    expect(answered).toEqual([{ input: 'crank', status: 'completed', admitted: 360 }]);
+    expect(answered).toEqual([{ input: 'crank', status: 'completed', admitted: 360, stops: [] }]);
   });
 
   it('loads a machine of another identity at rest and says it was reset', async () => {

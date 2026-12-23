@@ -1061,6 +1061,13 @@ describe('kinkLevels (design D2, tasks 2.1)', () => {
     expect(levels[1].b).toBe(prepare('1.0'));
   });
 
+  it('reports two kinks beside each other in the order written', () => {
+    const levels = kinkLevels(prepare(
+      '((4.0 * max(0.0, (lever - 1.0))) + (4.0 * max(0.0, (lever - 3.0))))'));
+    expect(levels.map((level) => level.b))
+      .toEqual([prepare('(lever - 1.0)'), prepare('(lever - 3.0)')]);
+  });
+
   it('finds a kink reached only through a binding', () => {
     const bindings = new Map([['_b0', prepare('abs((lever - 1.0))')]]);
     expect(kinkLevels(prepare('(_b0 * 2.0)'), bindings)).toHaveLength(1);

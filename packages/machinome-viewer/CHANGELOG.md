@@ -21,8 +21,9 @@ it carries release together and share one version.
   `machine` block every machine carries, and refuses every earlier version
   by name, saying to export the model again. `viewer.machine()` answers on
   every document: `signal(name, {to, by, duration})` and `signal(name)`
-  answer a promise of one `{input, status, admitted}` per input moved;
-  `stop()`, `run()` and, on a stopped machine, `run(seconds)`, which
+  answer a promise of one `{input, status, admitted, stops}` per input
+  moved, `stops` the stops that halted a blocked one, as a run reports
+  them; `stop()`, `run()` and, on a stopped machine, `run(seconds)`, which
   answers the run's record. The machine's time runs from the moment it is
   loaded, every frame running it by the frame's seconds times the speed,
   and a frame at rest draws nothing. A motor written with `rate=` turns its
@@ -38,7 +39,7 @@ it carries release together and share one version.
   `step`, `rate`, `clockPlaying`, `setClockPlaying`, `drawing`,
   `setSpeed(0)`, `usePose()`, `usePlay()` and the mount options `animation`,
   `autoplay`, `time` and `run` are refused, each naming what to write.
-  Viewer API 36; document version 17 (`unify-the-simulation-model`).
+  Viewer API 37; document version 17 (`unify-the-simulation-model`).
 - The viewer draws each part in its material. It reads a document of
   version 16, in which a node's `color` may be a look, `{base_color,
   metallic, roughness, transmission_weight}`, alone or as a side of

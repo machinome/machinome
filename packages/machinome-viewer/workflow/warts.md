@@ -1435,3 +1435,74 @@ the app's builder observed them.
 - **Taken up** as the change `unify-the-simulation-model` (its task 1.3):
   the branch before a crossing is read where the path resumes, and the
   corpus's `Teeth` counts 7.
+
+## A hover is judged only when the pointer moves, and the mount answers before a model's app has placed the picture
+
+- **Symptom, measured.** On the Curta's page (22 December 2026, this
+  branch at `9ff0365f`, headless Chromium through llvmpipe, about four
+  frames a second): `viewer.controls()` read as soon as `mount()` has
+  answered gives the crank's point as (644, 299); from about 2.7 s on it
+  gives (405, 286), the model's app having by then taken the picture into
+  its own area (`<Viewport>`), narrower than the host. A pointer brought
+  to the first point is judged over the crank while the picture is still
+  drawn across the host. When the picture moves, the canvas's title goes
+  on naming "lift crank · one revolution · turn crank" with the crank
+  240 px away, while the gesture handles stand at the crank's new place.
+  A press where the pointer is then picks nothing.
+
+- **Cause, as read.** `onPointerMove` marks the hover due and `pollHover`
+  judges it at the next frame (`src/viewer.ts`); nothing marks it due
+  when the picture changes under a still pointer: a new layout, a camera
+  move, a part the machine carries away. And `mount()` answers when the
+  viewer is ready, before the app's first layout has placed the viewport.
+
+- **What it cost.** Two page tests of the Curta. One hovered once at the
+  first point and waited 900 s for a handle. Corrected to hover until the
+  title named the part, it pressed at the first point in two runs of four
+  and pressed nothing (the press itself plays its revolution in six
+  seconds when it lands on the crank).
+
+- **Found** on 22 December 2026 in the Curta's migration (project change
+  `make-the-three-curtas-one`, task 5.4): the first by its builder, the
+  second by the review's probe, kept in the workspace as
+  `workflow/ongoing/unified-simulation-model-probes/curta_press_probe.py`.
+
+- **Not taken up.** The Curta's test reads the part's place again after
+  hovering and hovers again if it moved. A person meets it only by
+  resting the pointer on a part in a page's first seconds, or on a part
+  the machine then moves away.
+
+## A frame the machine refuses is told to the panel only, not to a model's app
+
+- **As read** (`src/viewer.ts`, `runFrame`, this branch at `7b4161af`):
+  when the run of a drawn frame is refused, the viewer stops the
+  machine's time and keeps the machine's message for the panel it draws
+  itself (`clockRefusal`, shown across the panel). A model's own app
+  stands in that panel's place and is given nothing: `useMachine()`
+  answers a bank that no longer moves, and no hook or member says that
+  time stopped or why. Its operator sees a machine that has stopped
+  answering.
+
+- **Found** on 22 December 2026 by the plan of the Enigma's move to the
+  one model (project change `move-the-enigma-to-the-one-model`, design
+  section 10); the Curta's panel is in the same position. Not measured
+  on a page.
+
+- **Not taken up.** The Enigma's plan keeps dead every button whose
+  signal the machine could refuse. What an app would read to be told is
+  a new interface, the pilot's to ratify.
+
+## A bound published as `-0.0` is read as `0`
+
+- **As read** (`src/runtime/document.ts`, this branch at `f78f08e5`):
+  a bound's number is taken through `String(bound.bound)`, which writes
+  `0` for a negative zero. A stop at such a bound reports `0` where the
+  framework's engine reports `-0.0`; nothing else differs.
+
+- **Found** on 23 December 2026 by the builders of the viewer's task
+  4.22 (change `unify-the-simulation-model`): 4 of 1,396 random machines
+  and 1 of 1,427 differ from the framework's engine in this alone. No
+  machine of the corpus has such a bound.
+
+- **Not taken up.**
+

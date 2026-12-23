@@ -228,8 +228,9 @@ class ViewerMountApiTest(TestCase):
         }""")
         self.assertEqual(result['bundle'], api_version())
         self.assertEqual(result['bundle'], result['handle'])
-        # API 36 is the one machine (OpenSpec `unify-the-simulation-model`).
-        self.assertEqual(result['bundle'], 36)
+        # API 36 is the one machine (OpenSpec `unify-the-simulation-model`);
+        # API 37, the stops a blocked signal's entry carries.
+        self.assertEqual(result['bundle'], 37)
         # And every document has its machine.
         self.assertTrue(result['machine'])
 

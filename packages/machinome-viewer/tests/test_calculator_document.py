@@ -326,7 +326,7 @@ class CalculatorInABrowserTest(TestCase):
         self.assertEqual(mounted['identity'],
                          self.document['machine']['identity'])
         self.assertEqual(mounted['clock'], 'time')
-        self.assertEqual(result['apiVersion'], 36)
+        self.assertEqual(result['apiVersion'], 37)
         # The bank's id order is DERIVED: drivers, then states, then the
         # clock.
         self.assertEqual(mounted['order'],
@@ -419,9 +419,10 @@ class CalculatorInABrowserTest(TestCase):
         # Only `operand` declares a range, so only `operand` has a slider.
         self.assertEqual(chrome['sliders'], ['operand'])
         self.assertEqual(chrome['transport'], 0)
-        # Blocked, with the travel admitted (the delta's words; the stop the
-        # signal met is the run's record, not the control's).
-        self.assertEqual(result['held'], 'blocked after 0 digit')
+        # Blocked, with the travel admitted and the coordinate that stopped
+        # it (the delta's words).
+        self.assertEqual(result['held'],
+                         'blocked after 0 digit, held by knob.travel (high 0)')
         self.assertEqual(result['settingAfter'], 0)
 
         self.assertTrue((SHOTS / 'panel-calculator-stroked.png').is_file())
@@ -775,7 +776,7 @@ class InstructionPlayedInABrowserTest(TestCase):
               f'{result["wall"]:.2f} s ({fps:.1f} fps), per-frame run and pose '
               f'median {median:.2f} ms, worst {costs[-1]:.2f} ms')
         self.assertTrue(result['moved'], 'the model did not move on screen')
-        self.assertEqual(result['apiVersion'], 36)
+        self.assertEqual(result['apiVersion'], 37)
 
         self.assertTrue(
             (SHOTS / 'panel-instruction-mid-stroke.png').is_file())

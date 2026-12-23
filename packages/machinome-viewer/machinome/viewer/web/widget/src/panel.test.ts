@@ -253,6 +253,19 @@ describe('a nudge sends one signal `by` the amount shown', () => {
       { input: 'crank', status: 'completed', admitted: -1 }]);
   });
 
+  it('a nudge a declared stop blocks is reported with its travel and the coordinate that stopped it', async () => {
+    const viewer = await mounted('Bench');
+    viewer.machine()!.stop();
+    viewer.machine()!.signal('lift', { to: 1 });
+    viewer.machine()!.run(1);
+    setAmount('slide', 30);
+    row('slide').querySelector<HTMLButtonElement>('.panel-plus')!.click();
+    viewer.machine()!.run(1);
+    await settle();
+    expect(row('slide').querySelector('.panel-outcome')!.textContent)
+      .toBe('blocked after 20 mm, held by seat.travel (high 20)');
+  });
+
   it('the amount is editable, and editing it moves nothing', async () => {
     const viewer = await mounted('Counter');
     viewer.machine()!.stop();

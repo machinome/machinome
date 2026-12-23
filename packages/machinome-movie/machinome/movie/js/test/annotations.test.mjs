@@ -6,7 +6,8 @@
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
 import {movieViewerApi} from '../src/movie.mjs';
-import {viewerApiFromBanner,confirmViewerApi,viewerApiRefusal} from '../src/episode.mjs';
+import {viewerApiFromBanner,confirmViewerApi} from '../src/check.mjs';
+import {viewerApiRefusal} from '../src/render.mjs';
 import {inlineMovie,stateAt} from './inline-movie.mjs';
 
 const annotated=()=>inlineMovie({
@@ -39,18 +40,18 @@ test('marks need the Viewer API a take requires, confirmed from the bundle banne
   const banner=api=>`/*!\n * machinome-viewer.js - the browser viewer for machinome models\n * machinome-viewer 0.9.0 - viewer API ${api}\n */\nwindow.x=1;`;
   assert.equal(viewerApiFromBanner(banner(27)),27);
   assert.equal(viewerApiFromBanner('window.MachinomeViewer={}'),null);
-  assert.throws(()=>confirmViewerApi(required,banner(28),'movie'),/needs Viewer API 29 for clocked take, marks \(shot pawls\); the selected viewer declares API 28/);
-  assert.throws(()=>confirmViewerApi(required,'window.MachinomeViewer={}','movie'),/cannot confirm the viewer API/i);
-  assert.throws(()=>confirmViewerApi(required,null,'movie'),/cannot confirm the viewer API/i);
-  assert.equal(confirmViewerApi(required,banner(29),'movie'),29);
-  assert.equal(confirmViewerApi(required,banner(30),'movie'),30);
+  assert.throws(()=>confirmViewerApi(required,banner(28)),/needs Viewer API 29 for clocked take, marks \(shot pawls\); the selected viewer declares API 28/);
+  assert.throws(()=>confirmViewerApi(required,'window.MachinomeViewer={}'),/cannot confirm the viewer API/i);
+  assert.throws(()=>confirmViewerApi(required,null),/cannot confirm the viewer API/i);
+  assert.equal(confirmViewerApi(required,banner(29)),29);
+  assert.equal(confirmViewerApi(required,banner(30)),30);
 });
 
 test('the viewer refusal calls a movie a movie',()=>{
   const marks={api:29,reasons:['clocked take','marks (shot push)']};
-  assert.equal(viewerApiRefusal(marks,28,'movie'),
+  assert.equal(viewerApiRefusal(marks,28),
     'This movie needs Viewer API 29 for clocked take, marks (shot push); the selected viewer declares API 28. Install a machinome-viewer that declares it: pip install -U "machinome[viewer]".');
-  assert.throws(()=>confirmViewerApi(marks,'/*! machinome-viewer 0.7.1 - viewer API 28 */','movie'),/^Error: This movie needs Viewer API 29 for clocked take, marks \(shot push\)/);
-  assert.throws(()=>confirmViewerApi(marks,null,'movie'),/this movie needs Viewer API 29/);
-  assert.throws(()=>confirmViewerApi(marks,null,'movie'),e=>!/episode/.test(e.message));
+  assert.throws(()=>confirmViewerApi(marks,'/*! machinome-viewer 0.7.1 - viewer API 28 */'),/^Error: This movie needs Viewer API 29 for clocked take, marks \(shot push\)/);
+  assert.throws(()=>confirmViewerApi(marks,null),/this movie needs Viewer API 29/);
+  assert.throws(()=>confirmViewerApi(marks,null),e=>!/episode/.test(e.message));
 });

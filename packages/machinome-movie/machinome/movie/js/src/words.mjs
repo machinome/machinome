@@ -1,6 +1,6 @@
 // Word timing is derived from the exact cached take, never from reading speed.
 import {ease} from './easing.mjs';
-import {takeOffset,shotsOf} from './chapters.mjs';
+import {shotsOf} from './chapters.mjs';
 import {boundedMatches,spokenForm as spokenText} from './text.mjs';
 
 const need=(ok,message)=>{if(!ok)throw new Error(message);};
@@ -141,7 +141,7 @@ export function emphasisTiming({phrase,words,alignment,replacements={},offset=0,
 export function validateWordFramesAtFps(film,fps){
   for(const {shot} of shotsOf(film))shot.cues.forEach((cue,i)=>cue.actions.forEach((action,j)=>{
     const reveal=action.reveal;if(!reveal)return;
-    const where=action.overlay!==undefined?`overlay #${action.overlay} in shot ${shot.id}`:`shot ${shot.id}, cues[${i}].actions[${j}]`;
+    const where=`shot ${shot.id}, cues[${i}].actions[${j}]`;
     const title=film.chapters.find(c=>c.shots.includes(shot)).elements[action.element];
     const words=splitWords(title.text).filter(p=>p.word);let shown=0;
     if(reveal.timing==='spoken'&&!reveal.onsets)throw new Error(`Word timing is not resolved: shot ${shot.id}`);
@@ -171,41 +171,16 @@ export function typedCount(text,firstLine,typings,time){
   return count;
 }
 
-// A YAML film's measured timing (spoken reveals and emphasis), from the exact
-// cached take that speech uses; a movie's is resolved with it (design D3).
-// Records which take each measured shot read; the numbers are immutable inputs
-// to frameAt, not page state.
+// The cached take each measured shot (a spoken reveal or an emphasis) reads,
+// from the exact take that speech uses; the onsets themselves are resolved
+// with the movie (design D3). Records which take each measured shot read.
 export async function resolveWordTiming(film,read){
   const timing={};
-  for(const {chapter,shot} of shotsOf(film)){
-    const measured=shot.cues.flatMap(cue=>cue.actions.filter(a=>a.action==='emphasize'||a.reveal?.timing==='spoken').map(a=>({cue,action:a})));
-    if(!measured.length)continue;
+  for(const {shot} of shotsOf(film)){
+    const measured=shot.cues.some(cue=>cue.actions.some(a=>a.action==='emphasize'||a.reveal?.timing==='spoken'));
+    if(!measured)continue;
     const take=await read(shot);
     timing[shot.id]={sha256:take.sha256};
-    if(film.source==='movie')continue;
-    const offset=takeOffset(film,shot),duration=shot.end-shot.start,replacements=film.audio?.replacements??{};
-    const emphases=[];
-    for(const {cue,action} of measured){
-      if(action.action==='emphasize'){
-        const element=chapter.elements[action.element],snippet=film.excerpts[element.source];
-        const cues=resolveEmphasis({source:snippet.text,firstLine:snippet.lines[0],line:action.line,phrase:action.phrase,
-          words:action.words.map(w=>w.token),alignment:take.alignment,offset,hold:action.hold??0,narration:chapter.narration,
-          shotId:shot.id,shotDuration:duration,replacements});
-        const typings=shot.cues.flatMap(c=>c.actions.filter(a=>a.action==='type'&&a.element===action.element).map(a=>({...a,at:c.at})));
-        for(const word of cues)
-          need(codePointIndex(snippet.text,word.end)<=typedCount(snippet.text,snippet.lines[0],typings,word.from),`Source word ${word.word} is not yet typed at its onset: shot ${shot.id}`);
-        const first=cues[0].from,last=cues[0].to;
-        for(const prior of emphases)need(first>=prior.to||last<=prior.from,`Emphasis cues overlap in shot ${shot.id}`);
-        emphases.push({from:first,to:last});
-        cues.forEach((word,k)=>{action.words[k].at=word.from;});
-        action.until=last;cue.at=first;
-      }else{
-        const title=chapter.elements[action.element];
-        action.reveal.onsets=spokenOnsets({text:title.text,phrase:action.reveal.phrase??title.text,narration:chapter.narration,
-          replacements,alignment:take.alignment,offset,from:cue.at,to:cue.until,shotStart:shot.start,fps:film.output.fps,
-          shotId:shot.id,index:action.overlay});
-      }
-    }
   }
   film.wordTiming=timing;
   return timing;

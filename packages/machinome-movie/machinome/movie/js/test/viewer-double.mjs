@@ -90,11 +90,12 @@ export function viewerDouble(options={}){
         // path sits at its own height, the pawl's at the middle.
         const name=path.join('/'),known=o.parts??['Feed/Pawl'];
         if(known!=='*'&&!known.includes(name))throw new Error('Unknown assembly path: '+name);
-        if(o.vanishAfter!==undefined&&time>o.vanishAfter)return null;
-        const b0=canvas.getBoundingClientRect();
         // Where along its row: the loop's time, or the followed input's
-        // fraction of its range in the bank the machine holds.
+        // fraction of its range in the bank the machine holds; vanishAfter:
+        // no part is on screen past that point along the row.
         const f=m?.follows,at=m?(bank[f.input]-f.range[0])/(f.range[1]-f.range[0]):time;
+        if(o.vanishAfter!==undefined&&at>o.vanishAfter)return null;
+        const b0=canvas.getBoundingClientRect();
         let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))%997;
         const b=name==='Feed/Pawl'?b0:{left:b0.left,top:b0.top+b0.height*((h%7)-3)*.06,width:b0.width,height:b0.height};
         // rectSize: the same centre, another size (off by default).

@@ -3151,3 +3151,166 @@ the neighbouring suites; it predates the change and is not triaged.
   `give-an-app-hooks-for-any-model`, 13 December 2026). The fixture was not
   ported with the five project apps, so the framework's one end-to-end proof
   that an exported page shows a layer through its app has been red since.
+
+## Found planning the Enigma's move to the one model (22 December 2026)
+
+From the project change `move-the-enigma-to-the-one-model` (the Enigma's
+worktree `unified-model`, design section 10); the first is measured on
+this branch at `7b4161af`, not triaged.
+
+- **A step sent over a step still on its way leaves a whole-number input
+  at a fraction.** On an input declared `dtype=int`,
+  `sim.signal('n', by=1, duration=.4)`, a run of 0.2 s, then the same
+  signal again and a run of a second: the first is answered `cancelled`
+  with 0.5 admitted, the second `completed` with 1.0, and the input stands
+  at 1.5. With `by=-1` for the second it stands at -0.5; with `to=2` at 2.
+  Ruling 19 says "where the signal ends the input stands at a whole
+  number". A `by=` counts from where the input stands when it is sent,
+  which for a whole-number input replaced in mid-travel is a fraction.
+  The Enigma's thumbwheels (`by=1` over 0.4 s) meet it when clicked twice;
+  its plan has the app send `to=` the next whole number. What a `by=`
+  means over a signal on its way, for a whole-number input, is the
+  pilot's to say.
+
+
+## Found moving the Curta's views to the one Curta (22 December 2026)
+
+From the project change `make-the-three-curtas-one` (the Curta's worktree
+`unified-model`, its evidence under "Group 8"); both reproduced on this
+branch at `592bf1b5`, not triaged. The second does not come from the one
+model: `motion/mates.py` is unchanged on this branch. The first was not
+tried on main.
+
+- **A child whose joint is limited by another's cannot be left out with
+  `omit()`.** The Curta's two inspection views hid the shell with
+  `self.enclosure.omit()` in `render()`. On the one Curta `Sim(view)` is
+  refused: `JointRangeError: decimal_marker_2 (MountedMarker2): joint
+  'turn' is declared at the site that holds this node, so the coordinates
+  its bound reads are resolved against the DECLARING PARENT -- and this
+  node is not linked under one yet` (`motion/joints.py`, `declarer_of`).
+  The shell holds the decimal markers, each turned by an input and limited
+  by its neighbour; the machine still walks the joints of a child that is
+  no longer linked. Leaving out the carriage's body meets the same from
+  the other side: the carriage's lift is limited by the clearing pin the
+  body holds, and the bound's read is no longer in the bank
+  (`simulation/solving.py`, the bound's qualified reads). The views now
+  leave out each part around the markers and the pin by name, twenty
+  lines for one, and the five lower markers and the pin stay in the
+  picture. The posed root never met it: nothing there was limited.
+- **A subclass that declares a mounted child anew is told to restate the
+  mate, and restating it is refused with the same words.**
+  `class Carriage2(CurtaCarriage): registers = Registers2()` is refused:
+  "the mate carriage_mount inherited from CurtaCarriage names 'registers',
+  and Carriage2 declares 'registers' anew ... restate the mate in
+  Carriage2". With `carriage_mount = registers.spindle.on(
+  CurtaCarriage.carriage_seat, registers.turn)` added under the same name
+  the refusal is word for word the same. `motion/mates.py` gathers every
+  base's own mates into the inherited ones without leaving out a name the
+  subclass states again, and checks each of them against the subclass's
+  children. The Curta's view is written beside `CurtaCarriage`, not from
+  it, restating its four lines.
+
+## Found porting the mechanistic Curta's tests to the one Curta (22 December 2026)
+
+From the project change `make-the-three-curtas-one` (the Curta's worktree
+`unified-model`, its evidence under "Group 9, tasks 9.1 and 9.2", with the
+builder's probes in `_build-scratch/group9/`); the symptoms of both were
+seen again by the reviewing session on this branch at `5dedfe1e`. Both are
+in `Bounded.clip` of `simulation/executor.py`; neither is triaged.
+
+- **A landing one unit in the last place short of the target is taken for
+  no stop, and the run is then refused.** The Curta's reversing lever has a
+  high bound that a law computes as 3.9074999999999998 where the model
+  means 3.9075. `sim.signal('reverser_height', to=3.9075)` from -4.9425
+  and `sim.run(1)` raise `JointRangeError`: "declares a high bound of
+  3.9074999999999998 mm, and the run sim.run(1) ends with it at 3.9075".
+  The clip finds the landing at the bound, `(landing - start) / delta`
+  rounds to 1.0, `fraction >= 1.0` answers "stops nothing", and the input
+  goes on to the target the pose's judgement then refuses. A path the
+  clip itself measured ends as an error and not as a stop. The Curta's
+  law is being restated so that its bound is exact; the clip still
+  compares a rounded fraction where the landing and the target are both in
+  hand.
+- **A bound that is flat at its limit and then rises stops the path at the
+  start of the flat stretch.** The Curta's clearing ring, seated in its
+  notch, has 0.00158 degrees of play backward before the clearing pin
+  meets the frame; the carriage's low bound is at its limit all along
+  that play and rises from there. A signal of -0.0015 degrees completes;
+  one of -0.0016 or more is answered `blocked` with nothing admitted,
+  where the mechanistic engine admitted 0.001582. At the end of the flat
+  piece the level reads 1.3e-15 above its limit, `_crossed` divides
+  `(threshold - below)` by that residue and puts the crossing at the
+  piece's start, and `clip` answers a crossing at the start of the path
+  with no travel, without the walk that lands every other crossing.
+  Forward from the same rest the flat stretch is 1.4372 degrees long and
+  is found. The Curta's test of it
+  (`test_interlocks...test_each_ring_rest_blocks_both_directions_without_auto_lift`,
+  three backward cases) stays red.
+
+## Found moving the Enigma to the one model (23 December 2026)
+
+From the project change `move-the-enigma-to-the-one-model` (the Enigma's
+worktree `unified-model`, its evidence under "Task 1.1" and "Review of
+groups 1 and 2"), with this branch at `a7babffd`. Taken to task 3.20 of
+`unify-the-simulation-model`.
+
+- **The first signal of no duration costs the Enigma two minutes.**
+  Before it takes or refuses a signal with `duration=0` the simulation
+  asks, once, which inputs every part's position reads
+  (`_position_reads` in `simulation/executor.py`, kept by `_placed`): a
+  signal of no duration on such an input is refused, since nothing moves
+  in zero time. It calls `free_names` once for every expression the
+  tree publishes, and each call walks that expression's whole graph
+  again from its root. The Enigma's 3,269 parts publish 38,332
+  expressions over one shared graph: 209,696,624 nodes visited, 139 s
+  for the one request, where the same request takes half a second on
+  the framework's main and the next of its kind a third of a second.
+  Naming a key is such a signal, so every session, and every test that
+  builds the machine and names a key, pays it once: four of the
+  Enigma's five ported test files take three to twenty-nine times what
+  they took (7 s to 201 s, 51 to 264, 79 to 255, 78 to 874). No counter
+  of `_counting` sees it. The page's engine makes the same refusal, from
+  its own reading of the document, and its first such signal takes
+  under a millisecond.
+
+## Found building task 3.19 (23 December 2026)
+
+By the builder of task 3.19 of `unify-the-simulation-model` (its
+evidence, "A finding, not part of this task and not changed"), on this
+branch. Taken to task 3.21.
+
+- **Two inputs stopped at one instant by bounds of their own end the run
+  with an error.** Two inputs, each carrying a slide to a high bound of
+  its own, signalled at once so that both bounds are met at the same
+  instant: the run is refused with `JointRangeError` in 621 of 3,000
+  random pairs, as many on the engine before 3.17 as now. One of them:
+  `ring` from -1.0 to 6.7 with its bound at 2.85 and `sleeve` from -1.8
+  to 8.2 with its bound at 3.1999999999999997, over one second; both
+  bounds are met halfway, and the run ends with the second slide at 3.2.
+  `Machine._clip_piece` finds both stops, halts the piece at the first
+  by its fraction, and puts every other name where that fraction of the
+  piece puts it (`_derived`): the second input lands a rounding past its
+  own bound, the next piece halts it there with nothing admitted, and
+  the end of the run finds it outside. The same at the end of a path,
+  where two stops round to one fraction of 1.0, and between a stop
+  landed in an input and one landed in the clock (6 of 3,000). Two stops
+  whose instants differ by more than a rounding are not affected. Two
+  like controls sent together against like limits meet it.
+
+- **Two bounds that share an input, met within a rounding, list one
+  stop.** Left by task 3.21 (its evidence). Where a level two inputs
+  move is met a rounding before one input's own bound, it halts both,
+  and that input stands a rounding short of its bound: both signals are
+  `blocked` and inside both bounds, and the run's `stops` names the
+  shared level alone (328 of 1,000 pairs for a sum, up to 922 for a
+  difference; the engine before 3.21 did the same). Naming the second
+  stop would need a tolerance. Not triaged.
+- **No test notices two branches of the piece halted at one instant.**
+  Left by the viewer's task 4.22 (its evidence), whose builder changed
+  the runtime's copy in eleven ways to see which tests fail: a level
+  that jumps drawn back as if it were straight (`Bounded.straight`'s
+  test of the plan's jumps, in `_drawn_back`) fails none, in
+  `AtOneInstantTest` or in the corpus; nor does asking the levels
+  already met what they exceed (`settled`, in `_clip_piece`). Not
+  triaged.
+

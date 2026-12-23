@@ -1672,3 +1672,304 @@ The builder stopped at a file boundary of task 2.8, as told.
   starts before the one before it ends, both of which an episode refused;
   a ring given a point and an arrow given a padding are refused naming the
   action but saying a camera is missing.
+
+## The YAML form removed, its end (the last file of 2.8, and 2.9)
+
+Built on the same bench, branch `unified-model`, from `eea2b81b` with the
+films' tree clean. Nothing was committed, pushed, published or installed; no
+git command that changes anything was run in the bench's repository. Python
+on the bench's venv, Node with the bench's own `node_modules`, one test
+process at a time.
+
+### Where the suites stood before anything was changed
+
+Python (`python -m pytest tests -q -p no:cacheprovider -rs`, from
+`packages/machinome-movie`):
+
+    334 passed, 3 skipped, 8 warnings in 28.95s
+
+the skips 5.2's manual example and 2.9's two Python reds of 2.7. Node
+(`npm test`, no bundle selected; the memo warm, 15.7 s):
+
+    Test Files  47 passed (47)
+         Tests  405 passed | 21 skipped (426)
+
+the review's numbers: 16 skipped of the viewer layer, 2 of the player (3.3),
+3 of 2.9; on the list as files `test/browser/render.test.mjs` (2.8),
+`transport/take.test.ts` and `test/browser/transport.test.mjs` (3.4).
+
+### 2.8, the last file: `test/browser/render.test.mjs`
+
+16 tests, green with the loader still in place (`Tests 16 passed`, 138 s),
+in place of the episode's 17. Each film is a movie document written into a
+throwaway project by `movieProject` and loaded by `loadMovie`, drawn by the
+viewer double of its take (`writeViewer`, API 29, the part rects following
+`crank` over the take). The paper sets' boxes are the test's own sets,
+`sheet` (slots `stage`, `plate`, `full`, `top`, `lower`, `middle`) and
+`sheet-split` (`left`, `right` and the three bands), a `.jsx` stage module
+and stylesheet written into the project with the paper sets' geometry and
+masthead, so every pixel position of the episode's assertions holds as it
+was. A YAML shot is a chapter of one shot of the same id, an overlay a
+title, a picture cue a `picture` element shown by a `show` action, an
+annotation or highlight a view action; mark ids are `cues[i].actions[j]`
+where the episode's were `#i`.
+
+- "short mixed-layout film ...": every assertion but one kept (7 samples,
+  the sidecar, 4 frames, no burned subtitles, the thumbnail), drawn by the
+  take's double where the episode's was a hand-written API 27 viewer. Not
+  kept: the sets an episode's loader chose by a shot's code (`paper-split`,
+  `paper`); a movie's set is what its shot names.
+- "text animation preview ...": every pixel and report assertion kept (two
+  reveal checks, `[1,2,3]`, five fade checks, the emphasis's `word-0`, 14
+  samples, the word-count refusal naming `pawls.spoken` where the episode
+  named `pawls.overlay-0`, "Title leaves the frame"). The episode's
+  refusal of preview and render with no cached speech is a movie's refusal
+  at the load (`Chapter pawls has spoken anchors and no cached narration
+  take; run the speech command first`); the render's own, a take removed
+  after the load, is `incremental-rendering`'s.
+- "a still and clip reach real browser pixels ...": every assertion kept
+  but "Film stage layout differs from the picture geometry" (`knownSlotBox`
+  of `src/render.mjs`, which held the paper sets alone to `PAPER_STAGE`; it
+  goes in 2.9). **Finding**: the masthead's pixels over the full-frame
+  still differed from those without it by 9 levels at the edge of its first
+  letter (`masthead at 38,15`, 238 against 229) with the test's set drawn
+  like the paper set; with the masthead on a compositing layer of its own
+  (`will-change: transform` in the test's stylesheet) they are identical.
+  The episode's viewer never drew into its canvas; the take's double paints
+  its bank into it, which is the one difference found; not pursued further.
+- "an arrow follows a moving part and a label rides a world point,
+  reproducibly", written again as "... and a label sits above its part,
+  ...": the arrow's assertions all kept (the tip on the moving part, the
+  accent at the tip, the vanishing part refused naming the arrow, on the
+  arrow alone); the label is on the part `Feed` where the episode's was on
+  the world point `[0,0,0]` (a movie's label takes a part only, design
+  Risks, task 5.2a), and still sits above its anchor. Dropped: the API 27
+  refusal (the episode's Viewer API 28).
+- "a highlight is applied and restored ...": every assertion kept; the
+  check named by its cue (`cues[0].actions[0]`, the stem
+  `pawls-cue0-action0-pawl`) where the episode's carried its index 0; the
+  viewer's calls read without the take double's bank restores (recorded
+  `['restore', bank]`, a highlight's own `['restore']`). Dropped: the API
+  27 refusal.
+- "field of view and up reach the viewer at API 28 ...", written again as
+  "... reach the viewer and the picture proves the lens": every assertion
+  kept on a view's `move` (the two lens checks, 28.5 at 0.75 s, the rolled
+  up above, the ignored field of view refused); the last `setView` read by
+  name. Dropped: the API 27 refusal.
+- "below API 28 the page calls setView exactly as before ...": deleted,
+  nothing replaces it (the episode's viewers; a movie on a take needs API
+  29).
+- "eased camera moves and model time reach the viewer as frameAt poses
+  them, on API 28 and API 27", written again without the last four words:
+  every `setView` against the frame's, the bank restored at each instant
+  against the frame's bank (where the episode compared `setTime` with the
+  frame's time), out at half the move `[3.5,-10,1.75]`, and the clock at
+  1.25 s 0.25 s within 1e-9 (the episode's normalized 0.125 of a 2 s loop),
+  0 in the hold. Dropped: the API 27 half.
+- "a dissolve from a continued clip into a fading title ...": both
+  assertions kept, the clip in the plate of the outgoing chapter, then of
+  the incoming.
+- "shots joined by every kind ...": every assertion kept. Where the
+  episode's double painted its canvas a colour of the model time, the
+  take's paints a band of its bank: the outgoing view's bank at the
+  dissolve's midpoint holds the clock 2.5 (the episode's time 2.5/20), the
+  page restores the outgoing bank then the incoming one (the episode's
+  `setTime` calls), and the composed pixel in the outgoing view's band is
+  the blend of that bank's band colour with the incoming picture's pixel
+  there, within 2.
+- "an arrow that runs to the cut ...", "a ring encloses its moving part
+  ...", "an arrow fading in and a label fading out ..." (the label on
+  `Feed`, as above), "a drawn arrow ...", "a ring whose part is not wholly
+  on the stage ...", "an entrance lasting the whole cue ..." and "a
+  fractional cue at a nonzero shot start ...": every assertion kept, a mark
+  named by its cue where the episode's was `#0`, and `index` undefined in
+  the entrance check a movie's mark has (the episode's 0). The ring's
+  padding is 0.01 of the view's box width (the stage, 576 pixels), where
+  the episode's was 0.01 of the safe area's.
+
+`test/viewer-double.mjs`: `vanishAfter` is compared with the point along
+the part's row (the followed input's fraction of its range for a machine,
+the loop's time without one, as before), so a take's double can lose its
+parts part way through the take as the episode's lost them part way
+through the loop.
+
+Then `test/support/yaml-project.mjs` deleted: nothing imports it. The file
+is off the waiting list, and the list's group for 2.8 is gone. 2.8 ticked.
+
+### 2.9, decision 11 built
+
+Its reds are 2.6's and 2.7's, written by the builder before (above): the
+Python half of 2.6 was built with it; the five reds of 2.7 waited on the
+list for this build. One red more, for the viewer-API refusals losing the
+subject the episode needed: `test/annotations.test.mjs` "the viewer refusal
+calls a movie a movie" with its calls written without the `'movie'` they
+passed, run against the loader's functions still in `src/episode.mjs`:
+
+    AssertionError: Expected values to be strictly equal:
+    + 'This episode needs Viewer API 29 for clocked take, marks (shot push); ...'
+    - 'This movie needs Viewer API 29 for clocked take, marks (shot push); ...'
+    Tests  1 failed | 2 passed (3)
+
+and green (`Tests 3 passed`) importing `confirmViewerApi` and
+`viewerApiFromBanner` from `src/check.mjs` and `viewerApiRefusal` from
+`src/render.mjs`, where they now live. (The functions had been moved before
+this red was run; the red was run on the old module, which still stood.)
+
+Built, by file:
+
+- `bin/videomaker.mjs`: every command that takes a source refuses a YAML
+  episode by its name first (`refuseYamlEpisode`), the usage lines name
+  `MOVIE.json` alone, the load is `loadMovie`, and the takes of `speech` and
+  of a narrated `build` are generated for every source (the `.json` test
+  gone).
+- `src/check.mjs`: `refuseYamlEpisode` (the Python command's words, a
+  directory whose name ends `.yaml` not refused, as there), called first in
+  `checkSource`, which `live` loads through; the movie's branch the only
+  one; `confirmViewerApi` and `viewerApiFromBanner` moved here without the
+  subject; the paper boxes a YAML picture was judged in gone (a picture's
+  line is its measured enlargement, a vector's, or the allowance checked at
+  preview and render).
+- `src/render.mjs`: `viewerApiRefusal` moved here without the subject,
+  `stageConfig` naming no subject; `knownSlotBox` and its check against
+  `PAPER_STAGE` gone; a mark, a highlight's stem, a check's label and
+  `highlightLine` name the cue (`cues[i].actions[j]`) alone, and the checks'
+  `index` fields (always undefined for a movie) are gone; `preview` no longer
+  resolves an episode's word timing; `refreshWordTiming` compares the takes
+  with the ones the movie was resolved from, its only branch.
+- `src/movie.mjs`: `EPISODE_SETS` gone (a project set may take `paper`,
+  `paper-split` or `source-only`); `assemblyPaths` moved here; `contained`
+  from `src/util.mjs`.
+- `src/util.mjs`: `sourceBase` is the movie's root alone; `contained` moved
+  here (used by `movie.mjs`, `code.mjs` and `export.mjs`; one definition
+  where all three already import from, rather than three copies).
+- `src/code.mjs`: `validateCode` and `validateCodeSource` gone.
+- `src/timeline.mjs`: `FORMATS`, `formatAtLeast` and `cameraAt` gone.
+- `src/pictures.mjs`: `modern`, `STAGE_AREAS`, the YAML picture fields,
+  `clipCadenceForCue`, `validatePictureCues`, `areaPixels`, `enlargement`,
+  `validatePictureSizing`, `pictureReports`, `validateLoadedPictures`,
+  `pictureAt` and `episodeClipUses` gone; `loadPictures` probes a movie's
+  media, its one branch; `extractClips` takes its uses from the caller.
+- `src/speech.mjs`: the overflow refusal in the movie's words alone; the
+  provider refusal names the movie's `audio` where it named
+  `production.yaml`.
+- `src/words.mjs`: `resolveWordTiming` records the take each measured shot
+  reads, and measures nothing (an episode's reveals and emphases were
+  measured there); a refusal of `validateWordFramesAtFps` names the cue
+  alone.
+- `src/review-samples.mjs`: a sample's `authoredIndex` is its cue's index
+  in the shot, the only one a movie has.
+- `src/episode.mjs` deleted, and with it `parseSource`, `validateEpisode`
+  and its helpers, `loadEpisode`, `episodeFilm`, `PAPER_BRAND`,
+  `PAPER_SLOT_COUNT`, `PAPER_SETS`, `PAPER_STAGE`, its `COLOR` (a movie's
+  is `src/style.mjs`'s), `requiredViewerApi` and `filmSubject`.
+- `stage/shipped.tsx` and `stage/stage.css`: the sets `paper`,
+  `paper-split` and `source-only`, their slots, `PaperMasthead`, `PaperSet`,
+  `PaperSplitSet`, `SourceOnlySet`, their registration and every
+  `vm-paper-*` rule gone; `frame` and `split` stay.
+- `machinome/movie/document.py`: `EPISODE_SETS` gone;
+  `machinome/movie/stage.py`: `SHIPPED_SETS` is `frame` and `split`.
+- Comments that named an episode beside a movie: `src/chapters.mjs`,
+  `src/easing.mjs`, `src/layout.mjs`, `src/stage-build.mjs` (with
+  `buildFilmStage`'s root the movie's alone), `src/timeline.mjs`,
+  `src/review-pack.mjs`; `machinome/movie/stage.py`'s and `document.py`'s.
+- `js/package.json`: the line `"yaml": "2.8.1"` gone. **The lock still
+  names it**: `package-lock.json` lists it among the root's dependencies
+  (line 20) and as `node_modules/yaml` (line 2523), and `vite` names it as an
+  optional peer (line 2306); neither the lock nor `node_modules` was touched.
+  No test pins the lock to `package.json` (`tests/test_command.py` copies
+  it; the test memo keys on its bytes).
+- `waiting.json`: the 2.9 group gone; it holds 3.3, 3.4 and 5.2 only.
+
+The reds of 2.6 and 2.7 now pass, off the list: in Node "every command
+refuses a YAML episode by name, reading nothing of it, and live serves
+nothing", "the manual and the records say how a film is served live
+(live-server)" and "a project set may take the kind paper, which the tool
+does not ship; paper without a module is refused naming the shipped sets";
+in Python `test_declarations.py::test_a_project_set_may_take_a_kind_the_tool_does_not_ship`
+and `test_fixtures.py::test_a_project_set_may_take_the_kind_paper_and_paper_needs_its_module`.
+Every test written again in 2.8 passes (the whole suite, below).
+
+### What is left of `episode`, `yaml`, `machinome-video-draft` and `paper`
+
+Counted case-insensitively (`grep -rnoiI`) under `machinome/movie/` and
+`tests/`, `node_modules` left out, after the build:
+
+- **`episode`, 74**, in source 23: the refusal of a YAML episode, its name
+  and its words (`cli.py` 4, `bin/videomaker.mjs` 3, `src/check.mjs` 5); the
+  internal `paths.episode`, the path of the movie document (`src/check.mjs`
+  1, `src/movie.mjs` 3, `src/live.mjs` 1, `src/render.mjs` 2); and the render
+  manifest's record fields `episode` and `episodeSha256` (`src/render.mjs` 3,
+  the manifest's field names, which the review pack reads; renaming them
+  would change the manifest). In tests 51: the refusal's tests
+  (`movie-pipeline` 5, `tests/test_command.py` 2), assertions that a refusal
+  does not say "episode" (`annotations`, `movie-document`), `paths.episode`
+  (`movie-pipeline` 1, `review-pack`'s fixtures and its manifest's
+  `episode` field, 21), local variables naming a loaded movie
+  (`pipeline/speech` 9), the shot cache's history in two messages
+  (`incremental-rendering` 2), and the framework manual's episode page
+  (`repository.test.mjs` 9, `tests/test_repository.py` 1), which task 5.2
+  removes with the manual's pages.
+- **`yaml`, 38**: the refusal (`cli.py` 5, `bin/videomaker.mjs` 3,
+  `src/check.mjs` 7) and its tests (`movie-pipeline` 8, `test_command.py` 4,
+  `repository` 1, the usage holding no `.yaml|`); `review-pack` 2 (a manifest
+  naming a missing `.yaml` path, proving review reads no author file); a
+  comment of `movie-document.test.mjs` on the rules of the YAML formats a
+  document does not follow; and `package-lock.json` 7, which still names the
+  dependency (above).
+- **`machinome-video-draft`, 1**: the first line of the episode the refusal
+  test writes (`movie-pipeline`), which the refusal never reads.
+- **`paper`, 38**: the kind a project set may now take, in its tests
+  (`test_declarations.py` 7, `test_fixtures.py` 6, `movie-document` 6) and
+  the shared fixture `invalid/set-without-module.json` 2, which lists
+  `paper` without a module and keeps its words; and the colour of a drawing's
+  background (`scripts/draw-fixture-still.mjs` 2, `fixture-still` 1,
+  `graphic-overlays` 14, its synthetic images' `PAPER`), which names no set.
+
+Also left, not in the count's words: `spokenOnsets` and
+`validateSpokenPair` of `src/words.mjs` keep a default `where` reading
+`overlay #<index> in shot <id>` for a caller that names none (every movie
+caller names its cue); `resolveEmphasis` stays, exported and tested by
+`words.test.mjs`, though only that test calls it now.
+
+### Where the suites stand at the end
+
+Python (`python -m pytest tests -q -p no:cacheprovider -rs`):
+
+    336 passed, 1 skipped, 8 warnings in 28.31s
+
+against `334 passed, 3 skipped`: 2.7's two Python reds pass; the one skip
+is 5.2's manual example. Node (`npm test`, no bundle selected; the memo
+cold for every file a changed module reaches), 765 s:
+
+    Test Files  48 passed (48)
+         Tests  424 passed | 18 skipped (442)
+
+against 47 files, `405 passed | 21 skipped`: `test/browser/render.test.mjs`
+runs (16 tests), 2.7's three Node reds pass. Skipped: 16 of the viewer
+layer (no bundle), 2 of the player (3.3). On the list as files:
+`transport/take.test.ts` and `test/browser/transport.test.mjs` (3.4). The
+list holds 3.3, 3.4 and 5.2 alone. 2.9 ticked (2.7 was).
+
+## Review of the YAML form's removal, its end (22 December 2026)
+
+Read and run again before the commit, by the session that assigned it.
+
+- **The Python suite, run again**: 336 passed, 1 skipped (the manual's
+  example, task 5.2), none failed (29 s). **The Node suite, run again**:
+  48 files, 424 tests passed, 18 skipped (16 of the viewer layer with no
+  bundle selected, 2 of the player for 3.3), its slow tests taken from
+  the memo of the builder's own cold run of 765 s. Both are the builder's
+  numbers.
+- **Tasks 2.8 and 2.9 stand ticked.** The loader is gone, the commands
+  refuse a YAML film by name in both runtimes, the paper sets are gone
+  and a project's set may take their kinds.
+- **`package.json` no longer names `yaml`; `package-lock.json` still
+  does.** The lock is brought in step by this session, outside the bench.
+- **Accepted as the builder left them**: `contained` placed in
+  `util.mjs` (the design named the three modules that import it, not
+  where it lives); the render manifest's field names `episode` and
+  `episodeSha256`, which are a written record's fields and not the YAML
+  form; the masthead's compositing layer in the test's own stylesheet.
+  The masthead's nine levels of difference over a full-frame still, seen
+  once the take's double paints its bank, is recorded for the builder of
+  the page (group 3), who works on that double.

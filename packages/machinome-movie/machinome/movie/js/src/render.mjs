@@ -11,7 +11,6 @@ import {randomUUID} from 'node:crypto';
 import {chromium} from 'playwright';
 import {frameAt,srt,filmShots,shotActions,joinShows,reframeAt,modelSecondsAt} from './timeline.mjs';
 import {replayTake,markAt} from './take.mjs';
-import {viewerApiRefusal,filmSubject,PAPER_STAGE} from './episode.mjs';
 import {fileHash,hash,json,command,sourceBase} from './util.mjs';
 import {decodePng,hexColor,chromeMask,largestDifference,at,proveMark,differenceImage} from './pixels.mjs';
 import {resolveWordTiming,validateWordFramesAtFps} from './words.mjs';
@@ -99,15 +98,10 @@ function lensChanges(film){
   }
   return instants;
 }
-// The boxes the shipped paper sets draw their model stage, pictures and
-// source-only panel in, as fractions of the frame (the old page's geometry);
-// a posed frame checks the set's layout against them, as the old page did.
-function knownSlotBox(set,slot){
-  if(set==='source-only')return slot==='source'?PAPER_STAGE.paper:null;
-  if(!PAPER_STAGE[set])return null;
-  if(slot==='stage'||slot==='right'||/^plate(-\d+)?$/.test(slot))return PAPER_STAGE[set];
-  if(/^full(-\d+)?$/.test(slot))return [0,0,1,1];
-  return null;
+// The refusal of a viewer that declares a lower Viewer API than the movie
+// needs, naming why it needs it.
+export function viewerApiRefusal(required,declared) {
+  return `This movie needs Viewer API ${required.api} for ${required.reasons.join(', ')}; the selected viewer declares API ${declared}. Install a machinome-viewer that declares it: pip install -U "machinome[viewer]".`;
 }
 
 // What the stage reads before its first frame (design D5).
@@ -121,7 +115,7 @@ export function stageConfig(film){
       elements:[...kinds].sort()},
     media:{stills:Object.fromEntries(Object.entries(film.pictureMedia?.stills??{}).map(([n,m])=>[n,size(m)])),
       clips:Object.fromEntries(Object.entries(film.pictureMedia?.clips??{}).map(([n,m])=>[n,size(m)]))},
-    viewer:{required,refusal:viewerApiRefusal(required,'{declared}',filmSubject(film))},
+    viewer:{required,refusal:viewerApiRefusal(required,'{declared}')},
     // A view restores its bank with the take's identity (ADR-012).
     take:{identity:film.take.identity}};
 }
@@ -228,12 +222,8 @@ export async function browserSession(film,viewer,width,captions,action,{browser:
       {width,height,errors,refuse:e=>new Error(`Measuring the slots a reframe moves views between: ${e}`)}));
     let frames=0,viewerApi=null;
     const where=(f,t)=>`${f.shotId} at ${t.toFixed(2)} s`;
-    // A mark is named as its author wrote it: a YAML annotation by its index
-    // in the shot (#0), a movie's by its element and cue (cues[i].actions[j]).
-    const markSubject=(shotId,key,id)=>{
-      const shot=filmShots(film).find(s=>s.shot.id===shotId)?.shot,action=shot&&shotActions(shot).find(x=>x.id===id)?.action;
-      return action?.annotation!==undefined?`#${action.annotation}`:`${key} ${id}`;
-    };
+    // A mark is named by its element and its cue (cues[i].actions[j]).
+    const markSubject=(key,id)=>`${key} ${id}`;
     // Poses one picture and runs every check a posed frame has. The stage
     // sets its whole state by request, so nothing depends on what was posed
     // before; a pose repaints the whole page when anything outside the views'
@@ -253,10 +243,6 @@ export async function browserSession(film,viewer,width,captions,action,{browser:
         if(!seen)throw new Error(`Element did not reach the stage: ${name}`);
         const drawn=!['title','picture'].includes(state.kind)||state.shown;
         if(drawn&&!(seen.box?.width>0&&seen.box?.height>0))throw new Error(`Element has no box on the stage: ${name}`);
-        const known=knownSlotBox(f.set,Object.keys(f.slots).find(slot=>f.slots[slot]===key));
-        if(known&&known.map((v,i)=>v*(i%2?observed.frame.height:observed.frame.width))
-          .some((v,i)=>Math.abs(v-[seen.box.x,seen.box.y,seen.box.width,seen.box.height][i])>1))
-          throw new Error(`Film stage layout differs from the picture geometry: ${name}`);
         if(state.kind==='view'){
           for(const k of ['camera','target'])for(let i=0;i<3;i++)if(Math.abs(seen[k][i]-state.view[k][i])>1e-6)throw new Error(`Viewer did not adopt requested camera: ${name}`);
           if(viewerApi>=28){
@@ -278,7 +264,7 @@ export async function browserSession(film,viewer,width,captions,action,{browser:
             if(other!==null)throw new Error(`Viewer bank differs from the take at mark ${mark}: ${name}, ${other}: the viewer holds ${valueOf(seen.bank?.[other])}, the take records ${valueOf(film.take.banks[mark][other])}`);
           }
           for(const mark of seen.marks){
-            const cue=state.marks.find(m=>m.id===mark.id),label=`${f.shotId} ${markSubject(f.shotId,key,mark.id)}${cue?.text===undefined?` (${mark.kind})`:` '${cue.text}'`} at ${t.toFixed(2)} s`;
+            const cue=state.marks.find(m=>m.id===mark.id),label=`${f.shotId} ${markSubject(key,mark.id)}${cue?.text===undefined?` (${mark.kind})`:` '${cue.text}'`} at ${t.toFixed(2)} s`;
             const p=mark.anchor;
             if(!p||!inside({x:p.x,y:p.y,width:0,height:0},seen.box,0))throw new Error(`Annotation target is not on screen: ${label}`);
             if(mark.kind==='ring'){
@@ -417,9 +403,8 @@ function actionsWith(film,test){
   return filmShots(film).flatMap(({chapter,shot})=>shotActions(shot).filter(x=>test(x.action,chapter.elements[x.action.element]))
     .map(x=>({...x,chapter,shot,key:`${chapter.id}.${x.action.element}`,element:chapter.elements[x.action.element]})));
 }
-const label=x=>x.action.overlay!==undefined?`#${x.action.overlay}`:x.action.annotation!==undefined?`#${x.action.annotation}`:
-  x.action.highlight!==undefined?`#${x.action.highlight}`:x.action.picture!==undefined?`#${x.action.picture}`:
-  x.action.emphasis!==undefined?`#${x.action.emphasis}`:x.id;
+// An action as the checks name it: by its cue (cues[i].actions[j]).
+const label=x=>x.id;
 // A highlighted part by the name its author gave it: a layer by its name, an
 // assembly path by its names joined with `/` (ADR-017).
 export const partName=part=>typeof part==='string'?part:part.join('/');
@@ -427,15 +412,15 @@ export const partName=part=>typeof part==='string'?part:part.join('/');
 // the difference image to look at.
 export function highlightLine(h){
   const where=h.changedBox?`${h.changedPixels} pixels changed within ${h.changedBox[2]}×${h.changedBox[3]} at ${h.changedBox[0]},${h.changedBox[1]}`:'no pixel changed';
-  return `Highlight ${h.shotId} ${h.index!==undefined?`#${h.index}`:h.cue} lights ${h.parts.map(partName).join(', ')}: ${where}; see preview/${h.images.difference}`;
+  return `Highlight ${h.shotId} ${h.cue} lights ${h.parts.map(partName).join(', ')}: ${where}; see preview/${h.images.difference}`;
 }
-// The file stem of a highlight's images: its shot, its cue (a YAML highlight
-// by its index, a movie's by its place) and its parts, a layer by its name
+// The file stem of a highlight's images: its shot, its cue (by its place)
+// and its parts, a layer by its name
 // and a path by its last name, joined with `+` and counted past 96
 // characters (design D2 of the proofs-report-the-look change).
 export function highlightStem(x){
   const slug=s=>String(s).replace(/[^A-Za-z0-9_.-]+/g,'-');
-  const cue=x.action.highlight!==undefined?`highlight-${x.action.highlight}`:x.id.replace(/^cues\[(\d+)\]\.actions\[(\d+)\]$/,'cue$1-action$2');
+  const cue=x.id.replace(/^cues\[(\d+)\]\.actions\[(\d+)\]$/,'cue$1-action$2');
   const names=x.action.parts.map(p=>slug(typeof p==='string'?p:p.at(-1)));
   let parts=names[0];
   for(let i=1;i<names.length;i++){
@@ -458,7 +443,6 @@ function overlapped(action,cue,phase){
 }
 
 export async function preview(film,{viewer,width=960,captions=[],browser,assets}) {
-  if(film.source!=='movie'&&!Object.keys(film.wordTiming??{}).length)await resolveWordTiming(film,shot=>readSpeechTake(film,shot));
   const dir=resolve(film.paths.build,'preview');await mkdir(dir,{recursive:true});
   const fps=film.output.fps,duration=film.output.durationSeconds;
   const trees=await readTrees(film,'preview');
@@ -499,7 +483,7 @@ export async function preview(film,{viewer,width=960,captions=[],browser,assets}
       for(const [file,bytes] of [[images.lit,lit],[images.unlit,plain],[images.partsLit,partsLit],[images.difference,difference.png]])
         if(file)await writeFile(resolve(dir,file),bytes);
       const parts=x.action.parts,paths=state.highlight.paths,seen={changedPixels:difference.changed,changedBox:difference.box};
-      highlightChecks.push({shotId:x.shot.id,element:x.key,cue:x.id,index:x.action.highlight,time:t,changed:true,restored:true,reapplied:true,
+      highlightChecks.push({shotId:x.shot.id,element:x.key,cue:x.id,time:t,changed:true,restored:true,reapplied:true,
         parts,paths,images,...seen});
       for(const part of parts)(highlights[partName(part)]??=[]).push({shotId:x.shot.id,cue:x.id,element:x.key,time:t,paths,...images,...seen});
     }
@@ -536,9 +520,9 @@ export async function preview(film,{viewer,width=960,captions=[],browser,assets}
       if(action.leave)checks.push(['leave-start',cue.until-action.leave.duration],['leave',cue.until-action.leave.duration/2]);
       for(const [phase,local] of checks){
         const skip=overlapped(action,cue,phase);
-        if(skip){entranceChecks.push({shotId:shot.id,element:x.key,mark:x.id,index:action.annotation,phase,skipped:skip});continue;}
+        if(skip){entranceChecks.push({shotId:shot.id,element:x.key,mark:x.id,phase,skipped:skip});continue;}
         if(phase==='enter-end'&&local>=cue.until-1e-9){
-          entranceChecks.push({shotId:shot.id,element:x.key,mark:x.id,index:action.annotation,phase,kind:action.enter.kind,time:shot.start+cue.until,
+          entranceChecks.push({shotId:shot.id,element:x.key,mark:x.id,phase,kind:action.enter.kind,time:shot.start+cue.until,
             skipped:'cue ends at this exclusive boundary'});
           continue;
         }
@@ -563,7 +547,7 @@ export async function preview(film,{viewer,width=960,captions=[],browser,assets}
             await writeFile(resolve(dir,`${name}-${tag}.png`),picture.bytes);
           throw new Error(`${error.message}; inspect preview/${name}-{composed,full,without}.png`);
         }
-        const check={shotId:shot.id,element:x.key,mark:x.id,index:action.annotation,phase,kind,time,opacity:asWritten.opacity,drawn:asWritten.drawn,...proof};
+        const check={shotId:shot.id,element:x.key,mark:x.id,phase,kind,time,opacity:asWritten.opacity,drawn:asWritten.drawn,...proof};
         if(phase==='enter'||(phase==='leave'&&!action.enter)){
           await pose(time,{transition:null},{fresh:true});const first=await page.screenshot();
           await pose((time+duration/2)%duration,{transition:null},{fresh:true});
@@ -597,7 +581,7 @@ export async function preview(film,{viewer,width=960,captions=[],browser,assets}
       if(records.some((r,i)=>i&&r.shown<records[i-1].shown)||records.at(-1).shown!==words)
         throw new Error(`Reveal does not reach all words in order: ${shot.id} ${label(x)}`);
       if(records.at(-1).shown>1&&pictures[0].equals(pictures.at(-1)))throw new Error(`Reveal did not change the picture: ${shot.id} ${label(x)}`);
-      revealChecks.push({shotId:shot.id,element:x.key,index:action.overlay,timing:reveal.timing,samples:records,pixelsDiffer:!pictures[0].equals(pictures.at(-1))});
+      revealChecks.push({shotId:shot.id,element:x.key,timing:reveal.timing,samples:records,pixelsDiffer:!pictures[0].equals(pictures.at(-1))});
     }
     // Hold the model and every other element at this same video instant while
     // comparing the authored title, a fully opaque title, and its absence.
@@ -607,9 +591,9 @@ export async function preview(film,{viewer,width=960,captions=[],browser,assets}
       if(action.enter)phases.push(['enter-start',cue.at],['enter-mid',cue.at+action.enter.duration/2],['enter-end',cue.at+action.enter.duration]);
       if(action.leave)phases.push(['leave-start',cue.until-action.leave.duration],['leave-mid',cue.until-action.leave.duration/2]);
       for(const [phase,local] of phases){
-        if(local>=cue.until-1e-9){fadeChecks.push({shotId:shot.id,element:x.key,index:action.overlay,phase,skipped:'cue ends at this exclusive boundary'});continue;}
+        if(local>=cue.until-1e-9){fadeChecks.push({shotId:shot.id,element:x.key,phase,skipped:'cue ends at this exclusive boundary'});continue;}
         const skip=overlapped(action,cue,phase);
-        if(skip){fadeChecks.push({shotId:shot.id,element:x.key,index:action.overlay,phase,skipped:skip});continue;}
+        if(skip){fadeChecks.push({shotId:shot.id,element:x.key,phase,skipped:skip});continue;}
         const time=shot.start+local,state=frameAt(film,time).elements[x.key];
         if(!state.shown)throw new Error(`Title fade proof has no active cue: ${shot.id} ${label(x)} ${phase}`);
         const capture=async s=>{await pose(time,{transition:null,...(s?{elements:{[x.key]:s}}:{})},{fresh:true});return page.screenshot();};
@@ -622,7 +606,7 @@ export async function preview(film,{viewer,width=960,captions=[],browser,assets}
           for(const [tag,bytes] of [['composed',composed],['full',whole],['without',absent]])await writeFile(resolve(dir,`${name}-${tag}.png`),bytes);
           throw new Error(`Title fade proof failed: ${shot.id} ${label(x)} ${phase}; inspect preview/${name}-{composed,full,without}.png`);
         }
-        fadeChecks.push({shotId:shot.id,element:x.key,index:action.overlay,phase,time,file,opacity:state.opacity,equals:midpoint?'neither':boundary});
+        fadeChecks.push({shotId:shot.id,element:x.key,phase,time,file,opacity:state.opacity,equals:midpoint?'neither':boundary});
       }
     }
     // Source words lit as they are spoken: none before the first onset, one
@@ -647,7 +631,7 @@ export async function preview(film,{viewer,width=960,captions=[],browser,assets}
       }
       if(firstImage){await pose(firstTime,{transition:null},{fresh:true});
         if(!firstImage.equals(await page.screenshot()))throw new Error(`Source emphasis replay is not deterministic: ${shot.id}`);}
-      emphasisChecks.push({shotId:shot.id,element:x.key,cue:x.id,index:action.emphasis,samples:records,replay:Boolean(firstImage)});
+      emphasisChecks.push({shotId:shot.id,element:x.key,cue:x.id,samples:records,replay:Boolean(firstImage)});
     }
     const pictureChecks=[];
     for(const x of actionsWith(film,(a,e)=>e?.kind==='picture'&&a.action==='show')){
@@ -699,7 +683,7 @@ export async function preview(film,{viewer,width=960,captions=[],browser,assets}
           fades.push({field,phase,time,equals:reference});
         }
       }
-      pictureChecks.push({shotId:shot.id,element:x.key,index:action.picture,media:x.element.still!==undefined?'still':'clip',samples:records,replay:true,replayTime,
+      pictureChecks.push({shotId:shot.id,element:x.key,media:x.element.still!==undefined?'still':'clip',samples:records,replay:true,replayTime,
         replayOpacity:opacityAt(replayTime),partialReplay:partialTime!==undefined,partialTime,fades});
     }
     // Each transition: stills at its first frame, quarters, midpoint and last
@@ -846,14 +830,14 @@ export async function preview(film,{viewer,width=960,captions=[],browser,assets}
 }
 
 // Before capturing a frame, a measured cue re-reads the exact cached take:
-// a cache hit must not launder a removed or changed speech take. A movie's
-// takes are compared with the ones it was resolved from.
+// a cache hit must not launder a removed or changed speech take. The takes
+// are compared with the ones the movie was resolved from.
 async function refreshWordTiming(film){
   const before=film.wordTiming??{};
   const now=await resolveWordTiming(film,shot=>readSpeechTake(film,shot));
-  if(film.source==='movie')for(const [shotId,entry] of Object.entries(before))
+  for(const [shotId,entry] of Object.entries(before))
     if(now[shotId]?.sha256!==entry.sha256)throw new Error(`The cached take of shot ${shotId} changed since the movie was resolved; run check again`);
-  film.wordTiming=film.source==='movie'?before:now;
+  film.wordTiming=before;
 }
 
 // The picture cues of a film for the manifest: each shown picture with its
@@ -864,7 +848,7 @@ function pictureRecords(film,fps,peaks){
     const element=chapter.elements[action.element];
     if(element?.kind!=='picture'||action.action!=='show')return [];
     const media=element.still!==undefined?'still':'clip',name=element[media],probe=film.pictureMedia[`${media}s`][name];
-    const key=`${chapter.id}.${action.element}`,record={shotId:shot.id,element:key,cue:id,...(action.picture!==undefined?{index:action.picture}:{}),
+    const key=`${chapter.id}.${action.element}`,record={shotId:shot.id,element:key,cue:id,
       kind:media,name,peak:probe.format==='svg'?null:peaks.get(`${shot.id}/${key}`)??null,allowance:probe.format==='svg'?null:probe.upscale,
       width:probe.width,height:probe.height,averageRate:probe.averageRate,frameCount:probe.frameCount};
     if(media==='clip'){

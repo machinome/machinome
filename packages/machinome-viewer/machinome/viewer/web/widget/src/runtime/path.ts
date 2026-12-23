@@ -5,7 +5,7 @@
  */
 
 // The arithmetic of a run's path (the framework's `executor.py`:
-// `_Signal`, `_derived`, `_at_instant`, `_sooner`).
+// `_Signal`, `_derived`, `_at_instant`, `_halted`, `_sooner`).
 //
 // A run's path is piecewise straight in the clock and every input with a
 // signal on its way. A point of it is a record of numbers by bank id,
@@ -82,6 +82,9 @@ export function derived(point: Point, end: Point, name: string,
                         landing: number): Point {
   if (landing === end[name]) return { ...end };
   const fraction = (landing - point[name]) / (end[name] - point[name]);
+  // Short of the end by less than the fraction can say: no other name is
+  // carried past its own end, the clock least of all.
+  if (fraction === 1) return { ...end, [name]: landing };
   const found: Point = {};
   for (const other of Object.keys(end)) {
     found[other] = other === name ? landing
@@ -103,6 +106,47 @@ export function atInstant(first: Point, end: Point, instant: number): Point {
       : first[name] + (end[name] - first[name]) * fraction;
   }
   return found;
+}
+
+/** A stop found on a piece, as `halted` reads it: the name it landed in
+ * and the whole path point its landing is. */
+export interface Landed {
+  name: string;
+  landed: Point;
+}
+
+/** Where every name stands on a piece to `end` halted at `landed`, the
+ * point of the earliest of the stops `found` on it, landed in `first`
+ * (`_halted`).
+ *
+ * The fraction of the piece that stop is puts every other name where it is
+ * by a rounding, and the piece is halted at one instant. Where the clock
+ * stands at the piece's end no time is left for another name to go on, so
+ * each stands at its own end, or where the earliest stop landed in the
+ * clock puts it; and no input stands past the landing of a stop found for
+ * it. */
+export function halted(landed: Point, first: string,
+                       found: readonly Landed[], end: Point): Point {
+  let at = { ...landed };
+  if (first !== CLOCK && at[CLOCK] === end[CLOCK]) {
+    let others: Point | null = null;
+    for (const one of found) {
+      if (one.name === CLOCK
+          && (others === null || one.landed[CLOCK] < others[CLOCK])) {
+        others = one.landed;
+      }
+    }
+    at = { ...(others ?? end), [first]: at[first] };
+  }
+  for (const { name, landed: own } of found) {
+    if (name === CLOCK) continue;
+    // The nearer of the two, the one it stands at where they are equal: a
+    // zero keeps its sign, as the framework's `min` and `max` keep it.
+    const nearer = end[name] > own[name]
+      ? own[name] < at[name] : own[name] > at[name];
+    if (nearer) at[name] = own[name];
+  }
+  return at;
 }
 
 /** Where a relation next fires on a piece: the name it landed in, its

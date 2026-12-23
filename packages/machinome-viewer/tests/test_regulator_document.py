@@ -366,7 +366,7 @@ class RegulatorInABrowserTest(TestCase):
         self.assertEqual(mounted['identity'],
                          self.document['machine']['identity'])
         self.assertEqual(mounted['clock'], 'time')
-        self.assertEqual(result['apiVersion'], 36)
+        self.assertEqual(result['apiVersion'], 37)
         # The bank's id order is DERIVED: drivers, then states, then the
         # clock.
         self.assertEqual(mounted['order'], ['engaged', 'gravity', 'count', 'time'])

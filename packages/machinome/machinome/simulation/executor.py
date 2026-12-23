@@ -102,13 +102,15 @@ def _enter():
 #: evaluations of an event level (two for each solve, which evaluates
 #: the level at both ends of a stretch), solves, the square roots of a
 #: level of degree two, kink cuts, bound clips, evaluations of a bound
-#: level, and poses. Off, each counted site costs one global read.
+#: level, poses, and nodes of the published tree visited to find which
+#: inputs its parts' positions read. Off, each counted site costs one
+#: global read.
 _COUNTS = None
 
 _COUNTERS = ('requests', 'events', 'commits', 'relations_examined',
              'next_event_calls', 'level_evaluations', 'solves',
              'quadratic_solves', 'kink_cut_calls', 'bound_clips',
-             'bound_evaluations', 'poses')
+             'bound_evaluations', 'poses', 'position_nodes')
 
 
 @contextmanager
@@ -1753,12 +1755,25 @@ class Bounded:
         self.joints[key] = entry
         return entry
 
+    def straight(self, names):
+        """Whether this constraint's level is one straight line along any
+        piece on which the drivers of `names` move: no jump, no kink and
+        no product of two of them."""
+        plan, _kinks, shape = self.together(names)
+        return shape == 'affine' and not plan.jumps
+
     ##############################################
     # The clip
 
-    def clip(self, values, input_id, start, delta, threshold, timed=True):
+    def clip(self, values, input_id, start, delta, endpoint, threshold,
+             timed=True):
         """The landing this constraint stops the path at, as
         `(fraction, landing)`, or `None` when it stops nothing.
+
+        The path ends at `endpoint` itself, which `start + delta` may
+        round away from. A landing short of it is a stop, however near:
+        the two are compared as they are, since the landing's fraction
+        of the travel may round to the whole of it.
 
         The path is partitioned at the level's OWN jump surfaces
         (`JumpPlan.cuts`); on each piece every jump node holds one
@@ -1779,6 +1794,7 @@ class Bounded:
         walk[input_id] = start
         steps = {name: 0.0 for name in walk}
         steps[input_id] = delta
+        steps = _RequestSteps(steps, input_id, endpoint)
         try:
             # Along a path time passes on, every surface is honest work;
             # one of no duration crossing more than the maximum is a
@@ -1811,7 +1827,7 @@ class Bounded:
             # of the same bound refuses, only because the coordinate
             # happens to stand near zero (closure 1).
             return 0.0, start
-        star = start + delta * crossed
+        star = _along(walk, steps, crossed)[input_id]
         direction = math.copysign(1.0, delta)
 
         def satisfied(value):
@@ -1821,14 +1837,14 @@ class Bounded:
 
         landing = far_side_of(satisfied, 0.0, star, -direction,
                               lambda: _unstopped(self, input_id),
-                              scale=max(abs(start), abs(start + delta)))
+                              scale=max(abs(start), abs(endpoint)))
         fraction = (landing - start) / delta
         if fraction <= 0.0:
             # A level already at its limit and pushed further admits
             # ZERO travel: the request moves nothing, fires nothing and
             # reports its stop (design section 9).
             return 0.0, start
-        if fraction >= 1.0:
+        if direction * (endpoint - landing) <= 0.0:
             return None
         return fraction, landing
 
@@ -1841,6 +1857,13 @@ class Bounded:
         STEPPED across at the cut behind it: the stop is at the end of
         the last piece on which the level was satisfied, which is the
         landing rule with no special case.
+
+        A stretch between two kinks is straight, so one that rises
+        exceeds `threshold` everywhere past its crossing. One still
+        satisfied halfway from there to its end does not rise along it:
+        it stands at its limit, and its end, a kink that was solved, is
+        read a rounding beyond, where the bound has begun to rise. The
+        stop is at that end, and the walk of `clip` lands it.
         """
         edges = (left, right)
         kinks = self.kinks.get(input_id)
@@ -1862,7 +1885,15 @@ class Bounded:
                 continue
             if above == below:
                 return high
-            return low + (high - low) * (threshold - below) / (above - below)
+            where = low + (high - low) * (threshold - below) / (above - below)
+            if kinks:
+                if _COUNTS is not None:
+                    _count('bound_evaluations')
+                halfway = plan._substituted(walk, steps, (where + high) / 2.0,
+                                            branches)
+                if halfway <= threshold:
+                    return high
+            return where
         return None
 
 
@@ -1872,7 +1903,9 @@ class Bounded:
         CLOCK: as `(fraction, instant)`, the last representable instant
         at which the level is satisfied, or None when the piece is
         clear. Every name is read at the fraction of the piece the
-        instant is."""
+        instant is. An instant short of the piece's end is a stop,
+        however near: the two are compared as they are, since the
+        instant's fraction of the piece may round to the whole of it."""
         if _COUNTS is not None:
             _count('bound_clips')
         plan, kinks, shape = self.together(names)
@@ -1919,7 +1952,7 @@ class Bounded:
         fraction = (landing - start) / (stop - start)
         if fraction <= 0.0:
             return 0.0, start
-        if fraction >= 1.0:
+        if landing >= stop:
             return None
         return fraction, landing
 
@@ -1927,7 +1960,12 @@ class Bounded:
                        left, right, threshold):
         """`_crossed` on one piece of the partition of a joint path: one
         division where the skeleton is straight, one square root per
-        monotone stretch where it is of degree two."""
+        monotone stretch where it is of degree two.
+
+        A straight stretch still satisfied halfway from its crossing to
+        its end stands at its limit, and the stop is at that end, as in
+        `_crossed`. A level of degree two holds no kink, so one flat
+        along a stretch rises only at a cut."""
         edges = (left, right)
         if kinks:
             def at(fraction):
@@ -1955,7 +1993,15 @@ class Bounded:
                 continue
             if above == below:
                 return high
-            return low + (high - low) * (threshold - below) / (above - below)
+            where = low + (high - low) * (threshold - below) / (above - below)
+            if kinks:
+                if _COUNTS is not None:
+                    _count('bound_evaluations')
+                halfway = plan._substituted(walk, steps, (where + high) / 2.0,
+                                            branches)
+                if halfway <= threshold:
+                    return high
+            return where
         return None
 
 
@@ -3664,10 +3710,15 @@ class Machine:
         reads and the values it read at the landing, and the inputs
         halted -- every moving input the met levels read. A constraint
         reading one moving input is landed in it; one reading several is
-        landed in the clock. `None` where the piece is clear."""
+        landed in the clock. `None` where the piece is clear.
+
+        The point is one instant (`_halted`): every stop whose landing it
+        is at is met there, and no level is above its limit at it, those
+        several inputs move included (`_drawn_back`)."""
         moving = [name for name in target
                   if name != CLOCK_NAME and target[name] != point[name]]
         found = []
+        together = []
         for level in levels:
             bounded = level.bounded
             names = [name for name in moving if bounded.moves_with(name)]
@@ -3681,28 +3732,42 @@ class Machine:
                 name, = names
                 reached = bounded.clip(values, name, point[name],
                                        target[name] - point[name],
-                                       level.threshold,
+                                       target[name], level.threshold,
                                        timed=(target[CLOCK_NAME]
                                               != point[CLOCK_NAME]))
                 if reached is None:
                     continue
                 fraction, landing = reached
                 landed = _derived(point, target, name, landing)
+                along = landing if target[name] > point[name] else -landing
             else:
+                together.append((level, names, values))
                 reached = bounded.clip_joint(values, point, target, names,
                                              level.threshold)
                 if reached is None:
                     continue
                 fraction, instant = reached
                 landed = _at_instant(point, target, instant)
+                name, along = CLOCK_NAME, instant
             held = dict(values)
-            for name in names:
-                held[name] = landed[name]
-            found.append((fraction, landed, (level, names, held)))
+            for read in names:
+                held[read] = landed[read]
+            found.append((fraction, name, along, landed,
+                          (level, names, held)))
         if not found:
             return None
-        landed = min(found, key=lambda entry: entry[0])[1]
-        met = [entry[2] for entry in found if entry[1] == landed]
+        first = min(found, key=lambda entry: entry[0])[1]
+        # Two stops landed in one name are told apart by where each
+        # landed: their fractions of the piece may round to one number.
+        landed = min((entry for entry in found if entry[1] == first),
+                     key=lambda entry: entry[2])[3]
+        landed = _halted(landed, first, found, target)
+        met = [stop for _fraction, _name, _along, own, stop in found
+               if all(landed[read] == own[read] for read in stop[1])]
+        settled = [level for level, _read, _held in met]
+        if _exceeded([entry for entry in together
+                      if entry[0] not in settled], landed):
+            landed, met = _drawn_back(together, point, landed, met)
         names = sorted({name for _level, read, _held in met for name in read})
         return landed, met, names
 
@@ -4532,19 +4597,25 @@ def _position_reads(root, machine):
     where the play holds it. A colour a state chooses is not a position,
     and is not read; nor is what a rate has carried, its `travel`: an
     input read only by a rate law changes the part's speed and not where
-    it stands."""
+    it stands.
+
+    Each node of the published graph is visited once, however many
+    expressions share it: a name below a node already visited was found
+    there, for the same part or for one before it, and the first part is
+    the one a name is given."""
     from machinome.core.serializer import serialize_node, symbolic_document
 
     with symbolic_document(root, machine, travel=False):
         tree = serialize_node(root, lambda node: None, graph_values=True)
     found = {}
+    seen = set()
 
     def walk(entry, path):
         names = set()
         for operation in entry.get('operations', ()):
-            _names_in(operation, names)
+            _names_in(operation, names, seen)
         if 'flexible' in entry:
-            _names_in(entry['flexible'].get('params', {}), names)
+            _names_in(entry['flexible'].get('params', {}), names, seen)
         for name in sorted(names):
             found.setdefault(name, '.'.join(path) or type(root).__name__)
         for child in entry.get('children', ()):
@@ -4554,18 +4625,24 @@ def _position_reads(root, machine):
     return found
 
 
-def _names_in(value, found):
-    """Every free name of every expression inside `value`, a published
-    value made of numbers, expressions, lists and mappings."""
+def _names_in(value, found, seen):
+    """Add to `found` the free names of every expression inside `value`,
+    a published value made of numbers, expressions, lists and mappings,
+    that are not below a node of `seen`, and to `seen` every node
+    visited."""
     node = symbolic(value)
     if node is not None:
-        found.update(free_names(node))
+        before = len(seen)
+        found.update(item.text for item in postorder([node], seen)
+                     if item.kind == 'name')
+        if _COUNTS is not None:
+            _count('position_nodes', len(seen) - before)
     elif isinstance(value, (list, tuple)):
         for item in value:
-            _names_in(item, found)
+            _names_in(item, found, seen)
     elif isinstance(value, dict):
         for item in value.values():
-            _names_in(item, found)
+            _names_in(item, found, seen)
 
 
 ##############################################
@@ -4580,6 +4657,10 @@ def _derived(point, end, name, landing):
     if landing == end[name]:
         return dict(end)
     fraction = (landing - point[name]) / (end[name] - point[name])
+    if fraction == 1.0:
+        # Short of the end by less than the fraction can say: no other
+        # name is carried past its own end, the clock least of all.
+        return {**end, name: landing}
     return {other: (landing if other == name else
                     point[other] + (end[other] - point[other]) * fraction)
             for other in end}
@@ -4596,6 +4677,93 @@ def _at_instant(first, end, instant):
     return {name: (instant if name == CLOCK_NAME else
                    first[name] + (end[name] - first[name]) * fraction)
             for name in end}
+
+
+def _halted(landed, first, found, end):
+    """Where every name stands on a piece to `end` halted at `landed`, the
+    point of the earliest of the stops `found` on it, landed in `first`.
+
+    The fraction of the piece that stop is puts every other name where it
+    is by a rounding, and the piece is halted at one instant. Where the
+    clock stands at the piece's end no time is left for another name to
+    go on, so each stands at its own end, or where the earliest stop landed
+    in the clock puts it; and no input stands past the landing of a stop
+    found for it."""
+    landed = dict(landed)
+    if first != CLOCK_NAME and landed[CLOCK_NAME] == end[CLOCK_NAME]:
+        timed = [own for _fraction, name, _along, own, _stop in found
+                 if name == CLOCK_NAME]
+        others = min(timed, key=lambda own: own[CLOCK_NAME], default=end)
+        landed = {**others, first: landed[first]}
+    for _fraction, name, _along, own, _stop in found:
+        if name != CLOCK_NAME:
+            nearer = min if end[name] > own[name] else max
+            landed[name] = nearer(landed[name], own[name])
+    return landed
+
+
+def _exceeded(together, at):
+    """The entries of `together`, `(level, names, values)`, whose level
+    is above its limit with its `names` where the path point `at` puts
+    them: each with the values it reads there."""
+    exceeded = []
+    for level, names, values in together:
+        if _COUNTS is not None:
+            _count('bound_evaluations')
+        held = dict(values)
+        for name in names:
+            held[name] = at[name]
+        if level.bounded.level.evaluate(held) > level.threshold:
+            exceeded.append((level, names, held))
+    return exceeded
+
+
+def _drawn_back(together, point, landed, met):
+    """`landed`, where a piece from `point` is halted with a level of
+    `together` above its limit, drawn back to the last instant at which
+    none is; and the stops met there.
+
+    `met` are the stops met at `landed`. An input landed in itself is at
+    its own bound, and stands there while the others are drawn back,
+    where every level that reads it is straight in the inputs that move it
+    and is inside its limit with it there: such a level comes inside
+    within the rounding that put it out. Otherwise every name is drawn
+    back along the piece, and what is met is the levels that the next
+    instant would exceed."""
+    start, end = point[CLOCK_NAME], landed[CLOCK_NAME]
+    stood = {name: landed[name] for _level, names, _held in met
+             if len(names) == 1 for name in names}
+
+    def at(instant):
+        if instant <= start:
+            return {**point, **stood}
+        if instant >= end:
+            return landed
+        return {**_at_instant(point, landed, instant), **stood}
+
+    if any(not stood.keys().isdisjoint(names)
+           and not level.bounded.straight(names)
+           for level, names, _values in together) or _exceeded(
+               together, at(start)):
+        stood = {}
+
+    def inside(instant):
+        # Where the piece starts nothing is admitted.
+        return float(instant <= start
+                     or not _exceeded(together, at(instant)))
+
+    instant = far_side_of(
+        inside, 0.0, end, -1.0,
+        lambda: _unstopped(together[0][0].bounded, CLOCK_NAME),
+        scale=max(abs(start), abs(end)))
+    drawn = at(instant)
+    if stood:
+        return drawn, [stop for stop in met
+                       if len(stop[1]) == 1 and stop[1][0] in stood]
+    return drawn, [
+        (level, names, {**values, **{name: drawn[name] for name in names}})
+        for level, names, values in _exceeded(
+            together, at(math.nextafter(instant, math.inf)))]
 
 
 def _sooner(name, landing, landed, earliest, point, end):

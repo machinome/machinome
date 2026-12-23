@@ -9,7 +9,7 @@
 // touches a frame, a machine or the DOM is `viewer.ts`'s.
 
 import { describe, expect, it } from 'vitest';
-import { clockAdvance, CLOCK_FRAME_BUDGET, clockCap } from './clock';
+import { clockAdvance, clockCap } from './clock';
 
 describe('the seconds one frame advances the clock by', () => {
   it('is the wall seconds times the speed, at real time', () => {
@@ -38,14 +38,27 @@ describe('the seconds one frame advances the clock by', () => {
     expect(clockAdvance(-0.5, 1)).toBe(0);
   });
 
-  it('CAPS a stall at four frames\' worth of the current speed', () => {
-    // In seconds: wall time beyond it is LOST,
-    // visibly, because the seconds readout falls behind the clock on the
-    // wall. Losing it is honest where firing a burst is not.
-    expect(clockCap(1)).toBe(4 * 1 * CLOCK_FRAME_BUDGET);
-    expect(clockAdvance(10, 1)).toBe(clockCap(1));
+  it('runs each frame of a host drawing four frames a second in full', () => {
+    // A slow host is not a stall: a quarter second of wall time is a
+    // quarter second of the machine's, so six seconds of signal take six
+    // seconds of wall time in twenty-four frames.
+    expect(clockAdvance(0.25, 1)).toBe(0.25);
+    let total = 0;
+    for (let at = 0; at < 24; at += 1) total += clockAdvance(0.25, 1);
+    expect(total).toBe(6);
+    // Two frames a second still keep the wall's pace.
+    expect(clockAdvance(0.5, 1)).toBe(0.5);
+  });
+
+  it('CAPS a stall at half a second of wall time at the current speed', () => {
+    // In seconds: wall time beyond it is LOST. Losing it is honest where
+    // firing a burst is not.
+    expect(clockCap(1)).toBe(0.5);
+    expect(clockCap(10)).toBe(5);
+    expect(clockAdvance(10, 1)).toBe(0.5);
+    expect(clockAdvance(10, 10)).toBe(5);
     expect(clockAdvance(10, 3600)).toBe(clockCap(3600));
-    expect(clockCap(3600)).toBe(240);
+    expect(clockCap(3600)).toBe(1800);
     // A frame INSIDE the cap is untouched.
     expect(clockAdvance(1 / 60, 3600)).toBe(60);
   });

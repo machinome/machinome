@@ -12,11 +12,6 @@ import {boundedMatches} from './text.mjs';
 import {typedCount} from './words.mjs';
 import {bankAt} from './take.mjs';
 
-// Accepted YAML episode formats, oldest first (docs/FORMAT.md). Each accepts
-// everything the one before it does, with the same meaning; an episode without
-// a format is a 0.2 episode.
-export const FORMATS=['machinome-video-draft/0.2','machinome-video-draft/0.3','machinome-video-draft/0.4'];
-export const formatAtLeast=(e,format)=>FORMATS.indexOf(e.format??FORMATS[0])>=FORMATS.indexOf(format);
 const unit=v=>{const l=Math.hypot(...v);return v.map(x=>x/l);};
 const near=(a,b)=>Math.abs(a-b)<1e-9;
 // Normalized progress through an entrance or exit or a transition, settled at
@@ -24,15 +19,6 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;
 const settled=x=>Math.abs(x)<1e-9?0:Math.abs(x-1)<1e-9?1:x;
 const settle=(x,k)=>Math.abs(x-k)<1e-9?k:x;
 
-// A YAML camera key list as the old timeline read it, kept for the episode's
-// own checks (validateEpisode): camera at shot-local time.
-export function cameraAt(e,shot,local){
-  let a=shot.camera[0],b=a;
-  for(const key of shot.camera){if(key.at<=local)a=key;else{b=key;break;}b=a;}
-  const ca=e.cameras[a.preset],cb=e.cameras[b.preset];
-  const u=b.at===a.at?0:Math.min(1,(local-a.at)/(b.at-a.at));
-  return between(ca,cb,ease(b.ease??'smooth',u),shot.camera.some(k=>JSON.stringify(e.cameras[k.preset].up)!==JSON.stringify(ca.up)));
-}
 // Position, target and field of view mixed by the eased weight w; up carried
 // exactly when the two cameras share it, otherwise their unit directions mixed
 // and normalized again.
@@ -282,7 +268,7 @@ export function tokenRange(snippet,token,line){
 }
 
 // The checks of a loaded movie that need its excerpts, its media or its
-// frames (design D2.4). A YAML film is checked by validateEpisode instead.
+// frames (design D2.4).
 export function checkFilm(film){
   const {shots}=index(film),fps=film.output.fps;
   for(const {chapter,shot,index:i} of shots){

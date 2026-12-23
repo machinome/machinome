@@ -41,9 +41,15 @@ class ExpressionNode:
         return f'<ExpressionNode {self.kind} {detail[:80]!r}>'
 
 
-def postorder(roots):
-    """Visit each reachable identity once, operands before their consumers."""
-    seen = set()
+def postorder(roots, seen=None):
+    """Visit each reachable identity once, operands before their consumers.
+
+    `seen`, where a caller walks one graph in several calls, holds the
+    nodes already visited: none of them is visited again, and every node
+    this call visits is added to it.
+    """
+    if seen is None:
+        seen = set()
     for root in roots:
         stack = [(root, False)]
         while stack:

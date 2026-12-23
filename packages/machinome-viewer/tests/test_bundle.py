@@ -64,10 +64,11 @@ class BundleLookupTest(TestCase):
         # whose parts publish their looks (`draw-a-part-in-its-material`).
         # API 36 is the one machine (`unify-the-simulation-model`): the
         # one form, version 17, read alone, and every machine moved by
-        # signals and its time.
-        # It also draws a coat and a sheen, which the one form's looks
-        # may carry (`draw-a-coat-and-a-sheen`).
-        self.assertEqual(bundle.api_version(), 36)
+        # signals and its time. It also draws a coat and a sheen, which
+        # the one form's looks may carry (`draw-a-coat-and-a-sheen`).
+        # API 37: each entry a signal answers carries the stops that
+        # halted its input.
+        self.assertEqual(bundle.api_version(), 37)
 
     def test_declares_the_document_versions_this_build_reads(self):
         self.assertEqual(bundle.document_versions(),

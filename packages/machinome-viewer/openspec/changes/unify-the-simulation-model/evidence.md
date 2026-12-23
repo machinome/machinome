@@ -4048,3 +4048,572 @@ states and told to him:
    it shows where the input stands".
 2. **An input whose declared pace is zero is sent a signal of no
    duration**, as a typed value sends it; the proposal sent nothing there.
+
+## 4.18, the Curta in a real page (22 December 2026)
+
+Not on a scratch copy: on the Curta project's own worktree
+`unified-model`, as the first steps of its migration, which the pilot
+cleared on 21 December 2026 ("you can start curta"). The project's
+record is its change `make-the-three-curtas-one` (its `evidence.md`,
+groups 1 to 4, project commit `923a8a1`); the framework was at
+`5494b868`.
+
+- **The engine's counters, the spike's sequence as signals and runs**
+  (973 set on three slides, two revolutions in 240 signals of three
+  degrees, a run each): 243 requests, 238 events, 243 poses, 76,320
+  relations examined, 57,357 `next_event` calls, 173,533 level
+  evaluations, 11,456 bound evaluations, the registers 1946 and 2. Every
+  one equals the figure recorded for the Curta before the one model. A
+  run of one three-degree signal takes 40 ms in Python in the median
+  (41 ms recorded).
+- **The page** (the bench's build of the model `curta`, version 17: 25
+  inputs, 52 remembered values, 160 committing relations, 39 bounds;
+  headless Chromium, software rendering): 120 signals of three degrees,
+  one a frame, each answered `completed`; a frame's run 11.9 ms in the
+  median (7.7 to 25.7), against 19 ms recorded in November; the page's
+  bank equal to Python's at every settled point (77 values), the
+  registers 973 and 1, then 1946 and 2.
+- **A finding: the machine's time ran slow on a slow host.** `Turn crank`
+  (six machine seconds) at speed 1 took 23.35 s of wall time over 90
+  drawn frames, against 6.5 s in November: this host draws the Curta
+  about four times a second, and a frame advanced the clock by at most
+  four sixtieths of a second. Taken up as task 4.20 (the cap is half a
+  wall second; design, decision 2; the delta's new scenario "A slow host
+  keeps the wall's pace").
+- The Curta's own panel does not show on the page until the project
+  rewrites it (its group 7): the viewer shows its notice in the app's
+  place and the machine runs.
+
+The car's frame and the Enigma's key press follow with their own
+migrations, cleared by the pilot on 22 December 2026 ("After Curta you
+can proceed to Enigma and the Car.").
+
+## A blocked signal says what stopped it: ruled (22 December 2026)
+
+Put to the pilot on 22 December 2026 as the one open point of the
+Curta's plan and as this package's own gap (the review of the page's
+second part: the panel says "blocked after 0 digit" where it said "held
+by knob.travel"): a page's signal answered `{input, status, admitted}`
+and no stop, while a test reads the stops from `sim.run`. The two
+choices: add the stops to each entry of a page's answer, in the words a
+test reads; or leave the interface and have each app work the stopping
+part out again from the bank. **His answer: "add the stops".** The
+framework's ruling 21; this change's proposal, the requirements "A host
+operates the machine of every document" (the entry's `stops`) and "A
+request reports its outcome where it was made" (the panel names the
+coordinate), a new scenario, and task 4.21.
+
+## 4.20 A slow host keeps the wall's pace (22 December 2026)
+
+### Red
+
+**The pure function** (`src/runtime/clock.test.ts`): "CAPS a stall at
+four frames' worth of the current speed", which pinned the old cap
+(`clockCap(1)` equal to `4 * 1 * CLOCK_FRAME_BUDGET`, `clockCap(3600)`
+equal to 240), is now "CAPS a stall at half a second of wall time at the
+current speed": `clockCap(1)` 0.5, `clockCap(10)` 5, a stall of ten
+seconds advancing 0.5 at speed 1 and 5 at speed 10, `clockCap(3600)` 1800,
+a sixtieth at ×3600 still 60. New, "runs each frame of a host drawing four
+frames a second in full": a quarter second of wall time is a quarter
+second of the machine's, twenty-four of them six seconds, half a second
+in full.
+
+**The mount** (`src/machine-handle.test.ts`, the real `mount()` with the
+frame loop driven by the test's timestamps): "caps a stalled frame at what
+clockAdvance allows, the rest lost", which read `clockCap(1)` and so held
+whatever the cap was, now states its figure: "caps a stall of ten seconds
+at half a second at speed 1, the rest lost" (and still equals
+`clockCap(1)`). New: "caps a stall of ten seconds at five seconds at speed
+10, the rest lost"; "ends a signal of six seconds six seconds of wall time
+after it was sent, at four frames a second" (`Counter`'s crank by 360 over
+6 s: each of 23 frames of 250 ms runs the clock by 0.25, the signal still
+on its way, the 24th answers `completed` 360, 6000 ms of wall time and 6
+machine seconds after it was sent); and "fires the events of half a second
+in one frame as in thirty-two" (the crank by 3700 over 0.5 s, one frame of
+500 ms on one mount, 32 frames of 15.625 ms on another: the same bank,
+`{crank: 3700, tens: 1, units: 0, time: 0.5}`, and the same answer).
+
+    npx --no-install vitest run src/runtime/clock.test.ts src/machine-handle.test.ts
+    × clock: runs each frame of a host drawing four frames a second in full
+      → expected 0.06666666666666667 to be 0.25
+    × clock: CAPS a stall at half a second ... → expected 0.06666666666666667 to be 0.5
+    × handle: caps a stall of ten seconds at half a second at speed 1 → expected 0.06666666666666667 to be 0.5
+    × handle: ... at five seconds at speed 10 → expected 0.6666666666666666 to be 5
+    × handle: ends a signal of six seconds ... → expected [ 0.06666666666666667, …(22) ] to deeply equal [ Array(23) ]
+    × handle: fires the events of half a second in one frame as in thirty-two
+      → expected { crank: 3700, tens: 1, …(2) } to deeply equal { crank: 493.3333333333333, …(3) }
+    Tests  6 failed | 24 passed (30)
+
+### Built
+
+`src/runtime/clock.ts`: `clockCap(speed)` is half a second of wall time at
+the current speed; `CLOCK_FRAME_BUDGET` and the `frameBudget` parameters,
+read by nothing else, are gone. The file's comment says what the cap is
+for: a stall (a hidden tab, a blocked thread), not a slow host, a long
+frame being one run whose events are fired in order. Nothing a page, an
+app or a document writes changed.
+
+### The tests that read the cap
+
+The widget: the two above, by name; no other widget test pinned four
+frames' worth (`draw-on-change.test.ts` sums `clockAdvance` over frames
+of 16 ms, inside either cap). The package's Python and browser tests:
+none reads the cap or a lost stall (searched `tests/` for the figure, for
+`stall`, `cap` and for the page's clock: `test_widget_e2e.py` lets one
+frame of 16 ms through, inside either cap), so none was changed.
+
+### Green
+
+    npx --no-install vitest run src/runtime/clock.test.ts src/machine-handle.test.ts
+    Tests  30 passed (30)
+    npx --no-install vitest run      (the widget's suite)
+    Test Files  73 passed (73)
+    Tests  1848 passed (1848)        (1844 before, and the four new)
+
+The corpus replay (`src/runtime/machine-corpus.test.ts`) and the counters
+(`src/runtime/counters.test.ts`) passed unchanged: a frame at rest adds
+time and does nothing else, whatever its length.
+
+## 4.21 A blocked signal says what stopped it (22 December 2026)
+
+### Red
+
+**The handle** (`src/machine-handle.test.ts`, the real `mount()`), a new
+group "a blocked signal says what stopped it", five tests: `Bench`'s slide
+by 30 after the lift, on a stopped machine, answers `blocked` 20 with
+`stops` equal to what `run(1)` reports for it (and that run equal to the
+corpus's `Bench` request 3: `seat.travel`, high, 20); the same signal on a
+machine whose frames run it answers the same stop (`seat.travel`, high,
+bound 20, value 20, `signals: {slide: 20}`); a named signal of two inputs
+on `Soroban` (`earth_2` to 2.5, `earth_9` to 4) answers `earth_2`
+`completed` with `[]` and `earth_9` `blocked` with the run's one stop
+(`Column 9.earth_beads-3.travel`, the corpus's request 2); `Product`'s
+`Both`, whose one stop halts `a` and `b` together, lists that stop in
+both entries; each promise holds its own copy of a stop, not the run
+record's object. The completed and cancelled entries the file already
+pinned answer `stops: []` (below).
+
+**The panel** (`src/panel.test.ts`): "a nudge a declared stop blocks is
+reported with its travel and the coordinate that stopped it" (`Bench`,
+slide nudged by 30: `blocked after 20 mm, held by seat.travel (high
+20)`). **The part's label** (`src/partSurface.test.ts`): "names the
+coordinate that stopped a blocked gesture". **The formatter**
+(`src/panelControls.test.ts`): a signal of two inputs names the stop of
+the blocked one.
+
+**The API** (`src/version.test.ts`): "declares the stops of a blocked
+signal as API 37" (36's test now "36 or later"); `tests/test_bundle.py`
+expecting 37.
+
+    npx --no-install vitest run src/machine-handle.test.ts src/panel.test.ts src/panelControls.test.ts src/partSurface.test.ts src/version.test.ts
+    × handle: answers a signal a declared stop blocks with that stop, as run(seconds) reports it
+      → expected [ { input: 'slide', …(2) } ] to deeply equal [ { input: 'slide', …(3) } ]
+    × handle: answers the stop on a machine whose frames run it → expected undefined to match object [ { coordinate: 'seat.travel', …(4) } ]
+    × handle: lists each input's own stops ... → expected [ { input: 'earth_2', …(2) }, …(1) ] to deeply equal [ { input: 'earth_2', …(3) }, …(1) ]
+    × handle: lists a stop that halted two inputs ... → expected [ undefined, undefined ] to deeply equal [ [ { …(6) } ], [ { …(6) } ] ]
+    × handle: gives each promise its own copy → Cannot read properties of undefined (reading '0')
+    × handle: four tests pinning completed or cancelled entries → expected [ { input: 'crank', …(2) } ] to deeply equal [ { input: 'crank', …(3) } ]
+    × panel: a nudge a declared stop blocks ... → expected 'blocked after 20 mm' to be 'blocked after 20 mm, held by seat.tra…'
+    × part label: names the coordinate ... → expected 'blocked after 0 digit' to be 'blocked after 0 digit, held by knob.t…'
+    × panelControls: three (below)
+    × version: declares the stops of a blocked signal as API 37 → expected 36 to be 37
+    Tests  16 failed | 115 passed (131)
+    pytest tests/test_bundle.py → AssertionError: 36 != 37   (1 failed, 10 passed)
+    pytest packages/machinome tests/test_docs_structure.py -k test_the_viewer_facts_are_the_widget_s
+      → AssertionError: '36' != '37'   (before `conf.py` was changed)
+
+### Built
+
+- `src/viewer.ts`: what a page's signal answers is `Outcome`, the run's
+  entry and `stops` (the runtime's `Stop` records); the run's own record
+  (`run(seconds)`, the corpus) is unchanged. When a run ends a signal
+  `blocked`, the viewer answers its promise with every stop of that run
+  whose `signals` names the input (a stop names there the inputs it
+  halted), each copied; `completed` and `cancelled` entries answer `[]`.
+- The panel's report (`reportOf`) carries the entries' stops; a blocked
+  report reads `blocked after <travel>, held by <coordinate> (<side>
+  <bound>)` (`panelControls.ts` `ended`, and `runControls.ts`
+  `formatOutcome` for the part's label, through one `heldBy`). For a
+  signal of several inputs each entry names its own.
+- `package.json` `machinomeViewerApi` 37, the bundle rebuilt (`node
+  build.mjs`); the framework's `docs/conf.py` `source_viewer_api = '37'`,
+  its test `test_the_viewer_facts_are_the_widget_s` passed.
+  `CHANGELOG.md`, "Unreleased", the one machine's entry in place: each
+  entry `{input, status, admitted, stops}`, `stops` the stops that halted
+  a blocked one; Viewer API 37.
+
+### Tests brought to the rule
+
+The widget, each because an entry now carries `stops` (`[]` where it did
+not end blocked) or a blocked report now names the coordinate:
+
+- `src/machine-handle.test.ts`: "resolves when the signal has ended,
+  `completed` with its travel", "on a stopped machine, answers the
+  replaced signal `cancelled` at once", "on a running machine, answers the
+  first of two signals sent between two frames at once", "answers a signal
+  a frame's run listed, when replaced, ...", and 4.20's "ends a signal of
+  six seconds ...": `stops: []` added.
+- `src/machine-change.test.ts` "M1: a named signal of an instruction
+  notifies while it moves its input" and "M9: the signal ends cancelled
+  where its input stands, and stays there"; `src/draw-on-change.test.ts`
+  "a named signal sent after sixty frames at rest ends on the frame its
+  duration is reached" and "M7: a signal that moves nothing draws
+  nothing, ..."; `src/develop.test.ts` "keeps the bank, the clock and a
+  signal on its way when the identity is the same": `stops: []` added.
+- `src/follow-the-slider.test.ts` "a key's move the machine cannot make:
+  ..." (`blocked after 0 mm, held by seat.travel (high 0)`) and "a drag
+  past a stop: ..." (`blocked after 6 mm, held by seat.travel (high 6)`).
+- `src/panelControls.test.ts` "reports a press WHERE IT WAS MADE, ..."
+  and "reports the STOPS that truncated a request, at the control that
+  made it" (now "... that blocked a signal ..."): both pinned the old
+  request's report, a `completed` request with stops read "held by
+  knob.travel (low 0)" or "moved 12 deg, held by ...". On the one model
+  only a blocked entry has stops: they are `blocked` with the run's
+  `Stop` records, reading "blocked after 0 digit, held by knob.travel
+  (low 0)" and "blocked after 12 deg, held by knob.travel (high 0)".
+
+The package's Python and browser tests: `tests/test_calculator_document.py`
+reads the panel's blocked report, now `blocked after 0 digit, held by
+knob.travel (high 0)`; the API figure 36 to 37 in
+`tests/test_bundle.py`, `tests/test_calculator_document.py` (two),
+`tests/test_regulator_document.py`, `tests/test_asset_load_order.py`
+(two), `tests/test_documentation.py` (two) and `tests/test_widget_e2e.py`.
+The tests that read a run's `signals` (`test_pose_admission.py`,
+`test_widget_e2e.py`, `test_lock_document.py`, `test_conditional_document.py`)
+read the run's record, which carries no `stops` per signal, and stand.
+
+### Green
+
+    npx --no-install vitest run      (the widget's suite)
+    Test Files  73 passed (73)
+    Tests  1856 passed (1856)        (1848 after 4.20, and the eight new)
+    tsc --noEmit; tsc --noEmit -p tsconfig.app.json: clean
+    cmp packages/machinome/tests/machine-corpus.json widget/src/machine-corpus.json: equal;
+    machine-corpus.test.ts 56 passed, counters.test.ts 28 passed, unchanged
+    pytest tests/test_bundle.py tests/test_documentation.py tests/test_asset_load_order.py
+           tests/test_regulator_document.py tests/test_calculator_document.py: 49 passed
+    pytest tests/test_widget_e2e.py: 63 passed
+
+### Not done, and why
+
+- **`usePlayer`'s promise.** The assignment and the task ask that its
+  promise answer the same entries. The model-app delta this change
+  ratified ("An app plays the machine's instructions") says a play's
+  promise resolves to `'ended'` or `'stopped'`, a landing, a halt and a
+  take-over "SHALL NOT be told apart", and the user-documentation delta
+  says the same; `app/app.test.tsx` Q1 to Q8 pin it. Answering entries
+  there would change what an app writes against the ratified text, so
+  `usePlayer` is unchanged. An app reads a stop from the handle's own
+  promise, `useViewer().machine().signal(name)`, whose entries carry
+  `stops`.
+- **The manual's entry.** `src/documentation.test.ts` reads the
+  framework's manual (`packages/machinome/docs/reference/viewer/`); an
+  entry for the entry's `stops` there is a file outside this package
+  that this assignment did not name, so neither the test's entry nor the
+  manual's line was written. `machine.rst` still says "one ``{input,
+  status, admitted}`` per input it moved".
+- **The delta's figure.** The viewer-package delta, "The viewer declares
+  its API version", still says "The declared version SHALL be 36".
+
+4.21 is left unticked for these.
+
+## Review of 4.20 and 4.21 (22 December 2026)
+
+Read and run again before the commit, by the session that assigned them.
+
+- **The widget's suite, run again**: 73 files, 1856 tests passed; both
+  type checks clean; the bundle built (API 37).
+- **The package's Python and browser suite, run again whole**: 299
+  passed, 10 skipped, none failed (336 s).
+- **The framework's manual and names tests**
+  (`tests/test_docs_structure.py`, `tests/test_machine_names.py`): 54
+  passed.
+- **4.20 stands ticked.** A frame of half a second fires the same events
+  as the same half second in thirty-two frames, bank and answer equal:
+  the builder's own check, which is what makes a longer frame safe.
+- **4.21 is ticked by this review**, after the three things the builder
+  rightly left:
+  - `usePlayer()` is NOT changed. The task's first wording asked that
+    its promise carry the stops; that was this session's mistake. The
+    hook is ratified to answer `'ended'` or `'stopped'`, a halt and a
+    landing not told apart, and the pilot's ruling ("add the stops") was
+    on what `machine().signal(...)` answers. The task's text is
+    corrected.
+  - The delta's requirement on the API version said 36; it says 37 and
+    what each of the two numbers added.
+  - The manual's line on `MachineHandle.signal`
+    (`packages/machinome/docs/reference/viewer/machine.rst`) said
+    `{input, status, admitted}`; it names `stops` and what it holds. No
+    entry was added to the manual's test: the entry's type is no
+    interface of the handle.
+
+## 4.22 Stopped after the third step: a machine green for two steps turns red again
+
+On the bench at `f78f08e5`. Steps 1 to 3 of the four are in the tree; the
+fourth is not. The assignment stops the work where a step turns a passing
+case red, and the third does: `TwinLevers`. What follows of the fourth step
+was measured with the edit applied in memory to the bench's own sources (a
+vitest configuration outside the bench whose `load` answers the edited
+file). The box is not ticked.
+
+### Red
+
+The framework's `tests/machine-corpus.json` copied over
+`src/machine-corpus.json` with `cp`; `cmp` equal, SHA-256
+`93c0fa805dc055d67e014ebcca512abe67a0f10674592aad2270179d12cad1d1`.
+
+    npx --no-install vitest run src/runtime/machine-corpus.test.ts
+    Tests  18 failed | 52 passed (70)
+
+Five of the 18 are the pins of the old file and the replay's own count. The
+other 13 are new machines; the 44 old ones pass.
+
+| machine | what the runtime answered |
+| --- | --- |
+| `LiftedLever` | `JointRangeError`: `slide.travel` ends at 3.9075, its bound 3.9074999999999998 |
+| `PairedLevers` | `JointRangeError`: `back.travel` ends at 3.9075, its bound 3.9074999999999993 |
+| `SeatedByTwo` | nothing admitted: its stop at 0 s for 0.6499999999999999 |
+| `SummedSlide` | `JointRangeError`: `slide.travel` ends at 7.2652, its bound 7.265199999999999 |
+| `HalfwayLevers` | `JointRangeError`: `two.travel` ends at 3.2, its bound 3.1999999999999997 |
+| `TwinLevers` | `JointRangeError`: `one.travel` ends at 3.9075, its bound 3.9074999999999998 |
+| `LateLevers` | one stop for two |
+| `LeverAndFree` | the free sleeve at 3.099999999999999 for 3.1 |
+| `SummedLevers` | `JointRangeError`: `two.travel` ends at 1.6500000000000004, its bound 1.6500000000000001 |
+| `LeadingLevers` | `JointRangeError`: `two.travel` ends at 1.35, its bound 1.3499999999999999 |
+| `RestingLevers` | `JointRangeError`: `two.travel` ends at 1.0547118733938987e-15, its bound 0 |
+| `LiftBesideTwo` | `JointRangeError`: `one.travel` ends at 8.1, its bound 8.099999999999998 |
+| `Latches` | one stop for two |
+
+**`Seated` is the fourteenth and passes on the old runtime.** The framework
+records that an engine without the halfway reading admits nothing there. It
+does, where the play's kink is solved at 0.39 of the path: 0.39 * 5 reads the
+bound 8.9e-16 above its limit. The runtime solves it at 0.38999999999999996,
+which reads the limit exactly. See "The order of the kinks" below.
+
+So two of the changes had no red in the corpus, and a new
+`src/runtime/stops.test.ts` (17 tests, on the corpus's documents, values by
+hand) gives them one, seen with step 1 in the tree:
+
+- the halfway reading for one signal: `Seated` sent to
+  1.9500000000000002, 2.5 and 3 degrees, each way, six failed with nothing
+  admitted; to 5 and 10 it passed, as in the corpus;
+- two stops in one input told apart by their landings: the corpus publishes
+  its bounds sorted by coordinate, so in `PairedLevers` the nearer is always
+  read first and step 1 alone puts it right. With the two bounds exchanged
+  in the document: `JointRangeError`, `front.travel` ending at
+  3.9074999999999998, its bound 3.9074999999999993.
+
+The pins of the copied file: `machine-corpus.test.ts` (411,426 bytes, md5
+`15347aa1f1fa01b9aeb17c8cc5ac45c8`, 58 machines, 302 steps, 2,740 recorded
+numbers) and `document.test.ts` (61 bounds for 37).
+
+### The steps
+
+| after | machines of the corpus still failing |
+| --- | --- |
+| 1, a landing short of the end is a stop | `LiftedLever` (its end 1.3000000000000003 for 1.3), `SeatedByTwo`, `HalfwayLevers`, `LateLevers`, `LeverAndFree`, `SummedLevers`, `LeadingLevers`, `RestingLevers`, `LiftBesideTwo`, `Latches` |
+| 2, a flat bound stops where it rises | the same without `SeatedByTwo`; `Seated`'s six tests pass |
+| 3, stops in one input by landing, no name past its end at a fraction of 1 | `HalfwayLevers`, **`TwinLevers`**, `LateLevers`, `LeverAndFree`, `SummedLevers`, `LeadingLevers`, `RestingLevers`, `LiftBesideTwo`, `Latches`; the exchanged pair passes |
+
+**`TwinLevers`, green after steps 1 and 2 and red after 3.** Two levers sent
+from -4.9425 to 3.9075, each bound 3.9074999999999998. The first lever's stop
+is a fraction of 1. Before step 3 the second lever was put at
+`-4.9425 + 8.85 * 1`, which rounds to 3.9074999999999998, its own bound, by
+accident. Step 3 puts it at its end, 3.9075, and only the fourth step holds
+it to its own landing.
+
+The framework's engine did the same. Its first and third steps were one
+commit, so it never stood between them; its engine at `94a4dd26`, which has
+the three steps and not the fourth, run over the same scripts, fails on
+these nine machines and no other, each at the step of the script where the
+runtime does, `TwinLevers` with `JointRangeError`.
+
+### The tree as it stands
+
+    npx --no-install vitest run
+    Test Files  1 failed | 73 passed (74)
+    Tests  11 failed | 1883 passed (1894)
+
+the nine machines and the replay's two closing counts. `counters.test.ts`
+28 passed. Both type checks clean.
+
+### The fourth step, in memory
+
+`halted` (`path.ts`), `exceeded` and `drawnBack` (`bounds.ts`), called by
+`clipPiece`, as `_halted`, `_exceeded` and `_drawn_back`. The nearer of two
+places is chosen by a comparison and not by `Math.min`, which answers -0 for
+0 and -0 where the framework's `min` keeps the first.
+
+- The corpus: 58 machines, 302 steps, 2,740 numbers, bit for bit. The whole
+  suite: 74 files, 1,894 tests passed. Its types are clean.
+- 1,396 random machines on the framework's engine and on the runtime (two
+  levers half way and at any tenth, one unit short of their ends, one beside
+  a free signal, a slide shared at the sum, the lead, the lag and a sum flat
+  up to a kink, one beside two others; each way, from 0 s and from two
+  decimals, some run in two parts): every counter equal; every status,
+  place, instant and stop equal but the sign of a zero in 4 (below). The
+  tree as it stands answers 183 of the 1,396 otherwise, those 4 included.
+
+### The counters
+
+The corpus's scripts counted on both. With the fourth step, 55 of 58
+machines are equal in every counter the two share. `Register` and
+`Calculator` differ by two locator calls each, the difference recorded in
+1.1. `Seated` costs 18 bound evaluations for 14.
+
+**The order of the kinks.** `kinkLevels` (`src/expressions.ts`) says it lists
+an expression's kinks in its own postorder, and walks the last operand first;
+the framework's `postorder` walks the first operand first. A kink nested in
+another is still cut first, so each is solved; but two beside each other are
+cut in the other order, and the second is solved on a shorter stretch, a
+rounding away. With the operands pushed last first, in memory: `Seated` 14
+for 14 and 56 machines of 58 equal. On 1,500 random paths of a bound with two
+ramps, for one signal and for two, no answer differs either way; the bound
+evaluations differ in 110 as the file is and in none with the order
+corrected. The whole suite passes with it. Not changed: the task does not
+name the file.
+
+**A zero's sign.** A bound the document publishes as -0.0 is read as 0
+(`document.ts`, `String(bound.bound)`), so a stop there reports a bound of 0
+where the framework's reports -0.0. No machine of the corpus has one. Found
+by the count above and not changed.
+
+## 4.22 The order of the kinks and the fourth step
+
+On the tree the section above left, still uncommitted at `f78f08e5`. The
+nine machines it leaves red were decided to be expected, and both edits it
+measured in memory to go in: the order of the kinks first, then the fourth
+step.
+
+### The order of the kinks: red
+
+Two tests, on the tree as found:
+
+    npx --no-install vitest run src/expressions.test.ts src/runtime/counters.test.ts
+    Tests  2 failed | 115 passed (117)
+
+- `expressions.test.ts`, "reports two kinks beside each other in the order
+  written": of `4 max(0, lever - 1) + 4 max(0, lever - 3)`, `kinkLevels`
+  lists the second first (`expected [ 59, 97 ] to deeply equal [ 97, 59 ]`,
+  the ids of the two operands).
+- `counters.test.ts`, "the bound of `Seated` is read as often": `expected
+  18 to be 14`. 14 is what the framework's engine counts over the same
+  script, counted again here.
+
+### The order of the kinks: built
+
+`kinkLevels` (`src/expressions.ts`) pushes an expression's operands last
+first, as `expression_graph.postorder` does with `reversed(node.children)`,
+so the first is walked first. Both tests pass. `Seated`'s kinks on the way
+to 5 degrees are cut at 0.39 and 0.78, where the framework cuts them, for
+0.38999999999999996 and 0.78 before. The corpus: the same nine machines
+red and no other.
+
+### The fourth step: red
+
+`machine-corpus.test.ts` with the kinks in order and without the step, 11
+failed: the replay's two closing counts and
+
+| machine | what the runtime answered |
+| --- | --- |
+| `HalfwayLevers` | `two.travel` ends at 3.2, its bound 3.1999999999999997 |
+| `TwinLevers` | `two.travel` ends at 3.9075, its bound 3.9074999999999998 |
+| `LateLevers` | one stop for two |
+| `LeverAndFree` | the free sleeve at 3.099999999999999 for 3.1 |
+| `SummedLevers` | `two.travel` ends at 1.6500000000000004, its bound 1.6500000000000001 |
+| `LeadingLevers` | `two.travel` ends at 1.35, its bound 1.3499999999999999 |
+| `RestingLevers` | `two.travel` ends at 1.0547118733938987e-15, its bound 0 |
+| `LiftBesideTwo` | `two.travel` ends at 5.7, its bound 5.699999999999999 |
+| `Latches` | one stop for two |
+
+### The fourth step: built
+
+| the runtime | the framework's `executor.py` |
+| --- | --- |
+| `halted` (`path.ts`) | `_halted` |
+| `exceeded` (`bounds.ts`) | `_exceeded` |
+| `drawnBack` (`bounds.ts`) | `_drawn_back`, with `Bounded.straight` read where it is asked |
+| the end of `clipPiece` (`machine.ts`) | the end of `Machine._clip_piece` |
+
+All 58 machines of the corpus replay, 302 steps and 2,740 numbers, bit for
+bit; the file is the framework's (`cmp`, SHA-256 `93c0fa80...`).
+
+**Which test holds which part.** Eleven changes were made to the step in
+memory, one at a time, and `stops.test.ts`, the replay and the counters run
+on each. The corpus sees eight. The three it did not see:
+
+- a level that is not straight in the inputs that move it, where the input
+  landed in itself is not left standing: now held by two tests added to
+  `stops.test.ts`, "a level flat in an input past a kink", the framework's
+  `test_an_input_a_level_is_flat_in_is_not_carried_back_along_it` on the
+  document of `SummedLevers` with its second slide, rests and bounds
+  changed. Written after the step was in; run on the sources without it,
+  both fail (`two.travel` ends at 0.44999999999999996, its bound
+  0.44999999999999984; -1.4000000000000001 and -1.4000000000000004);
+- the same for a level that jumps, which no test of the runtime holds;
+- asking the levels already met whether they are exceeded, which changes no
+  answer in these tests.
+
+### The counters
+
+The corpus's own scripts counted on both engines, in the twelve counters
+the two share: 56 machines of 58 equal in every one. The other two:
+
+| machine | `nextEvent` calls | level evaluations | solves |
+| --- | --- | --- | --- |
+| `Register` | 18 for 20 | 122 for 132 | 18 for 20 |
+| `Calculator` | 43 for 45 | 292 for 302 | 43 for 45 |
+
+It is the difference 1.1 found on `Register`: one call, five evaluations
+and one solve for each run that moves `operand` alone, whose level the
+stroke does not move and the document does not publish. Each script has two
+such runs.
+
+### Both engines on machines the corpus does not have
+
+With new seeds, and both edits in the tree:
+
+- 1,427 machines whose stops meet at one instant (the eight families of the
+  section above): every counter equal, and every answer but one, a bound
+  published as -0.0 and read as 0, the difference recorded above;
+- 1,500 paths of a bound with two ramps, for one signal and for two: no
+  answer and no count of bound evaluations differs.
+
+### Green
+
+    npx --no-install vitest run
+    Test Files  74 passed (74)
+    Tests  1898 passed (1898)
+
+1,894 and the four new. `tsc --noEmit` and `tsc --noEmit -p
+tsconfig.app.json` clean. The bundle in `dist/` was not rebuilt: the
+sources are newer than it.
+
+## Review of task 4.22 (23 December 2026)
+
+By the session that ordered the work, on the two builders' uncommitted
+tree. The first builder stopped after the third step, as it was told to
+when a passing machine turned red; it showed that the framework's engine
+with three steps and not the fourth fails the same nine machines at the
+same steps, and going on was decided by this session, with the order of
+the kinks. The second applied both.
+
+Read: `bounds.ts`, `machine.ts`, `path.ts` and `expressions.ts` against
+`executor.py` and `expression_graph.py` as committed at `93516791`,
+function for function (`clip`, `crossedOn`, `clipJoint`, `crossedJoint`,
+`derived`, `halted`, `exceeded`, `drawnBack`, the end of `clipPiece`,
+`kinkLevels`). No tolerance; the nearer of two places is chosen by
+comparison where Python's `min` and `max` keep the sign of a zero.
+
+Run again: the widget's corpus is the framework's file (`cmp`); the
+whole suite, 74 files and 1,898 tests passed, 25 s; `tsc --noEmit` and
+`-p tsconfig.app.json` clean. The counters over the corpus's scripts and
+the random machines on both engines are the builders' runs and were not
+run again.
+
+Left, recorded in the two packages' `workflow/warts.md`: a bound
+published as `-0.0` is read as `0`; no test in either engine notices a
+level that jumps being drawn back as if it were straight, or the levels
+already met being asked again what they exceed. The bundle is not
+rebuilt in the tree: it is made current where it is handed out.
+

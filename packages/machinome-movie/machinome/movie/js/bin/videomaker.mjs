@@ -1,22 +1,21 @@
 #!/usr/bin/env node
 import {parseArgs} from 'node:util';
-import {resolve,extname} from 'node:path';
-import {loadEpisode} from '../src/episode.mjs';
+import {resolve} from 'node:path';
 import {speech} from '../src/speech.mjs';
-import {generateMovieTakes} from '../src/movie.mjs';
+import {generateMovieTakes,loadMovie} from '../src/movie.mjs';
 import {validateWordFramesAtFps} from '../src/words.mjs';
 import {prepareWordTimingForCommand} from '../src/command-timing.mjs';
 import {preview,render,highlightLine} from '../src/render.mjs';
 import {reviewManifest} from '../src/review-pack.mjs';
-import {checkSource,commandOptions,summaryLine} from '../src/check.mjs';
+import {checkSource,commandOptions,summaryLine,refuseYamlEpisode} from '../src/check.mjs';
 import {live} from '../src/live.mjs';
 
 try{
   const {positionals,values}=parseArgs({allowPositionals:true,options:{viewer:{type:'string'},width:{type:'string'},fps:{type:'string'},silent:{type:'boolean'},
     port:{type:'string'},poll:{type:'string'},open:{type:'boolean'},help:{type:'boolean'}}});
   const [command,source]=positionals;
-  if(values.help||!source){console.log('videomaker check|speech|preview|render|build EPISODE.yaml|MOVIE.json [--viewer BUNDLE.js] [--width 960] [--fps 10] [--silent]\n'+
-    'videomaker live EPISODE.yaml|MOVIE.json [--viewer BUNDLE.js] [--width 960] [--port 0] [--poll MS] [--open]\nvideomaker review MANIFEST.json');process.exit(source?0:1);}
+  if(values.help||!source){console.log('videomaker check|speech|preview|render|build MOVIE.json [--viewer BUNDLE.js] [--width 960] [--fps 10] [--silent]\n'+
+    'videomaker live MOVIE.json [--viewer BUNDLE.js] [--width 960] [--port 0] [--poll MS] [--open]\nvideomaker review MANIFEST.json');process.exit(source?0:1);}
   if(command==='review'){
     const result=await reviewManifest(source);
     console.log(`Review pack: ${result.generation}${result.reused?' (verified reuse)':''}`);
@@ -26,6 +25,9 @@ try{
   // Each command takes its own options and no other's.
   const own=command==='live'?['viewer','width','port','poll','open']:['viewer','width','fps','silent'];
   for(const name of Object.keys(values))if(name!=='help'&&!own.includes(name))throw new Error(`The ${command} command takes no --${name}`);
+  // A source is a movie document; a YAML episode is refused by its name,
+  // before anything of it is read.
+  refuseYamlEpisode(source);
   // live checks the film as check does, serves it at one address and reloads
   // it when its inputs change, until it is interrupted (src/live.mjs).
   if(command==='live'){
@@ -39,14 +41,14 @@ try{
     // before the anchors that depend on them are resolved (movie-document D4),
     // once every check of the load that needs no take has passed
     // (speech-loads-first).
-    if(extname(source).toLowerCase()==='.json'&&(command==='speech'||command==='build'&&!values.silent))await generateMovieTakes(source);
+    if(command==='speech'||command==='build'&&!values.silent)await generateMovieTakes(source);
     const numbers={width:values.width?Number(values.width):undefined,fps:values.fps?Number(values.fps):undefined};
     // check's body is checkSource (src/check.mjs), which live loads with too.
     if(command==='check'){
       await checkSource(source,{viewer:values.viewer,...numbers,silent:Boolean(values.silent)});
       process.exit(0);
     }
-    const e=await loadEpisode(source);
+    const e=await loadMovie(source);
     const options=commandOptions(e,{viewer:values.viewer,...numbers});
     console.log(summaryLine(e));
     await prepareWordTimingForCommand(e,{command,silent:Boolean(values.silent),fps:options.fps??e.output.fps});

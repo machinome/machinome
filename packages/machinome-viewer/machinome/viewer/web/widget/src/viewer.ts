@@ -39,8 +39,8 @@ import type { MachineDocument, LoadedMachine } from './runtime/document';
 import { clockAdvance } from './runtime/clock';
 import { runtimeOf } from './runtime/machine';
 import type {
-  MachineRuntime, MachineRequest, MachineSnapshot, Outcome, Run,
-  SignalsAndRuns, SignalWords,
+  MachineRuntime, MachineRequest, MachineSnapshot, Outcome as RunOutcome, Run,
+  SignalsAndRuns, SignalWords, Stop,
 } from './runtime/machine';
 import {
   panelControlLayer, panelFollowing, DEFAULT_NUDGE, dragOutcome,
@@ -160,6 +160,14 @@ export interface ViewerOptions {
   };
 }
 
+/** What a page's signal answers for each input it moved: where the
+ * signal got to, as a run lists it, and `stops`, every stop that halted
+ * that input in the run that blocked it, each as that run reports it; an
+ * empty list for a signal that completed or was cancelled. */
+export interface Outcome extends RunOutcome {
+  stops: Stop[];
+}
+
 /** The machine of every document, as a page drives it: its bank and the
  * session verbs, its inputs moved by SIGNALS, and its time, which runs
  * from the moment the document is loaded. */
@@ -170,7 +178,8 @@ export interface MachineHandle extends MachineRuntime {
    * by name when sent, changing nothing. Answers a promise of one entry per
    * input the signal moved, resolved when it has ended on every one:
    * `completed`, `blocked` by a stop, or `cancelled` -- replaced, or ended
-   * by a restore or a reset. */
+   * by a restore or a reset; a blocked entry lists the stops that halted
+   * its input. */
   signal(name: string, words?: SignalWords): Promise<Outcome[]>;
   /** Stop the machine's time where it stands: signals on their way wait. */
   stop(): void;
@@ -196,7 +205,7 @@ export interface MachineHandle extends MachineRuntime {
   drawing(): never;
 }
 
-export type { MachineRequest, MachineSnapshot, Outcome, Run, SignalWords };
+export type { MachineRequest, MachineSnapshot, Run, SignalWords };
 
 /** One declared control, as a host reads it (OpenSpec
  * `drive-the-run-by-touch`, design D15): its declaration carried
@@ -662,11 +671,11 @@ export async function mountAt(
   // end that call's signals where they stand (`endSignal`).
   const groups = new WeakMap<Promise<Outcome[]>, OwedGroup>();
   const answerOwed = (input: string, status: Outcome['status'],
-                      admitted: number): void => {
+                      admitted: number, stops: Stop[] = []): void => {
     const one = owed.get(input);
     if (one === undefined) return;
     owed.delete(input);
-    one.group.entries[one.index] = { input, status, admitted };
+    one.group.entries[one.index] = { input, status, admitted, stops };
     if (one.group.entries.every((entry) => entry !== null)) {
       one.group.resolve(one.group.entries as Outcome[]);
     }
@@ -685,12 +694,20 @@ export async function mountAt(
     }
   };
   /** What a run says of the signals owed an answer: an ended one answered
-   * with its status and travel. A `cancelled` entry is a replaced signal,
-   * which was answered when it was replaced. */
+   * with its status and travel, a blocked one with every stop of the run
+   * that halted its input -- a stop names the inputs it halted in its
+   * `signals` --, each the page's own copy. A `cancelled` entry is a
+   * replaced signal, which was answered when it was replaced. */
   const settleOwed = (ran: Run): void => {
     for (const entry of ran.signals) {
-      if (entry.status === 'completed' || entry.status === 'blocked') {
+      if (entry.status === 'completed') {
         answerOwed(entry.input, entry.status, entry.admitted);
+      } else if (entry.status === 'blocked') {
+        const stops = ran.stops
+          .filter((stop) => Object.prototype.hasOwnProperty.call(
+            stop.signals, entry.input))
+          .map((stop) => ({ ...stop, signals: { ...stop.signals } }));
+        answerOwed(entry.input, entry.status, entry.admitted, stops);
       }
     }
   };
@@ -753,7 +770,7 @@ export async function mountAt(
       unit: first === undefined ? null
         : loadedMachine?.drivers[first.input]?.unit ?? null,
       message: null,
-      stops: [],
+      stops: entries.flatMap((one) => one.stops),
       entries: entries.map((one) => ({
         ...one, unit: loadedMachine?.drivers[one.input]?.unit ?? null,
       })),

@@ -31,7 +31,7 @@ function stateFor(film,record){
         if(!x||!Number.isInteger(state.revealed)||state.revealed<0)
           throw new Error(`Review word count differs from frame ${index} in shot ${shot.id}`);
         states.set(`${shot.id}/overlay/${x.id}`,{kind:'overlay',shotId:shot.id,element:elementKey,
-          authoredIndex:x.action.overlay??shot.cues.indexOf(x.cue),cue:x.id,side,shown:state.revealed,description:chapter.elements[x.action.element].text});
+          authoredIndex:shot.cues.indexOf(x.cue),cue:x.id,side,shown:state.revealed,description:chapter.elements[x.action.element].text});
       }
       if(state.kind==='source'){
         const snippet=film.excerpts[chapter.elements[own[0]?.action.element??'']?.source]??null;
@@ -42,7 +42,7 @@ function stateFor(film,record){
           throw new Error(`Review source emphasis sidecar differs from frame ${index} in shot ${shot.id}`);
         for(const {x,word,ordinal,start,end} of active)
           states.set(`${shot.id}/emphasis/${x.id}/${ordinal}`,{kind:'emphasis',shotId:shot.id,element:elementKey,
-            authoredIndex:x.action.emphasis??shot.cues.indexOf(x.cue),cue:x.id,wordOrdinal:ordinal,side,word:word.token,line:x.action.line??snippet.lines[0]+(snippet.text.slice(0,start).match(/\n/g)?.length??0),start,end,
+            authoredIndex:shot.cues.indexOf(x.cue),cue:x.id,wordOrdinal:ordinal,side,word:word.token,line:x.action.line??snippet.lines[0]+(snippet.text.slice(0,start).match(/\n/g)?.length??0),start,end,
             description:x.action.phrase??x.action.words.map(w=>w.spoken).join(' ')});
       }
     }

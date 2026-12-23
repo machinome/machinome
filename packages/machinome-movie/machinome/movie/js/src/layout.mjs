@@ -6,8 +6,7 @@
 // called, at the output size. It refuses what the measured boxes let it
 // refuse: a picture enlarged beyond its allowance, before any take is read,
 // and a picture view that leaves the picture, once the takes resolve its
-// times, in the words a YAML episode's pictures are refused in
-// (src/pictures.mjs). On the same page it also measures the text each shot
+// times. On the same page it also measures the text each shot
 // shows, wholly shown: the size of a source panel's code and the lines of a
 // title and its subtitle, which `check` reports and never judges (the
 // proofs-report-the-look change, ADR-017). Nothing memoizes it: it runs once

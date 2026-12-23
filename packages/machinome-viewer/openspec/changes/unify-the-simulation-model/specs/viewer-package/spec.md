@@ -333,7 +333,11 @@ A signal SHALL answer a PROMISE of a LIST, one entry `{input, status,
 admitted}` per input the signal moved — a list of one for a signal on one
 input —, `admitted` being the travel since the signal was sent, in the
 input's design units, and `status` one of `active`, `completed`, `blocked`
-and `cancelled`: the words the producer's run reports a signal in. The
+and `cancelled`: the words the producer's run reports a signal in. Each
+entry SHALL also carry `stops`: for an entry that ended `blocked`, every
+stop that halted that input in the run that blocked it, each the record a
+run reports (`coordinate`, `side`, `bound`, `value`, `time`, `signals`);
+for every other entry, an empty list. The
 promise SHALL resolve once the signal has ended on every input it moved —
 arrived, halted by a stop, or replaced —, so that a page waiting for it
 before sending the next never sends two that overlap. A signal replaced
@@ -722,7 +726,10 @@ time", by the wall seconds since the previous frame multiplied by the
 speed, so that every event inside a frame is located and fired exactly and
 in order and a long frame is simply a long run. The advance one frame may
 make SHALL be capped: wall time beyond the cap is LOST rather than made up
-in a burst. A frame AT REST — no signal on its way and no part a motor turns
+in a burst. The cap SHALL be half a second of wall time at the current
+speed, so that a host drawing as few as two frames a second keeps the
+machine's time at the wall's pace, and only a stall longer than that
+loses time. A frame AT REST — no signal on its way and no part a motor turns
 moving — SHALL add its seconds to the clock and do nothing else: it SHALL
 examine no relation, evaluate no level and no bound, pose nothing and draw
 nothing, and the package's own work counters SHALL pin that.
@@ -782,6 +789,14 @@ machine: it stands stopped from its load, and its time passes only by
 - **WHEN** an animation frame arrives after a stall far longer than a frame
 - **THEN** the clock advances by at most the capped amount, the events of
   that advance fire normally, and the time beyond the cap is lost
+
+#### Scenario: A slow host keeps the wall's pace
+
+- **WHEN** a host draws four frames a second and a signal of six seconds
+  is sent at speed 1
+- **THEN** each frame runs the machine by the quarter second since the
+  frame before it, and the signal ends six seconds of wall time after it
+  was sent, in a quarter of the frames a fast host would draw
 
 #### Scenario: Stopping holds everything
 
@@ -1371,12 +1386,14 @@ they keep the machine — its bank, its clock and its signals on their way.
 The package SHALL declare one API version, expose it on every mount handle and
 the browser global, and make it readable without executing the bundle. It SHALL
 be raised whenever the mount interface or handle changes incompatibly, and when
-a capability a host may require is added. The declared version SHALL be 36,
-reflecting the ONE MACHINE — every document read in its one form,
+a capability a host may require is added. The declared version SHALL be 37.
+Version 36 is the ONE MACHINE — every document read in its one form,
 `machine()` answering on every document, its inputs and instructions moved
-by signals and its time running every frame, where a build at the previous
-version reads the older forms, refuses the one, and answers the members this
-one removes — on top of every capability an earlier version declared.
+by signals and its time running every frame, where a build at the version
+before it reads the older forms, refuses the one, and answers the members
+this one removes. Version 37 adds, to each entry a signal's promise
+answers, the stops that halted a blocked input. Both stand on top of every
+capability an earlier version declared.
 
 The package SHALL also declare, in the same one place, the document schema
 versions this build reads, and SHALL report them beside the API version
@@ -1782,7 +1799,7 @@ unchanged.
 Every signal a maker sends, from the panel or from a part, SHALL report its
 outcome at the control that sent it, in the words a signal's promise
 answers: completed; blocked, with the travel the machine admitted in the
-input's design units; cancelled, where a later signal on the same input
+input's design units and the coordinate that stopped it; cancelled, where a later signal on the same input
 replaced it or a restore or a reset ended it; or refused when it was sent,
 with the machine's own reason. A blocked signal SHALL NOT leave any
 remainder to be executed later. For a signal that moved several inputs the
@@ -1803,9 +1820,19 @@ it, so a control never appears to be carrying an input it no longer does.
 
 - **WHEN** a maker's gesture signals an input whose coordinate meets a
   declared stop part way
-- **THEN** the control reports the signal blocked and the travel admitted,
-  and a new gesture sends a fresh signal from where the input stands
-  rather than resuming the blocked one
+- **THEN** the control reports the signal blocked, the travel admitted and
+  the coordinate that stopped it, and a new gesture sends a fresh signal
+  from where the input stands rather than resuming the blocked one
+
+#### Scenario: A page learns what stopped its signal
+
+- **WHEN** a page awaits a signal on an input whose coordinate meets a
+  declared stop part way
+- **THEN** the entry answered for that input is `blocked` with the travel
+  admitted, and its `stops` holds the stop as a run reports it: the
+  coordinate that was stopped, the side of its range, what the bound and
+  the coordinate were worth there and the instant; an entry that
+  completed or was cancelled answers an empty `stops`
 
 #### Scenario: A refused run names what disagreed
 

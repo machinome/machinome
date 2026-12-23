@@ -16,8 +16,7 @@ export function speechRequest(e,spoken,i){
   if(!v3){request.previous_text=spoken[i-1];request.next_text=spoken[i+1];}
   return request;
 }
-// One take per chapter (movie-document D3); a YAML episode's chapters are its
-// shots, with the same ids and texts, so its keys are unchanged.
+// One take per chapter (movie-document D3).
 export const spokenChapters=e=>chaptersOf(e).map(chapter=>{
   let text=chapter.narration;
   for(const [term,replacement]of Object.entries(e.audio.replacements??{}))text=text.replaceAll(term,replacement);
@@ -66,7 +65,7 @@ export async function mixSpeech(files,seconds,mix){
 }
 
 function checkAudio(e){
-  if(e.audio.provider!=='elevenlabs'||!e.audio.voice||!e.audio.model)throw new Error('Select ElevenLabs provider, model and voice in production.yaml');
+  if(e.audio.provider!=='elevenlabs'||!e.audio.voice||!e.audio.model)throw new Error('Select ElevenLabs provider, model and voice in the movie\'s audio');
   const format=e.audio.outputFormat??'mp3_44100_128';
   if(!['mp3_44100_128','pcm_24000'].includes(format))throw new Error('Supported speech output formats: mp3_44100_128, pcm_24000');
 }
@@ -169,8 +168,7 @@ export async function speech(e,{generate=false,checkout}={}) {
     captions.push(...cues);files.push({file,offset});records.push({id:chapter.id,file,sha256:record.sha256,duration:record.duration,offset});
     console.log(`Narration ${chapter.id}: ${record.duration.toFixed(2)}s`);
   }
-  if(overflow.length)throw new Error((e.source==='movie'?'Narration exceeds chapter timing; revise the movie (audio is cached):\n'
-    :'Narration exceeds shot timing; revise YAML (audio is cached):\n')+overflow.join('\n'));
+  if(overflow.length)throw new Error('Narration exceeds chapter timing; revise the movie (audio is cached):\n'+overflow.join('\n'));
   await json(resolve(e.paths.build,'captions.json'),captions);
   await writeFile(resolve(e.paths.build,'captions.srt'),srt(captions));
   // Captions and the generated take stay cached if measured words reveal a

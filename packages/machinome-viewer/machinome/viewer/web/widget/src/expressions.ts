@@ -2601,7 +2601,10 @@ readonly KinkLevel[] {
     if (seen.has(id)) continue;
     seen.add(id);
     stack.push([id, true]);
-    for (const child of shapeChildren(id, bindings)) stack.push([child, false]);
+    // Pushed last first, so the first operand is walked first.
+    for (const child of [...shapeChildren(id, bindings)].reverse()) {
+      stack.push([child, false]);
+    }
   }
   return found;
 }
