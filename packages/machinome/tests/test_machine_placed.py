@@ -84,6 +84,11 @@ class PlacedTest(BaseNodeTest):
                 self.assertAlmostEqual(passed.targets['passed'],
                                        placed.MARK, places=12)
 
+    def test_a_port_a_motor_moves(self):
+        """The tea works' water: `brook.drives(water.flow, rate=1)`."""
+        passed, = Sim(placed.Hourglass()).run(10).commits
+        self.assertAlmostEqual(passed.time, 8, places=12)
+
     def test_a_gear_a_motor_turns_through_another(self):
         sim = Sim(placed.GearTrain())
         sim.signal('current', to=1, duration=0)
@@ -211,7 +216,8 @@ class RefusedTest(BaseNodeTest):
         self.assertIn('nothing', message)
 
     def test_a_port_and_a_derived_coordinate(self):
-        """Neither is a part's place; the joint they turn is."""
+        """Neither is a part's place, unless a motor moves the port; the
+        joint they turn is."""
         def port():
             class Read(AssemblyNode):
                 hand = Driver(default=0.0)

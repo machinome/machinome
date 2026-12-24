@@ -11,6 +11,7 @@
   which is what a model had to do before;
 - `Clamped`: a carriage that stands still at the ends of its way, a kink in
   its law; `Geared`: a law that changes with a state, a jump no input enters;
+- `Hourglass`: a port a motor moves, a flow that is no part of its own;
 - `GearTrain`: a gear driven from a motor's part, its whole turns counted;
 - `Backlash`: the follower of a `Play`, noted as it passes `MARK`;
 - `Through`: a hand read through a port and a derived coordinate, on two
@@ -25,7 +26,7 @@
 
 from machinome.math import clamp, cos, floor, when
 from machinome.motion.joints import Revolute
-from machinome.motion.ports import RotationalPort
+from machinome.motion.ports import RotationalPort, SignalPort
 from machinome.node.assembly import AssemblyNode
 from machinome.node.frames import Frame
 from machinome.simulation import Driver, Play, State
@@ -122,6 +123,16 @@ class Geared(AssemblyNode):
         lambda lever: lever >= 0.5), law=lambda sources, targets: (
             lambda lever: 1.0))
     (carriage.travel & passed).commits(passed, at=past_mark, law=noted)
+
+
+class Hourglass(AssemblyNode):
+    open = Driver(default=1.0, range=(0, 1))
+    passed = State(default=0.0)
+
+    sand = SignalPort()
+
+    open.drives(sand, rate=5)
+    (sand & passed).commits(passed, at=past_mark, law=noted)
 
 
 class GearTrain(AssemblyNode):

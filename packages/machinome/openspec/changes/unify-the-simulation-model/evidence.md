@@ -6421,3 +6421,14 @@ failed there failed for the copy, its path and the git repository it is not,
 and passes in the worktree, but for the tutorial's two (known, task 6.1).
 Seven stored documents and hashes of older bases are compared with the
 places set aside, their committed bytes untouched.
+
+## A port a motor moves is an event's source again (24 December 2026)
+
+Letting an event read where any part stands (`8dd12424`) had taken away
+something the rule before it allowed: a port moved by a `rate=` relation of
+the same class body. The tea works (`water-power-reconstruction`,
+`nine_mills`: `brook.drives(water.flow, rate=1)` and four events reading
+`water.flow`) loaded on `unified-model` and not on `lathe-warts`; no machine
+of this suite had one. Red first: `Hourglass`, whose event reads a port at
+five a second, refused at its class body, and now landed at eight seconds.
+Any other port is refused as before.

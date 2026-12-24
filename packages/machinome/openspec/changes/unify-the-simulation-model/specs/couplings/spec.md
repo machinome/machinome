@@ -851,9 +851,11 @@ body, which cannot see a landing.
 
 Every source SHALL be a `Driver`, a `State`, or a joint coordinate, read as
 where the part stands whatever places it: a `rate=` relation, a law, a play,
-a mate, or several of them one after the other; the
+a mate, or several of them one after the other; or a port a `rate=` relation
+stated earlier in the same class body drives, read as that relation carries it;
+the
 same `&` group grammar applies, flat and left-associative, with the same
-missing-parentheses refusal. A port or a derived coordinate named as a source
+missing-parentheses refusal. Any other port, or a derived coordinate, named as a source
 SHALL be refused at class definition, by name, saying to name the joint it
 moves, or the drivers and states it follows. A source group MAY name a target of the same
 relation: that is a READ of that target's value, and it SHALL be handed to

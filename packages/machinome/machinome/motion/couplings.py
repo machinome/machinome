@@ -2077,18 +2077,20 @@ def _check_commitment_ends(commitment):
                 f"value, and the copies hold one each.")
         if _state_named(ref) is not None or isinstance(ref, DriverRef):
             continue
-        if _names_a_joint(ref):
-            # Where a part stands: a motor's, or one the tree's own laws
-            # place. The simulation composes it over the bank, where the
-            # whole tree is known.
+        if _names_a_joint(ref) or _moved_by_a_motor(ref):
+            # Where a part stands, a motor's or one the tree's own laws
+            # place, which the simulation composes over the bank, where
+            # the whole tree is known; or a port a motor of this body
+            # moves, a flow that is no part's place.
             continue
         raise TypeError(
             f"{commitment.described()}: the source '{ref.described()}' is "
             f"neither a Driver, a State nor a part's own joint. A committing "
-            f"relation reads the drivers, the states and where a part "
-            f"stands; a port and a derived coordinate are calculations on "
-            f"the way to a part. Name the joint they move, or the drivers "
-            f"and states they follow.")
+            f"relation reads the drivers, the states, where a part stands "
+            f"and what a `rate=` relation stated before it in this body "
+            f"moves; any other port and a derived coordinate are "
+            f"calculations on the way to a part. Name the joint they move, "
+            f"or the drivers and states they follow.")
 
 
 def declared_commitments(node_class):
@@ -2468,6 +2470,19 @@ def _motor_record(relation, instance):
     record.rate_ends = driver_ends
     record.rate_law = function
     return record
+
+
+def _moved_by_a_motor(ref):
+    """Whether a `rate=` relation of the executing class body moves the
+    coordinate `ref` names."""
+    from machinome.node.declarative import _RELATIONS_KEY, executing_body
+
+    namespace = executing_body()
+    if namespace is None or not isinstance(ref, (PathRef, OwnRef)):
+        return False
+    return any(getattr(relation, 'rate', None) is not None
+               and relation.driven == ref
+               for relation in namespace.get(_RELATIONS_KEY, ()))
 
 
 def _names_a_joint(ref):

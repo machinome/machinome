@@ -2427,8 +2427,9 @@ value is where the part stands. A part a `rate=` relation moves is read as
 that relation carries it. Any other is read through the laws that place it,
 composed down to the inputs, the states, the clock's motors and the plays'
 memory exactly as a stop composes the coordinate it stops, so an event and
-the pose SHALL agree on where the part stands. A
-port or a derived coordinate named as a source SHALL be refused at class
+the pose SHALL agree on where the part stands. A port a `rate=` relation of the
+same class body moves SHALL be read as that relation carries it. Any other
+port, or a derived coordinate, named as a source SHALL be refused at class
 definition, by name, saying to name the joint it moves, or the drivers and
 states it follows. A source group MAY
 name a target of the same relation, which is a READ of that target's value.
@@ -2491,6 +2492,12 @@ SHALL take the returned value unchanged.
   same signals, the two inputs moving together
 - **THEN** the two machines report the same events, at the same instants and
   with the same values, to the last digit
+
+#### Scenario: A port a motor moves is read
+
+- **WHEN** `open.drives(sand, rate=5)` moves a port of the assembly's own and
+  an event is located where `sand` passes 40
+- **THEN** the event is landed in the clock at eight seconds
 
 #### Scenario: A gear after a motor is read
 
