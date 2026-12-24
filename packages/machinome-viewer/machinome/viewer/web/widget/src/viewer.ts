@@ -1225,7 +1225,8 @@ export async function mountAt(
     return { rect, point };
   };
 
-  /** Where a world point lands on screen (design D5-D7). */
+  /** Where a world point lands on screen (design D5-D7): the camera's
+   * answer alone, so the scene is not brought up to date for it. */
   const project = (world: readonly [number, number, number]): Point | null => {
     if (disposed) {
       throw new Error('project cannot use a disposed viewer');
@@ -1234,7 +1235,6 @@ export async function mountAt(
         || !world.every((value) => typeof value === 'number' && Number.isFinite(value))) {
       throw new Error('project needs three finite world coordinates');
     }
-    scene.updateMatrixWorld(true);
     camera.updateMatrixWorld();
     return projectToViewport(world, camera, canvasBounds());
   };
@@ -3159,7 +3159,8 @@ function assertRenderableScoped(document: Manifest,
   // rendered. Each control's coordinate is published with its unit and
   // domain. A document with no key gets `[]`.
   const controls = readControls(
-    document, sourceUrl, controlCoordinates(document, sourceUrl));
+    document, sourceUrl, controlCoordinates(document, sourceUrl),
+    machine.initial);
 
   // The identifiers an expression may name: the declared drivers and the
   // MACHINE's declared states, its clock and its memory. A bound's branch

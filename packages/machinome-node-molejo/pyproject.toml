@@ -28,10 +28,11 @@ dependencies = [
     # ways.
     "machinome~=0.9.0",
     # The flexible leaf evaluates molejo shapes and reaches for molejo's
-    # OCCT evaluator, so molejo[brep]. Pinned to the minor: a molejo minor
+    # OCCT evaluator, so molejo[brep]. Bounded by the minor: a molejo minor
     # carries the shape-spec version it implements, and the documents this
-    # framework writes name that version.
-    "molejo[brep]==0.2.*",
+    # framework writes name that version. 0.3 adds the sheet and reads
+    # every 0.2 document unchanged.
+    "molejo[brep]>=0.2,<0.4",
     # The B-rep engine, whose currency molejo's solid already is, and which
     # states the OCCT range once.
     "machinome-engine-brep~=0.9.0",

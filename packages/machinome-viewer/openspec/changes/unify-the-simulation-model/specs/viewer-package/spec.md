@@ -2597,13 +2597,15 @@ document is refused when:
 - the joint the entry names is not posed by the control's own input as
   the LEADING run of its own operations — zero or more translations and
   then exactly one rotation, or for a slide the translation along its
-  axis, each a multiple of that input alone at the ratio the entry
-  publishes (`per_unit`), with no offset; a button's joint, whose entry
-  publishes no ratio, a multiple of any one input of the document — which
-  are the shapes the producer's joint placement publishes: the rotation
-  alone, or a translation, the rotation and the translation back for a
-  joint placed off its node's origin — the reading the gesture's geometry
-  depends on;
+  axis, which that input moves by the ratio the entry publishes
+  (`per_unit`) WHERE THE MACHINE RESTS, as the producer measures it; a
+  button's joint, whose entry publishes no ratio, a placement something in
+  the machine moves — which are the shapes the producer's joint placement
+  publishes: the rotation alone, or a translation, the rotation and the
+  translation back for a joint placed off its node's origin — the reading
+  the gesture's geometry depends on. A placement SHALL NOT be refused for
+  standing away from zero, for following a law that curves, or for being
+  moved by another input, a state or a motor besides;
 - two controls of the same kind name the same part and do not have distinct
   selected turn joints, so a gesture without a named handle would have two
   meanings and the viewer would have to choose; in particular two turns on
@@ -2619,6 +2621,13 @@ domain or instruction validation above.
 
 A document that carries no controls table SHALL load, pose, run and be
 signalled exactly as it did before the viewer could read one.
+
+#### Scenario: A part posed by more than a multiple of one input is read
+
+- **WHEN** a document's turn moves a lever a curved law poses, which stands
+  turned at rest, its slide a table two inputs move, and its buttons parts
+  a state moves and a motor turns, each entry as the framework exports it
+- **THEN** the document loads and each control is offered
 
 #### Scenario: A part that does not resolve is named
 

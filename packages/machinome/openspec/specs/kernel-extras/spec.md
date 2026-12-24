@@ -138,7 +138,7 @@ distribution of the set, the distribution it installs.
   CadQuery package `cadquery==2.7.*`; the build123d package
   `build123d==0.10.*`, `ocp-gordon>=0.2.2,<0.3` and `numpy`; the STEP package
   `machinome-node-cadquery~=<version>`, `cadquery==2.7.*` and `numpy`; the
-  molejo package `molejo[brep]==0.2.*` and `trimesh`; and none names
+  molejo package `molejo[brep]>=0.2,<0.4` and `trimesh`; and none names
   `cadquery-ocp`, `machinome-engine-mesh` or `machinome[mesh]`
 
 #### Scenario: Each node distribution over no B-rep engine requires the framework and what its module imports
@@ -157,7 +157,7 @@ distribution of the set, the distribution it installs.
 
 - **WHEN** the extras' and the distributions' requirements are read
 - **THEN** CadQuery is `==2.7.*` wherever it is named, build123d `==0.10.*`,
-  `ocp-gordon` `>=0.2.2,<0.3`, molejo `molejo[brep]==0.2.*`, the OCCT
+  `ocp-gordon` `>=0.2.2,<0.3`, molejo `molejo[brep]>=0.2,<0.4`, the OCCT
   binding `>=7.8.1,<7.9` and named only in `machinome-engine-brep`'s
   manifest, SolidPython `solidpython2==2.1.*` wherever it is named and nowhere
   in the framework's manifest, and `manifold3d` carries no range, as when it

@@ -13,11 +13,14 @@ recording of a calculator with a `State` (OpenSpec change ``sim-identity``).
 
 import json
 import os
+import pickle
+from unittest.mock import patch
 
 from machinome.core.export import export_node
 from machinome.motion.joints import Revolute
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import Driver, Sim, State
+from machinome.simulation.executor import Machine
 from machinome.units.label import Label
 
 from .base import BaseNodeTest
@@ -121,6 +124,30 @@ class SnapshotIdentityTest(BaseNodeTest):
         moved(sim, 'crank', by=360.0)
         self.assertEqual(sim.snapshot().identity, sim.identity)
         self.assertEqual(sim.initial.identity, sim.identity)
+
+    def test_the_listing_is_written_only_when_the_identity_is_asked(self):
+        """Every law written out as text is most of what building a large
+        machine costs, and working one asks for none of it."""
+        with patch.object(Machine, 'described', autospec=True,
+                          side_effect=Machine.described) as written:
+            sim = Sim(Counter())
+            sim.signal('crank', to=360.0, duration=1.0)
+            sim.run(1.0)
+            saved = sim.snapshot()
+            sim.reset()
+            sim.restore(saved)
+            self.assertEqual(sim.snapshot(), saved)
+            written.assert_not_called()
+            self.assertEqual(sim.identity, Sim(Counter()).identity)
+            self.assertEqual(saved.identity, sim.identity)
+            self.assertEqual(written.call_count, 2)
+
+    def test_a_snapshot_is_copied_and_kept_without_its_machine(self):
+        sim = Sim(Counter())
+        kept = pickle.loads(pickle.dumps(sim.snapshot()))
+        self.assertEqual(kept, sim.snapshot())
+        self.assertEqual(kept.identity, sim.identity)
+        Sim(Counter()).restore(kept)
 
     def test_a_snapshot_restores_into_the_same_machine(self):
         _, saved = self.taken()

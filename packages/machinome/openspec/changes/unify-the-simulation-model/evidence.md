@@ -5915,6 +5915,84 @@ Read: `runtime/machine.ts`, `runtime/document.ts`, `viewer.ts` and `simulation/e
 
 Not run again: the simulation suite whole (the builder: 1,108 passed), the widget suite whole (2,197), the viewer's Python and browser suite whole (314 passed and the one above), the random scripts against the engines as they were (780 and 3,240, no difference), the framework's whole suite, the car.
 
+## Two events of different names at one place (24 December 2026)
+
+From the 1К62 lathe (`soviet-reconstruction`, its half-nut), on the bench
+`lathe-warts`, from `a7bb6561`. A lever past 0.024 lets the nut fall, and at
+0.024 itself nothing is left to fall, so a second event comes at the same
+place. Closing the lever to 0.05 or 0.1 in half a second, or to 1 in 0.3,
+raised `TooManyEvents`; at other speeds it worked. The project had put the
+two places 1e-6 apart.
+
+**The cause.** The first event is landed in the lever, exactly, at
+0.024000000000000004. The second reads the lever and what a motor has
+carried, and is landed in the clock; the lever was then put at the fraction
+of its way that instant is, which rounds to 0.024 or 0.023999999999999945,
+behind the first landing. It crossed the first event's surface again, and so
+on without end. The page's runtime did the same.
+
+**The correction.** A name put at a fraction of the whole piece is held
+between where the run stands and the piece's end (`_onward` in
+`simulation/executor.py`, `onward` in the page's `runtime/path.ts`), at a
+landing, at an instant, and where the walk to a landing in the clock reads
+the line up to the piece's end; beyond the end the walk still reads the line
+on. No tolerance is added and nothing a developer writes changes.
+
+**Red.** `tests/test_machine_onward.py` on the new machine `HalfNut`
+(`tests/machine_project/crest.py`): of 160 closings, four targets at forty
+speeds, five raised `TooManyEvents`; all settle now, with two commits each.
+
+**The corpus** gains `HalfNut` and the feature "an event landed in the clock
+at the place of one landed in an input": 66 machines, 359 steps, 471,017
+bytes, MD5 `35505022...`. The 65 machines before it are unchanged to the
+byte of their records. With the correction taken out, both of the new
+machine's runs are recorded refused.
+
+## Controls on parts posed by more than a multiple of one input (24 December 2026)
+
+`tests/machine_project/controls.py` gains `Linkage`, exported by
+`tools/generate_control_fixtures.py` as the viewer's fixture `linkage`: a
+lever of a curved law that rests turned, a table two inputs move, the one
+with a control an integer with a scale, a latch a state moves and a wheel a
+motor turns. The export published such controls already
+(`tests/test_controls.py` now says so); what refused them was the page. The
+other five fixtures, made again, differ from the committed ones in `mtime`
+and the source's revision alone, and are left as they were.
+
+## A machine's identity is made when it is asked (24 December 2026)
+
+From the same lathe. The identity is a digest of a listing with every law
+written out as text, 5,210 expressions of that machine, and it was made each
+time a `Sim` was, though only a snapshot restored
+into another `Sim`, an export and somebody reading `sim.identity` need it.
+It is made at the first of those now, and once; a snapshot asks its machine
+for it, and one restored into the simulation it was taken from asks nobody.
+
+Building the lathe's `Sim`: 16.3 s of processor time before, 4.8 s now, and
+10.7 s at the first reading of the identity, which is the same 64 digits.
+The identity of every machine of the corpus is unchanged: the file made
+again is the same to the byte.
+
+**Red**, `tests/test_machine_identity.py`: a machine built, signalled, run,
+reset and restored wrote the listing once; it writes none now. A snapshot is
+pickled with its identity and without its machine.
+
+## The suites (24 December 2026)
+
+The host's load was between 32 and 50, other sessions at work beside.
+
+- **The framework's whole suite**, in three parts on copies of the worktree,
+  before the identity was moved: what failed there failed for the copy (its
+  path, no git repository, a STEP file another part's tests write) and
+  passes in the worktree, but for the guards of the corpus, which now name
+  `HalfNut`, and the tutorial's two (known, task 6.1).
+- **The simulation suite** of the head of `tasks.md`, with the identity and
+  export tests, on the tree as it is left: 1216 passed, 3816 subtests, none
+  failed.
+- **The lathe's own tests**, on a copy of the project at `618baeb`: 151
+  passed; one, the inventory, failed for the sources left out of the copy
+  and passes with them. Its lever and page tests were run again on the tree
+  as it is left: 40 passed.
 
 ## A part placed again where it stood is not drawn again (24 December 2026)
 

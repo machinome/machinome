@@ -107,6 +107,34 @@ reports the approximation (``0.0`` when every surface is analytic). On
 the B-rep engine a flexible comparison costs about thirty times a mesh
 comparison; :doc:`fast-tests` is the answer for the development loop.
 
+Cloth
+-----
+
+A sail, a belt's flap or an awning has no profile to sweep. molejo 0.3 has
+``Sheet`` for it: rows of points and a thickness, with any coordinate a
+parameter, returned from ``render()`` as a shape is::
+
+    from molejo import P, Sheet
+
+    class Sail(MolejoNode):
+
+        clew_y = TranslationalPort(unit=units.label.Label('mm'))
+        clew_z = TranslationalPort(unit=units.label.Label('mm'))
+
+        def render(self):
+            return Sheet(
+                points=[
+                    [(0, -20, 0), (0, 0, 0), (0, 20, 0)],
+                    [(4, -24, -15), (9, 0, -15), (4, 24, -15)],
+                    [(2, -28, -30), (6, 0, -28), (2, P.clew_y, P.clew_z)],
+                ],
+                thickness=0.5, span_samples=4,
+            )
+
+The surface passes through every point, so a rope bound to the same two
+ports ends on that corner wherever it is hauled. A sheet does not know it is
+cloth: how the sail hangs is yours to compute, in ``simulate()``.
+
 What a flexible part is not
 ---------------------------
 
@@ -117,7 +145,7 @@ pieces inventory. And it has no ``time`` of its own: its shape follows
 the values its parent binds, and nothing else.
 
 molejo is an ordinary dependency of Machinome, installed with it and
-pinned by minor version, because a molejo minor carries the shape
+bounded by minor version, because a molejo minor carries the shape
 specification version the documents name. A RepRap printer on
 machinome.org's Foundry (see :doc:`/examples`) has belts, springs and a
 filament path modelled this way.

@@ -2263,7 +2263,7 @@ dependencies = [
 requires-dist = [
     { name = "machinome", editable = "packages/machinome" },
     { name = "machinome-engine-brep", editable = "packages/machinome-engine-brep" },
-    { name = "molejo", extras = ["brep"], specifier = "==0.2.*" },
+    { name = "molejo", extras = ["brep"], specifier = ">=0.2,<0.4" },
     { name = "trimesh" },
 ]
 

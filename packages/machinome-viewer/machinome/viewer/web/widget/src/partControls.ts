@@ -20,9 +20,13 @@
 // nothing"; the part is posed by what the run COMMITS, never by the
 // pointer (design D12).
 
-import type { Manifest, ManifestControl, ManifestNode } from './types';
-import { affineCoordinate } from './expressions';
+import type {
+  Manifest, ManifestControl, ManifestNode, RawOperation,
+} from './types';
+import { affineCoordinate, prepare, valueOf, withExpressions } from './expressions';
 import { bindingTable } from './bindings';
+import { bankScope } from './runtime/pose';
+import { freeVariables } from './evaluator';
 
 export type Vec3 = readonly [number, number, number];
 
@@ -54,6 +58,12 @@ export interface ControlProgramView {
 }
 
 const KINDS = ['button', 'turn', 'slide'];
+
+/** The displacement `per_unit` is measured with, in the bank's own units,
+ * and the window two measures of it are called one number inside: the
+ * framework's (`_CONTROL_DISPLACEMENT`, `_CONTROL_AGREEMENT`). */
+const DISPLACEMENT = 2 ** -20;
+const AGREEMENT = 1e-3;
 
 function shown(value: unknown): string {
   if (typeof value === 'string') return JSON.stringify(value);
@@ -176,11 +186,15 @@ export function controlCoordinates(document: Manifest,
  * without a run. A table on such a document is refused: a control has
  * nothing to submit a request to, and ignoring it silently would hide a
  * producer's mistake.
+ *
+ * `rest` is the bank the machine is built with: where the framework
+ * measured what each input moves its part by.
  */
 export function readControls(
   document: Manifest,
   sourceUrl: string,
   program: ControlProgramView | null,
+  rest: Readonly<Record<string, number>>,
 ): LoadedControl[] {
   const table = document.controls;
   if (table === undefined || table === null) {
@@ -303,10 +317,11 @@ export function readControls(
     // the producer publishes qualify: `r` alone for a joint through its
     // node's placed origin, and `t(-a), r, t(a)` for a `Revolute(at=a)`,
     // whose entry publishes `origin = a`. A coordinate is named by its
-    // part's path, which no expression reads: the placement is posed by
-    // an INPUT: a turn's or a slide's own input through its published
-    // `per_unit`; a button, which states no ratio, any one input of the
-    // document's.
+    // part's path, which no expression reads: what the placement is of is
+    // read where the machine rests. A turn's or a slide's own input moves
+    // it there by its published `per_unit`, as the framework measured it,
+    // whatever else moves it and however its law curves further on. A
+    // button states no ratio, and its placement is one something moves.
     let operationSpan: readonly [number, number] | undefined;
     if (control.operation_span !== undefined) {
       const span = control.operation_span;
@@ -317,49 +332,65 @@ export function readControls(
       }
       operationSpan = [span[0], span[1]];
       const block = jointNode.operations.slice(span[0], span[1]);
-      const roots = bindingTable(document, sourceUrl).roots();
+      const table = bindingTable(document, sourceUrl);
       const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
       const direction = normalize3(axis);
-      const posing = input !== null ? [input] : drivers;
-      const placedBy = (name: string, ratio: number | null): boolean => {
-        // `ratio` null: any slope but none, as a button states no ratio.
-        const scalar = (expression: string, slope: number | null,
-                        offset: number): boolean => {
-          const affine = affineCoordinate(expression, name, roots);
-          return affine !== null && near(affine[1], offset)
-            && (slope === null ? affine[0] !== 0 : near(affine[0], slope));
-        };
-        const moving = (component: number): number | null =>
-          ratio === null ? (near(component, 0) ? 0 : null) : component * ratio;
-        const isTranslation = block.length === 1 && block[0][0] === 't'
-          && block[0][1].every((expression, i) => {
-            const slope = moving(direction[i]);
-            return slope === 0 ? scalar(expression, 0, 0)
-              : scalar(expression, slope, 0);
-          });
-        const r = block.length === 3 ? block[1] : block[0];
-        const isRotation = r[0] === 'r' && scalar(r[1], ratio, 0)
-          && r[2].every((value, i) => near(value, direction[i]))
-          && (block.length === 1 && origin.every(value => near(value, 0))
-            || block.length === 3 && block[0][0] === 't' && block[2][0] === 't'
-              && block[0][1].every((expression, i) => scalar(expression, 0, -origin[i]))
-              && block[2][1].every((expression, i) => scalar(expression, 0, origin[i])));
-        return isTranslation || isRotation;
+      const turned = block.length === 3 ? block[1] : block[0];
+      const standsAt = (operation: RawOperation, sign: number): boolean =>
+        operation[0] === 't' && operation[1].every((expression, i) => {
+          const constant = affineCoordinate(expression, '', table.roots());
+          return constant !== null && constant[0] === 0
+            && near(constant[1], sign * origin[i]);
+        });
+      const isTranslation = block.length === 1 && block[0][0] === 't';
+      const isRotation = turned[0] === 'r'
+        && turned[2].every((value, i) => near(value, direction[i]))
+        && (block.length === 1 && origin.every(value => near(value, 0))
+          || block.length === 3 && standsAt(block[0], -1)
+            && standsAt(block[2], 1));
+      const placing = turned[0] === 'r' ? [turned[1]]
+        : turned[0] === 't' ? [...turned[1]] : [];
+      /** Where the placement stands over `bank`, in the coordinate's own
+       * units: a turn's angle, or how far a translation goes along the
+       * axis; null for one that leaves the axis. */
+      const standing = (bank: Record<string, number>): number | null =>
+        withExpressions(() => {
+          const scope = bankScope(bank, 0, table);
+          const values = placing.map(
+            (expression) => Number(valueOf(prepare(expression), scope)));
+          if (values.length === 1) return values[0];
+          const along = values.reduce((sum, v, i) => sum + v * direction[i], 0);
+          return values.every((v, i) => Math.abs(v - along * direction[i])
+            < 1e-9 * Math.max(1, Math.abs(along))) ? along : null;
+        });
+      /** Whether `name` moves the placement at rest by `ratio` a unit. */
+      const movedBy = (name: string, ratio: number): boolean => {
+        const driver = document.drivers?.[name];
+        const native = driver?.dtype === 'int' ? 1 : DISPLACEMENT;
+        const from = standing({ ...rest });
+        const to = standing({ ...rest, [name]: rest[name] + native });
+        if (from === null || to === null) return false;
+        const design = native * (driver?.scale ?? 1);
+        // What standing far from zero rounds off the difference.
+        const rounding = 8 * Number.EPSILON
+          * Math.max(Math.abs(from), Math.abs(to)) / Math.abs(design);
+        return Math.abs((to - from) / design - ratio)
+          <= AGREEMENT * Math.abs(ratio) + rounding;
       };
+      const moves = (): boolean => standing({ ...rest }) !== null
+        && placing.some((expression) =>
+          table.closure(freeVariables(expression)).size > 0);
       const domain = (program.coordinates[control.coordinate] as { domain?: string }).domain;
       if (kind === 'slide' && domain !== 'translational'
           || kind === 'turn' && domain !== 'rotational') {
         refuse(`whose ${kind} requires a ${kind === 'slide' ? 'translational' : 'rotational'} placement, not ${shown(domain)}`);
       }
-      const r = block.length === 3 ? block[1] : block[0];
-      const shaped = domain === 'translational'
-        ? block.length === 1 && block[0][0] === 't'
-        : r[0] === 'r';
-      if (!shaped || !posing.some((name) => placedBy(name, perUnit))) {
+      const shaped = domain === 'translational' ? isTranslation : isRotation;
+      if (!shaped || !(input === null ? moves() : movedBy(input, perUnit!))) {
         refuse(`whose operation span ${shown(span)} is not the complete `
-               + `placement of ${shown(control.coordinate)}, posed by `
-               + `${input !== null ? shown(input) : 'any one input'}`
-               + `${perUnit === null ? '' : ` at ${perUnit} a unit`}`);
+               + `placement of ${shown(control.coordinate)}`
+               + `${input === null ? '' : `, moved by ${shown(input)} at `
+                 + `${perUnit} a unit where the machine rests`}`);
       }
     } else if (kind === 'slide') {
       refuse('whose sliding placement requires an operation span');

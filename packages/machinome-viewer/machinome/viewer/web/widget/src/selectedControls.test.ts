@@ -33,15 +33,20 @@ function document(table: object = { turn, slide },
     }] },
   } as unknown as Manifest;
 }
+/** The declared defaults of a document's inputs and states. */
+const restOf = (doc: Manifest): Record<string, number> => Object.fromEntries(
+  Object.entries({ ...doc.drivers, ...(doc as any).states })
+    .map(([id, one]) => [id, (one as { default: number }).default]));
 const read = (doc = document()) => controls.readControls(
-  doc, '/composed.json', controls.controlCoordinates(doc, '/composed.json'));
+  doc, '/composed.json', controls.controlCoordinates(doc, '/composed.json'),
+  { rotation: 0, lift: 0 });
 
 describe('the reviewed producer exports, without rewriting their documents', () => {
   it.each(['columns', 'selector', 'crank', 'tilted', 'register'])('reads %s', fixture => {
     const path = new URL(`../../../../../tests/fixtures/direct-motion/${fixture}/manifest.json`, import.meta.url);
     const doc = JSON.parse(readFileSync(path, 'utf8'));
     const entries = controls.readControls(
-      doc, path.href, controls.controlCoordinates(doc, path.href));
+      doc, path.href, controls.controlCoordinates(doc, path.href), restOf(doc));
     expect(entries.map(one => one.name)).toEqual(Object.keys(doc.controls));
   });
 });
@@ -76,7 +81,7 @@ describe('selected joint placements', () => {
     const bad: RawOperation = ['t', ['0', '0', '(2 * lift)']];
     expect(() => read(document({ slide }, [...rotation, bad]))).toThrow(/slide.*placement/);
   });
-  it('refuses a nonlinear expression that matches at a few sample positions', () => {
+  it('refuses a curved expression that moves at rest at another ratio', () => {
     const bad: RawOperation = ['t', ['0', '0',
       'lift + lift * (lift - 1) * (lift - 2)']];
     expect(() => read(document({ slide }, [...rotation, bad]))).toThrow(/slide.*placement/);

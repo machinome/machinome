@@ -116,7 +116,7 @@ PACKAGE_REQUIREMENTS = {
                             f'machinome-node-cadquery~={VERSION}',
                             'cadquery==2.7.*',
                             f'machinome-engine-brep~={VERSION}', 'numpy'},
-    'machinome-node-molejo': {f'machinome~={VERSION}', 'molejo[brep]==0.2.*',
+    'machinome-node-molejo': {f'machinome~={VERSION}', 'molejo[brep]>=0.2,<0.4',
                               f'machinome-engine-brep~={VERSION}', 'trimesh'},
     'machinome-node-openscad': {f'machinome~={VERSION}',
                                 'solidpython2==2.1.*'},
