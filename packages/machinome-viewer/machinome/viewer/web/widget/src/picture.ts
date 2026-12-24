@@ -11,13 +11,13 @@
 // Two of the things a draw reads are counted by their owners: the mount's
 // PICTURE REVISION, one counter per mount, carried by the mount's
 // material holder and raised by the holder whenever it points a mesh at
-// another material and by the tree's four writers (`update` when its
-// change set reaches a node, `applyVisibility`, `artifactChanged` and
-// `reconcile` when they apply). The camera is not counted but compared
-// by VALUE: its world matrix and its projection matrix, 32 numbers,
-// under `Object.is`, so every writer of the camera is seen without being
-// listened to, and a `NaN` aspect from a zero-sized container equals
-// itself.
+// another material and by the tree's four writers (`update` when a node a
+// draw reaches comes out other than it was, `applyVisibility`,
+// `artifactChanged` and `reconcile` when they apply). The camera is not
+// counted but compared by VALUE: its world matrix and its projection
+// matrix, 32 numbers, under `Object.is`, so every writer of the camera is
+// seen without being listened to, and a `NaN` aspect from a zero-sized
+// container equals itself.
 
 import type * as THREE from 'three';
 

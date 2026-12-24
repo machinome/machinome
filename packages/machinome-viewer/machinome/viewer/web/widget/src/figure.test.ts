@@ -848,6 +848,49 @@ describe('a figure poses with the machine', () => {
     expect(turns()).toBe(bent);
   });
 
+  it('is worked out and not drawn while the turning motor leaves every bone where it stands', async () => {
+    const document = MOTORED();
+    document.root.children = [worker({ bones: BONES.map((bone) => (bone.name === 'arm'
+      ? { ...bone, turns: [['r', '(_b4 * nod)', [0, 1, 0]]] } : bone)) })];
+    const viewer = await mounted(document);
+    const machine = viewer.machine()!;
+    machine.run();
+    void machine.signal('spin', { to: 90, duration: 0.1 });
+    await frames(10);
+    const [drawn, turned] = [bench.renders, evaluated('(_b4 * nod)')];
+    const bent = bendings();
+    await frames(20);
+    expect(evaluated('(_b4 * nod)')).toBe(turned + 20);
+    expect(bench.renders).toBe(drawn);
+    expect(bent.count).toBe(0);
+  });
+
+  it('hidden, draws nothing while its arm moves, and is shown where the arm is', async () => {
+    const document = MOTORED();
+    document.root.children = [worker({ bones: BONES.map((bone) => (bone.name === 'arm'
+      ? { ...bone, turns: [['r', '(0 - _b4)', [0, 1, 0]]] } : bone)) })];
+    const viewer = await mounted(document);
+    const machine = viewer.machine()!;
+    machine.run();
+    void machine.signal('spin', { to: 90, duration: 0.1 });
+    await frames(10);
+    viewer.setVisible(['worker'], false);
+    let drawn = bench.renders;
+    await frames(20);
+    expect(bench.renders).toBe(drawn);
+    viewer.setVisible(['worker'], true);
+    expect(bench.renders).toBe(drawn + 1);
+    const { bank } = machine.snapshot();
+    const raise = bank._rate0_carried
+      + (bank.time - bank._rate0_since) * (bank._rate0_rate + bank.spin) / 2;
+    expect(raise).toBeGreaterThan(20);
+    expect(farthest(shaded(meshAt(viewer, 'worker', 'body'), 'position'),
+                    posed(BODY, { raise }))).toBeLessThan(1e-3);
+    drawn = bench.renders;
+    await frames(5);
+    expect(bench.renders).toBe(drawn + 5);
+  });
+
   it('evaluates no turn, bends nothing and draws nothing on its account while another input moves', async () => {
     const viewer = await mounted(WORKS());
     const machine = viewer.machine()!;

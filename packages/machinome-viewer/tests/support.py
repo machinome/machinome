@@ -49,6 +49,11 @@ CALCULATOR = FIXTURES / 'calculator'
 #: loaded, a bob swinging with its travel and a count the machine writes
 #: at every release, beside the meshes it names. See its own README.
 REGULATOR = FIXTURES / 'regulator'
+#: A motor whose wheel is in neutral: a version 18 document whose shaft
+#: turns from the moment the machine is loaded and whose wheel follows it
+#: times a factor that starts at 0, beside the mesh it names. See its own
+#: README.
+NEUTRAL = FIXTURES / 'neutral'
 
 try:
     from PIL import Image, ImageChops  # noqa: F401

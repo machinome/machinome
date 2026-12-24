@@ -940,7 +940,8 @@ export class WidgetTree {
 
   // Recompute local matrices under `scope` (animation time 0..1 plus the
   // document's driver values). `changed` bounds the work: a node whose
-  // free variables none of it touches keeps the matrix it has.
+  // free variables none of it touches keeps the matrix it has, and so does
+  // one that comes to stand where it stands.
   update(scope: EvalScope, changed: Changed = 'all'): void {
     withExpressions(() => {
       // OpenSpec `evaluate-a-pose-in-one-flat-pass`: a large table's
@@ -950,18 +951,18 @@ export class WidgetTree {
       // affected transform before touching the scene, so a later sibling's
       // domain error cannot leave an earlier sibling at the refused bank.
       const prepared: Prepared[] = [];
-      this.prepareTransforms(scope, changed, [], undefined, false, prepared);
+      this.prepareTransforms(scope, changed, [], undefined, false, true, prepared);
       // Raised before the first write, so a write followed by a throw is
       // still drawn (OpenSpec `draw-only-when-the-picture-changes`,
-      // design Decision 2); a change set that reaches no node raises
-      // nothing.
-      if (prepared.length > 0) this.presentation.picture.raise();
+      // design Decision 2); a change set that changes no node, or only
+      // nodes a draw passes by, raises nothing.
+      if (prepared.some(({ drawn }) => drawn)) this.presentation.picture.raise();
       prepared.forEach(({ tree, matrix, look, motions }) => {
         tree.group.matrix.copy(matrix);
         if (look !== undefined) tree.setLook(look);
         if (motions !== undefined) tree.figure!.stand(motions);
       });
-      this.updateShapes(scope, changed);
+      this.updateShapes(scope, changed, true);
     });
   }
 
@@ -981,7 +982,7 @@ export class WidgetTree {
     withExpressions(() => {
       // OpenSpec `evaluate-a-pose-in-one-flat-pass`, as `update`.
       prepareFlatPass(scope);
-      this.prepareTransforms(scope, changed, [], undefined, false, []);
+      this.prepareTransforms(scope, changed, [], undefined, false, true, []);
       this.admitShapes(scope, changed);
     });
   }
@@ -995,10 +996,23 @@ export class WidgetTree {
     }
   }
 
+  /** Work out what `changed` makes of each node under `scope`, refuse what
+   * cannot be posed, and put in `prepared` the nodes that come out other
+   * than they are: placed elsewhere, looking otherwise, or a figure whose
+   * bones moved.
+   *
+   * Matrices are compared number for number, with no tolerance, so the
+   * least movement a double can hold is one. A negative zero counts as the
+   * zero it equals, since both carry every point to the same place. A
+   * number that is not finite is refused before the comparison.
+   *
+   * `drawnAbove` says whether a draw reaches the nodes above: three.js
+   * passes by an object that is not `visible` and all that is under it, and
+   * `applyVisibility`, the one writer of `visible`, raises the picture. */
   private prepareTransforms(
     scope: EvalScope, changed: Changed, path: string[],
     parent: (() => THREE.Matrix4) | undefined, ancestorChanged: boolean,
-    prepared: Prepared[],
+    drawnAbove: boolean, prepared: Prepared[],
   ): void {
     const ownChanged = this.needsUpdate(changed);
     const matrix = ownChanged
@@ -1020,31 +1034,37 @@ export class WidgetTree {
     if ((ownChanged || ancestorChanged) && !composed().elements.every(Number.isFinite)) {
       throw new Error(`Cannot pose ${posePath(path)}: transform composition is not finite.`);
     }
-    const colorChanged = touchedBy(this.colorFree, changed);
-    const look = colorChanged ? resolveLook(this.colorSpec, scope, posePath(path)) : undefined;
+    const judged = touchedBy(this.colorFree, changed)
+      ? resolveLook(this.colorSpec, scope, posePath(path)) : undefined;
+    const look = judged === undefined || sameLook(this.look, judged) ? undefined : judged;
     const motions = this.figure !== undefined && touchedBy(this.figure.free, changed)
       ? this.figure.motions(scope, path) : undefined;
-    if (ownChanged || colorChanged || motions !== undefined) {
-      prepared.push({ tree: this, matrix, look, motions });
+    const drawn = drawnAbove && this.group.visible;
+    if ((ownChanged && !matrix.equals(this.group.matrix))
+        || look !== undefined || motions !== undefined) {
+      prepared.push({ tree: this, matrix, look, motions, drawn });
     }
     this.children.forEach((child) => child.prepareTransforms(
       scope, changed, [...path, child.name], composed,
-      ownChanged || ancestorChanged, prepared));
+      ownChanged || ancestorChanged, drawn, prepared));
   }
 
-  private updateShapes(scope: EvalScope, changed: Changed): void {
+  private updateShapes(scope: EvalScope, changed: Changed, drawnAbove: boolean): void {
     // Shape follows the same rule pose does, off its own dependency
     // set: a spring is re-evaluated on the frames its `params`
     // expressions name a changed input, and a driver none of them names
     // costs it nothing.
+    const drawn = drawnAbove && this.group.visible;
     if (this.flexible && touchedBy(this.flexible.free, changed)) {
       // Before the buffers are written, as `update` raises before a
-      // transform is (design Decision 2).
-      this.presentation.picture.raise();
-      this.flexible.evaluate(scope);
+      // transform is (design Decision 2), and not at all where the
+      // parameters come out the ones they were built from.
+      this.flexible.evaluate(scope, () => {
+        if (drawn) this.presentation.picture.raise();
+      });
     }
     for (const child of this.children) {
-      child.updateShapes(scope, changed);
+      child.updateShapes(scope, changed, drawn);
     }
   }
 
@@ -1065,13 +1085,14 @@ export class WidgetTree {
 }
 
 /** What a pose writes on one node, worked out before any of it is written:
- * its matrix, its look when it was judged again, and the motions of a
- * figure's bones when they moved. */
+ * its matrix, its look when it changes, and the motions of a figure's bones
+ * when they moved; and whether a draw reaches the node. */
 interface Prepared {
   tree: WidgetTree;
   matrix: THREE.Matrix4;
   look?: Look | null;
   motions?: THREE.Matrix4[];
+  drawn: boolean;
 }
 
 /** Admit an incoming document's placements and inherited colors before its

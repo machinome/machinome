@@ -5915,3 +5915,279 @@ Read: `runtime/machine.ts`, `runtime/document.ts`, `viewer.ts` and `simulation/e
 
 Not run again: the simulation suite whole (the builder: 1,108 passed), the widget suite whole (2,197), the viewer's Python and browser suite whole (314 passed and the one above), the random scripts against the engines as they were (780 and 3,240, no difference), the framework's whole suite, the car.
 
+
+## A part placed again where it stood is not drawn again (24 December 2026)
+
+On the bench `WTs/unified-model-runs`, from `a7bb6561`. From the Pobeda
+car's record, "The smallest page, and its frame (9.6)": its engine idling
+in neutral, five of 1,373 nodes placed again in every frame where they
+stood, and the whole picture drawn for them. Everything here is the
+page's: `tree.ts`, one argument in `flexible.ts`, a comment in
+`picture.ts`.
+
+### The smallest machine (task 1), red
+
+`Neutral`, exported once by the framework into the viewer's
+`tests/fixtures/neutral/`, its source in the README there: `engine` turns
+`shaft` at 77.7 degrees a second from the load, `wheel` follows the shaft
+times the factor `gear` sets, which is 0, and nothing moves `frame`.
+`draw-on-change.test.ts`, section N4, on the code as it was:
+
+| the shaft | draws in 30 frames in neutral | in 200 frames back in neutral |
+| --- | --- | --- |
+| no node of the picture, as the car's crank | 30 | 200 |
+| hidden (`setVisible`) | 30 | 200 |
+| outside the part shown alone (`setRoot`) | 30 | 200 |
+| shown | 30 | 200 |
+
+    npx --no-install vitest run src/draw-on-change.test.ts -t N4
+    × ... the wheel in neutral is placed in every frame and nothing is drawn
+      → expected 30 to be +0
+    × ... in gear every frame is drawn, and back in neutral none
+      → expected 200 to be +0
+    Tests  7 failed | 1 passed
+
+### The correction (task 2), `tree.ts`
+
+`prepareTransforms` puts a node in `prepared` when its matrix is unlike
+the one it has, and no longer whenever one of its inputs changed; an
+update that prepares nothing raises nothing.
+
+**Why the comparison is right.** It is `Matrix4.equals`: the sixteen
+numbers compared one by one, with no tolerance, so the least movement a
+double can hold is a movement (`1` and the next double after it are two
+places; a wheel that creeps a thousand-millionth of a degree a frame is
+drawn in every frame). The matrix a node has is the one the scene draws
+it by, so equal numbers are an equal picture. A negative zero counts as
+the zero it equals: both carry every point to the same place. It is a
+case that does not arise, since each element of a placement is a sum with
+`+0` among its terms, which is never `-0`; the test looks for one and then
+puts them there by hand. A number that is not finite never reaches the
+comparison: the operation, the composition with the parts above, the
+colour's condition and the figure's turns are each worked out and refused
+first, in `update` and in `admit` alike, in the order they were and with
+the words they had. The composition below a part that stands where it
+stood is still checked.
+
+**The hidden part.** The comparison alone leaves the second and third rows
+of the table red: a hidden shaft does come to stand elsewhere. The walk
+therefore also carries down whether a draw reaches the node, and only a
+node it reaches raises the picture. three.js passes by an object that is
+not `visible` and all that is under it (`WebGLRenderer.projectObject`,
+0.156.1), and the one writer of `visible`, `applyVisibility`, raises the
+picture itself. A hidden part is placed as before, so it is shown where it
+stands. It is one condition in three places and can be taken out alone.
+
+The detector of `draw-on-change.test.ts`, which compares what a draw reads
+with what was last drawn, read the world matrix of hidden parts too, which
+a draw does not. It now stops at an object that is not visible, as
+three.js does.
+
+### A look and a figure (task 3)
+
+| | draws in frames that change nothing, as it was | now |
+| --- | --- | --- |
+| a colour that follows the shaft, twice a turn, 400 frames with 2 changes | 400 | 2 |
+| a figure whose arm follows the shaft times 0, 20 frames | 0 | 0 |
+
+A look is judged by `sameLook`, nine values, only where the condition
+reads what moved: `setLook` made the same comparison already, after the
+picture was raised. A figure compared its bones already
+(`Figure.motions`), so only a test was added; a hidden figure drew in
+every frame and no longer does.
+
+### Flexible parts (task 4)
+
+The spring of the Valvetrain, its height following the shaft times 0:
+
+| 30 frames in neutral | as it was | now |
+| --- | --- | --- |
+| buffers written | 0 | 0 |
+| draws | 30 | 0 |
+
+The buffers were already left alone: `FlexibleShape.evaluate` compares the
+parameters with those the buffers were built from. The picture was raised
+before asking. `evaluate` now takes a function it calls when a parameter
+changed, before anything is written, and the tree raises the picture
+there. No comparison was added.
+
+### Red of tasks 2 to 5
+
+Written before the correction and run on the code as it was:
+
+    npx --no-install vitest run src/draw-on-change.test.ts src/picture-revision.test.ts src/figure.test.ts -t "N4|N5|N6|N7|U1|figure poses"
+    Tests  18 failed | 19 passed | 136 skipped
+
+Seven are N4's, above. The others:
+
+| test | failing line |
+| --- | --- |
+| U1, a node placed where it stands | `expected 1 to be +0` |
+| U1, the least a double can move is a move | `expected 1 to be +0` (the update that moves nothing) |
+| U1, a zero that changes its sign | `expected 1 to be +0` |
+| U1, a look that comes out the look it has | `expected 1 to be +0` |
+| U1, a flexible part whose parameters come out as they were | `expected 1 to be +0` |
+| U1, what is hidden may move and be stretched | `expected 2 to be +0` |
+| N5, a colour that follows the turning shaft | `frame 0: expected 1 to be +0` |
+| N6, a spring that follows the shaft in neutral | `expected { draws: 30, written: +0 } to deeply equal { draws: +0, written: +0 }` |
+| N6, hidden, it draws nothing while it is stretched | `expected 20 to be +0` |
+| N7, the machine answers in every frame | `expected 55 to be 3` |
+| a figure hidden, its arm moving | `expected 32 to be 12` |
+
+The refusals in U1, by `update` and by `admit`, pass before and after: the
+words are the ones there were. The test of the zero was written again
+after the correction, because no placement holds a negative zero: it now
+looks for one and sets them by hand, and fails where the comparison is
+taken out or made with `Object.is`.
+
+### What a page reads (task 5)
+
+`draw-on-change.test.ts`, N7, with the shaft no part of the picture. In
+20 frames of the motor alone the shaft's angle, read from `snapshot()`,
+advances 0.016 x 77.7 degrees a frame, `state().time` 0.016 s, and
+`project()` answers the same point. While a signal slows the engine,
+`onMachineChange` is told once a frame, 30 frames and more, and `state()`
+gives the input where the signal has it. No frame draws. On the code as
+it was the same reading passes to its last line, which counts the draws
+(`expected 55 to be 3`), so what a page reads and is told is what it was.
+
+The notification was already apart from the drawing: `viewer.ts` tells it
+where a value a page is told of changed, and that file is not touched. A
+motor's angle is not such a value, so the motor alone tells nothing, as
+before. An app's `useMachine` reads `state()` again at that notification,
+and its own tests are unchanged; no hook reads the drawing.
+
+### What the comparison costs (task 6)
+
+3,000 parts in 300 groups, each with the dial of `Neutral`, mounted by the
+viewer as it was and as it is, frames of the two by turns.
+
+In node, by the processor time of the script, the drawing replaced by the
+update of the world matrices, 150 turns of 5 frames, ten processes, the
+order of loading changed from one to the next, against the same measure of
+the old viewer beside a copy of itself (load 3.6 to 13.9, 11 GB available):
+
+| every part moved by one input | median frame | after minus before, turn by turn, median of each process |
+| --- | --- | --- |
+| before, and after | 6.70 and 7.27 ms | mean +0.75 ms, from -0.74 to +1.84 |
+| before, and its copy | 6.16 and 6.08 ms | mean +0.23 ms, from -0.43 to +0.67 |
+
+About half a millisecond for 3,000 parts that all move, on a frame of
+seven, inside the spread of the measure.
+
+In headless Chromium with the software renderer, both pages in one window,
+the script of a frame with its drawing, by the clock on the wall, the
+median of 80 to 120 frames, load 14 to 27:
+
+| 3,000 parts | before | after | after minus before, frame by frame | draw calls a frame |
+| --- | --- | --- | --- | --- |
+| all moved by one input, first run | 22.3 ms | 25.1 ms | +2.7 ms | 3,000 and 3,000 |
+| second run | 17.6 ms | 19.0 ms | +0.5 ms | 3,000 and 3,000 |
+| third run, the new page loaded first | 19.4 ms | 22.0 ms | +2.1 ms | 3,000 and 3,000 |
+| the old bundle beside itself, first run | 25.4 ms | 29.3 ms | +2.1 ms | 3,000 and 3,000 |
+| second run | 17.1 ms | 15.9 ms | -1.1 ms | 3,000 and 3,000 |
+| third run, loaded the other way round | 15.4 ms | 14.6 ms | +0.4 ms | 3,000 and 3,000 |
+| all placed again where they stood | 20.7 ms | 7.5 ms | -12.6 ms | 3,000 and 0 |
+| five placed again where they stood | 18.7 ms | 1.7 ms | -15.6 ms | 3,000 and 0 |
+
+The browser puts the cost of the comparison between nothing and two
+milliseconds on a frame of twenty, and cannot tell it from the difference
+between two like pages. The saving, 13 and 16 ms a frame, is plain. The
+machine was shared with other builders' runs: the differences are to be
+read, not the levels.
+
+### Pages that draw on request (task 7)
+
+`drawPicture`, called by a capture and by what a page asks for between
+frames, does not ask whether anything changed, and is not touched. The
+new B5 of `tests/test_draw_on_change.py` counts WebGL draw calls on the
+built bundle in headless Chromium, with the shaft hidden:
+
+| | the bundle before | after |
+| --- | --- | --- |
+| draw calls in 30 frames in neutral (0.5 s of the machine) | 60 | 0 |
+| in each frame with the shaft shown | 3 | 3 |
+| in each frame in gear | 2 | 2 |
+
+    AssertionError: 60 != 0 : a wheel in neutral was drawn again
+
+While the wheel stands, the canvas is the one a forced redraw gives after
+loading, after a part is hidden and shown, after `setView`, after a wheel
+step of the mouse, and after a part is shown alone and all are again.
+
+### The engine in Python (task 8)
+
+It does the same needless work and is left: `Neutral` run 30 times by a
+sixtieth of a second counts 30 requests and 30 poses and nothing else, and
+a pose places the whole tree. That is the recorded rule of
+`tests/test_machine_cost.py`, where a run is one pose, moving or not.
+
+### The bundle (task 9)
+
+Remade by `machinome.viewer.web.currency.ensure_current()`: 735,746 bytes,
+178 more than the 735,568 it was (MD5 `770a59f9`, was `67b6f85b`). No new
+name, option or field; the viewer API stays 38 and the document version
+18.
+
+### Taken apart
+
+The correction changed on a copy, against the eight test files that read
+the tree, the look, the figure, the flexible part and the drawing (357
+tests):
+
+| the change | tests that fail |
+| --- | --- |
+| a tolerance of 1e-9 in the comparison | 3 |
+| `Object.is` in place of `===` | 1 |
+| no comparison of matrices | 14 |
+| a moved part never prepared | 50 |
+| the node's own visibility not asked | 7 |
+| the visibility above not asked | 1 |
+| a hidden part not placed | 4 |
+| raised only where every changed part is drawn | 4 |
+| looks not compared | 4 |
+| a changed look not prepared | 13 |
+| a stretched part not raised for | 5 |
+| a hidden stretched part raised for | 2 |
+| raised after the buffers are written | 1 |
+| raised for parameters that did not change | 3 |
+| the composition not checked below a part that stands still | 0 |
+
+The last changes nothing that can be seen: below a part that stands where
+it stood, a composition that is not finite needs a part of its own that
+moved, and that part is checked for itself. The check stays as it was.
+
+### Against the written rule
+
+The viewer's delta says, in the requirement on drawing only when the
+picture has changed: "While a signal is on its way, a motor turns a part,
+or a gesture on a part is engaged, every animation frame SHALL be drawn",
+and its scenario "A moving machine is drawn" says the same. A frame of
+such a time that leaves every part in sight as it was is now not drawn. It
+also says that an undrawn frame re-evaluates no part of the pose: here the
+wheel is worked out and found where it stands. ADR-080, point 2, has
+`update` raise the picture "when its change set reaches a node", where it
+now raises it when a node a draw reaches changes. The specs and the ADR
+are left as they are, for the session that ordered the work.
+
+### Tests changed to the rule
+
+In `draw-on-change.test.ts`, one test of a document that reads the clock
+itself. For a colour's condition it asked for a draw in each of ten
+frames; it now asks for one in each of the thirty frames that change the
+colour, and none in the others, and is named "... and drawn in those that
+change it". On the correction, before it was changed, it was the one test
+of the widget suite that failed (2,220 passed). The detector's reading of
+hidden parts, above, is the other change to what was there.
+
+### Suites
+
+One at a time, on the tree as it is left:
+
+- the viewer's widget suite: 82 files, 2,221 tests, none failing (2,197
+  before, 24 new), and both type checks;
+- the viewer's Python and browser suite: 316 passed, 14 skipped, 311
+  subtests (314 and a failure by the clock before; B5 is new);
+- the simulation suite of the head of `tasks.md`: 1108 passed, 3589
+  subtests, the counters of `tests/test_machine_cost.py` at their recorded
+  values. No Python of the framework is changed.

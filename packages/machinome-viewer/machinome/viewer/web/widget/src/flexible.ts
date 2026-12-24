@@ -213,18 +213,21 @@ export class FlexibleShape {
    * and `0` differ, and `NaN` is the same as `NaN`. When none differs
    * the part keeps its vertex data, its bounds and its buffers: the
    * evaluator is not called, nothing is uploaded and no bounds pass runs.
+   * `writing` is called where a value moved, before the evaluator is, and
+   * nowhere else.
    *
    * The parameters are read by their prepared roots (`readParameters`):
    * each value, and each refusal, is the one `evalExpr` of its text gives,
    * in the order of their names, the first refusal winning. A parameter
    * expression that throws does so before anything is written or
    * forgotten. */
-  evaluate(scope: EvalScope): void {
+  evaluate(scope: EvalScope, writing?: () => void): void {
     const next = this.readParameters(scope);
 
     if (this.holdsBuiltFrom(next)) {
       return;
     }
+    writing?.();
 
     // Forgotten before the evaluator is asked: if it refuses, whatever
     // the buffers hold afterwards is described by nothing, and the next
