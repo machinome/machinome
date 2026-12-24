@@ -4,8 +4,9 @@
 
 """The flexible leaf backed by molejo.
 
-molejo represents a swept flexible part analytically -- a closed profile
-carried along a path, at a declared tessellation -- and evaluates that
+molejo represents a flexible part analytically -- a closed profile carried
+along a path, or a sheet through a grid of points, at a declared
+tessellation -- and evaluates that
 representation to a mesh at a given binding. Two properties are what make
 it usable as a node's geometry at frame rate: the document is the whole
 truth (so it can travel into the viewer instead of a mesh per instant),
@@ -15,7 +16,7 @@ corresponds vertex for vertex with another's).
 
 The adapter is deliberately thin. `FlexibleNode` next door owns the
 mechanics every flexible technology shares; everything here is what is
-specific to molejo: the `Shape` render contract, validated by the
+specific to molejo: the `Shape` or `Sheet` render contract, validated by the
 established `namespace` mechanism exactly as every other adapter's
 backend object is, and the evaluation itself. molejo's own failures --
 an invalid spec, a parameter the binding does not bind -- are raised
@@ -37,7 +38,7 @@ from machinome.node.flexible import FlexibleNode
 
 
 class MolejoNode(FlexibleNode):
-    """A flexible part authored as a molejo shape.
+    """A flexible part authored as a molejo shape or sheet.
 
     Declare one port per shape parameter and return the shape::
 
@@ -54,7 +55,8 @@ class MolejoNode(FlexibleNode):
 
     `molejo.P.<name>` refers to the port of that name; the parent
     assembly binds it with `connect()`, and the two name sets have to
-    agree exactly -- see `FlexibleNode`.
+    agree exactly -- see `FlexibleNode`. Cloth is a `Sheet`, of molejo
+    0.3, returned in the same way.
     """
 
     #: molejo's authoring classes live in modules under `molejo`, so the

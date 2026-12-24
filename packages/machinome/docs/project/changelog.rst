@@ -8,6 +8,12 @@ Changelog
 Unreleased
 ----------
 
+* **Cloth**: a ``MolejoNode`` may return molejo's ``Sheet``, rows of points
+  and a thickness, where it returns a ``Shape``: a sail whose corners follow
+  the ropes that hold it. It needs molejo 0.3, which the ``molejo`` extra
+  now accepts beside 0.2; nothing else changes
+  (:doc:`/howto/flexible-parts`).
+
 * **A figure that bends**: ``FigureNode`` and ``Bone``, from
   ``machinome.node.blender``. A person, or another body, stands beside the
   machine as one surface and bends by the bones of a Blender file. Its parts

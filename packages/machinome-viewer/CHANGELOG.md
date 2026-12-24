@@ -5,6 +5,10 @@ it carries release together and share one version.
 
 ## Unreleased
 
+- The widget accepts molejo 0.3 beside 0.2. Built with 0.3 it draws a sheet
+  of cloth as it draws a spring; built with 0.2 it says that part cannot be
+  drawn. The viewer's API and the document version do not change
+  (`read-a-molejo-sheet`).
 - The viewer draws figures: a person, or another body, shown beside a
   machine and bent by the bones of its Blender file. A node with `bones` is
   a figure, and each part directly under it that names a `skin` file bends
