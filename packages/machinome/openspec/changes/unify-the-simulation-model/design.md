@@ -983,6 +983,16 @@ The note's list, each with the smallest honest treatment.
    stands at its defaults; what the engine does when the two disagree was
    not checked. Shown red first in task 3.8.
 
+8. **A stop compares by the document's remainder.** A part placed by
+   `crank % 360` with a range to 200 stands at 330 with the crank turned back
+   to −30, and is not stopped: the stop's chain is the law's graph, which the
+   engine evaluates, and its `%` gives −30. The page does the same, so the
+   two agree with each other and not with the part. Found on 24 December
+   2026 while the page's drawing was corrected; no model of the catalogue
+   takes a remainder of a negative. The chain in the floored form has two
+   more edges to find in it, `%`'s quotient and the sign's; whether they may
+   stand in a stop is what a correction would settle.
+
 ### 25. The companions
 
 Written after the pilot has read this plan, each in its own package's

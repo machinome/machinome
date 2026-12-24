@@ -1042,9 +1042,7 @@ The replay SHALL load and execute EVERY machine of the corpus and EVERY
 step of every script, and SHALL compare, per run, everything the corpus
 records and the refusals by kind and by name, and SHALL compare, after every
 step, where the document's `places` stand each joint with where the producer
-held it. The one joint whose law takes the remainder of a negative, which a
-page draws elsewhere, SHALL be named in the test and SHALL be the only one.
-No step SHALL be departed
+held it, with no exception. No step SHALL be departed
 from, deferred or passed over: a named signal is replayed exactly as a
 signal on an input is, what the instruction MEANS being part of the
 contract and not merely that the name was accepted.
@@ -2650,7 +2648,9 @@ document is refused when:
   translation back for a joint placed off its node's origin — the reading
   the gesture's geometry depends on. A placement SHALL NOT be refused for
   standing away from zero, for following a law that curves, or for being
-  moved by another input, a state or a motor besides;
+  moved by another input, a state or a motor besides; nor for a law that
+  jumps where the machine rests, as `(-crank) % 360` does at zero, where
+  either way the input travels moves it by that ratio;
 - two controls of the same kind name the same part and do not have distinct
   selected turn joints, so a gesture without a named handle would have two
   meanings and the viewer would have to choose; in particular two turns on

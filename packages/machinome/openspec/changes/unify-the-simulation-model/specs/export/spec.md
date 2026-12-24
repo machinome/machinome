@@ -177,6 +177,17 @@ evaluates for any other document, from a scope holding the whole bank. No
 second table of poses SHALL be published for a consumer to draw by, and
 flexible parts SHALL follow this rule unchanged.
 
+A pose expression SHALL give the REMAINDER the simulation's pose gives. The
+simulation poses a part by calling the model's own Python with numbers — a
+relation's law, a `render()`, a colour's condition — and Python's `%` takes
+the sign of the DIVISOR, while the document's takes the sign of the DIVIDEND.
+A remainder that Python takes of a symbolic value while the tree is
+published SHALL therefore be written in the floored form a commit's law is
+written in, wherever in the tree it is taken. An expression the engine itself
+evaluates and the pose only reads — what a `rate=` relation has carried,
+where a play holds its follower — SHALL be published as the engine evaluates
+it.
+
 The producer SHALL restore every value it bound — its value, its binder and
 its freshness marks — and SHALL re-place the joints from what they then
 hold, so a caller that held a posed tree still holds one. A declared range
@@ -193,6 +204,20 @@ binding none of those coordinates itself.
 
 PUBLISHING SHALL REFUSE NO DECLARATION a pose accepts. A relation's SOURCE
 SHALL NEVER be reported as one of its binders.
+
+#### Scenario: A crank turned back past zero
+
+- **WHEN** a part stands at `crank % 360`, or at an amount a law, a port or a
+  `render()` works out from such a remainder, and the crank is turned to −20
+- **THEN** the document's expressions give, over the bank the simulation
+  holds, the very numbers the simulation poses the tree by, a remainder of
+  340 and not of −20 among them
+
+#### Scenario: A rate law's remainder is the engine's
+
+- **WHEN** a motor's rate law takes a remainder and the motor turns a part
+- **THEN** the part's published place stands where the engine's own travel
+  carries it
 
 #### Scenario: A part posed from a state names the state
 
@@ -1406,10 +1431,13 @@ sign of the DIVIDEND — that both runtimes already evaluate identically. A
 published law SHALL therefore carry a remainder in the floored form, composed
 from the document's own `%` and its arithmetic, so that the published graph and
 the callable give the SAME double for every pair of operands, the SIGN of a
-zero result excepted, which compares equal as a number in either runtime. The
-document's `%` SHALL keep its existing meaning everywhere else — a published
-CHAIN, BOUND and constraint LEVEL included — because the framework evaluates
-THOSE through the graph, and a published graph must say what was evaluated.
+zero result excepted, which compares equal as a number in either runtime. A
+divisor that is a positive number SHALL be written in the short form, the
+document's remainder and the divisor again where that is below zero. The
+document's `%` SHALL keep its existing meaning in a published CHAIN, BOUND
+and constraint LEVEL, because the framework evaluates THOSE through the
+graph, and a published graph must say what was evaluated; what draws a part
+follows the requirement "The bank poses the geometry".
 
 A target declaring `dtype: "int"` SHALL be rounded ONCE, at the commit, to the
 nearest whole NATIVE unit, and a value exactly halfway between two of them
