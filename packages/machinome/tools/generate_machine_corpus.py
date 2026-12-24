@@ -84,7 +84,8 @@ from machinome.simulation.enumeration import (  # noqa: E402
 MODULES = ('calculator', 'clearing', 'counter', 'decorative', 'degree_two',
            'freeze', 'gate', 'joint', 'landing_order', 'lock', 'endpoint',
            'outside', 'pawl', 'pendulum', 'register', 'repeated', 'teeth',
-           'ties', 'units', 'motors', 'plays', 'stops', 'on_the_spot')
+           'ties', 'units', 'motors', 'plays', 'stops', 'on_the_spot',
+           'crest')
 
 #: The keys of a published document the executor is answerable for,
 #: copied verbatim, and `root`, the tree, copied without what a producer
@@ -183,6 +184,7 @@ REQUIRED = (
     'a limit on the spot read past at its jump',
     'two signals moving a limit on the spot read past at its jump',
     'a stop beyond a limit on the spot read past at its jump',
+    'an event landed in the clock at the place of one landed in an input',
 )
 
 
@@ -724,6 +726,16 @@ CORPUS = (
     {'name': 'Gated', 'script': [
         {'signal': {'name': 'choice', 'to': 2.37}}, {'run': 1.0},
     ]},
+    # A lever that lets a nut fall and a nut already down, two events at
+    # one place: the first landed in the lever and the second in the clock,
+    # the lever no further back than the first left it.
+    {'name': 'HalfNut', 'script': [
+        {'signal': {'name': 'lever', 'to': 0.3, 'duration': 0.85}},
+        {'run': 0.85},
+        {'reset': True},
+        {'signal': {'name': 'lever', 'to': 1.0, 'duration': 1.55}},
+        {'run': 1.55},
+    ]},
 )
 
 #: Corpus machines kept outside `tests/machine_project/`, by class name and
@@ -1147,6 +1159,8 @@ def uncovered_features(machines):
         by_description = {commit['description']: (index, commit)
                           for index, commit
                           in enumerate(block['commits'])}
+        on_the_clock = {commit['description'] for commit in block['commits']
+                        if clock in commit['shapes']}
         laws = [expression for where, expression
                 in _machine_expressions(document) if where == 'a commit law']
         remainders = any('%' in calls(expression, bindings)
@@ -1309,6 +1323,12 @@ def uncovered_features(machines):
                         seen.add('an event one representable value past '
                                  'where its run resumed')
             for first, second in zip(commits, commits[1:]):
+                if (math.nextafter(first['time'], math.inf)
+                        >= second['time']
+                        and not on_the_clock.intersection(first['relations'])
+                        and on_the_clock.issuperset(second['relations'])):
+                    seen.add('an event landed in the clock at the place of '
+                             'one landed in an input')
                 if (len(first['signals']) == 1
                         and first['signals'].keys() == second['signals'].keys()
                         and len(first['relations']) == 1

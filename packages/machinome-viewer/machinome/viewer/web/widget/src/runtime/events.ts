@@ -30,7 +30,7 @@ import type { PathHost, ProgramJump } from './primitives';
 import { COUNTING, count } from './counters';
 import { CLOCK, TooManyEvents } from './document';
 import type { LoadedCommit, LoadedMachine } from './document';
-import { atInstant } from './path';
+import { atInstant, onward } from './path';
 import type { Point } from './path';
 import { shapeOf } from '../expressions';
 import type { PathShape } from '../expressions';
@@ -437,7 +437,7 @@ export function shapeAlong(machine: LoadedMachine, expression: string,
  * Landed in the CLOCK, the one parameter every moving name is a function
  * of: `landing` is the nearest representable instant on the far side,
  * every name read at that instant at its fraction of the piece from the
- * piece's own `first` point. */
+ * piece's own `first` point, and never behind `point` (`onward`). */
 export function nextEventJoint(machine: LoadedMachine, commit: LoadedCommit,
                                jump: EventJump,
                                bank: Record<string, number>, first: Point,
@@ -467,7 +467,10 @@ export function nextEventJoint(machine: LoadedMachine, commit: LoadedCommit,
   };
   const branchAt = (instant: number): number => {
     const values = { ...standing };
-    const at = atInstant(first, end, instant);
+    // Beyond the end the walk reads the line on, to find what lies there;
+    // no landing is taken there.
+    const line = atInstant(first, end, instant);
+    const at = instant <= stop ? onward(line, point, end) : line;
     for (const name of names) values[name] = at[name];
     return evaluated(values);
   };

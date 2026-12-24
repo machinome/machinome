@@ -399,11 +399,12 @@ class CoverageGuardTest(TestCase):
         # `Signed` states it too since closure 1 of
         # the machine's publication: a shuttle crossing its centre
         # takes TWO rising steps of `sign`, at 0.0 and at the float
-        # above it, which are one representable value apart; and so does
-        # `LandingOrder`, whose two landings are.
+        # above it, which are one representable value apart; and so do
+        # `LandingOrder` and `HalfNut`, whose two landings are.
         self.assertIn('two surfaces one representable value apart',
                       uncovered_features(self.without('UlpPair', 'Signed',
-                                                      'LandingOrder')))
+                                                      'LandingOrder',
+                                                      'HalfNut')))
 
     def test_a_corpus_with_no_strict_surface_reached_exactly_is_refused(self):
         """Closure 1(a): a request ending exactly on a STRICT surface
@@ -507,7 +508,8 @@ class CoverageGuardTest(TestCase):
         # wherever its level reads a part a motor moves.
         missing = uncovered_features(self.without(
             'Regulator', 'Lift', 'ClockAlone', 'Joint', 'Bilinear', 'Cubic',
-            'FastMotor', 'ReversibleEngine', 'MarbleCrank', 'OneTurnClutch'))
+            'FastMotor', 'ReversibleEngine', 'MarbleCrank', 'OneTurnClutch',
+            'HalfNut'))
         self.assertIn('an event located on the clock', missing)
         self.assertIn('a run refused for running backwards', missing)
         nothing = uncovered_features([])
@@ -543,7 +545,12 @@ class SignalInventoryTest(TestCase):
     def test_an_event_landed_in_the_clock(self):
         self.assertIn('an event landed in the clock',
                       self.missing('Joint', 'Bilinear', 'Cubic',
-                                   'ReversibleEngine', 'MarbleCrank'))
+                                   'ReversibleEngine', 'MarbleCrank',
+                                   'HalfNut'))
+
+    def test_two_events_of_different_names_at_one_place(self):
+        self.assertIn('an event landed in the clock at the place of one '
+                      'landed in an input', self.missing('HalfNut'))
 
     def test_a_halt_of_one_of_two_signals(self):
         self.assertIn('a halt of one of two signals',
@@ -610,7 +617,7 @@ class MemoryInventoryTest(TestCase):
                       self.missing('FastMotor', 'ReversibleEngine',
                                    'MarbleCrank', 'Regulator', 'Lift',
                                    'ClockAlone', 'Joint', 'Bilinear',
-                                   'Cubic', 'OneTurnClutch'))
+                                   'Cubic', 'OneTurnClutch', 'HalfNut'))
 
     def test_a_motor_standing_still_again(self):
         self.assertIn('a motor standing still again where it stopped',
@@ -621,7 +628,8 @@ class MemoryInventoryTest(TestCase):
                       self.missing('TwoMotors'))
 
     def test_a_motor_an_event_stops(self):
-        self.assertIn('a motor an event stops', self.missing('OneTurnClutch'))
+        self.assertIn('a motor an event stops',
+                      self.missing('OneTurnClutch', 'HalfNut'))
 
     def test_a_motor_that_stands_still_keeps_every_digit(self):
         """Once its rate is nothing, every step until it turns again

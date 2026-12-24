@@ -589,7 +589,11 @@ no bisection, no tolerance and no knob:
    committing nothing.
 7. The remaining path SHALL be solved again from the landing with the new
    bank, so an event surface that reads a committed state moves with it,
-   until the path is exhausted.
+   until the path is exhausted. At a landing in one name every other moving
+   name SHALL stand where its own path puts it at that instant, and never
+   further back than where the path resumed: an event landed in the clock
+   SHALL NOT take an input back over the place an event before it landed
+   that input in.
 
 Each of the following SHALL be refused when the signal that would make its
 names move together is sent, by name, naming the level as written and the

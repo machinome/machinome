@@ -19496,6 +19496,355 @@
           ]
         }
       ]
+    },
+    {
+      "name": "HalfNut",
+      "document": {
+        "format": "machinome-export",
+        "version": 18,
+        "drivers": {
+          "lever": {
+            "default": 0.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {
+          "pressed": {
+            "default": 0.0,
+            "range": null,
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          },
+          "seated": {
+            "default": 0.0,
+            "range": null,
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(-460.0 * pressed)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(1 - seated)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b1 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_rate0_rate + _b3)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_b0 * _b4)"
+          },
+          {
+            "name": "_b6",
+            "expression": "(_b5 / 2.0)"
+          },
+          {
+            "name": "_b7",
+            "expression": "(_rate0_carried + _b6)"
+          },
+          {
+            "name": "_b8",
+            "expression": "(lever - 0.024)"
+          },
+          {
+            "name": "_b9",
+            "expression": "(lever > 0.024)"
+          },
+          {
+            "name": "_b10",
+            "expression": "(_b9 * 1.0)"
+          }
+        ],
+        "machine": {
+          "identity": "ae7e7ea9a9b9db11207e4ea990adba72a65c42a7a15b5785a15a1a24e007b219",
+          "clock": "time",
+          "own": "_own",
+          "commits": [
+            {
+              "sources": [
+                "lever",
+                "pressed",
+                "seated"
+              ],
+              "targets": [
+                "pressed",
+                "seated"
+              ],
+              "at": {
+                "primitive": ">",
+                "level": "_b8"
+              },
+              "law": [
+                "_b10",
+                "seated"
+              ],
+              "shapes": {
+                "lever": "affine"
+              },
+              "description": "(lever, pressed, seated) commits (pressed, seated)",
+              "stated_by": "HalfNut"
+            },
+            {
+              "sources": [
+                "lever",
+                "nut.turn",
+                "pressed",
+                "seated"
+              ],
+              "targets": [
+                "pressed",
+                "seated"
+              ],
+              "at": {
+                "primitive": "<=",
+                "level": "(((46.0 * _b8) + _b7) - 0)"
+              },
+              "law": [
+                "_b10",
+                "_b10"
+              ],
+              "shapes": {
+                "lever": "affine",
+                "time": "affine"
+              },
+              "description": "(lever, nut.turn, pressed, seated) commits (pressed, seated)",
+              "stated_by": "HalfNut"
+            }
+          ],
+          "bounds": [],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [
+            {
+              "sources": [
+                "pressed",
+                "seated"
+              ],
+              "coordinate": "nut.turn",
+              "position": null,
+              "rate": "_b3",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b7",
+              "switches": [],
+              "shapes": {},
+              "description": "(pressed, seated) drives nut.turn",
+              "stated_by": "HalfNut"
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "HalfNut",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "nut",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b7",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "lever",
+            "to": 0.3,
+            "duration": 0.85
+          }
+        },
+        {
+          "run": 0.85
+        },
+        {
+          "reset": true
+        },
+        {
+          "signal": {
+            "name": "lever",
+            "to": 1.0,
+            "duration": 1.55
+          }
+        },
+        {
+          "run": 1.55
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": -0.0,
+            "_rate0_since": 0.0,
+            "lever": 0.0,
+            "pressed": 0.0,
+            "seated": 0.0,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": -6.38378239159465e-15,
+            "_rate0_rate": -0.0,
+            "_rate0_since": 0.06800000000000002,
+            "lever": 0.3,
+            "pressed": 1.0,
+            "seated": 1.0,
+            "time": 0.85
+          },
+          "origin": 0.0,
+          "end": 0.85,
+          "commits": [
+            {
+              "relations": [
+                "(lever, pressed, seated) commits (pressed, seated)"
+              ],
+              "time": 0.068,
+              "signals": {
+                "lever": 0.024000000000000004
+              },
+              "targets": {
+                "pressed": 1.0,
+                "seated": 0.0
+              }
+            },
+            {
+              "relations": [
+                "(lever, nut.turn, pressed, seated) commits (pressed, seated)"
+              ],
+              "time": 0.06800000000000002,
+              "signals": {
+                "lever": 0.024000000000000007
+              },
+              "targets": {
+                "pressed": 1.0,
+                "seated": 1.0
+              }
+            }
+          ],
+          "stops": [],
+          "signals": [
+            {
+              "input": "lever",
+              "admitted": 0.3,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": -0.0,
+            "_rate0_since": 0.0,
+            "lever": 0.0,
+            "pressed": 0.0,
+            "seated": 0.0,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": -0.0,
+            "_rate0_since": 0.0,
+            "lever": 0.0,
+            "pressed": 0.0,
+            "seated": 0.0,
+            "time": 0.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": -3.191891195797325e-15,
+            "_rate0_rate": -0.0,
+            "_rate0_since": 0.03720000000000001,
+            "lever": 1.0,
+            "pressed": 1.0,
+            "seated": 1.0,
+            "time": 1.55
+          },
+          "origin": 0.0,
+          "end": 1.55,
+          "commits": [
+            {
+              "relations": [
+                "(lever, pressed, seated) commits (pressed, seated)"
+              ],
+              "time": 0.037200000000000004,
+              "signals": {
+                "lever": 0.024000000000000004
+              },
+              "targets": {
+                "pressed": 1.0,
+                "seated": 0.0
+              }
+            },
+            {
+              "relations": [
+                "(lever, nut.turn, pressed, seated) commits (pressed, seated)"
+              ],
+              "time": 0.03720000000000001,
+              "signals": {
+                "lever": 0.024000000000000007
+              },
+              "targets": {
+                "pressed": 1.0,
+                "seated": 1.0
+              }
+            }
+          ],
+          "stops": [],
+          "signals": [
+            {
+              "input": "lever",
+              "admitted": 1.0,
+              "status": "completed"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
