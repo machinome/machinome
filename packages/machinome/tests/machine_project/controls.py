@@ -12,7 +12,7 @@ The controls table each publishes is held to its twin's, entry for
 entry.
 """
 
-from machinome.math import floor
+from machinome.math import floor, sin
 from machinome.node.assembly import AssemblyNode
 from machinome.simulation import (Button, Driver, Instruction, Slide, State,
                                   Turn)
@@ -185,3 +185,67 @@ class Unreached(AssemblyNode):
     controls = {
         'turn units': Turn(units.dial, tens_entry),
     }
+
+
+#: Where the rod's lever stands at rest, and how far it swings.
+LEVER_AT_REST, LEVER_SWING = 30.0, 20.0
+
+
+def by_the_rod(source, target):
+    """A lever worked through a rod: it stands away from zero at rest and
+    turns less and less as the handle goes on."""
+    return lambda handle: LEVER_AT_REST + LEVER_SWING * sin(60.0 * handle)
+
+
+def fine_and_coarse(sources, target):
+    return lambda coarse, fine: 5.0 + 2.0 * coarse + 0.1 * fine
+
+
+def shown(source, target):
+    return lambda shut: 4.0 * shut
+
+
+def turning(source, target):
+    return lambda shut: 90.0 * shut
+
+
+class Linkage(AssemblyNode):
+    """`Linkage`: controls whose parts are posed by more than a multiple of
+    one input. The lever follows a curved law, and stands turned at rest;
+    the table is moved by two inputs, the one with a control counted in
+    whole steps of a quarter millimetre; of the buttons' parts, the latch
+    is moved by a state alone and the wheel is turned by a motor."""
+
+    handle = Driver(default=0.0, unit=Label('turn'), range=(-1, 1))
+    coarse = Driver(default=0, unit=Label('mm'), dtype=int, scale=0.25)
+    fine = Driver(default=0.0, unit=Label('div'))
+    shut = State(default=1.0)
+
+    lever = CrankBody()
+    table = CarriageBody()
+    latch = SlideKnob()
+    wheel = CrankBody()
+
+    handle.drives(lever.turn, law=by_the_rod)
+    (coarse & fine).drives(table.travel, law=fine_and_coarse)
+    shut.drives(latch.travel, law=shown)
+    shut.drives(wheel.turn, rate=turning)
+    (handle & shut).commits(shut, at=lambda sources, targets: (
+        lambda handle, shut: handle > 0.5),
+        law=lambda sources, targets: lambda handle, shut: 1 - shut)
+
+    instructions = {
+        'Latch': Instruction(by={'handle': 1.0}, duration=1.0),
+    }
+    controls = {
+        'move table': Slide(table.marker.knob, coarse,
+                            coordinate=table.travel),
+        'press latch': Button(latch.knob, 'Latch'),
+        'press wheel': Button(wheel.handle, 'Latch', coordinate=wheel.turn),
+        'turn lever': Turn(lever.handle, handle, coordinate=lever.turn),
+    }
+
+    def render(self):
+        self.table.translate([0.0, 60.0, 0.0])
+        self.latch.translate([60.0, 0.0, 0.0])
+        self.wheel.translate([-60.0, 0.0, 0.0])

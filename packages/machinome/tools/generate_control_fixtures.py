@@ -17,7 +17,7 @@ this repository consumes them and nothing in the viewer regenerates
 them: the handoff is the exported directory plus the framework content
 commit it came from, recorded in the consumer's own evidence.
 
-Five machines, chosen so every shape the `direct-part-motion` change
+Six machines, chosen so every shape the `direct-part-motion` change
 states is exported once:
 
   * `columns` -- the LEGACY shape: two inferred rotational turns and two
@@ -37,6 +37,10 @@ states is exported once:
   * `register` -- a knob under a jointed child of a carriage, whose
     `Slide` selects the CARRIAGE's travel: a coordinate no walk up the
     tree would ever reach, since a nearer joint stands between.
+  * `linkage` -- parts posed by more than a multiple of one input: a
+    `Turn` on a lever a curved law moves, standing turned at rest, a
+    `Slide` on a table two inputs move, and a `Button` each on a latch a
+    state moves and on a wheel a motor turns. It has no twin in `tests/running_project/`.
 
 Run from the framework worktree root, with the workspace environment::
 
@@ -63,6 +67,7 @@ FIXTURES = (
     ('crank', 'Crank'),
     ('tilted', 'Tilted'),
     ('register', 'Register'),
+    ('linkage', 'Linkage'),
 )
 
 

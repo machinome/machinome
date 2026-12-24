@@ -47,8 +47,8 @@ import { COUNTING, count } from './counters';
 import { nextEvent, nextEventJoint, shapeAlong } from './events';
 import type { EventJump } from './events';
 import {
-  admittedOf, atInstant, derived, halted as haltedAt, samePoint, signalAt,
-  sooner,
+  admittedOf, atInstant, derived, halted as haltedAt, onward, samePoint,
+  signalAt, sooner,
 } from './path';
 import type {
   Landed, Located, Point, Signal, SignalStatus,
@@ -787,13 +787,15 @@ MachineRuntime & SignalsAndRuns {
       const found = nextEventJoint(machine, relation, jump, values, first,
                                    point, end, names);
       if (found === null) return null;
-      return [CLOCK, found.landing, atInstant(first, end, found.landing)];
+      return [CLOCK, found.landing,
+              onward(atInstant(first, end, found.landing), point, end)];
     }
     const [name] = names;
     const found = nextEvent(machine, relation, values, name, point[name],
                             end[name] - point[name], end[name]);
     if (found === null) return null;
-    return [name, found.landing, derived(first, end, name, found.landing)];
+    return [name, found.landing,
+            onward(derived(first, end, name, found.landing), point, end)];
   };
 
   /** Whether `relation`, located at `landing` in `name` over the bank its

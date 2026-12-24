@@ -1,0 +1,453 @@
+{
+  "format": "machinome-export",
+  "version": 18,
+  "drivers": {
+    "coarse": {
+      "default": 0,
+      "range": null,
+      "unit": "mm",
+      "dtype": "int",
+      "scale": 0.25
+    },
+    "fine": {
+      "default": 0.0,
+      "range": null,
+      "unit": "div",
+      "dtype": null,
+      "scale": null
+    },
+    "handle": {
+      "default": 0.0,
+      "range": [
+        -1,
+        1
+      ],
+      "unit": "turn",
+      "dtype": null,
+      "scale": null
+    }
+  },
+  "states": {
+    "shut": {
+      "default": 1.0,
+      "range": null,
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    }
+  },
+  "instructions": {
+    "Latch": {
+      "by": {
+        "handle": 1.0
+      },
+      "duration": 1.0
+    }
+  },
+  "controls": {
+    "move table": {
+      "kind": "slide",
+      "part": [
+        "table",
+        "marker",
+        "knob"
+      ],
+      "input": "coarse",
+      "per_unit": 8.0,
+      "joint": [
+        "table"
+      ],
+      "coordinate": "table.travel",
+      "unit": "mm",
+      "domain": "translational",
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "operation_span": [
+        0,
+        1
+      ]
+    },
+    "press latch": {
+      "kind": "button",
+      "part": [
+        "latch",
+        "knob"
+      ],
+      "instruction": "Latch",
+      "joint": [
+        "latch"
+      ],
+      "coordinate": "latch.travel",
+      "unit": "mm",
+      "domain": "translational",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "operation_span": [
+        0,
+        1
+      ]
+    },
+    "press wheel": {
+      "kind": "button",
+      "part": [
+        "wheel",
+        "handle"
+      ],
+      "instruction": "Latch",
+      "joint": [
+        "wheel"
+      ],
+      "coordinate": "wheel.turn",
+      "unit": "deg",
+      "domain": "rotational",
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        12.0,
+        0.0
+      ],
+      "operation_span": [
+        0,
+        3
+      ]
+    },
+    "turn lever": {
+      "kind": "turn",
+      "part": [
+        "lever",
+        "handle"
+      ],
+      "input": "handle",
+      "per_unit": 20.9439510256052,
+      "joint": [
+        "lever"
+      ],
+      "coordinate": "lever.turn",
+      "unit": "deg",
+      "domain": "rotational",
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        12.0,
+        0.0
+      ],
+      "operation_span": [
+        0,
+        3
+      ]
+    }
+  },
+  "bindings": [
+    {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+    },
+    {
+      "name": "_b1",
+      "expression": "(90.0 * shut)"
+    },
+    {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+    },
+    {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+    },
+    {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+    },
+    {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+    }
+  ],
+  "machine": {
+    "identity": "06414b05597b639eb0759bfbc189143c80689d55c28166b72fb1776edec1f493",
+    "clock": "time",
+    "own": "_own",
+    "commits": [
+      {
+        "sources": [
+          "handle",
+          "shut"
+        ],
+        "targets": [
+          "shut"
+        ],
+        "at": {
+          "primitive": ">",
+          "level": "(handle - 0.5)"
+        },
+        "law": [
+          "(1 - shut)"
+        ],
+        "shapes": {
+          "handle": "affine"
+        },
+        "description": "(handle, shut) commits shut",
+        "stated_by": "Linkage"
+      }
+    ],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [
+      {
+        "sources": [
+          "shut"
+        ],
+        "coordinate": "wheel.turn",
+        "position": null,
+        "rate": "_b1",
+        "memory": {
+          "carried": "_rate0_carried",
+          "since": "_rate0_since",
+          "rate": "_rate0_rate",
+          "branches": []
+        },
+        "travel": "_b5",
+        "switches": [],
+        "shapes": {},
+        "description": "shut drives wheel.turn",
+        "stated_by": "Linkage"
+      }
+    ],
+    "plays": []
+  },
+  "root": {
+    "name": "Linkage",
+    "type": "AssemblyNode",
+    "color": null,
+    "mtime": 1798129188.9629033,
+    "operations": [],
+    "children": [
+      {
+        "name": "lever",
+        "type": "AssemblyNode",
+        "color": null,
+        "mtime": 1798128112.372489,
+        "operations": [
+          [
+            "t",
+            [
+              "-0.0",
+              "-12.0",
+              "-0.0"
+            ]
+          ],
+          [
+            "r",
+            "(30.0 + (20.0 * sin((60.0 * handle))))",
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          [
+            "t",
+            [
+              "0.0",
+              "12.0",
+              "0.0"
+            ]
+          ]
+        ],
+        "children": [
+          {
+            "name": "handle",
+            "type": "LeafNode",
+            "color": null,
+            "mtime": 1798128112.372489,
+            "operations": [],
+            "model": "models/running_project/parts-Dial-9f2c3557d753.stl",
+            "piece": "09bf024e82f3"
+          }
+        ]
+      },
+      {
+        "name": "table",
+        "type": "AssemblyNode",
+        "color": null,
+        "mtime": 1798128112.372489,
+        "operations": [
+          [
+            "t",
+            [
+              "((5.0 + (2.0 * coarse)) + (0.1 * fine))",
+              "0",
+              "0"
+            ]
+          ],
+          [
+            "t",
+            [
+              "0.0",
+              "60.0",
+              "0.0"
+            ]
+          ]
+        ],
+        "children": [
+          {
+            "name": "marker",
+            "type": "AssemblyNode",
+            "color": null,
+            "mtime": 1798128112.372489,
+            "operations": [],
+            "children": [
+              {
+                "name": "knob",
+                "type": "LeafNode",
+                "color": null,
+                "mtime": 1798128112.372489,
+                "operations": [],
+                "model": "models/running_project/parts-Dial-9f2c3557d753.stl",
+                "piece": "09bf024e82f3"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "latch",
+        "type": "AssemblyNode",
+        "color": null,
+        "mtime": 1798128112.372489,
+        "operations": [
+          [
+            "t",
+            [
+              "0",
+              "(4.0 * shut)",
+              "0"
+            ]
+          ],
+          [
+            "t",
+            [
+              "60.0",
+              "0.0",
+              "0.0"
+            ]
+          ]
+        ],
+        "children": [
+          {
+            "name": "knob",
+            "type": "LeafNode",
+            "color": null,
+            "mtime": 1798128112.372489,
+            "operations": [],
+            "model": "models/running_project/parts-Dial-9f2c3557d753.stl",
+            "piece": "09bf024e82f3"
+          }
+        ]
+      },
+      {
+        "name": "wheel",
+        "type": "AssemblyNode",
+        "color": null,
+        "mtime": 1798128112.372489,
+        "operations": [
+          [
+            "t",
+            [
+              "-0.0",
+              "-12.0",
+              "-0.0"
+            ]
+          ],
+          [
+            "r",
+            "_b5",
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          [
+            "t",
+            [
+              "0.0",
+              "12.0",
+              "0.0"
+            ]
+          ],
+          [
+            "t",
+            [
+              "-60.0",
+              "0.0",
+              "0.0"
+            ]
+          ]
+        ],
+        "children": [
+          {
+            "name": "handle",
+            "type": "LeafNode",
+            "color": null,
+            "mtime": 1798128112.372489,
+            "operations": [],
+            "model": "models/running_project/parts-Dial-9f2c3557d753.stl",
+            "piece": "09bf024e82f3"
+          }
+        ]
+      }
+    ]
+  },
+  "pieces": [
+    {
+      "id": "09bf024e82f3",
+      "name": "Dial",
+      "sources": [
+        "running_project/parts.py"
+      ],
+      "models": [
+        "models/running_project/parts-Dial-9f2c3557d753.stl"
+      ],
+      "count": 4,
+      "size": [
+        48.0,
+        47.7370491027832,
+        3.0
+      ],
+      "volume": 5389.0709211860885,
+      "watertight": true
+    }
+  ],
+  "source": {
+    "revision": "a7bb6561d20b121b3623ffa0f698f705fb2d679a",
+    "dirty": true
+  }
+}

@@ -86,7 +86,9 @@ function document(controls: unknown, root: ManifestNode = TREE): Manifest {
 /** `readControls` as the loader calls it: the coordinates read off the
  * table itself. */
 function read(manifest: Manifest, url = '/m.json') {
-  return readControls(manifest, url, controlCoordinates(manifest, url));
+  return readControls(manifest, url, controlCoordinates(manifest, url),
+                      Object.fromEntries([...Object.keys(manifest.drivers ?? {}),
+                                          'tens_entry'].map((id) => [id, 0])));
 }
 
 /** One control, spread over the shared shapes above. */

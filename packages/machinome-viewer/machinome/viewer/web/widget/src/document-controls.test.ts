@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { assertRenderable } from './viewer';
 import type { Manifest } from './types';
 
-const FIXTURES = ['columns', 'selector', 'crank', 'tilted', 'register'];
+const FIXTURES = ['columns', 'selector', 'crank', 'tilted', 'register', 'linkage'];
 
 function fixture(name: string): Manifest & Record<string, any> {
   const url = new URL(
@@ -47,6 +47,32 @@ describe('assertRenderable on a document carrying controls', () => {
     expect(document.version).toBe(18);
     const { controls } = assertRenderable(document, `/${name}.json`);
     expect(controls.map((one) => one.name)).toEqual(Object.keys(document.controls));
+  });
+
+  it('reads parts moved by a curved law, by two inputs, by a state and by a motor', () => {
+    // The framework measures `per_unit` at rest and publishes it: a law
+    // that curves makes the pointer lead or lag the part, no more.
+    const { controls } = assertRenderable(fixture('linkage'), '/linkage.json');
+    expect(controls.map((one) => [one.name, one.kind, one.input])).toEqual([
+      ['move table', 'slide', 'coarse'], ['press latch', 'button', null],
+      ['press wheel', 'button', null], ['turn lever', 'turn', 'handle'],
+    ]);
+    // Two millimetres a step, and a quarter of a millimetre to each step.
+    expect(controls[0].perUnit).toBe(8);
+    expect(controls[3].perUnit).toBeCloseTo(20 * Math.PI / 3, 5);
+  });
+
+  it.each([
+    ['at another ratio', 'turn lever', { per_unit: 20 }],
+    ['at its ratio a step', 'move table', { per_unit: 2 }],
+    ['by another input', 'move table', { input: 'handle' }],
+    ['over an operation nothing moves', 'press latch', { operation_span: [1, 2] }],
+    ['along another axis', 'move table', { axis: [0, 1, 0] }],
+  ])('refuses a placement moved %s', (_what, name, changed) => {
+    const document = fixture('linkage');
+    document.controls[name] = { ...document.controls[name], ...changed };
+    expect(() => assertRenderable(document, '/linkage.json'))
+      .toThrow(new RegExp(`"${name}".*operation span`));
   });
 
   it('reads a button, a turn and a slide on a machine that declares no State', () => {

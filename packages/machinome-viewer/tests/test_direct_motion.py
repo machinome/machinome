@@ -128,6 +128,24 @@ class DirectMotionTest(TestCase):
                 self.assertLess(state['reach'], 0)  # A negative published ratio.
                 self.assertEqual(state['angle'], angle)
 
+    def test_a_lever_of_a_curved_law_turns_under_the_hand(self):
+        self.open('linkage', [0, 12, 80], [0, 12, 0], up=[0, 1, 0])
+        self.drag(self.control('turn lever')['gesturePoint'], 0, -60)
+        state = self.state()
+        self.assertGreater(state['handle'], 0)
+        self.assertEqual(state['coarse'], 0)
+        self.shot('linkage')
+        self.assertEqual(self.errors, [])
+
+    def test_a_table_two_inputs_move_slides_by_whole_steps_of_one(self):
+        self.open('linkage', [0, 60, 80], [0, 60, 0], up=[0, 1, 0])
+        self.drag(self.control('move table')['gesturePoint'], 100, 0)
+        state = self.state()
+        self.assertGreater(state['coarse'], 0)
+        self.assertEqual(state['coarse'], int(state['coarse']))
+        self.assertEqual(state['fine'], 0)
+        self.assertEqual(self.errors, [])
+
     def test_an_ancestor_can_move_during_a_held_turn(self):
         self.open('register', [0, 40, 80], [0, 40, 0], up=[0, 1, 0])
         self.handles('turn marker')

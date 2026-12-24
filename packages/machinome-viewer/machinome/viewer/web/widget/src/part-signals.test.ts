@@ -23,6 +23,7 @@ import { resolve } from 'node:path';
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import * as THREE from 'three';
 import { mount } from './viewer';
 import type { PartControlView, ViewerHandle } from './viewer';
 
@@ -260,5 +261,21 @@ describe('a turn and a slide send signals on their input', () => {
     expect(moved).toBeGreaterThan(0);
     expect(Number.isInteger(moved)).toBe(true);
     canvas().dispatchEvent(pointer('pointerup', start.x, start.y));
+  });
+});
+
+describe('a host projects points of the world', () => {
+  it('asks the camera alone, however many labels a panel has', async () => {
+    const viewer = await mounted('columns');
+    const before = viewer.project([0, 0, 0]);
+    const updated = vi.spyOn(THREE.Object3D.prototype, 'updateMatrixWorld');
+    for (let label = 0; label < 24; label += 1) viewer.project([label, 0, 0]);
+    expect(updated.mock.contexts.filter(
+      (one) => !(one instanceof THREE.Camera))).toEqual([]);
+    updated.mockRestore();
+    // A view taken and not drawn yet is the one the point lands by.
+    viewer.setView({ camera: [0, -300, 0], target: [40, 0, 0] });
+    expect(viewer.project([40, 0, 0])!.x).toBeCloseTo(400, 6);
+    expect(viewer.project([0, 0, 0])).not.toEqual(before);
   });
 });

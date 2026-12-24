@@ -1072,6 +1072,21 @@ class MachineControlTest(BaseNodeTest):
                 for control, entry in twin.items():
                     self.assertEqual(published[control], entry)
 
+    def test_a_part_posed_by_more_than_a_multiple_of_one_input(self):
+        """A curved law, two inputs, a state and a motor: each published
+        with the response measured at rest and its whole placement."""
+        from .machine_project.controls import LEVER_SWING, Linkage
+
+        table = self.exported(Linkage())
+        self.assertEqual(
+            {name: (entry.get('input'), entry['operation_span'])
+             for name, entry in table.items()},
+            {'move table': ('coarse', [0, 1]), 'press latch': (None, [0, 1]),
+             'press wheel': (None, [0, 3]), 'turn lever': ('handle', [0, 3])})
+        self.assertEqual(table['move table']['per_unit'], 2.0 / 0.25)
+        self.assertAlmostEqual(table['turn lever']['per_unit'],
+                               LEVER_SWING * math.radians(60.0), places=5)
+
     def test_an_input_that_cannot_reach_the_part_is_refused(self):
         from machinome.simulation.solving import ControlError
 

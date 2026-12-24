@@ -4888,3 +4888,56 @@ held a name and a longer name beside it.
 one, 1,955 of the 2,890 evaluations of a step of the Pilot press, in both
 engines alike.
 
+## A control's placement is read where the machine rests (24 December 2026)
+
+From the 1К62 lathe (`soviet-reconstruction`): its lever "start and reverse"
+follows a curved law, the framework exported the control, and the page then
+refused the whole document.
+
+**The page was wrong.** The framework's `export` requirement publishes
+`per_unit` as a reading at rest and says a law that curves costs the gesture
+tightness and never correctness; the released viewer reads such a control.
+On this branch 4.8 asked for a multiple of the one input, with no offset,
+and `a3a800d7` wrote the requirement as built. That also refused a part two
+inputs move, a part standing away from zero at rest, a button on a part a
+state or a motor moves, and an input with a scale, whose `per_unit` was
+compared with its response in native units.
+
+**The correction.** `readControls` takes the bank the machine is built with
+and asks what the framework measured: that the control's input, displaced as
+the framework displaces it, moves the placement by `per_unit` within the
+framework's own window. A button's placement is one something in the machine
+moves. The shape of the span, its axis and its origin are checked as before,
+and a span of another input, another ratio or another axis is still refused
+by name. The requirement says this now, with a scenario.
+
+**Red.** `src/document-controls.test.ts` on the framework's new export
+`linkage`: refused at "move table", "press latch" and "turn lever". Green:
+read, and refused at another ratio, by another input, over an operation
+nothing moves and along another axis. `tests/test_direct_motion.py`, with a
+real pointer: the lever turns and the table slides by whole steps of its
+integer input. The lathe's own document with that lever's control put back
+(a scratch copy): refused by the page as it was, read by the page as it is.
+
+## Projecting a point asks the camera alone (24 December 2026)
+
+From the same lathe, whose panel puts 24 labels on the machine: every call of
+`project()` brought the whole scene up to date, which where a point lands
+does not depend on. It asks the camera alone now. **Red**, in
+`src/part-signals.test.ts`: 24 points updated 264 objects of a small
+machine, and update none now; a view set and not yet drawn is still the one
+the point lands by.
+
+## The bundle and the suites (24 December 2026)
+
+Made again by `currency.ensure_current()`: 736,044 bytes, MD5 `08ed63b0...`.
+The widget's whole suite: 82 files, 2208 passed; both type checks clean. The
+census of the corpus is the framework's new one, 66 machines, 359 steps and
+3181 numbers.
+
+The viewer's Python and browser tests, in two parts at a load of 32 to 50:
+316 passed, 14 skipped, 311 subtests, and one failed, for time:
+`test_pose_admission.py`,
+`test_a_refused_frame_stops_time_where_the_last_frame_left_it`, whose first
+frame was longer than the 0.07 s the machine has before the refusal. Alone
+it passes.

@@ -108,6 +108,21 @@ export function atInstant(first: Point, end: Point, instant: number): Point {
   return found;
 }
 
+/** `found`, a path point put at a fraction of its whole piece, with no
+ * name outside the way the run still has on it, from `point` to `end`
+ * (`_onward`). The fraction rounds: a name an event landed exactly would
+ * otherwise stand behind that landing at the next event, and cross the
+ * same surface again. */
+export function onward(found: Point, point: Point, end: Point): Point {
+  const kept: Point = {};
+  for (const name of Object.keys(found)) {
+    kept[name] = Math.min(
+      Math.max(found[name], Math.min(point[name], end[name])),
+      Math.max(point[name], end[name]));
+  }
+  return kept;
+}
+
 /** A stop found on a piece, as `halted` reads it: the name it landed in
  * and the whole path point its landing is. */
 export interface Landed {

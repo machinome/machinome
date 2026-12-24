@@ -43,6 +43,7 @@ import hashlib
 import math
 from collections import deque
 from contextlib import contextmanager
+from functools import cached_property
 from numbers import Real
 
 from machinome.expression_graph import (ExpressionNode, GraphValue, as_node,
@@ -388,8 +389,8 @@ class Committing:
         Landed in the CLOCK, the one parameter every moving name is a
         function of: the nearest representable instant on the far side,
         every name read at that instant at its fraction of the piece
-        from the piece's own `first` point. Returns `(fraction,
-        instant)`, or None.
+        from the piece's own `first` point, and never behind `point`
+        (`_onward`). Returns `(fraction, instant)`, or None.
         """
         if _COUNTS is not None:
             _count('next_event_calls')
@@ -429,6 +430,10 @@ class Committing:
         def branch_at(instant):
             values = dict(standing)
             at = _at_instant(first, end, instant)
+            if instant <= stop:
+                # Beyond the end the walk reads the line on, to find what
+                # lies there; no landing is taken there.
+                at = _onward(at, point, end)
             for name in names:
                 values[name] = at[name]
             return evaluated(values)
@@ -2600,22 +2605,35 @@ def _merged(runs):
 class MachineSnapshot:
     """A simulation's whole state as a value object: the model it
     was taken over, the bank, and the identity of the machine, which
-    `restore` compares."""
+    `restore` compares.
 
-    __slots__ = ('model', 'values', 'identity')
+    `identity` is that string, or the machine a snapshot was just taken
+    over, which is asked for it when somebody reads it."""
+
+    __slots__ = ('model', 'values', '_over')
 
     def __init__(self, model, values, identity):
         self.model = model
         self.values = dict(values)
-        self.identity = identity
+        self._over = identity
+
+    @property
+    def identity(self):
+        if isinstance(self._over, Machine):
+            self._over = self._over.identity
+        return self._over
+
+    def __reduce__(self):
+        return MachineSnapshot, (self.model, self.values, self.identity)
 
     def __repr__(self):
         return f'<snapshot of {self.model}: {self.values}>'
 
     def __eq__(self, other):
         return (isinstance(other, MachineSnapshot)
-                and (self.model, self.values, self.identity)
-                == (other.model, other.values, other.identity))
+                and (self.model, self.values) == (other.model, other.values)
+                and (self._over is other._over
+                     or self.identity == other.identity))
 
     __hash__ = None
 
@@ -2691,10 +2709,6 @@ class Machine:
         #: built: where the rest render left it.
         self._rest = _rest_held(self._plays)
         self.bank.update(self._rest)
-        #: A digest over the canonical listing `described` writes: a
-        #: bank taken against one machine is refused against another.
-        self.identity = hashlib.sha256(
-            self.described().encode()).hexdigest()
         # The ids the MODEL declares: what a refused snapshot's message
         # names the model by.
         declared = set(drivers) | set(states)
@@ -2768,7 +2782,7 @@ class Machine:
             motor for motor in self._motors
             if any(motor.since_id in relation.read_ids
                    for relation in self._located))
-        self.initial = MachineSnapshot(self.model, self.bank, self.identity)
+        self.initial = MachineSnapshot(self.model, self.bank, self)
         self.pose()
         #: Every declared control, compiled off the posed tree: the part
         #: a hand takes hold of, the joint and coordinate its gesture is,
@@ -2777,6 +2791,13 @@ class Machine:
             _compiled_machine_controls(node, drivers, states, self._plays,
                                        controls, instructions)
             if controls else ((), None))
+
+    @cached_property
+    def identity(self):
+        """A digest over the canonical listing `described` writes: a bank
+        taken against one machine is refused against another. Made when it
+        is first asked: the listing writes out every law of the machine."""
+        return hashlib.sha256(self.described().encode()).hexdigest()
 
     ##############################################
     # The bank and the pose
@@ -3192,14 +3213,14 @@ class Machine:
     # Session setup
 
     def snapshot(self):
-        return MachineSnapshot(self.model, self.bank, self.identity)
+        return MachineSnapshot(self.model, self.bank, self)
 
     def restore(self, snapshot):
         if not isinstance(snapshot, MachineSnapshot):
             raise TypeError(
                 f'restore() takes a snapshot taken by sim.snapshot(), not '
                 f'{snapshot!r}.')
-        if snapshot.identity != self.identity:
+        if snapshot._over is not self and snapshot.identity != self.identity:
             # The model string lists every bank id; print it once when
             # the two agree, so a machine whose range or law moved under
             # the same ids is not described twice over.
@@ -3933,7 +3954,7 @@ class Machine:
         several is located along all of them and landed in the clock.
         The landed point is derived from the piece's own `first` point,
         so the instant of an event does not depend on how many came
-        before it.
+        before it, and no name of it stands behind `point`.
 
         Two relations are one event exactly when they landed in the same
         name on the same float. The event that comes first is the one
@@ -4010,12 +4031,14 @@ class Machine:
             if found is None:
                 return None
             _where, landing = found
-            return name, landing, _derived(first, end, name, landing)
+            return name, landing, _onward(
+                _derived(first, end, name, landing), point, end)
         found = relation.next_event_joint(bank, first, point, end, names)
         if found is None:
             return None
         _where, landing = found
-        return CLOCK_NAME, landing, _at_instant(first, end, landing)
+        return CLOCK_NAME, landing, _onward(
+            _at_instant(first, end, landing), point, end)
 
     def _still(self, relation, bank, first, point, end, name, landing):
         """Whether `relation`, located at `landing` in `name` over the
@@ -4887,6 +4910,17 @@ def _at_instant(first, end, instant):
     return {name: (instant if name == CLOCK_NAME else
                    first[name] + (end[name] - first[name]) * fraction)
             for name in end}
+
+
+def _onward(found, point, end):
+    """`found`, a path point put at a fraction of its whole piece, with
+    no name outside the way the run still has on it, from `point` to
+    `end`. The fraction rounds: a name an event landed exactly would
+    otherwise stand behind that landing at the next event, and cross the
+    same surface again."""
+    return {name: min(max(value, min(point[name], end[name])),
+                      max(point[name], end[name]))
+            for name, value in found.items()}
 
 
 def _halted(landed, first, found, end):
