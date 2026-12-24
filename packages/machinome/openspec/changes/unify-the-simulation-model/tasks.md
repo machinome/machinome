@@ -568,11 +568,12 @@ How to read these tasks:
   removed; `docs/concepts/clocked.rst` becomes the one page on how a
   machine is simulated; `docs/tutorial/09-clocked.rst`;
   `docs/reference/api.rst`; `docs/reference/viewer/clocked.rst`;
-  `docs/project/upgrading.rst` (every removed word and what to write). The
+  `docs/project/upgrading.rst` (every removed word and what to write); that
+  an event reads where any part stands. The
   manual's own tests and a strict Sphinx build.
 - [ ] 6.2 `HISTORY.rst` under "Unreleased": one entry.
 - [ ] 6.3 The Studio's companion: `shop-skills/machinome-api/SKILL.md` and
-  its `CHANGELOG.md`.
+  its `CHANGELOG.md`, with an event reading where any part stands.
 - [ ] 6.4 `workflow/warts.md`: the two findings of 19 December 2026 and the
   corpus finding of 20 December 2026 recorded as taken up, with the
   commits.

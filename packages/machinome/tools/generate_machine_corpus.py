@@ -85,7 +85,7 @@ MODULES = ('calculator', 'clearing', 'counter', 'decorative', 'degree_two',
            'freeze', 'gate', 'joint', 'landing_order', 'lock', 'endpoint',
            'outside', 'pawl', 'pendulum', 'register', 'repeated', 'teeth',
            'ties', 'units', 'motors', 'plays', 'stops', 'on_the_spot',
-           'crest')
+           'crest', 'placed')
 
 #: The keys of a published document the executor is answerable for,
 #: copied verbatim, and `root`, the tree, copied without what a producer
@@ -735,6 +735,32 @@ CORPUS = (
         {'reset': True},
         {'signal': {'name': 'lever', 'to': 1.0, 'duration': 1.55}},
         {'run': 1.55},
+    ]},
+    # Events reading where a part stands: a carriage two inputs move
+    # together, one whose law changes with a state, a gear after a motor's
+    # part and the follower of a play.
+    {'name': 'Carriage', 'script': [
+        {'signal': {'name': 'screw', 'to': 20.0, 'duration': 4.0}},
+        {'run': 1.0},
+        {'signal': {'name': 'hand', 'to': 70.0, 'duration': 2.0}},
+        {'run': 4.0},
+    ]},
+    {'name': 'Geared', 'script': [
+        {'signal': {'name': 'lever', 'to': 1.0, 'duration': 0}},
+        {'run': 0.1},
+        {'signal': {'name': 'screw', 'to': 10.0, 'duration': 1.0}},
+        {'run': 1.0},
+    ]},
+    {'name': 'GearTrain', 'script': [
+        {'signal': {'name': 'current', 'to': 1.0}}, {'run': 9.0},
+    ]},
+    {'name': 'Backlash', 'script': [
+        {'signal': {'name': 'crank', 'to': 30.0, 'duration': 1.0}},
+        {'run': 1.0},
+        {'signal': {'name': 'crank', 'to': 10.0, 'duration': 1.0}},
+        {'run': 1.0},
+        {'signal': {'name': 'crank', 'to': 60.0, 'duration': 1.0}},
+        {'run': 1.0},
     ]},
 )
 

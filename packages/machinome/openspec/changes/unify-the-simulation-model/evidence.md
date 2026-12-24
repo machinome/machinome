@@ -5993,3 +5993,37 @@ The host's load was between 32 and 50, other sessions at work beside.
   passed; one, the inventory, failed for the sources left out of the copy
   and passes with them. Its lever and page tests were run again on the tree
   as it is left: 40 passed.
+
+## An event reads where a part stands (24 December 2026)
+
+From the 1К62 lathe (`workflow/warts.md`, "An event cannot read a driven
+joint"). Presented to the pilot in prose and ratified the same day: a joint
+coordinate is a source of `commits` whatever places the part, spelled as a
+motor's part already was; no new name; a part whose place curves is refused
+where an event is located on it.
+
+A source that is such a part is composed over the bank by the chains a stop
+is compiled with (`_Chains`), a motor's part ending a chain as itself, and
+put in its place in the event's level; the law a relation writes by reads the
+same place, so there it may curve. The document says nothing new: a published
+event names what the place is reckoned from, and its version stays 18. No
+model compiled before is compiled differently: the 66 machines of the corpus
+are the same to the byte, identities included. Four join it, 70 machines and
+375 steps: `Carriage`, `Geared`, `GearTrain` and `Backlash`; the page replays
+them to the digit with no change to its code.
+
+**Red**, `tests/test_machine_placed.py`: every machine of
+`tests/machine_project/placed.py` was refused in its class body.
+
+**Who it serves.** Not the four events at the ends of the lathe's ways, for
+which it was asked: tried on a copy, the carriage's place curves as the
+gear-change drum moves (`drum_pull`; the gears turn a little as they slide
+into mesh), which the project's shorter law leaves out on purpose, and the
+event is refused, naming the drum. The Podolsk 2-М sewing machine
+(`soviet-reconstruction`, branch `podolsk-2m`) writes two laws twice, the
+arm shaft's in the event of the needle and the winder's in the event of the
+full bobbin. On a copy with both events reading `turn` instead, sewn by hand
+and by motor with the lever, the stitch height and the clutch moved, and a
+bobbin wound full: 1,894 events and the final state, the same to the last
+digit as the machine as it is, and no slower (131 s against 135). Neither
+project was changed.

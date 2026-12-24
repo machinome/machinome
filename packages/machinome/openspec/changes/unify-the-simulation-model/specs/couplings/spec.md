@@ -849,13 +849,13 @@ one state AT ONE EVENT are refused as the run's own conflict, by the
 simulation capability, and nothing about that judgement belongs to a class
 body, which cannot see a landing.
 
-Every source SHALL be a `Driver`, a `State`, or a joint coordinate a
-`rate=` relation drives, read as the position that relation gives it; the
+Every source SHALL be a `Driver`, a `State`, or a joint coordinate, read as
+where the part stands whatever places it: a `rate=` relation, a law, a play,
+a mate, or several of them one after the other; the
 same `&` group grammar applies, flat and left-associative, with the same
 missing-parentheses refusal. A port or a derived coordinate named as a source
-SHALL be refused at class definition, by name, saying to name the drivers and
-states the port follows, and a joint coordinate no `rate=` relation drives
-SHALL be refused by name likewise. A source group MAY name a target of the same
+SHALL be refused at class definition, by name, saying to name the joint it
+moves, or the drivers and states it follows. A source group MAY name a target of the same
 relation: that is a READ of that target's value, and it SHALL be handed to
 both factories in the position the group writes it.
 
@@ -988,6 +988,15 @@ state.
   written order, both factories are called once at realization, and each
   returned callable receives the shaft's position first and the state's
   value second
+
+#### Scenario: An event reads a part a law places
+
+- **WHEN** a class body states `(screw & kept).drives(carriage.travel,
+  law=lead)` and
+  `(carriage.travel & kept).commits(kept, at=past_stop, law=caught_at)`
+- **THEN** the class carries that committing relation with two sources in
+  written order, and each returned callable receives where the carriage
+  stands first and the state's value second
 
 #### Scenario: A body that names the module time, and the group refuses it
 

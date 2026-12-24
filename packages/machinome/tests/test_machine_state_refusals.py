@@ -178,17 +178,16 @@ class CommitDeclarationRefusalTest(TestCase):
         self.assertIn('readout', message)
         self.assertIn('drivers and states', message)
 
-    def test_a_joint_coordinate_source_is_refused(self):
-        with self.assertRaises(TypeError) as caught:
-            class Jointed(AssemblyNode):
-                spin = Revolute(axis=(0, 0, 1))
-                crank = Driver(default=0)
-                units = State(default=0)
+    def test_a_joint_coordinate_is_a_source(self):
+        """Where a part stands, whatever places it (`test_machine_placed`)."""
+        class Jointed(AssemblyNode):
+            spin = Revolute(axis=(0, 0, 1))
+            crank = Driver(default=0)
+            units = State(default=0)
 
-                (crank & spin).commits(units, at=strokes, law=one)
-        message = str(caught.exception)
-        self.assertIn('spin', message)
-        self.assertIn('drivers and states', message)
+            (crank & spin).commits(units, at=strokes, law=one)
+
+        self.assertEqual(len(Jointed._declared_commitments), 1)
 
     def test_a_commits_with_no_at_is_refused(self):
         with self.assertRaises(TypeError) as caught:

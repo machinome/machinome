@@ -60,7 +60,7 @@ from .solving import (JumpPlan, TooManyEvents, _CROSSING_TOLERANCE,
                       _published_plan, _shape_of, checked_expression,
                       far_side_of)
 from .refusals import named_signal_words
-from .solving import MachineError, _refuse_a_jump_in_a_side
+from .solving import MachineError, _is_jump, _refuse_a_jump_in_a_side
 
 
 #: The jump primitives an EVENT may be stated with. `%` is deliberately
@@ -219,8 +219,13 @@ class Committing:
         #: this names the input the request is on; it is set per request.
         self.coordinate = ', '.join(self.target_ids)
         self.read_ids = self.source_ids
-        #: Per source that is a motor's part, the motor.
+        #: Per source that is a motor's part, or whose place is reckoned
+        #: from one, the motor.
         self.parts = {}
+        #: Per source that is a part the tree's own laws place, where it
+        #: stands: an expression over the bank and the motors' parts, as
+        #: a graph and as a value.
+        self.placed = {}
         self.rated = frozenset()
         #: The level as the relation states it, before any motor's part
         #: is read through where it stands: what a message shows.
@@ -569,6 +574,8 @@ class Committing:
         values[input_id] = landing
         for identifier, motor in self.parts.items():
             values[identifier] = motor.closed_value.evaluate(values)
+        for identifier, (_graph, place) in self.placed.items():
+            values[identifier] = place.evaluate(values)
         arguments = [values[identifier] for identifier in self.source_ids]
         returned = self.law(*arguments)
         if len(self.target_ids) == 1:
@@ -658,12 +665,14 @@ def _two_answers(identifier, first, second, input_id, landing):
 ##############################################
 # Compiling a tree
 
-def compile_machine(root, drivers, states, instructions, motors=()):
+def compile_machine(root, drivers, states, instructions, motors=(),
+                    plays=()):
     """Every committing relation of `root`'s tree, compiled, with every
     refusal a TREE can state.
 
-    `motors` are the tree's compiled motors: a relation reading a part
-    one of them moves reads it through where the part stands.
+    `motors` and `plays` are the tree's compiled motors and plays: a
+    relation reading where a part stands reads it through the laws that
+    place it, down to the bank.
 
     A class body cannot see what the whole tree writes, nor what shape an
     `at` expression has once its sources are known, so the refusals here
@@ -714,8 +723,39 @@ def compile_machine(root, drivers, states, instructions, motors=()):
                     f'the machine at an event, never ramped to a value a '
                     f'declaration names.')
     parts = {motor.target: motor for motor in motors}
-    return tuple(_compiled(root, node, record, drivers, states, parts)
+    places = _Places(root, set(drivers) | set(states), motors, plays)
+    return tuple(_compiled(root, node, record, drivers, states, parts, places)
                  for node, record in records)
+
+
+class _Places:
+    """Where the parts of a tree stand, over the bank and the motors'
+    parts, for the events that read them: composed by `_Chains`, the first
+    time one asks."""
+
+    def __init__(self, root, bank, motors, plays):
+        self._root = root
+        self._bank = bank
+        self._motors = motors
+        self._plays = plays
+        self._chains = None
+
+    def of(self, end, identifier, refuse):
+        """Where the part `end` names stands, as a graph. Its remainders
+        are the floored ones the pose computes (`_floored_remainder`)."""
+        from machinome.motion.couplings import ResolvedEnd
+
+        if self._chains is None:
+            from .solving import qualified_coordinates
+
+            self._chains = _Chains(
+                self._root,
+                self._bank | {play.held_id for play in self._plays},
+                qualified_coordinates(self._root), self._plays,
+                motors=self._motors)
+        slot = ResolvedEnd(end.node, end.declaration, None).slot
+        return _floored_remainder(self._chains.of_slot(
+            slot, refuse, f"where '{identifier}' stands"))
 
 
 def _records_of(root, node=None, found=None):
@@ -751,32 +791,41 @@ def _identifier(root, end):
     return driver_id(instance_path(end.node, root), end.name)
 
 
-def _compiled(root, stated_by, record, drivers, states, motors=None):
+def _compiled(root, stated_by, record, drivers, states, motors, places):
     """One committing relation, compiled: its ids, its event level,
     its two callables and the assembly class that stated it."""
-    motors = motors or {}
     source_ids = tuple(_identifier(root, end) for end in record.sources)
     target_ids = tuple(_identifier(root, end) for end in record.targets)
 
     def refuse(detail):
         raise MachineError(f'{record.described()}: {detail}')
 
-    for identifier in source_ids:
-        if identifier in motors:
-            # A part a motor moves: read through where it stands.
-            continue
-        if identifier not in drivers and identifier not in states:
-            refuse(f"its source '{identifier}' is neither a declared "
-                   f'driver nor a declared state of this tree.')
+    placed = {}
+    for identifier, end in zip(source_ids, record.sources):
+        # A part a motor moves is read through where the motor carries
+        # it, and any other through the laws that place it.
+        if not (identifier in motors or identifier in drivers
+                or identifier in states):
+            graph = places.of(end, identifier, refuse)
+            placed[identifier] = (graph, GraphValue(graph))
     tokens = [symbol(identifier) for identifier in source_ids]
     primitive, level = _event_level(record, tokens, refuse)
     law, law_graphs = _checked_law(record, tokens, target_ids, refuse)
-    parts = {identifier: motors[identifier] for identifier in source_ids
-             if identifier in motors}
     shown = level
     read_ids, rated = source_ids, frozenset()
+    if placed:
+        level = _substituted(as_node(level), {
+            identifier: graph for identifier, (graph, _value)
+            in placed.items()})
+        read_ids = tuple(sorted(
+            {identifier for identifier in source_ids
+             if identifier not in placed} | free_names(level)))
+    named = set(read_ids).union(source_ids, *(
+        free_names(graph) for graph, _value in placed.values()))
+    parts = {identifier: motor for identifier, motor in motors.items()
+             if identifier in named}
     if parts:
-        level, read_ids, rated = _through_motors(level, source_ids, parts,
+        level, read_ids, rated = _through_motors(level, read_ids, parts,
                                                  drivers, refuse)
     jumps = {}
     for identifier in read_ids:
@@ -790,7 +839,8 @@ def _compiled(root, stated_by, record, drivers, states, motors=None):
         shape = _shape_of(_standing_except(level, identifier))
         if shape is None:
             refuse(f"its event level curves as '{identifier}' moves: "
-                   f'{_curving(level, identifier)}. An event is '
+                   f'{_curving(level, identifier)}.'
+                   f'{_standing_where(placed, {identifier})} An event is '
                    f'SOLVED and never searched, so an event level must '
                    f'be affine in the moving driver, or kinked by abs, '
                    f'min or max over quantities that are. Restate the '
@@ -802,6 +852,13 @@ def _compiled(root, stated_by, record, drivers, states, motors=None):
         # cross anything, never fire, and sit in the model silently
         # doing nothing. Refused by name rather than left inert
         # (design section 5, added 2026-09-17).
+        if placed:
+            refuse(f'its event level reads '
+                   f'{", ".join(repr(identifier) for identifier in placed)}'
+                   f', and nothing a signal moves reaches it: a part no '
+                   f'input moves stands where it is between events. An '
+                   f'event is located on the motion of a DRIVER, so read a '
+                   f'part an input moves, or the input.')
         refuse("its event level moves with no declared driver: its "
                f"sources are {', '.join(source_ids)}, and every one of "
                f'them is a state, which is constant between events. An '
@@ -815,9 +872,24 @@ def _compiled(root, stated_by, record, drivers, states, motors=None):
     relation.stated_by = type(stated_by).__name__
     relation.read_ids = read_ids
     relation.parts = parts
+    relation.placed = placed
     relation.rated = rated
     relation.shown = shown
     return relation
+
+
+def _standing_where(placed, names):
+    """Where an event level reads moving names through the place of a
+    part, the sentence that says so."""
+    found = ''
+    for identifier, (graph, _value) in placed.items():
+        if free_names(graph) & names:
+            text = _text(graph)
+            if len(text) > 240:
+                text = text[:240] + '...'
+            found += (f" It reads '{identifier}', which its laws place at "
+                      f'{text}.')
+    return found
 
 
 def _through_motors(level, source_ids, parts, drivers, refuse):
@@ -842,9 +914,10 @@ def _through(relation, names):
     the sentence that says so."""
     found = [motor for motor in relation.parts.values()
              if motor.reads & names]
+    where = _standing_where(relation.placed, names)
     if not found:
-        return ''
-    return ' ' + ' '.join(
+        return where
+    return where + ' ' + ' '.join(
         f"It reads '{motor.target}', which the motor {motor.described} "
         f'moves at a rate reading {", ".join(sorted(motor.reads & names))}, '
         f'which would glide.'
@@ -1007,7 +1080,7 @@ def _curving(level, moving):
 
     names = []
     for node in postorder([level]):
-        if node.kind == 'call':
+        if node.kind == 'call' or _is_jump(node):
             names.append(node.op)
         elif node.kind == 'binop' and node.op in ('*', '/', '^'):
             names.append(node.op)
@@ -1256,13 +1329,15 @@ def _floored_remainder(graph):
     return replaced.get(root, root)
 
 
-def _through_parts(graph, parts):
-    """A commit law read through where every motor's part among its
-    sources stands, as its event level is: no published expression names
-    a part a motor moves, which the bank does not hold."""
-    if not parts or isinstance(graph, float):
+def _through_parts(graph, parts, placed):
+    """A commit law read through where every part among its sources
+    stands, as its event level is: no published expression names a part,
+    which the bank does not hold."""
+    if isinstance(graph, float) or not (parts or placed):
         return graph
-    return _substituted(as_node(graph), {
+    graph = _substituted(as_node(graph), {
+        identifier: place for identifier, (place, _value) in placed.items()})
+    return _substituted(graph, {
         identifier: motor.closed for identifier, motor in parts.items()})
 
 
@@ -1380,7 +1455,8 @@ class _Chains:
     never stop is a mistake in the model (design section 3).
     """
 
-    def __init__(self, root, bank, coordinates, plays=(), judging=False):
+    def __init__(self, root, bank, coordinates, plays=(), judging=False,
+                 motors=()):
         from machinome.motion.joints import declared_joints
         from machinome.motion.ports import get_coordinate
 
@@ -1396,6 +1472,10 @@ class _Chains:
         #: through the play's formula over its source's chain and the
         #: memory the play keeps in the bank.
         self.plays = {id(play.record): play for play in plays}
+        #: Every motor whose part ends a chain as a free NAME, by its
+        #: record: an event reads such a part through where the motor
+        #: carries it. A stop follows none, and gives none here.
+        self.motors = {id(motor.record): motor for motor in motors}
         self.slots = {}
         self.joints = {}
         for identifier, (node, name) in coordinates.items():
@@ -1449,6 +1529,10 @@ class _Chains:
             refuse(f'{what} is neither a declared input of this tree nor '
                    f'one of its joint coordinates, so the bank cannot '
                    f'reach it at all.')
+        return self._of_slot(slot, refuse, what, ())
+
+    def of_slot(self, slot, refuse, what):
+        """`of` for one coordinate's own slot."""
         return self._of_slot(slot, refuse, what, ())
 
     def _of_end(self, end, refuse, what, seen):
@@ -1525,6 +1609,9 @@ class _Chains:
     def _law(self, assembly, record, index, refuse, what, seen):
         described = (f'{record.described()}, stated by '
                      f'{type(assembly).__name__}')
+        motor = self.motors.get(id(record))
+        if motor is not None:
+            return _free(motor.target)
         if record.relation.rate is not None:
             detail = (f'{what} is moved by {described}, a motor. A stop '
                       f'halts the signals its level reads and never the '
@@ -2664,7 +2751,8 @@ class Machine:
         self._plays = _compiled_plays(node, drivers, taken | {
             name for motor in self._motors for name in motor.memory})
         self.relations = compile_machine(node, drivers, states, instructions,
-                                         motors=self._motors)
+                                         motors=self._motors,
+                                         plays=self._plays)
         # Every declared bound of the tree, compiled ONCE into a
         # constraint level over the bank, and the coordinates this
         # simulation therefore judges itself during a request (OpenSpec
@@ -3170,12 +3258,25 @@ class Machine:
             'stated_by': play.stated_by,
         }
 
+    def _published_sources(self, relation):
+        """The sources of one committing relation, in written order. In
+        the place of a part the tree's own laws place stand the inputs,
+        states and motors' parts its place is reckoned from, since the
+        document names no such part elsewhere."""
+        known = {*self.drivers, *self.states, *relation.parts}
+        found = {}
+        for identifier in relation.source_ids:
+            graph, _value = relation.placed.get(identifier, (None, None))
+            found.update(dict.fromkeys(
+                (identifier,) if graph is None
+                else sorted(free_names(graph) & known)))
+        return list(found)
+
     def _published_commit(self, relation):
         """One committing relation, as the document carries it.
 
-        `sources` is in WRITTEN ORDER, because that is the order the
-        law's positional arguments are in; a consumer reads them by
-        NAME anyway. `at` is ONE jump node and its LEVEL QUANTITY,
+        `sources` is in WRITTEN ORDER, a part the tree's laws place as
+        what it is reckoned from; a consumer reads them by NAME. `at` is ONE jump node and its LEVEL QUANTITY,
         whose surfaces and branch the published jump vocabulary already
         defines -- no key is added for them, exactly as the running
         document adds none. `law` is one expression per target, aligned
@@ -3195,11 +3296,12 @@ class Machine:
         to examine a relation that can never fire.
         """
         return {
-            'sources': list(relation.source_ids),
+            'sources': self._published_sources(relation),
             'targets': list(relation.target_ids),
             'at': {'primitive': relation.primitive,
                    'level': GraphValue(relation.level)},
-            'law': [_published_law(_through_parts(graph, relation.parts))
+            'law': [_published_law(_through_parts(graph, relation.parts,
+                                                  relation.placed))
                     for graph in relation.law_graphs],
             'shapes': {identifier: jump.shape
                        for identifier, jump
@@ -4348,6 +4450,7 @@ class _Capture(Committing):
         self.coordinate = motor.target
         self.read_ids = read_ids
         self.parts = {}
+        self.placed = {}
         self.rated = frozenset()
         self.stated_by = None
 

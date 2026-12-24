@@ -2077,19 +2077,18 @@ def _check_commitment_ends(commitment):
                 f"value, and the copies hold one each.")
         if _state_named(ref) is not None or isinstance(ref, DriverRef):
             continue
-        if _moved_by_a_motor(ref):
-            # A part a `rate=` relation of this body moves: where it
-            # stands is a closed form over the bank and the clock, which
-            # an event is located on as on any input.
+        if _names_a_joint(ref):
+            # Where a part stands: a motor's, or one the tree's own laws
+            # place. The simulation composes it over the bank, where the
+            # whole tree is known.
             continue
         raise TypeError(
             f"{commitment.described()}: the source '{ref.described()}' is "
-            f"neither a Driver nor a State. A committing relation reads "
-            f"the BANK -- the drivers and the states -- and nothing else: "
-            f"a port, a joint coordinate and a derived coordinate are "
-            f"computed from that bank on every pose, and locating an "
-            f"event on one would cost a pose per sample. Name the drivers "
-            f"and states the port follows.")
+            f"neither a Driver, a State nor a part's own joint. A committing "
+            f"relation reads the drivers, the states and where a part "
+            f"stands; a port and a derived coordinate are calculations on "
+            f"the way to a part. Name the joint they move, or the drivers "
+            f"and states they follow.")
 
 
 def declared_commitments(node_class):
@@ -2471,17 +2470,19 @@ def _motor_record(relation, instance):
     return record
 
 
-def _moved_by_a_motor(ref):
-    """Whether a `rate=` relation of the executing class body moves the
-    coordinate `ref` names."""
-    from machinome.node.declarative import _RELATIONS_KEY, executing_body
+def _names_a_joint(ref):
+    """Whether `ref` names a joint's coordinate, or a moving mate's: where
+    a part stands, and not a calculation on the way to it."""
+    from machinome.motion.joints import Joint
 
-    namespace = executing_body()
-    if namespace is None or not isinstance(ref, (PathRef, OwnRef)):
+    if not isinstance(ref, (PathRef, OwnRef)):
         return False
-    return any(getattr(relation, 'rate', None) is not None
-               and relation.driven == ref
-               for relation in namespace.get(_RELATIONS_KEY, ()))
+    declared = ref.declaration()
+    if (isinstance(declared, Joint)
+            or getattr(type(declared), 'mate_kind', None) == 'mate'):
+        return True
+    # One coordinate of a joint owning several, `chassis.pose.roll`.
+    return isinstance(declared, Port) and '.' in (declared.name or '')
 
 
 def coordinate_ref(value, role='end'):

@@ -509,7 +509,7 @@ class CoverageGuardTest(TestCase):
         missing = uncovered_features(self.without(
             'Regulator', 'Lift', 'ClockAlone', 'Joint', 'Bilinear', 'Cubic',
             'FastMotor', 'ReversibleEngine', 'MarbleCrank', 'OneTurnClutch',
-            'HalfNut'))
+            'HalfNut', 'GearTrain'))
         self.assertIn('an event located on the clock', missing)
         self.assertIn('a run refused for running backwards', missing)
         nothing = uncovered_features([])
@@ -540,13 +540,14 @@ class SignalInventoryTest(TestCase):
                       self.missing('Joint', 'Stroke', 'Product', 'Soroban',
                                    'LiftedLever', 'SeatedByTwo',
                                    'SummedSlide', 'LimitedByTwo',
-                                   'LimitedByProduct', *AT_ONE_INSTANT))
+                                   'LimitedByProduct', 'Carriage',
+                                   *AT_ONE_INSTANT))
 
     def test_an_event_landed_in_the_clock(self):
         self.assertIn('an event landed in the clock',
                       self.missing('Joint', 'Bilinear', 'Cubic',
                                    'ReversibleEngine', 'MarbleCrank',
-                                   'HalfNut'))
+                                   'HalfNut', 'Carriage', 'GearTrain'))
 
     def test_two_events_of_different_names_at_one_place(self):
         self.assertIn('an event landed in the clock at the place of one '
@@ -576,7 +577,7 @@ class SignalInventoryTest(TestCase):
         self.assertIn('a zero-duration signal admitted',
                       self.missing('Counter', 'SwitchMotor',
                                    'ReversibleEngine', 'MarbleCrank',
-                                   'Latches'))
+                                   'Latches', 'Geared'))
         self.assertIn('a zero-duration signal refused', self.missing('Teeth'))
 
     def test_a_run_of_zero_seconds(self):
@@ -587,7 +588,8 @@ class SignalInventoryTest(TestCase):
     def test_a_level_of_degree_two(self):
         self.assertIn('a level of degree two',
                       self.missing('Bilinear', 'Product', 'Cubic',
-                                   'ReversibleEngine', 'LimitedByProduct'))
+                                   'ReversibleEngine', 'LimitedByProduct',
+                                   'GearTrain'))
 
     def test_a_level_of_degree_three_refused(self):
         self.assertIn('a level of degree three refused when signalled',
@@ -617,7 +619,8 @@ class MemoryInventoryTest(TestCase):
                       self.missing('FastMotor', 'ReversibleEngine',
                                    'MarbleCrank', 'Regulator', 'Lift',
                                    'ClockAlone', 'Joint', 'Bilinear',
-                                   'Cubic', 'OneTurnClutch', 'HalfNut'))
+                                   'Cubic', 'OneTurnClutch', 'HalfNut',
+                                   'GearTrain'))
 
     def test_a_motor_standing_still_again(self):
         self.assertIn('a motor standing still again where it stopped',

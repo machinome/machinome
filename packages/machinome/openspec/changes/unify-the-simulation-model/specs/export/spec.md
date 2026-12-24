@@ -1337,16 +1337,19 @@ qualified ids IN WRITTEN ORDER, `description` — the relation AS WRITTEN — an
 reader can find in the model. Every id in `sources` SHALL be a key of
 `drivers`, a key of `states`, the published clock, or the `coordinate` of a
 `rates` entry, a part a motor moves; every id in `targets` SHALL be a key
-of `states`. Every expression the entry publishes SHALL read such a part
-through where the motor stands, so that no published expression names a
-part.
+of `states`. In the place of a source that is a part other laws place,
+`sources` SHALL carry what its place is reckoned from — those ids, once each —
+since the document names no such part elsewhere. Every expression the entry
+publishes SHALL read a part through where it stands, so that no published
+expression names a part.
 
 `at` SHALL carry `primitive` — `floor`, `ceil`, `sign`, or one of the six
 comparisons — and `level`, the expression of the LEVEL QUANTITY whose surfaces
-that primitive crosses. The level SHALL carry no jump node inside it, one
-event being ONE surface family. A remainder SHALL NOT appear as an event
-primitive, nor anywhere within a level: a remainder IS a jump, and a level
-carries none. The SURFACES of a primitive and the BRANCH it reads on a piece are
+that primitive crosses. The level SHALL carry no jump node that a moving name
+enters, one event being ONE surface family: a jump inside it, in the law of a
+part it reads, is constant between events, and `shapes` classifies the level
+with it standing. A remainder SHALL NOT appear as an event
+primitive. The SURFACES of a primitive and the BRANCH it reads on a piece are
 the ones the published jump vocabulary already defines and SHALL NOT be
 published again.
 

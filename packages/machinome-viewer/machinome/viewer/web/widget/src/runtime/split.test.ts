@@ -110,7 +110,7 @@ describe('a run split into several where NO constraint binds', () => {
       'EndpointRelease', 'Counter', 'KinkedCounter', 'Register', 'Clearer',
       'SamePair', 'SwappedPair', 'UlpPair', 'Strict', 'NonStrict', 'Scaled',
       'Rounded', 'JumpsOnly', 'Ceiling', 'Signed', 'Conflict', 'Teeth',
-      'LandingOrder',
+      'LandingOrder', 'Carriage', 'Geared',
     ]);
   });
 

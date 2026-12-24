@@ -1254,9 +1254,8 @@ rate has carried. A rate law MAY read the driven part itself among its
 sources, and SHALL read it only to SWITCH — inside a comparison, a `floor`,
 a `ceil` or a `sign`; a position law SHALL NOT read it. A rate law SHALL
 read declared inputs, declared states and its own part, and nothing else.
-A committing relation MAY name among its sources a part a `rate=` relation
-stated earlier in the same class body moves, and SHALL then read where the
-part stands at the event.
+A committing relation MAY name such a part among its sources, and SHALL then
+read where the part stands at the event.
 
 Between two captures the part SHALL stand at
 `position + carried + (time - since) * (rate_then + rate_now) / 2`, which is
@@ -2423,13 +2422,27 @@ record. It SHALL be available on every machine.
 in order. Every target SHALL be a `State`; anything else SHALL be refused at
 class definition naming what it is instead.
 
-Every source SHALL be a `Driver`, a `State`, or a joint coordinate a `rate=`
-relation drives, whose value moves with the clock as that relation states. A
+Every source SHALL be a `Driver`, a `State`, or a joint coordinate, whose
+value is where the part stands. A part a `rate=` relation moves is read as
+that relation carries it. Any other is read through the laws that place it,
+composed down to the inputs, the states, the clock's motors and the plays'
+memory exactly as a stop composes the coordinate it stops, so an event and
+the pose SHALL agree on where the part stands. A
 port or a derived coordinate named as a source SHALL be refused at class
-definition, by name, saying to name the drivers and states the port follows;
-a joint coordinate that no `rate=` relation drives SHALL be refused at
-simulation construction, by name, with the same message. A source group MAY
+definition, by name, saying to name the joint it moves, or the drivers and
+states it follows. A source group MAY
 name a target of the same relation, which is a READ of that target's value.
+
+An event SHALL be located on the level so composed under the rule every event
+level obeys: straight, or kinked, in each input that moves it. A part whose
+place curves, or jumps, in an input its event level reads it through SHALL be
+refused at simulation construction, by name, saying which part, where its
+laws place it and which input. A jump in a law that no input enters is
+constant between events and SHALL be admitted. The law a relation COMMITS by
+is evaluated at the event and never located, so it MAY read a part whose
+place curves. A part the model positions by its own code, and a level that
+nothing a signal moves reaches, SHALL each be refused at simulation
+construction, by name.
 
 `at` and `law` SHALL both follow the existing law-factory protocol: each is a
 callable of two arguments, called exactly ONCE at realization with the
@@ -2468,6 +2481,30 @@ divide a scaled value by its scale a second time. A target declaring
 `dtype=int` SHALL take the nearest whole native unit of the returned value,
 rounded ONCE, at the commit; a target declaring a `scale` and no `dtype`
 SHALL take the returned value unchanged.
+
+#### Scenario: An event reads where a part stands
+
+- **WHEN** a screw and a hand move a carriage by
+  `(screw & hand & kept).drives(carriage.travel, law=lead)`, one event reads
+  `carriage.travel` and, on a second machine, the same event is written over
+  `screw`, `hand` and `kept` with the law repeated, and both are sent the
+  same signals, the two inputs moving together
+- **THEN** the two machines report the same events, at the same instants and
+  with the same values, to the last digit
+
+#### Scenario: A gear after a motor is read
+
+- **WHEN** a motor turns a shaft at 90 degrees a second, the shaft drives a
+  gear by a ratio of a half, and an event counts the gear's whole turns
+- **THEN** the events are landed in the clock at eight and at sixteen seconds
+
+#### Scenario: A part whose place curves is refused in a level and read in a law
+
+- **WHEN** a crank places a slide by a cosine, and one event is located on
+  `slide.travel` while another, located on a button, writes `slide.travel`
+- **THEN** the first is refused at simulation construction, naming
+  `slide.travel`, where its law places it and the crank, and the second
+  writes exactly where the slide stands
 
 #### Scenario: A grouped source commits two states
 
