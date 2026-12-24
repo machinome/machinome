@@ -62,8 +62,9 @@ CALCULATOR_FILE = TESTS / 'machine_project' / 'calculator.py'
 #: and again when the fixtures' folder became `tests/machine_project/`,
 #: which the document names in its model paths and its identity reads.
 #: Taken again when every document became the one form, version 17
-#: with its `machine` object and no `animation`.
-P4_SHA256 = '20ab7123e20aee15f94edeb32194917eadd45bfca045d0cc564031b9a7fb4e43'
+#: with its `machine` object and no `animation`, and at version 18, which
+#: changed the number alone.
+P4_SHA256 = '97f5e4dfbd63a1e511a3826e683b9de0514467402ba1acc4094ac493927e1772'
 
 DIGITS = ('w3.digit', 'w2.digit', 'w1.digit', 'w0.digit')
 
@@ -490,7 +491,7 @@ class PublicationTest(_Scratch):
         for name in app.values():
             self.assertTrue((self.build_dir / name).is_file(), name)
         # Additive: the version is the model with a `State`'s own.
-        self.assertEqual(document['version'], 17)
+        self.assertEqual(document['version'], 18)
         # The body's last key, ahead of what the producer adds.
         self.assertEqual(list(document)[-3:], ['app', 'root', 'pieces'])
 

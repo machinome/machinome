@@ -29,6 +29,7 @@ from .pieces import PieceInventory
 from machinome._artifact import ArtifactChanged, VERDICT_STORE_DIRECTORY
 from machinome import currency
 from machinome.node.base import StlRenderStart
+from machinome.node.figure import bends, skin_is_current
 from machinome.source_generation import (SourceChanged, current_phase)
 from machinome import viewer as viewers
 from machinome.manifest import reference_origin
@@ -800,6 +801,8 @@ class Builder(FileSystemEventHandler):
                 graph_values=True,
                 marking_path=lambda rigid_node, artifact: os.path.relpath(
                     artifact, self.build_dir),
+                skin_path=lambda part, artifact: os.path.relpath(
+                    artifact, self.build_dir),
             )
             drivers = drivers_table(declarations)
             events = instructions_table(instructions)
@@ -863,9 +866,12 @@ class Builder(FileSystemEventHandler):
         return self._artifacts_are_current()
 
     def _artifacts_are_current(self):
-        """Whether every rigid artifact in the loaded tree is current."""
+        """Whether every artifact the document names of the loaded tree is
+        current."""
 
         def current(node):
+            if bends(node) and not skin_is_current(node):
+                return False
             if node.rigid and not node._up_to_date(
                     node.stl_file):
                 return False
@@ -915,6 +921,10 @@ class Builder(FileSystemEventHandler):
             # is.
             for marking in node.get('markings', []):
                 referenced.add(os.path.normpath(marking['model']))
+            # The geometry of a figure's part is spared the same way: no
+            # node keeps it, since parts over one object share it.
+            if 'skin' in node:
+                referenced.add(os.path.normpath(node['skin']['model']))
             for child in node.get('children', []):
                 collect(child)
 

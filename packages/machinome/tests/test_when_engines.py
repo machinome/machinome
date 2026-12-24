@@ -289,7 +289,7 @@ class VersionTest(BaseNodeTest):
 
     def test_a_posed_placement_chosen_by_a_driver(self):
         result = published_of(Placed)
-        self.assertEqual(result['version'], 17)
+        self.assertEqual(result['version'], 18)
         self.assertNotIn('program', result)
         self.assertIn('machine', result)
         operation = result['root']['children'][0]['operations'][0]
@@ -305,7 +305,7 @@ class VersionTest(BaseNodeTest):
         for cls in (Lamp, Bench):
             with self.subTest(kind=cls.__name__):
                 result = published_of(cls)
-                self.assertEqual(result['version'], 17)
+                self.assertEqual(result['version'], 18)
                 self.assertNotIn('program', result)
                 self.assertIn('machine', result)
 
@@ -314,8 +314,8 @@ class VersionTest(BaseNodeTest):
 
         idiom = published_of(IdiomLamp)
         written = published_of(Lamp)
-        self.assertEqual(idiom['version'], 17)
-        self.assertEqual(written['version'], 17)
+        self.assertEqual(idiom['version'], 18)
+        self.assertEqual(written['version'], 18)
         self.assertEqual(written['root']['children'][0]['color'],
                          idiom['root']['children'][0]['color'])
         self.assertEqual(set(written['root']['children'][0]['color']),

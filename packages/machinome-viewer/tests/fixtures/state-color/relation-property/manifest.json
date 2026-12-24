@@ -1,6 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 17,
+  "version": 18,
   "drivers": {
     "powered": {
       "default": 0.0,
@@ -32,14 +32,14 @@
     "name": "PropertyPosed",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1797866043.921257,
+    "mtime": 1798111703.9475658,
     "operations": [],
     "children": [
       {
         "name": "source",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1797866043.921257,
+        "mtime": 1798111703.9475658,
         "operations": [],
         "children": []
       },
@@ -47,7 +47,7 @@
         "name": "lamps",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1797866043.921257,
+        "mtime": 1798111703.9475658,
         "operations": [],
         "children": [
           {
@@ -58,7 +58,7 @@
               "on": "#ffd978",
               "off": "#e5dfce"
             },
-            "mtime": 1797866043.921257,
+            "mtime": 1798111703.9475658,
             "operations": [],
             "model": "models/color_project/model-ObservedGlass-cd6c95724b92.stl",
             "piece": "64d3c619575c"
@@ -88,7 +88,7 @@
     }
   ],
   "source": {
-    "revision": "02cc0644095b0fc3229d52c3fb002803a9d4c320",
+    "revision": "e9472c3b2c8218bd0a6ec7b2f17abb770f334b0a",
     "dirty": true
   }
 }

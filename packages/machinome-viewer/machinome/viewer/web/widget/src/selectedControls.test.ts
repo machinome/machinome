@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as controls from './partControls';
 import type { Manifest, RawOperation } from './types';
 
-// The joints of a document of the one form (version 17) are posed by the
+// The joints of a document of the one form (version 18) are posed by the
 // INPUTS their controls name, through the published ratio: a coordinate
 // is named by its part's path, and no expression reads that name.
 const rotation: RawOperation[] = [
@@ -26,7 +26,7 @@ const slide = {
 function document(table: object = { turn, slide },
                   operations: RawOperation[] = [...rotation, translation]): Manifest {
   return {
-    version: 17, controls: table, drivers: { rotation: {}, lift: {} },
+    version: 18, controls: table, drivers: { rotation: {}, lift: {} },
     instructions: { crank: { by: { rotation: 1 }, duration: 1 } },
     root: { name: 'root', operations: [], children: [{
       name: 'body', operations, children: [{ name: 'knob', operations: [] }],

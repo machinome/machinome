@@ -27,7 +27,7 @@ def main():
                       ('publication-unsafe', lambda: PublicationChoice(unsafe=True))):
         node = cls(); bind_declared_defaults(node)
         result = export_node(node, str(destination / name), widget=False)
-        assert result['version'] == 17
+        assert result['version'] == 18
         document = destination / name / 'manifest.json'
         receipt['documents'][name] = {'machine_identity': result['machine']['identity'],
             'sha256': hashlib.sha256(document.read_bytes()).hexdigest(),

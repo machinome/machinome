@@ -52,9 +52,8 @@ import type {
   PanelOutcome, FollowedInput, Following,
 } from './panelControls';
 import { evaluatesTech, knownTechnologies, specRefusal } from './flexible';
-import {
-  AssemblyNode, AssemblyPath, LayerScope, WidgetTree, operationsMatrix,
-} from './tree';
+import { operationsMatrix } from './operations';
+import { AssemblyNode, AssemblyPath, LayerScope, WidgetTree } from './tree';
 import {
   Manifest, ManifestDriver, ManifestInstruction, ManifestLayer, ManifestNode,
 } from './types';
@@ -2717,24 +2716,19 @@ export function turnedBy(from: Point, to: Point, pivot: Point): number {
 
 
 function visibleBounds(root: THREE.Object3D): THREE.Box3 {
-  const bounds = new THREE.Box3();
+  const meshes: THREE.Mesh[] = [];
   root.updateWorldMatrix(true, true);
   const visit = (object: THREE.Object3D) => {
     if (!object.visible) {
       return;
     }
     if (object instanceof THREE.Mesh) {
-      if (object.geometry.boundingBox === null) {
-        object.geometry.computeBoundingBox();
-      }
-      if (object.geometry.boundingBox !== null) {
-        bounds.union(object.geometry.boundingBox.clone().applyMatrix4(object.matrixWorld));
-      }
+      meshes.push(object);
     }
     object.children.forEach(visit);
   };
   visit(root);
-  return bounds;
+  return worldBounds(meshes);
 }
 
 // Every schema version this viewer renders. The producer emits the
@@ -2807,6 +2801,72 @@ export interface LoadedDocument {
  * which means the declaration did nothing"), so a shorthand, a name or a
  * number is a producer bug rather than a value to guess at. */
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+/** Refuse a figure this viewer cannot read, by name (OpenSpec
+ * `draw-a-figure`, design Decision 7): the bones of every node under
+ * `node`, and every `skin`, which stands only on a part directly under a
+ * node with bones, as the part's one shape. A bone names the one it is
+ * attached to by its place in the list, always an earlier one, so the
+ * motions are found in one pass down it.
+ *
+ * What a turn reads is judged with every other expression of the document,
+ * and whether a file is of these bones when it arrives. */
+export function assertFigures(node: ManifestNode, sourceUrl: string, inFigure = false): void {
+  const { bones, skin } = node as { bones?: unknown; skin?: unknown };
+  const refuse = (reason: string): never => {
+    throw new Error(
+      `${sourceUrl} carries the node "${node.name}", whose ${reason}. `
+      + 'Refusing the document rather than drawing a body bent as the '
+      + 'document never said.',
+    );
+  };
+  if (bones !== undefined) {
+    if (!Array.isArray(bones)) refuse('"bones" is not a list');
+    const seen = new Set<string>();
+    (bones as unknown[]).forEach((entry, index) => {
+      if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+        refuse(`bone at index ${index} is not an object`);
+      }
+      const { name, head, parent, turns } = entry as Record<string, unknown>;
+      if (typeof name !== 'string' || name === '') {
+        refuse(`bone at index ${index} declares no name`);
+      }
+      if (seen.has(name as string)) refuse(`bones declare the name "${name}" twice`);
+      seen.add(name as string);
+      if (!isPoint(head)) {
+        refuse(`bone "${name}" has the head ${JSON.stringify(head)}, which is not three finite numbers`);
+      }
+      if (parent !== undefined
+          && !(Number.isInteger(parent) && (parent as number) >= 0 && (parent as number) < index)) {
+        refuse(`bone "${name}" has the parent ${JSON.stringify(parent)}, which is not the place of an `
+               + 'earlier bone of the list');
+      }
+      if (turns !== undefined && !Array.isArray(turns)) {
+        refuse(`bone "${name}" has turns that are not a list`);
+      }
+      ((turns ?? []) as unknown[]).forEach((turn, at) => {
+        if (!Array.isArray(turn) || turn.length !== 3 || turn[0] !== 'r'
+            || typeof turn[1] !== 'string' || !isPoint(turn[2])) {
+          refuse(`bone "${name}" has the turn ${at}, ${JSON.stringify(turn)}, which is not a rotation `
+                 + 'about three finite numbers');
+        }
+      });
+    });
+  }
+  if (skin !== undefined) {
+    if (!inFigure) refuse('"skin" is not directly under a figure');
+    for (const other of ['model', 'flexible', 'markings', 'children'] as const) {
+      if (node[other] !== undefined) refuse(`"skin" stands beside a "${other}"`);
+    }
+    const file = (skin as { model?: unknown } | null)?.model;
+    if (typeof file !== 'string' || file === '') refuse('"skin" names no file');
+  }
+  (node.children ?? []).forEach((child) => assertFigures(child, sourceUrl, bones !== undefined));
+}
+
+function isPoint(value: unknown): boolean {
+  return Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
+}
 
 /** Refuse a `markings` list this viewer cannot read, by name (OpenSpec
  * `draw-what-a-part-carries`, design D6).
@@ -3081,6 +3141,9 @@ function assertRenderableScoped(document: Manifest,
   // 3): a host that suppresses the chrome gets no app, and the same
   // refusal of a malformed record.
   assertApp(document, sourceUrl);
+  // Every figure's shape, before the machine is read: which part each input
+  // places is found from the turns of its bones too.
+  assertFigures(document.root, sourceUrl);
 
   // Built and validated FIRST (D7): a malformed table -- a bad shape, a
   // duplicate name, a forward-only violation, a name colliding with a
@@ -3130,16 +3193,18 @@ function assertRenderableScoped(document: Manifest,
       'is malformed: export the model again with a current machinome.');
   };
   let inspect: ReturnType<typeof validationProfileInspector> | undefined;
-  const note = (expression: string) => {
+  const undeclared = (expression: string): string[] => {
     inspect ??= validationProfileInspector(table.roots());
     const profileCall = inspect(prepare(expression));
     if (profileCall) {
       throw new Error(`${sourceUrl} uses profileOverlap outside a numeric Bound.`);
     }
-    for (const name of table.closure(freeVariables(expression))) {
-      if (name === TIME_ID) refuseTimeline(expression);
-      if (!declared.has(name)) missing.add(name);
-    }
+    const names = [...table.closure(freeVariables(expression))];
+    if (names.includes(TIME_ID)) refuseTimeline(expression);
+    return names.filter((name) => !declared.has(name));
+  };
+  const note = (expression: string) => {
+    undeclared(expression).forEach((name) => missing.add(name));
   };
 
   assertLayers(document, sourceUrl);
@@ -3160,6 +3225,18 @@ function assertRenderableScoped(document: Manifest,
         ? [operation[1]] : operation[1];
       for (const expression of expressions) {
         note(expression);
+      }
+    }
+    for (const { name, turns } of node.bones ?? []) {
+      for (const [, angle] of turns ?? []) {
+        const names = undeclared(angle);
+        if (names.length > 0) {
+          throw new Error(
+            `${sourceUrl} carries the node "${node.name}", whose bone "${name}" turns by an ` +
+            `expression naming undeclared drivers (${names.sort().join(', ')}). The document is ` +
+            'malformed: refusing it rather than rendering a wrong pose.',
+          );
+        }
       }
     }
     if (node.flexible) {

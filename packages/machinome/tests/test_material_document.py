@@ -143,7 +143,7 @@ class LookTableTest(TestCase):
         self.assertEqual(lens['off'], look('#eef3f2', 0.0, 0.5, 1.0))
 
     def test_the_document_is_version_16_and_posed(self):
-        self.assertEqual(self.document['version'], 17)
+        self.assertEqual(self.document['version'], 18)
         self.assertNotIn('program', self.document)
         self.assertIn('machine', self.document)
         json.dumps(self.document)
@@ -373,19 +373,19 @@ class VersionTest(TestCase):
         for cls in (cabin.Cabin, cabin.CountingCabin):
             with self.subTest(root=cls.__name__):
                 published = self.published(cls)
-                self.assertEqual(published['version'], 17)
+                self.assertEqual(published['version'], 18)
                 self.assertNotIn('program', published)
                 self.assertIn('machine', published)
 
     def test_a_look_beside_a_conditional(self):
-        self.assertEqual(self.published(SlidingTwoColours)['version'], 17)
-        self.assertEqual(self.published(SlidingCabin)['version'], 17)
+        self.assertEqual(self.published(SlidingTwoColours)['version'], 18)
+        self.assertEqual(self.published(SlidingCabin)['version'], 18)
 
     def test_two_colours_alone_are_version_14_with_color_whens_bytes(self):
         written = self.published(TwoColours)
         deprecated = self.published(TwoStrings)
-        self.assertEqual(written['version'], 17)
-        self.assertEqual(deprecated['version'], 17)
+        self.assertEqual(written['version'], 18)
+        self.assertEqual(deprecated['version'], 18)
         for key in ('root', 'bindings', 'drivers'):
             with self.subTest(key=key):
                 if key == 'root':
@@ -401,20 +401,20 @@ class VersionTest(TestCase):
         published = self.published(ClearLens)
         glass = published['root']['children'][0]['color']
         self.assertEqual(glass['off'], look('#ffffff', 0.0, 0.5, 1.0))
-        self.assertEqual(published['version'], 17)
+        self.assertEqual(published['version'], 18)
 
     def test_a_choice_whose_first_side_alone_is_a_look_is_16(self):
         published = self.published(LitLens)
         glass = published['root']['children'][0]['color']
         self.assertEqual(glass['on'], look('#ffffff', 0.0, 0.5, 1.0))
         self.assertEqual(glass['off'], '#b4b1a4')
-        self.assertEqual(published['version'], 17)
+        self.assertEqual(published['version'], 18)
 
     def test_one_look_chosen_by_nothing_is_16(self):
         published = self.published(OnePane)
         self.assertEqual(published['root']['children'][0]['color'],
                          GLASS_LOOK)
-        self.assertEqual(published['version'], 17)
+        self.assertEqual(published['version'], 18)
 
     def test_a_colours_condition_shares_the_documents_bindings(self):
         # The condition is published through the binding table the
@@ -451,8 +451,8 @@ class VersionTest(TestCase):
 
 #: The SHA-256 of each producer fixture's manifest, `mtime` and `source`
 #: neutralised, as commit `6d5e467a` holds it: the one simulation model
-#: alone, before a coat or a sheen was published. A document with no coat
-#: and no sheen keeps its bytes.
+#: alone, at version 17, before a coat or a sheen was published. A document
+#: with no coat, no sheen and no figure keeps its bytes but for its version.
 RECORDED = {
     'state-color/posed':
         'e677f9d77c6f57054702f826d2e6eef95e5215aa070b5d5224ba53d99ec9384a',
@@ -485,7 +485,8 @@ class FixtureIdentityTest(TestCase):
     """The colour, conditional and materials fixtures, which publish no
     coat and no sheen, keep their bytes: those the one simulation model
     alone publishes, committed and recorded at `6d5e467a`, `mtime` and
-    `source` aside, which record the machine and the checkout."""
+    `source` aside, which record the machine and the checkout, and the
+    version, 17 there."""
 
     @classmethod
     def setUpClass(cls):
@@ -522,8 +523,9 @@ class FixtureIdentityTest(TestCase):
                     published,
                     neutral((VIEWER_FIXTURES / fixtures / name
                              / 'manifest.json').read_bytes()))
+                at_17 = published.replace('"version": 18', '"version": 17', 1)
                 self.assertEqual(
-                    hashlib.sha256(published.encode()).hexdigest(),
+                    hashlib.sha256(at_17.encode()).hexdigest(),
                     RECORDED[f'{fixtures}/{name}'])
                 self.assertEqual(
                     {str(path.relative_to(folder)):
@@ -538,19 +540,19 @@ class FixtureIdentityTest(TestCase):
         self.check('state-color', dict(zip(COLOR_NAMES, (
             Posed, Powered, Stated, InvalidStated, PropertyPosed,
             StatedColor, lambda: PublicationChoice(unsafe=False),
-            lambda: PublicationChoice(unsafe=True)))), 17)
+            lambda: PublicationChoice(unsafe=True)))), 18)
 
     def test_the_conditional_fixtures(self):
         # The lamp's marker read the animation time, which no model reads
         # now: its document changed with it, and the viewer's committed
         # copy is regenerated with the viewer's one form.
         from .when_project.model import Bench
-        self.check('conditional', {'bench': Bench}, 17)
+        self.check('conditional', {'bench': Bench}, 18)
 
     def test_the_materials_fixtures(self):
         self.check('materials', {'posed': cabin.Cabin,
                                  'counting': cabin.CountingCabin,
-                                 'pressing': cabin.PressingCabin}, 17)
+                                 'pressing': cabin.PressingCabin}, 18)
 
 
 ##############################################
@@ -658,7 +660,7 @@ class CoatAndSheenTableTest(TestCase):
                 self.assertEqual(list(self.colour(path)), keys)
 
     def test_the_document_is_version_17_with_its_machine(self):
-        self.assertEqual(self.document['version'], 17)
+        self.assertEqual(self.document['version'], 18)
         self.assertNotIn('program', self.document)
         self.assertIn('machine', self.document)
         json.dumps(self.document)
@@ -738,7 +740,7 @@ class Lacquered(Solid2Node):
 
 
 class CoatDocumentTest(TestCase):
-    """A coat or a sheen in a document of the one form: version 17 with a
+    """A coat or a sheen in a document of the one form: version 18 with a
     `machine` block, alone, beside a conditional or on one side of a
     choice, and the side a numeric snapshot chooses."""
 
@@ -769,7 +771,7 @@ class CoatDocumentTest(TestCase):
         for cls in (model.Showroom, model.CountingShowroom):
             with self.subTest(root=cls.__name__):
                 document_ = published(cls)
-                self.assertEqual(document_['version'], 17)
+                self.assertEqual(document_['version'], 18)
                 self.assertNotIn('program', document_)
                 self.assertIn('machine', document_)
 
@@ -777,13 +779,13 @@ class CoatDocumentTest(TestCase):
         model = showroom()
         for surface in (model.LACQUER, model.VELVET, model.SATIN):
             with self.subTest(surface=surface.name):
-                self.assertEqual(self.alone(surface)['version'], 17)
+                self.assertEqual(self.alone(surface)['version'], 18)
 
     def test_a_coat_beside_a_conditional(self):
         sliding = self.alone(showroom().LACQUER, sliding=True)
-        self.assertEqual(sliding['version'], 17)
+        self.assertEqual(sliding['version'], 18)
         self.assertEqual(self.alone(showroom().MATT, sliding=True)['version'],
-                         17)
+                         18)
 
     def test_a_choice_with_one_coated_side(self):
         model = showroom()
@@ -792,7 +794,7 @@ class CoatDocumentTest(TestCase):
                         (model.FELT, model.VELVET),
                         (Color('#ffe684'), model.LACQUER)):
             with self.subTest(on=on.name, off=off.name):
-                self.assertEqual(self.chosen(on, off)['version'], 17)
+                self.assertEqual(self.chosen(on, off)['version'], 18)
 
     def test_a_numeric_snapshot_publishes_the_chosen_layer(self):
         node = showroom().Showroom()

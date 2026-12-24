@@ -1,0 +1,34 @@
+{
+  "producer": "machinome.core.export.export_node(widget=False)",
+  "source": "packages/machinome/tests/blend_project/workshop.py",
+  "document": {
+    "version": 18,
+    "sha256": "3519290774677b1824f6af3bbf64e40c21c3c136f6c133aef87db1c29c150825",
+    "models": {
+      "models/blend_project/figure-42d5f16edf5f.skin": "384e204199908683e8d65fc46a7af26c4471b6bdd9ca1ffdcaab190b78461e2d",
+      "models/blend_project/figure-faaa4f6b4000.skin": "d04403e3b57f3dcea81ab9c3ff3a96347f997e4515a210ef19ed3d5497261d73",
+      "models/blend_project/workshop-Grindstone-5c6d854cbd02.stl": "8e00b5d8cbef36296437c42898d2e8d435a0f775e89344ae00ae371b9250b3eb"
+    }
+  },
+  "posed": "fbb99ffbce282637a671c1bf36585010d98def6dc75495a6f5ed4c7d7311adf6",
+  "blend": {
+    "file": "figure.blend",
+    "blender": "Blender 4.0.2",
+    "sha256": "b1b1f903c48d638393e6ac1d4922bf1a5a53ccc47d5239c7736090ccac81c018"
+  },
+  "sources": {
+    "packages/machinome/tests/blend_fixtures.py": "d36c6b535645b34f150255ad0ffadc7a2fc4acb8e6ca43ac6306691072e85043",
+    "packages/machinome/tests/blend_project/figures.py": "a6ba08efa853f5895fb9668d847c7a3693cae3d2f71628655ec453e9022ef288",
+    "packages/machinome/tests/blend_project/workshop.py": "0af36a9a13f519a5973da33e2e400d4f49d6801fae29e68b64bf7040fba45522",
+    "packages/machinome/tests/blend_project/export_fixtures.py": "da21bb00f636b6b8dc9376d515542dd8c22a0548722a616bebce15df81401e95",
+    "packages/machinome/machinome/node/figure.py": "473c644304b9c1bc17fb3153c215e1e5028a28d2c136d20b9c74634fbb630613",
+    "packages/machinome/machinome/core/serializer.py": "016a167522d5df740eda7c710f58eacb2914a7738139e37fe15bfe6c7d8d21f8",
+    "packages/machinome-node-blender/machinome/node/blender/__init__.py": "5ca84b60119484776b2fbfa08668c9c8b33b337627827dd42fc0eba1da8ba421",
+    "packages/machinome-node-blender/machinome/node/blender/worker.py": "ea6edf6895454ad858cd1de5eec330520ce262dabe0496e614e766ba38bb5274",
+    "uv.lock": "d6a2a6220f1e44333e77fb77100cb1abf8034985b8bdc7a7d6f31ff33e21481c"
+  },
+  "runtime": {
+    "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+    "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39"
+  }
+}

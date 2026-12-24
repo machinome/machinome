@@ -26,7 +26,7 @@ function machineOf(inputs: string[], block: Record<string, unknown>,
                    bindings: { name: string; expression: string }[] = []) {
   const document = {
     format: 'machinome-export',
-    version: 17,
+    version: 18,
     drivers: Object.fromEntries(inputs.map((name) => [name, FREE])),
     states: 'commits' in block ? { left: { ...FREE, dtype: 'int' } } : {},
     instructions: {},

@@ -122,11 +122,11 @@ def test_the_fixture_revision_is_a_reproducible_commit_of_the_project(tmp_path):
 
 def test_the_counter_is_the_framework_tutorials_export():
     # The fixture's machine is copied, not invented, and exported for real:
-    # its manifest is version 17, with the one machine block.
+    # its manifest is version 18, with the one machine block.
     source = (PROJECT / 'models' / 'counter.py').read_text()
     assert 'docs/tutorial/counter/' in source and 'GPL-2.0-or-later OR CERN-OHL-S-2.0-or-later' in source
     manifest = json.loads((PROJECT / 'export' / 'counter' / 'manifest.json').read_text())
-    assert manifest['version'] == 17 and manifest['machine']['identity']
+    assert manifest['version'] == 18 and manifest['machine']['identity']
     assert manifest['machine']['clock'] == 'time'
     assert set(manifest['drivers']) == {'crank'} and set(manifest['states']) == {'units', 'tens'}
     notice = (PROJECT / 'NOTICE').read_text()

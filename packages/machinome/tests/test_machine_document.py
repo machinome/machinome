@@ -802,7 +802,7 @@ class ReaimedGateTest(BaseNodeTest):
     def test_a_tree_with_its_machine_publishes(self):
         from .machine_project.counter import Counter
 
-        self.assertEqual(published(Counter)['version'], 17)
+        self.assertEqual(published(Counter)['version'], 18)
 
 
 class ClockAndAnimationVariableTest(BaseNodeTest):
@@ -957,7 +957,7 @@ class InstructionsUnderAStateTest(BaseNodeTest):
         """(6.3) A RELATIVE instruction is never omitted: every document
         is of the one form."""
         body = published(_instructed())
-        self.assertEqual(body['version'], 17)
+        self.assertEqual(body['version'], 18)
         self.assertEqual(body['instructions'], {
             'Advance': {'by': {'crank': 10.0}, 'duration': 0.5},
             'Park': {'targets': {'crank': 360.0}, 'duration': 0.5},
@@ -1274,7 +1274,7 @@ def _bindings(document):
 
 
 class OneFormTest(BaseNodeTest):
-    """(4.1) Every machine publishes one form of document: version 17,
+    """(4.1) Every machine publishes one form of document: version 18,
     its `machine` object with `rates` and `plays`, the clock the free
     name `time`, and no other key: no `program` and no `animation`."""
 
@@ -1289,7 +1289,7 @@ class OneFormTest(BaseNodeTest):
     def test_the_serializer_has_one_version(self):
         from machinome.core import serializer
 
-        self.assertEqual(serializer.DOCUMENT_VERSION, 17)
+        self.assertEqual(serializer.DOCUMENT_VERSION, 18)
         others = sorted(name for name in vars(serializer)
                         if name.endswith('DOCUMENT_VERSION')
                         and name != 'DOCUMENT_VERSION')
@@ -1305,7 +1305,7 @@ class OneFormTest(BaseNodeTest):
                            BoundedTrain):
             with self.subTest(node_class.__name__):
                 document = self.published(node_class)
-                self.assertEqual(document['version'], 17)
+                self.assertEqual(document['version'], 18)
                 self.assertLessEqual(set(document), {
                     'format', 'version', 'drivers', 'states',
                     'instructions', 'controls', 'layers', 'bindings',

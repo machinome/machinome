@@ -4731,9 +4731,10 @@ def _per_unit(reached, drivers, rest, control):
 
 def _position_reads(root, machine):
     """`{input: part}` for every name a published pose expression of
-    `root`'s tree reads -- a part's placement or a flexible part's shape
-    -- with the path of the first part, in a depth-first walk, that reads
-    it. Read off the tree as the build path publishes it, symbolically,
+    `root`'s tree reads -- a part's placement, a flexible part's shape or
+    the turns of a figure's bones -- with the path of the first part, in a
+    depth-first walk, that reads it, a figure for its bones. Read off the
+    tree as the build path publishes it, symbolically,
     so a name reached through a binding is reached too, a play's follower
     where the play holds it. A colour a state chooses is not a position,
     and is not read; nor is what a rate has carried, its `travel`: an
@@ -4757,6 +4758,8 @@ def _position_reads(root, machine):
             _names_in(operation, names, seen)
         if 'flexible' in entry:
             _names_in(entry['flexible'].get('params', {}), names, seen)
+        for bone in entry.get('bones', ()):
+            _names_in(bone.get('turns', ()), names, seen)
         for name in sorted(names):
             found.setdefault(name, '.'.join(path) or type(root).__name__)
         for child in entry.get('children', ()):

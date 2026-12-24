@@ -188,8 +188,8 @@ class DocumentVersionRuleTest(BaseNodeTest):
     """Every document is of the one form: a flexible leaf moves no
     version."""
 
-    def test_the_one_version_is_seventeen(self):
-        self.assertEqual(DOCUMENT_VERSION, 17)
+    def test_the_one_version_is_eighteen(self):
+        self.assertEqual(DOCUMENT_VERSION, 18)
 
     def test_a_tree_holding_a_flexible_leaf_declares_the_one_version(self):
         from .base import published_document

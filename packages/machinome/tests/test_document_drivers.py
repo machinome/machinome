@@ -237,7 +237,7 @@ class InstructionTableTest(BaseNodeTest):
 
         manifest = export_node(Nested(), out_dir, widget=False)
 
-        self.assertEqual(manifest['version'], 17)
+        self.assertEqual(manifest['version'], 18)
         self.assertEqual(manifest['drivers'], {})
         self.assertEqual(manifest['instructions'], {})
 
@@ -259,8 +259,8 @@ class InstructionTableTest(BaseNodeTest):
 
 class DocumentVersionTest(BaseNodeTest):
 
-    def test_the_shared_schema_version_is_seventeen(self):
-        self.assertEqual(DOCUMENT_VERSION, 17)
+    def test_the_shared_schema_version_is_eighteen(self):
+        self.assertEqual(DOCUMENT_VERSION, 18)
 
     def test_a_driver_declaring_export_publishes_the_table(self):
         """This tree's `position.value` is genuinely reused across the
@@ -274,7 +274,7 @@ class DocumentVersionTest(BaseNodeTest):
 
         manifest = export_node(machine, out_dir, widget=False)
 
-        self.assertEqual(manifest['version'], 17)
+        self.assertEqual(manifest['version'], 18)
         self.assertEqual(sorted(manifest['drivers']),
                          ['x_axis.motor', 'y_axis.motor'])
         (pulley,) = operations_of(manifest['root'], 'x_axis', 'pulley')

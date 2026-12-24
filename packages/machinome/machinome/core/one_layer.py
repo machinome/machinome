@@ -9,8 +9,9 @@ tree a producer serialized, whose entries still hold their declared
 ``Layer`` objects, is cut to the parts on one layer, and the controls of a
 running document are rewritten to the cut tree's paths.
 
-A **part** is an entry carrying ``model`` or ``flexible``; a **group** is
-any other entry carrying ``children``; an entry with neither is dropped. A
+A **part** is an entry carrying ``model``, ``flexible`` or ``skin``; a
+**group** is any other entry carrying ``children``, a figure with its
+``bones`` among them; an entry with neither is dropped. A
 part is kept when the layer's key is among its own entry's layers or among
 those of an entry above it. The tree rule, bottom-up and in child order:
 
@@ -20,8 +21,9 @@ those of an entry above it. The tree rule, bottom-up and in child order:
    the joined entry is named ``A · B``, carries B's operations then A's (the
    viewer applies a list in order, so every part below keeps the world
    matrix it had), takes B's colour unless it is unset, the larger
-   ``mtime``, B's ``type``, A's layers then B's that A does not name, and B's
-   children. A group a kept control names as its joint is never the outer
+   ``mtime``, B's ``type``, A's layers then B's that A does not name, B's
+   ``bones`` when it is a figure, and B's children. A figure holds parts
+   alone, so it is never the outer group of a join. A group a kept control names as its joint is never the outer
    group of a join, so no ``operation_span`` changes;
 4. the root is always kept, joins an only-child group by the same rule, and
    is named by the layer's label.
@@ -40,7 +42,7 @@ def _keys(entry):
 
 
 def _is_part(entry):
-    return 'model' in entry or 'flexible' in entry
+    return 'model' in entry or 'flexible' in entry or 'skin' in entry
 
 
 def kept_parts(root, key):
@@ -112,6 +114,8 @@ def _joined(outer, inner):
             named.append(getattr(layer, 'key', layer))
     if layers:
         fields['layers'] = layers
+    if 'bones' in b:
+        fields['bones'] = b['bones']
     return _Cut(outer.chain + inner.chain, fields=fields, kids=inner.kids)
 
 

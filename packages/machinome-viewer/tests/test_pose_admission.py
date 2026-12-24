@@ -210,7 +210,7 @@ class PoseAdmissionFixtureTest(TestCase):
                 sha256((FIXTURE / name).read_bytes()).hexdigest(), expected
             )
         document = json.loads((FIXTURE / "manifest.json").read_text())
-        self.assertEqual(document["version"], 17)
+        self.assertEqual(document["version"], 18)
         self.assertEqual(
             document["bindings"], [{"name": "_b0", "expression": "(press * 10)"}]
         )

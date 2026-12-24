@@ -4,6 +4,13 @@ Machinome Movie is numbered with Machinome; entries accumulate under
 `Unreleased` until the set is released. Each change adds its bullet in the
 cycle that lands it.
 
+## Unreleased
+
+- A film of a model with a figure, a person whose body bends by the bones of
+  a Blender file, serves the viewer the files the figure's parts name: the
+  field `skin.model` of the export's manifest, each file once, and refused by
+  name before a browser opens when the export has lost it.
+
 ## 0.9.0 — 31 October 2026
 
 The first release of Machinome Movie, released with Machinome 0.9.0 and

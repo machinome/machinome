@@ -47,7 +47,7 @@ afterEach(() => {
 function wide(size: number, scale = 2, offset = 0, shift = 0): Manifest {
   const first = offset === 0 ? `x * ${scale}` : `x * ${scale} + ${offset}`;
   return {
-    format: 'machinome-export', version: 17,
+    format: 'machinome-export', version: 18,
     drivers: { x: { default: 2, range: null, unit: 'mm', dtype: null, scale: null } },
     states: {}, instructions: {},
     machine: { identity: `wide-${size}-${scale}-${offset}-${shift}`, clock: 'time', own: '_own',

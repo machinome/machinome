@@ -2,8 +2,8 @@
 
 `viewer.json` is the framework's own test machine
 `tests/machine_project/calculator.py:Calculator`, exported **verbatim**
-from branch `unified-model` at `61410bdf` — 15,170 bytes, md5
-`03d21c50dba0ef21c81431d1f590a557`, a **version 17** document: five
+from branch `figures`, over `e9472c3b` — 15,170 bytes, md5
+`c6a1196cc681db871d8d560df33a3722`, a **version 18** document: five
 drivers (`crank`, `feed`, `operand`, `ring`, `setting`), five
 **states** (`halved`, `w0.digit` … `w3.digit`), 39 bindings, two
 pieces, and a `machine` object carrying **six committing relations and

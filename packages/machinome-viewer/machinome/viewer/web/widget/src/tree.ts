@@ -14,10 +14,13 @@
 import * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ManifestColor, ManifestMarking, ManifestNode, RawOperation } from './types';
-import { EvalScope, evalExpr, freeVariables, TIME_ID } from './evaluator';
+import {
+  ManifestColor, ManifestMarking, ManifestNode, ManifestSkin, RawOperation,
+} from './types';
+import { EvalScope, freeVariables, TIME_ID } from './evaluator';
 import { bindingRootsEqual, prepareFlatPass, withExpressions } from './expressions';
 import { BindingTable, EMPTY_BINDINGS } from './bindings';
+import { boneMotions, Figure, FigureMesh, SKIN_READING } from './figure';
 import { FlexibleShape } from './flexible';
 import {
   admitGeometry, GeometryBatch, GeometryOwner, ReadingKind, Share,
@@ -26,6 +29,7 @@ import {
   initialLook, isChoice, Look, lookMaterial, MaterialLook, materialCoatAndSheen, NO_COAT_OR_SHEEN,
   PLAIN_METALNESS, PLAIN_ROUGHNESS, resolveLook, sameLook,
 } from './color';
+import { operationsMatrixScoped, posePath } from './operations';
 import { MaterialKind, MaterialPresentation, releaseMaterial } from './presentation';
 
 /** What changed since the last update, when not everything did.
@@ -145,6 +149,14 @@ export const RIGID: MaterialKind = {
   },
 };
 
+/** A part of a figure's kind of material (OpenSpec `draw-a-figure`, design
+ * Decision 1): what `materialForLook` makes, lit by the normals the part's
+ * file gives each corner, which turn with the bones, on a mesh that bends. */
+export const FIGURE: MaterialKind = {
+  name: 'figure', make: materialForLook,
+  mesh: (geometry, material) => new FigureMesh(geometry, material),
+};
+
 /** The anti-z-fighting lift, in document units (millimetres).
  *
  * The artifact carries NO offset -- machinome design D5 states the
@@ -247,15 +259,16 @@ export interface LoadedMarking {
 
 const disposedMeshes = new WeakSet<THREE.Mesh>();
 const meshOwnership = new WeakMap<THREE.Mesh, () => void>();
-// The share of a model file's geometry each mesh showing it holds. A mesh
+// The share of a file's geometry each mesh showing it holds. A mesh
 // holding one lets go of it; any other geometry (a placeholder, a decal's
 // own, a flexible part's) is the mesh's own and is disposed.
-const meshShares = new WeakMap<THREE.Mesh, Share<THREE.BufferGeometry>>();
+const meshShares = new WeakMap<THREE.Mesh, Share<unknown>>();
 function disposeMesh(mesh: THREE.Mesh): void {
   if (disposedMeshes.has(mesh)) return;
   disposedMeshes.add(mesh);
   meshOwnership.get(mesh)?.();
   meshOwnership.delete(mesh);
+  if (mesh instanceof FigureMesh) mesh.leave();
   const share = meshShares.get(mesh);
   if (share !== undefined) {
     meshShares.delete(mesh);
@@ -310,6 +323,10 @@ export class WidgetTree {
   // A flexible leaf's geometry: no model to fetch, no children below it,
   // and its own dependency set beside the operations' one.
   private flexible: FlexibleShape | undefined;
+  // A figure's bones, for the parts directly under it (OpenSpec
+  // `draw-a-figure`), and the file of a part of one.
+  private figure: Figure | undefined;
+  private skin: ManifestSkin | undefined;
   // The document's bindings table, document-scoped (design D2):
   // `EMPTY_BINDINGS` for a document with nothing shared, so a version
   // 1-3 document -- or any construction site that omits this parameter,
@@ -347,7 +364,8 @@ export class WidgetTree {
               bindings: BindingTable = EMPTY_BINDINGS,
               batch = new GeometryBatch(),
               private readonly presentation = new MaterialPresentation(),
-              layerScope: LayerScope = NO_LAYERS) {
+              layerScope: LayerScope = NO_LAYERS,
+              above?: Figure) {
     this.owner = batch.owner();
     this.group = new THREE.Group();
     this.group.matrixAutoUpdate = false;
@@ -369,6 +387,14 @@ export class WidgetTree {
       pending.push(this.loadModel(baseUrl + data.model, look));
     }
 
+    this.skin = data.skin;
+    if (data.skin) {
+      pending.push(this.loadSkin(baseUrl + data.skin.model, look, above!));
+    }
+    if (data.bones) {
+      this.figure = new Figure(data.name, data.bones, bindings);
+    }
+
     if ((data.markings ?? []).length > 0) {
       pending.push(this.loadMarkings(data.markings!, baseUrl));
     }
@@ -385,7 +411,7 @@ export class WidgetTree {
 
     for (const childData of data.children ?? []) {
       const child = new WidgetTree(childData, baseUrl, this.colorSpec, bindings, batch, this.presentation,
-                                   scopeBelow(layerScope, this.layerKeys));
+                                   scopeBelow(layerScope, this.layerKeys), this.figure);
       this.children.push(child);
       this.group.add(child.group);
       pending.push(child.loaded);
@@ -398,6 +424,12 @@ export class WidgetTree {
 
   private async loadModel(url: string, look: Look | null): Promise<void> {
     const mesh = await loadMesh(url, look, RIGID, this.presentation, this.owner);
+    if (this.disposed) { disposeMesh(mesh); throw this.owner.cancellation; }
+    this.group.add(mesh);
+  }
+
+  private async loadSkin(url: string, look: Look | null, figure: Figure): Promise<void> {
+    const mesh = await loadBody(url, look, figure, this.presentation, this.owner);
     if (this.disposed) { disposeMesh(mesh); throw this.owner.cancellation; }
     this.group.add(mesh);
   }
@@ -513,7 +545,8 @@ export class WidgetTree {
   private async prepareReconcile(data: ManifestNode, baseUrl: string,
                                  inheritedColor: ManifestColor,
                                  bindings: BindingTable, batch: GeometryBatch,
-                                 layerScope: LayerScope): Promise<() => void> {
+                                 layerScope: LayerScope,
+                                 above?: Figure): Promise<() => void> {
     const owner = batch.owner();
     const nextColorSpec = data.color ?? inheritedColor;
     const nextLayerKeys = effectiveLayers(data, layerScope);
@@ -523,6 +556,23 @@ export class WidgetTree {
     const replacement = data.model && modelChanged
       ? await loadMesh(baseUrl + data.model, nextLook, RIGID, this.presentation, owner)
       : undefined;
+
+    // A figure is drawn whole from one document (OpenSpec `draw-a-figure`,
+    // design Decision 6): new bones or new turns make a new figure beside
+    // the standing one, and its parts pass to it when everything is
+    // applied. A file already drawn must be one of the new bones too.
+    let nextFigure: Figure | undefined;
+    if (data.bones) {
+      const standing = this.figure?.describes(data.name, data.bones) ? this.figure : undefined;
+      const figure = standing ?? new Figure(data.name, data.bones, bindings);
+      if (standing === undefined) batch.own(() => figure.dispose());
+      nextFigure = figure;
+    }
+    const skinChanged = this.skin?.model !== data.skin?.model || this.skin?.mtime !== data.skin?.mtime;
+    const nextBody = data.skin && skinChanged
+      ? await loadBody(baseUrl + data.skin.model, nextLook, above!, this.presentation, owner)
+      : undefined;
+    if (data.skin && !skinChanged) this.body!.assertJoins(above!, baseUrl + data.skin.model);
 
     // Built here rather than below for the reason the mesh above is:
     // a `tech` this viewer cannot evaluate must be refused BEFORE the
@@ -566,7 +616,7 @@ export class WidgetTree {
       const child = existing.get(childData.name);
       if (!child || !incoming.has(childData.name)) {
         const created = new WidgetTree(childData, baseUrl, nextColorSpec, bindings, batch, this.presentation,
-                                       scopeBelow(layerScope, nextLayerKeys));
+                                       scopeBelow(layerScope, nextLayerKeys), nextFigure);
         batch.own(() => created.dispose());
         await created.loaded;
         return { tree: created, apply: () => undefined };
@@ -574,7 +624,7 @@ export class WidgetTree {
       return {
         tree: child,
         apply: await child.prepareReconcile(childData, baseUrl, nextColorSpec, bindings, batch,
-                                            scopeBelow(layerScope, nextLayerKeys)),
+                                            scopeBelow(layerScope, nextLayerKeys), nextFigure),
       };
     }));
 
@@ -593,14 +643,23 @@ export class WidgetTree {
       // All nested fetches succeeded.  Only now is it safe to mutate the
       // live tree, including its children.
       nextChildren.forEach((child) => child.apply());
-      if (replacement) {
-        this.replaceMesh(replacement);
-      } else if (!data.model && this.model) {
+      if (replacement ?? nextBody) {
+        this.replaceMesh((replacement ?? nextBody)!);
+      } else if (data.skin) {
+        this.body!.join(above!);
+      } else if (!data.model && (this.model || this.skin)) {
         this.removeMesh();
+      }
+      if (this.figure !== nextFigure) {
+        this.figure?.dispose();
+        this.figure = nextFigure;
+      } else {
+        this.figure?.rebind(bindings);
       }
       this.name = data.name;
       this.model = data.model;
       this.mtime = data.mtime;
+      this.skin = data.skin;
       this.freshFromArtifact = false;
       this.operations = data.operations;
       this.bindings = bindings;
@@ -700,6 +759,11 @@ export class WidgetTree {
     this.group.add(mesh);
   }
 
+  /** The mesh of a part of a figure. */
+  private get body(): FigureMesh | undefined {
+    return this.group.children.find((child): child is FigureMesh => child instanceof FigureMesh);
+  }
+
   private removeFlexible(): void {
     if (!this.flexible) return;
     this.group.remove(this.flexible.mesh);
@@ -747,18 +811,21 @@ export class WidgetTree {
       this.free.has(TIME_ID) ||
       this.colorFree.has(TIME_ID) ||
       (this.flexible?.free.has(TIME_ID) ?? false) ||
+      (this.figure?.free.has(TIME_ID) ?? false) ||
       this.children.some((child) => child.animated)
     );
   }
 
-  /** Whether anything under here -- an operation, a colour condition or a
-   * flexible part's parameters -- reads what `changed` names: an update
-   * with that change set would re-evaluate something. */
+  /** Whether anything under here -- an operation, a colour condition, a
+   * flexible part's parameters or the turns of a figure's bones -- reads
+   * what `changed` names: an update with that change set would re-evaluate
+   * something. */
   reads(changed: Changed): boolean {
     return touchedBy(this.free, changed)
       || touchedBy(this.colorFree, changed)
       || (this.flexible !== undefined && this.flexible !== null
           && touchedBy(this.flexible.free, changed))
+      || (this.figure !== undefined && touchedBy(this.figure.free, changed))
       || this.children.some((child) => child.reads(changed));
   }
 
@@ -802,7 +869,7 @@ export class WidgetTree {
       name: this.name,
       path: [...path],
       color: this.color,
-      model: this.model !== undefined,
+      model: this.model !== undefined || this.skin !== undefined,
       layers: [...this.layerKeys],
       children: this.children.map((child) => child.assembly([...path, child.name])),
     };
@@ -882,16 +949,17 @@ export class WidgetTree {
       // A request poses BEFORE assigning its bank. Prepare every
       // affected transform before touching the scene, so a later sibling's
       // domain error cannot leave an earlier sibling at the refused bank.
-      const prepared: Array<{ tree: WidgetTree; matrix: THREE.Matrix4; look?: Look | null }> = [];
+      const prepared: Prepared[] = [];
       this.prepareTransforms(scope, changed, [], undefined, false, prepared);
       // Raised before the first write, so a write followed by a throw is
       // still drawn (OpenSpec `draw-only-when-the-picture-changes`,
       // design Decision 2); a change set that reaches no node raises
       // nothing.
       if (prepared.length > 0) this.presentation.picture.raise();
-      prepared.forEach(({ tree, matrix, look }) => {
+      prepared.forEach(({ tree, matrix, look, motions }) => {
         tree.group.matrix.copy(matrix);
         if (look !== undefined) tree.setLook(look);
+        if (motions !== undefined) tree.figure!.stand(motions);
       });
       this.updateShapes(scope, changed);
     });
@@ -930,7 +998,7 @@ export class WidgetTree {
   private prepareTransforms(
     scope: EvalScope, changed: Changed, path: string[],
     parent: (() => THREE.Matrix4) | undefined, ancestorChanged: boolean,
-    prepared: Array<{ tree: WidgetTree; matrix: THREE.Matrix4; look?: Look | null }>,
+    prepared: Prepared[],
   ): void {
     const ownChanged = this.needsUpdate(changed);
     const matrix = ownChanged
@@ -954,7 +1022,11 @@ export class WidgetTree {
     }
     const colorChanged = touchedBy(this.colorFree, changed);
     const look = colorChanged ? resolveLook(this.colorSpec, scope, posePath(path)) : undefined;
-    if (ownChanged || colorChanged) prepared.push({ tree: this, matrix, look });
+    const motions = this.figure !== undefined && touchedBy(this.figure.free, changed)
+      ? this.figure.motions(scope, path) : undefined;
+    if (ownChanged || colorChanged || motions !== undefined) {
+      prepared.push({ tree: this, matrix, look, motions });
+    }
     this.children.forEach((child) => child.prepareTransforms(
       scope, changed, [...path, child.name], composed,
       ownChanged || ancestorChanged, prepared));
@@ -988,7 +1060,18 @@ export class WidgetTree {
       }
       disposeMesh(object);
     });
+    this.figure?.dispose();
   }
+}
+
+/** What a pose writes on one node, worked out before any of it is written:
+ * its matrix, its look when it was judged again, and the motions of a
+ * figure's bones when they moved. */
+interface Prepared {
+  tree: WidgetTree;
+  matrix: THREE.Matrix4;
+  look?: Look | null;
+  motions?: THREE.Matrix4[];
 }
 
 /** Admit an incoming document's placements and inherited colors before its
@@ -1004,6 +1087,7 @@ function admitPresentation(data: ManifestNode, scope: EvalScope,
   }
   const color = data.color ?? inherited;
   resolveLook(color, scope, posePath(path));
+  if (data.bones) boneMotions(data.bones, scope, path);
   for (const child of data.children ?? []) {
     admitPresentation(child, scope, color, [...path, child.name], world);
   }
@@ -1011,10 +1095,10 @@ function admitPresentation(data: ManifestNode, scope: EvalScope,
 
 /** Whether `changed` touches anything in `free`.
  *
- * The one rule, applied to both dependency sets a node has: the free
- * variables of its operations decide whether its MATRIX recomputes, and
- * the free variables of a flexible part's `params` decide whether its
- * GEOMETRY does. */
+ * The one rule, applied to every dependency set a node has: the free
+ * variables of its operations decide whether its MATRIX recomputes,
+ * those of a flexible part's `params` whether its GEOMETRY does, and
+ * those of the turns of a figure's bones whether the figure BENDS. */
 function touchedBy(free: ReadonlySet<string>, changed: Changed): boolean {
   if (changed === 'all') return true;
   if (changed.time && free.has(TIME_ID)) return true;
@@ -1040,10 +1124,32 @@ function isPathPrefix(prefix: AssemblyPath, path: AssemblyPath): boolean {
     && prefix.every((part, index) => part === path[index]);
 }
 
-async function loadMesh(
+/** A part read from a model file: the file's geometry on a plain mesh. */
+function loadMesh(
   url: string, look: Look | string | null,
   kind: MaterialKind, presentation: MaterialPresentation,
   owner = new GeometryOwner(),
+): Promise<THREE.Mesh> {
+  return loadShared(url, look, kind, presentation, owner, STL_READING, (mesh, geometry) => {
+    mesh.geometry = geometry;
+  });
+}
+
+/** A part of `figure`, read from its `.skin` file and bent by its bones. */
+async function loadBody(url: string, look: Look | null, figure: Figure,
+                        presentation: MaterialPresentation, owner: GeometryOwner): Promise<FigureMesh> {
+  return await loadShared(url, look, FIGURE, presentation, owner, SKIN_READING, (mesh, skin) => {
+    figure.assertBones(skin, url);
+    (mesh as FigureMesh).join(figure, skin);
+  }) as FigureMesh;
+}
+
+/** The one path a file takes to a mesh: `dress` puts on the mesh what
+ * `reading` made of the file, of which the mesh then holds a share. */
+async function loadShared<T>(
+  url: string, look: Look | string | null,
+  kind: MaterialKind, presentation: MaterialPresentation, owner: GeometryOwner,
+  reading: ReadingKind<T>, dress: (mesh: THREE.Mesh, value: T) => void,
 ): Promise<THREE.Mesh> {
   // Reserve both render identities -- the mesh and its place in the order
   // of drawing -- in document traversal order, before any STL can finish.
@@ -1054,12 +1160,12 @@ async function loadMesh(
   const mesh = presentation.mesh(placeholder, kind, look);
   const forget = owner.own(() => disposeMesh(mesh));
   meshOwnership.set(mesh, forget);
-  let share: Share<THREE.BufferGeometry> | undefined;
+  let share: Share<T> | undefined;
   try {
     // The viewer is the holder of its materials: one per viewer.
-    share = await admitGeometry(url, owner, presentation, STL_READING);
+    share = await admitGeometry(url, owner, presentation, reading);
     if (owner.cancelled) throw owner.cancellation;
-    mesh.geometry = share.value;
+    dress(mesh, share.value);
     meshShares.set(mesh, share);
     placeholder.dispose();
     return mesh;
@@ -1112,7 +1218,7 @@ async function loadDecal(url: string, color: string, presentation: MaterialPrese
   if (disposedMeshes.has(mesh)) throw owner.cancellation;
   const share = meshShares.get(mesh)!;
   try {
-    mesh.geometry = liftDecal(share.value);
+    mesh.geometry = liftDecal(share.value as THREE.BufferGeometry);
   } catch (error) {
     disposeMesh(mesh);
     throw error;
@@ -1139,57 +1245,4 @@ function uniqueDataByName(children: ManifestNode[]): Set<string> {
     ? duplicate.add(child.name) : seen.add(child.name));
   duplicate.forEach((name) => seen.delete(name));
   return seen;
-}
-
-// Operations listed [op1, op2, ...] apply to the solid in order:
-// v' = opN(...(op1(v))), i.e. matrix = M_opN * ... * M_op1
-export function operationsMatrix(ops: RawOperation[], scope: EvalScope): THREE.Matrix4 {
-  return withExpressions(() => operationsMatrixScoped(ops, scope));
-}
-
-function posePath(path: readonly string[]): string {
-  return path.length === 0 ? '<root>' : path.join('/');
-}
-
-function expressionPreview(value: unknown): string {
-  const source = JSON.stringify(value);
-  return source.length > 160 ? `${source.slice(0, 160)}…` : source;
-}
-
-function operationsMatrixScoped(ops: RawOperation[], scope: EvalScope,
-                                path: readonly string[] = []): THREE.Matrix4 {
-  const matrix = new THREE.Matrix4();
-  const step = new THREE.Matrix4();
-  const axis = new THREE.Vector3();
-
-  for (const [index, op] of ops.entries()) {
-    const evaluate = (source: string): number => {
-      const value = evalExpr(source, scope);
-      if (!Number.isFinite(value)) {
-        throw new Error(`expression ${expressionPreview(source)} evaluated to ${String(value)}`);
-      }
-      return value;
-    };
-    try {
-      if (op[0] === 'r') {
-        const angle = evaluate(op[1]) * (Math.PI / 180);
-        axis.set(op[2][0], op[2][1], op[2][2]).normalize();
-        step.makeRotationAxis(axis, angle);
-      } else {
-        step.makeTranslation(
-          evaluate(op[1][0]),
-          evaluate(op[1][1]),
-          evaluate(op[1][2]),
-        );
-      }
-      matrix.premultiply(step);
-      if (!matrix.elements.every(Number.isFinite)) {
-        throw new Error('local transform is not finite');
-      }
-    } catch (error) {
-      const context = `${posePath(path)} operation ${index} (${op[0]}, ${expressionPreview(op[1])})`;
-      throw new Error(`Cannot pose ${context}: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-  return matrix;
 }

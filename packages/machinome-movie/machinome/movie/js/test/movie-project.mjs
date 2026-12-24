@@ -31,7 +31,7 @@ const FIXED={GIT_AUTHOR_NAME:'Videomaker fixture',GIT_AUTHOR_EMAIL:'fixture@vide
   GIT_CONFIG_GLOBAL:'/dev/null',GIT_CONFIG_NOSYSTEM:'1'};
 export const PAWL_ROOT={name:'test',children:[{name:'Feed',children:[{name:'Pawl'}]}]};
 // The export of a machine whose one driver is the crank the take moves.
-export const machineManifest=(root=PAWL_ROOT)=>({format:'machinome-export',version:17,root,
+export const machineManifest=(root=PAWL_ROOT)=>({format:'machinome-export',version:18,root,
   drivers:{crank:{default:0,range:[0,1000]}},states:{},instructions:{},
   machine:{identity:'machine',clock:'time',commits:[],bounds:[],rates:[],plays:[]}});
 

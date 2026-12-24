@@ -1043,9 +1043,11 @@ PLACES = {
 #: `PLACES` puts it, `<k>.f32` and `<k>.i32` for the k-th object read.
 #: `reading.json` may make an object not evaluated, empty, or raise when
 #: read (into `unread`, or exit 1 when it is the requested one), report
-#: Python not run, or fail given starts. No object has a material slot, the
-#: file holds no material, and the fresh Principled BSDF it reports has no
-#: input (OpenSpec change `read-a-blend-parts-surface`).
+#: Python not run, or fail given starts; and it may hang an object on a
+#: skeleton, or make its reading at rest raise. No object has a material
+#: slot, the file holds no material, and the fresh Principled BSDF it
+#: reports has no input (OpenSpec changes `read-a-blend-parts-surface` and
+#: `pose-a-figure-by-its-bones`).
 STAND_IN = '''
     import json, os, sys
     from array import array
@@ -1066,7 +1068,7 @@ STAND_IN = '''
     wanted = sorted(entry['name'] for entry in spec['inventory']
                     if entry['type'] == 'MESH'
                     and (entry['renders'] or entry['name'] == request['object']))
-    objects, unread = [], []
+    objects, unread, at_rest = [], [], {}
     for name in wanted:
         if name in spec['raising']:
             if name == request['object']:
@@ -1094,13 +1096,43 @@ STAND_IN = '''
                         'vertices': len(vertices) // 3,
                         'triangles': len(triangles) // 3,
                         'materials': []})
+        if name in spec['raising_at_rest']:
+            at_rest[name] = {'error': 'RuntimeError: no reading at rest'}
+        elif name in spec['hung']:
+            # At rest it stands 100 higher, all of it on one bone.
+            count = len(vertices) // 3
+            for suffix, values in (
+                    ('rest.f32', vertices), ('rest.i32', triangles),
+                    ('normals.f32', array('f', [0, 0, 1] * len(triangles))),
+                    ('counts.i32', array('i', [1] * count)),
+                    ('groups.i32', array('i', [0] * count)),
+                    ('weights.f32', array('f', [1] * count))):
+                with open(os.path.join(request['output'], f'{k}.{suffix}'),
+                          'wb') as stream:
+                    values.tofile(stream)
+            at_rest[name] = {
+                'matrix': [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z + 100,
+                           0, 0, 0, 1],
+                'vertices': count, 'triangles': len(triangles) // 3,
+                'armature': 'Skeleton',
+                'armature_matrix': [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0,
+                                    0, 0, 0, 1],
+                'bones': [{'name': 'hip', 'parent': None, 'head': [0, 0, 0],
+                           'deform': True, 'segments': 1,
+                           'envelope_multiply': False}],
+                'groups': ['hip'],
+                'modifiers': [{'name': 'Armature', 'type': 'ARMATURE',
+                               'viewport': True, 'armature': 'Skeleton',
+                               'preserve_volume': False,
+                               'multi_modifier': False, 'vertex_group': '',
+                               'vertex_groups': True}]}
     report = spec['python_report']
     with open(os.path.join(request['output'], 'result.json'), 'w') as stream:
         json.dump({'blender': '4.0.2', 'unit_system': 'METRIC',
                    'scale_length': 0.0010000000474974513,
                    'python_not_run': bool(report), 'python_report': report,
                    'inventory': spec['inventory'], 'objects': objects,
-                   'unread': unread, 'materials': {},
+                   'unread': unread, 'at_rest': at_rest, 'materials': {},
                    'principled': {'inputs': []}}, stream)
     '''
 
@@ -1111,7 +1143,8 @@ class SharedReadingTest(BuildDirTestCase):
     answers in the worker's format over `placeholder.blend`."""
 
     def recording_blender(self, failing_starts=(), raising=(),
-                          not_evaluated=(), empty=(), python_report=''):
+                          not_evaluated=(), empty=(), python_report='',
+                          hung=(), raising_at_rest=()):
         directory = self.stand_in(STAND_IN)
         cube = trimesh.creation.box((1, 1, 1))
         inventory = [
@@ -1132,6 +1165,8 @@ class SharedReadingTest(BuildDirTestCase):
                 'raising': list(raising),
                 'not_evaluated': list(not_evaluated),
                 'empty': list(empty),
+                'hung': list(hung),
+                'raising_at_rest': list(raising_at_rest),
                 'python_report': python_report}, stream)
         self.starts_file = os.path.join(directory, 'starts')
         return directory
@@ -1270,6 +1305,72 @@ class SharedReadingTest(BuildDirTestCase):
         self.assertCube(front, 'Front  •  block')
         self.assertCube(centre, 'Centre  •  block', side=20)
         self.assertEqual(len(self.starts()), 2, self.starts())
+
+
+    def figure(self, *part_classes):
+        """A figure of one part of each class, named for it."""
+        class Figure(blender.FigureNode):
+            for each in part_classes:
+                locals()[each.__name__.lower()] = each()
+            del each
+
+        return Figure()
+
+    def test_a_figure_and_a_rigid_part_of_one_object_share_a_run(self):
+        """The figure's part stands at rest, the rigid one as the file
+        does, each with its own artifact."""
+        name = 'Front  •  block'
+        self.recording_blender(hung=[name])
+
+        figure = self.figure(parts.PlaceholderFront)
+        figure.build_stls()
+        rigid = self.built(parts.PlaceholderFront)
+
+        self.assertEqual(len(self.starts()), 1, self.starts())
+        self.assertCube(rigid, name)
+        np.testing.assert_allclose(
+            figure.placeholderfront.mesh.centroid,
+            np.add(PLACES[name], (0, 0, 100)), atol=1e-6)
+        kept = [entry for _, _, names in os.walk(self.directory.name)
+                for entry in names]
+        self.assertEqual(sum(entry.endswith('.stl') for entry in kept), 1)
+        self.assertEqual(sum(entry.endswith('.skin') for entry in kept), 1)
+
+    def test_a_figures_object_that_does_not_render_is_read_at_rest_too(self):
+        self.recording_blender(hung=['Cutter'])
+        self.built(parts.PlaceholderFront)
+
+        figure = self.figure(parts.PlaceholderCutter)
+        figure.build_stls()
+
+        self.assertEqual(len(self.starts()), 2, self.starts())
+        np.testing.assert_allclose(figure.placeholdercutter.mesh.centroid,
+                                   np.add(PLACES['Cutter'], (0, 0, 100)),
+                                   atol=1e-6)
+
+    def test_a_reading_at_rest_that_raised_fails_only_a_figure(self):
+        name = 'Front  •  block'
+        self.recording_blender(raising_at_rest=[name])
+
+        with self.assertRaises(ValueError) as raised:
+            self.figure(parts.PlaceholderFront).build_stls()
+        rigid = self.built(parts.PlaceholderFront)
+
+        for word in ('placeholderfront', repr(name), 'rest position',
+                     'RuntimeError: no reading at rest'):
+            self.assertIn(word, str(raised.exception))
+        self.assertCube(rigid, name)
+        self.assertEqual(len(self.starts()), 1, self.starts())
+
+    def test_an_object_on_no_skeleton_is_refused_by_a_figure_only(self):
+        self.recording_blender()
+
+        with self.assertRaises(ValueError) as raised:
+            self.figure(parts.PlaceholderFront).build_stls()
+
+        self.assertIn('no Armature modifier', str(raised.exception))
+        self.assertCube(self.built(parts.PlaceholderFront),
+                        'Front  •  block')
 
 
 class SharedReadingWithBlenderTest(BuildDirTestCase):

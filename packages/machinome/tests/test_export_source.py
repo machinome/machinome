@@ -31,7 +31,8 @@ FRAMEWORK = Path(__file__).resolve().parents[1]
 
 #: The manifest this project exported at the base commit of the change,
 #: before the source record existed. Captured twice, from two locations,
-#: with identical bytes.
+#: with identical bytes. Its `version` alone has been changed since, with
+#: the one form of document.
 PINNED = Path(__file__).resolve().parent / 'fixtures' / \
     'export_outside_a_repository.json'
 
@@ -138,7 +139,7 @@ class ExportSourceRecordTest(TestCase):
                          {'revision': head, 'dirty': False})
         # Additive: the version is the one the content needs, and the
         # record is the last key, so every earlier byte is where it was.
-        self.assertEqual(manifest['version'], 17)
+        self.assertEqual(manifest['version'], 18)
         self.assertEqual(list(manifest)[-1], 'source')
 
     def test_a_modified_tracked_file_marks_the_record_dirty(self):

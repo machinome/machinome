@@ -1082,6 +1082,7 @@ class NodeMeta(type):
         _refuse_an_input_named_as_an_instruction(cls, name)
         cls._declared_layers = _collect_layers(cls, name)
         cls._declared_app = _collect_app(cls, name)
+        _collect_bones(cls, name)
         cls._declared_material, cls._declared_surface = _collect_materials(
             cls, name, namespace)
         if _declares_marking(cls):
@@ -1237,6 +1238,17 @@ def _collect_app(cls, name):
             f'replace an inherited app, assign the new one to the name it '
             f'is inherited under')
     return apps[0][2] if apps else None
+
+
+def _collect_bones(cls, name):
+    """The bones of a figure class, kept on it, and the refusal of a bone in
+    any other class (`machinome.node.figure.collect_bones`). Nothing is
+    imported for a class that holds none: until that module has defined its
+    declaration, no class can hold one."""
+    collect = getattr(sys.modules.get('machinome.node.figure'),
+                      'collect_bones', None)
+    if collect is not None:
+        collect(cls, name)
 
 
 #: The framework's own records of what a class declares, which hold a

@@ -32,7 +32,7 @@ const ENTRY = {
 };
 
 /** The acceptance document's own shape, cut down to one column, in the one
- * form (version 17): a joint node posed by the input `units_entry` through
+ * form (version 18): a joint node posed by the input `units_entry` through
  * the ratio its turn publishes, with the dial a leaf below it. */
 const TREE = node('root', [], [
   node('units', [], [
@@ -75,7 +75,7 @@ const TURN = {
 function document(controls: unknown, root: ManifestNode = TREE): Manifest {
   return {
     format: 'machinome-export',
-    version: 17,
+    version: 18,
     drivers: { units_entry: ENTRY },
     instructions: { 'Add one': { targets: { units_entry: 1 }, duration: 1 } },
     controls,
@@ -401,7 +401,7 @@ describe('readControls accepts what the producer publishes (D1, D6)', () => {
       '../../../../../tests/fixtures/direct-motion/columns/manifest.json',
       import.meta.url);
     const fixture = JSON.parse(readFileSync(url, 'utf8')) as Manifest;
-    expect(fixture.version).toBe(17);
+    expect(fixture.version).toBe(18);
     const loaded = read(fixture, url.href);
 
     expect(loaded.map((control) => control.name)).toEqual([
@@ -795,7 +795,7 @@ describe('visibleUpTo filters the pick three.js will not (D5)', () => {
   });
 });
 
-// A version 17 document publishes each control's coordinate with its
+// A version 18 document publishes each control's coordinate with its
 // declared `unit` and `domain` (the framework's evidence, "What the
 // document says, decided in task 4.1"): the `program` that held them is
 // gone, and the table reads them off the controls themselves.
@@ -816,7 +816,7 @@ describe('the one form: a control carries its coordinate\'s unit and domain',
     },
   };
   const published = (controls: unknown): Manifest => ({
-    format: 'machinome-export', version: 17, controls,
+    format: 'machinome-export', version: 18, controls,
   } as unknown as Manifest);
 
   it('reads each coordinate\'s unit and domain off the controls', () => {

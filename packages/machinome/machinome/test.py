@@ -25,6 +25,7 @@ from machinome._artifact import (ArtifactChanged, ArtifactObservation,
 from machinome.node.base import (cached_base_mesh, _compose_solid_matrix,
                                   _compose_world_matrix, _enclosing_solid,
                                   _topmost_rigid_nodes)
+from machinome.node.figure import Figure, bends
 from machinome.node.flexible import FlexibleNode
 from machinome.node.operations import Rotation, Translation
 from machinome.node.qualified import path_name
@@ -513,8 +514,12 @@ def _fast_geometry(node, compose_matrix=_compose_world_matrix):
     its cached solid and local .bounds come for free. Returns None
     for a node that only implements `.mesh` (e.g. the FakeNode test
     doubles in tests/test_assertions.py), which then falls back to a
-    plain boolean over `.mesh` with no caching or culling."""
-    if node.flexible:
+    plain boolean over `.mesh` with no caching or culling.
+
+    A part of a figure is taken as an overridden ``base_mesh()`` seam is:
+    posed, uncached, and never from the rigid STL a build of the same class
+    outside a figure may have left at its ``stl_file``."""
+    if node.flexible or bends(node):
         solid, bounds, identity = _flexible_geometry(node)
         return solid, bounds, compose_matrix(node), identity
     stl_file = node.stl_file
@@ -2676,7 +2681,10 @@ class TestCase(BaseTestCase):
             'assertNoPairwiseIntersections', volume_epsilon, paths)
 
     def _leaves(self, node):
-        """All leaf nodes of the assembled tree rooted at node."""
+        """All leaf nodes of the assembled tree rooted at node, but those of
+        a figure, which is no part of the machine."""
+        if isinstance(node, Figure):
+            return []
         if not node.children:
             return [node]
         leaves = []

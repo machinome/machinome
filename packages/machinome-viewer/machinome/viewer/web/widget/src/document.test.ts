@@ -67,7 +67,7 @@ const lift = {
 // relation: what each test names is the tree, the tables or the markings.
 const document = (overrides: Partial<Manifest> = {}): Manifest => ({
   format: 'machinome-export',
-  version: 17,
+  version: 18,
   drivers: {},
   states: {},
   instructions: {},
@@ -86,7 +86,7 @@ const motor = {
 };
 
 // The one form (OpenSpec `unify-the-simulation-model`, "The viewer reads
-// only the one document form"): version 17 alone, with its `machine` block,
+// only the one document form"): version 18 alone, with its `machine` block,
 // and every other version refused by name, saying to export the model again.
 const MACHINE = {
   identity: 'one-form', clock: 'time', own: '_own', commits: [], bounds: [],
@@ -96,7 +96,7 @@ const MACHINE = {
 
 const oneForm = (overrides: Record<string, unknown> = {}): Manifest => ({
   format: 'machinome-export',
-  version: 17,
+  version: 18,
   drivers: { crank: { default: 0, range: null, unit: 'deg', dtype: null, scale: null } },
   states: {},
   instructions: {},
@@ -106,37 +106,37 @@ const oneForm = (overrides: Record<string, unknown> = {}): Manifest => ({
 } as unknown as Manifest);
 
 describe('assertRenderable reads only the one form', () => {
-  it('reads a version 17 document with its machine block', () => {
+  it('reads a version 18 document with its machine block', () => {
     const { machine } = assertRenderable(oneForm(), '/m.json');
     expect(machine?.identity).toBe('one-form');
   });
 
-  it.each([16, 8, 2, 1])(
-    'refuses a document of version %i, naming it and 17 and saying to export again',
+  it.each([17, 16, 8, 2, 1])(
+    'refuses a document of version %i, naming it and 18 and saying to export again',
     (version) => {
       const refused = (): unknown => assertRenderable(
         oneForm({ version }), '/m.json');
       expect(refused).toThrow(new RegExp(`version ${version}\\b`));
-      expect(refused).toThrow(/\b17\b/);
+      expect(refused).toThrow(/\b18\b/);
       expect(refused).toThrow(/export the model again/);
       expect(refused).toThrow(/m\.json/);
     });
 
-  it('refuses a version beyond the one it reads, naming it and 17', () => {
+  it('refuses a version beyond the one it reads, naming it and 18', () => {
     const refused = (): unknown => assertRenderable(
-      oneForm({ version: 18 }), '/m.json');
-    expect(refused).toThrow(/version 18\b/);
-    expect(refused).toThrow(/\b17\b/);
+      oneForm({ version: 19 }), '/m.json');
+    expect(refused).toThrow(/version 19\b/);
+    expect(refused).toThrow(/\b18\b/);
   });
 
-  it('refuses a version 17 document carrying no machine block', () => {
+  it('refuses a version 18 document carrying no machine block', () => {
     const refused = (): unknown => assertRenderable(
       oneForm({ machine: undefined }), '/m.json');
     expect(refused).toThrow(/carries no machine/);
   });
 
   it.each(REMOVED_BLOCKS)(
-    'refuses a version 17 document carrying `%s`, naming it', (key) => {
+    'refuses a version 18 document carrying `%s`, naming it', (key) => {
       const refused = (): unknown => assertRenderable(
         oneForm({ [key]: key === 'animation' ? { fps: 30, frames: 360 } : {} }),
         '/m.json');
@@ -297,13 +297,15 @@ describe('assertRenderable on a flexible document', () => {
     // `unify-the-simulation-model`: version 17, the one form, is read;
     // 18 is refused. `draw-a-coat-and-a-sheen`: the one form's looks may
     // carry a coat and a sheen, and 18 is still the refused one.
+    // `draw-a-figure`: version 18, which may carry figures, is read; 19 is
+    // refused.
     const manifest = document({
-      version: 18 as unknown as Manifest['version'],
+      version: 19 as unknown as Manifest['version'],
       root: node('root', []),
     });
 
-    expect(() => assertRenderable(manifest, '/m.json')).toThrow(/\b18\b/);
-    expect(() => assertRenderable(manifest, '/m.json')).toThrow(/version 17\b/);
+    expect(() => assertRenderable(manifest, '/m.json')).toThrow(/\b19\b/);
+    expect(() => assertRenderable(manifest, '/m.json')).toThrow(/version 18\b/);
     expect(() => assertRenderable(manifest, '/m.json')).toThrow(/m\.json/);
   });
 

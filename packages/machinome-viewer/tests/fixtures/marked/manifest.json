@@ -1,6 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 17,
+  "version": 18,
   "drivers": {
     "angle": {
       "default": 0.0,
@@ -29,14 +29,14 @@
     "name": "Bench",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1797877024.7686627,
+    "mtime": 1798111704.0395684,
     "operations": [],
     "children": [
       {
         "name": "dial",
         "type": "LeafNode",
         "color": null,
-        "mtime": 1797877024.7686627,
+        "mtime": 1798111704.0375683,
         "operations": [
           [
             "r",
@@ -63,7 +63,7 @@
             "name": "digits",
             "model": "models/markings_project/dial-Dial-9f2c3557d753.marking-digits.stl",
             "color": "#FFFFFF",
-            "mtime": 1797877025.168676
+            "mtime": 1798111704.0375683
           }
         ]
       },
@@ -71,7 +71,7 @@
         "name": "plate",
         "type": "LeafNode",
         "color": null,
-        "mtime": 1797797141.8834116,
+        "mtime": 1798111704.0395684,
         "operations": [],
         "model": "models/markings_project/plate-__Plate_,_markings_project_plate.py__-d5c4be96a4d1.stl",
         "piece": "936d0b8e2eaf",
@@ -80,13 +80,13 @@
             "name": "badge",
             "model": "models/markings_project/plate-__Plate_,_markings_project_plate.py__-d5c4be96a4d1.marking-badge.stl",
             "color": "#FFFFFF",
-            "mtime": 1797797141.8834116
+            "mtime": 1798111704.0395684
           },
           {
             "name": "band",
             "model": "models/markings_project/plate-__Plate_,_markings_project_plate.py__-d5c4be96a4d1.marking-band.stl",
             "color": "#C0C0C0",
-            "mtime": 1797877025.168676
+            "mtime": 1798111704.0395684
           }
         ]
       }

@@ -6,7 +6,7 @@
 
 `tests/fixtures/regulator/viewer.json` is the framework's own
 `tests/machine_project/pendulum.py:Regulator`, exported verbatim -- a
-**version 17** document. A motor, `gravity`, on from the moment the
+**version 18** document. A motor, `gravity`, on from the moment the
 machine is loaded, turns the escape wheel one unit a second; the bob
 swings by `12 * sin(360 * travel / 2)` of the wheel's travel, and a count
 beside it is committed at every release, once a second.
@@ -73,7 +73,7 @@ class RegulatorFixtureTest(TestCase):
 
     def test_the_document_is_the_framework_s_own_regulator(self):
         self.assertEqual((REGULATOR / 'viewer.json').stat().st_size, 4216)
-        self.assertEqual(self.document['version'], 17)
+        self.assertEqual(self.document['version'], 18)
         self.assertEqual(sorted(self.document['drivers']), ['engaged', 'gravity'])
         self.assertEqual(sorted(self.document['states']), ['count'])
         machine = self.document['machine']
@@ -366,7 +366,7 @@ class RegulatorInABrowserTest(TestCase):
         self.assertEqual(mounted['identity'],
                          self.document['machine']['identity'])
         self.assertEqual(mounted['clock'], 'time')
-        self.assertEqual(result['apiVersion'], 37)
+        self.assertEqual(result['apiVersion'], 38)
         # The bank's id order is DERIVED: drivers, then states, then the
         # clock.
         self.assertEqual(mounted['order'], ['engaged', 'gravity', 'count', 'time'])

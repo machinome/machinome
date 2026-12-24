@@ -1,12 +1,13 @@
 // What the renderer serves from a model's export (the serve-what-the-viewer-reads
 // change, wart 1 of the Curta film Addition): the files the viewer reads, the
-// `root` tree's model references and its markings', as the framework's export
-// document defines them, and nothing else; a missing or escaping one refused
-// by its field in the manifest. Over the fixture project's real exports and
+// `root` tree's model references, its markings' and the ones a figure's parts
+// bend (serve-a-figures-parts), as the framework's export document defines
+// them, and nothing else; a missing or escaping one refused by its field in
+// the manifest. Over the fixture project's real exports and
 // edited copies of them in a temporary directory; no browser.
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {cp,mkdtemp,readFile,writeFile,rm,unlink} from 'node:fs/promises';
+import {cp,mkdir,mkdtemp,readFile,writeFile,rm,unlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -81,4 +82,44 @@ test('a model outside the export is refused by its field',async t=>{
   const {dir,manifest}=await exportCopy(t,'seesaw',doc=>{doc.root.children[0].model='../outside.stl';});
   assert.equal(await refusal(exportFiles(manifest)),
     `Export file outside the export: root.children[0].model (Base) names ../outside.stl, which lies outside the export ${dir}; export the model again so its manifest names only files inside it`);
+});
+
+// The counter with two people beside it, over one body: each part names its
+// file under `skin`, and the second figure's parts name the first's again.
+const BODY='models/people/worker-0a1b2c3d4e5f.skin',COAT='models/people/worker-6a7b8c9d0e1f.skin';
+const figure=(name,...files)=>({name,type:'AssemblyNode',color:null,mtime:1,operations:[],
+  bones:[{name:'hip',head:[0,0,900]},{name:'arm',head:[0,200,1400],parent:0,turns:[['r','crank',[0,1,0]]]}],
+  children:files.map((model,i)=>({name:`part${i}`,type:'LeafNode',color:null,mtime:1,operations:[],skin:{model,mtime:1}}))});
+async function withFigures(t,files=[BODY,COAT],edit=()=>{}){
+  const copy=await exportCopy(t,'counter',doc=>{
+    doc.root.children.splice(1,0,figure('miller',...files));doc.root.children.push(figure('carrier',...files));edit(doc);
+  });
+  await mkdir(join(copy.dir,'models','people'));
+  for(const file of [BODY,COAT])await writeFile(join(copy.dir,file),'MSKN');
+  return copy;
+}
+
+test('the files two figures share are served once each, where the manifest first names them',async t=>{
+  const {dir,manifest}=await withFigures(t);
+  assert.deepEqual(viewerFiles(await json(manifest)).map(f=>[f.field,f.node]),
+    [['root.children[0].model','base'],
+      ['root.children[1].children[0].skin.model','part0'],['root.children[1].children[1].skin.model','part1'],
+      ['root.children[2].model','handle'],['root.children[3].model','units_drum'],
+      ['root.children[3].markings[0].model','marking digits of units_drum']]);
+  const [base,crank,drum,digits]=BASE.counter,files=await exportFiles(manifest);
+  assert.deepEqual([...files.keys()],[base,`/model/${BODY}`,`/model/${COAT}`,crank,drum,digits]);
+  assert.equal(files.get(`/model/${BODY}`),join(dir,BODY));
+});
+
+test('a figure\'s file lost from the export is refused by its field, its part and its path',async t=>{
+  const {dir,manifest}=await withFigures(t);
+  await unlink(join(dir,COAT));
+  assert.equal(await refusal(exportFiles(manifest)),
+    `Export file missing: root.children[1].children[1].skin.model (part1) names ${COAT}, which the export ${dir} does not hold; export the model again so the export holds every file its manifest names`);
+});
+
+test('a figure\'s file outside the export is refused by its field',async t=>{
+  const {dir,manifest}=await withFigures(t,['../worker.skin']);
+  assert.equal(await refusal(exportFiles(manifest)),
+    `Export file outside the export: root.children[1].children[0].skin.model (part0) names ../worker.skin, which lies outside the export ${dir}; export the model again so its manifest names only files inside it`);
 });

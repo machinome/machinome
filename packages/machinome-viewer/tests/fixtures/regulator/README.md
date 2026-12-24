@@ -2,8 +2,8 @@
 
 `viewer.json` is the framework's own test machine
 `tests/machine_project/pendulum.py:Regulator`, exported **verbatim** from
-branch `unified-model` at `61410bdf` — 4,216 bytes, md5
-`fda446fee78f1f564715e8479f2c7826`, a **version 17** document: two
+branch `figures`, over `e9472c3b` — 4,216 bytes, md5
+`e7686379ae22ddb73068d73d3f7eee70`, a **version 18** document: two
 drivers (`engaged`, `gravity`), one **state** (`count`), six bindings, two
 pieces, and a `machine` object carrying **one committing relation, no
 bounds and one motor** (`rates`), its clock `"time"`.

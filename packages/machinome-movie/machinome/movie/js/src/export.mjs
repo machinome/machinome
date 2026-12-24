@@ -1,9 +1,10 @@
 // What the renderer serves from a model's export (the
 // serve-what-the-viewer-reads change, design D1 and D2): exactly the files
 // the viewer reads, as the framework's export document defines them. A rigid
-// node of the manifest's `root` tree names its model, `model`, and each of
-// its markings names its artifact, `markings[].model`, both beneath the
-// export's `models/`; a node's `children` are nodes. Nothing else of the
+// node of the manifest's `root` tree names its model, `model`, each of its
+// markings names its artifact, `markings[].model`, and a part of a figure
+// names the file the figure bends, `skin.model`, all beneath the export's
+// `models/`; a node's `children` are nodes. Nothing else of the
 // manifest is a file the viewer reads: the printed-piece inventory
 // (`pieces[].models` names the same files again, `pieces[].sources` the files
 // a piece was built from, relative to the project) and every other string are
@@ -25,6 +26,7 @@ export function viewerFiles(manifest){
     const name=typeof node.name==='string'?node.name:'unnamed';
     for(const [key,value] of Object.entries(node)){
       if(key==='model')take(value,`${field}.model`,name);
+      else if(key==='skin')take(value?.model,`${field}.skin.model`,name);
       else if(key==='markings'&&Array.isArray(value))value.forEach((marking,i)=>
         take(marking?.model,`${field}.markings[${i}].model`,`marking ${marking?.name??i} of ${name}`));
       else if(key==='children'&&Array.isArray(value))value.forEach((child,i)=>visit(child,`${field}.children[${i}]`));

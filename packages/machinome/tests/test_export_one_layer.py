@@ -59,9 +59,10 @@ FIXTURE = TESTS / 'layer_export_project'
 #: source file's modification time is a property of the checkout, not of the
 #: document. Recorded before any source change, in `evidence.md`.
 #: Taken again when every document became the one form, version 17
-#: with its `machine` object and no `animation`.
+#: with its `machine` object and no `animation`, and at version 18, which
+#: changed the number alone.
 WHOLE_SHA256 = (
-    'cdea27d1493e52792c06e155b3051b49d42d3f413059a40a112eb04e9e48f2f3')
+    '9225f5cfd53f56071563fd2e739d73a6e030925181b512c38e1a6a6f23bfa121')
 
 #: The sorted files under that export's `models/`, as the base wrote them.
 WHOLE_MODELS = [
@@ -919,8 +920,8 @@ class DocumentTest(TestCase):
         self.assertFalse(any('Spoiler' in name for name in files))
 
     def test_d5_the_version_is_the_one_the_cut_content_needs(self):
-        self.assertEqual(self.cut['version'], 17)
-        self.assertEqual(self.whole['version'], 17)
+        self.assertEqual(self.cut['version'], 18)
+        self.assertEqual(self.whole['version'], 18)
 
 
 @needs_openscad

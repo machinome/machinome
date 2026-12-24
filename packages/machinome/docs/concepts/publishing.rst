@@ -104,6 +104,20 @@ emits the lowest its content needs:
      - A look that also carries a coat, ``coat_weight`` and
        ``coat_roughness``, a sheen, ``sheen_weight``, ``sheen_roughness`` and
        ``sheen_tint``, or both.
+   * - 18
+     - A figure's ``bones``, each with its head at rest and the ``turns``
+       its figure gives it, and a part's ``skin`` in place of a ``model``.
+
+The current source publishes every document in version 18, whatever it
+holds.
+
+A figure's node (:ref:`blend-figure`) lists every bone of its armature once,
+each after the bone it is attached to: its ``name``, its ``head`` in
+millimetres in the figure's frame, its ``parent`` as a position in the list,
+and its ``turns``, serialized as operations are and sharing the document's
+``bindings``. A part of a figure names one file under ``skin``, its mesh at
+rest with each vertex's bones and weights, kept once for each object of a
+Blender file however many figures wear it.
 
 A node's ``color`` carries its look (:doc:`/howto/materials`): ``null`` when
 it has none, the ``#rrggbb`` string when the look is a plain colour, however
@@ -123,9 +137,8 @@ and running when it carries ``program``; the two payloads together are
 invalid. The condition shares placement's expression scope and bindings.
 Numeric snapshots containing only resolved hex colors keep their earlier
 schema, and a ``when`` whose condition is a plain number publishes only the
-value it chose. Reading 14 to 17 requires viewer API |source_viewer_api|,
-whose source reader supports |source_document_versions|
-(:doc:`/project/status`).
+value it chose. Viewer API |source_viewer_api|, the source reader, supports
+|source_document_versions| (:doc:`/project/status`).
 
 Without a symbolic color choice, a conditional or a look object, a posed model is 2 to 4. A root declaring ``Time.running()`` now publishes 11,
 12 when its program carries a ``Follow`` relation, or 13 when a running

@@ -27,7 +27,9 @@ order: each slot's material's name, null for an empty slot, `[]` for an
 object with no slot; the faces' material indices are not read, since
 Blender can give an evaluated face a different one on each run of one
 file), `unread` (the objects other than the requested one whose reading
-raised), `materials` (every material of the file by name: whether it uses
+raised), `at_rest` (what a figure needs of each object read that has an
+Armature modifier, by name, below), `materials` (every material of the file
+by name: whether it uses
 nodes, its display colour, metallic and roughness, and `surface`, what
 feeds the Surface of its material output for EEVEE, followed through
 reroutes, with every input of an unmuted Principled BSDF found there: its
@@ -35,6 +37,24 @@ name, type, whether Blender enables it, its value and the label of the node
 feeding it; or `error` alone, the exception in one line, for a material
 whose reading raised) and `principled` (every input of a Principled BSDF
 Blender makes fresh, the defaults the node compares with).
+
+`at_rest` is read last, once everything above is written, with the armatures
+at their rest position, set in memory: the file is never saved. An object's
+record there has its world matrix, vertex and triangle counts; the armature
+of its first Armature modifier that the viewport shows and that names one,
+or null (`armature`, its name,
+`armature_matrix`, its world matrix, and `bones`, each after the bone it is
+attached to: name, parent, head in the armature's frame, and its Deform,
+segments and Envelope Multiply settings); `groups`, the names of its vertex
+groups; and `modifiers`, in stack order, each with its name, its type,
+whether the viewport shows it and, for an Armature, the settings that decide
+how it bends. Beside `<k>.f32` and `<k>.i32` it has five arrays:
+`<k>.rest.f32` and `<k>.rest.i32`, the vertices and triangles at rest as
+above; `<k>.normals.f32`, three float32 for each corner of each triangle, the
+direction Blender lights that corner by, in the object's frame;
+`<k>.counts.i32`, how many groups each vertex is in; `<k>.groups.i32` and
+`<k>.weights.f32`, those groups and weights, vertex after vertex. An object
+whose reading at rest raised has `error` alone, the exception in one line.
 
 It uses `bpy` and the standard library only. It applies no selection rule:
 which object is a node's part, every rule of geometry -- placement,
@@ -123,6 +143,140 @@ def _read(obj, depsgraph, output, k):
     record['vertices'] = len(vertices) // 3
     record['triangles'] = len(triangles) // 3
     return record
+
+
+def _bone(bone):
+    """One bone of an armature: its name, the bone it is attached to, its
+    head at rest in the armature's frame, and the settings that decide what
+    it moves and how."""
+    return {'name': bone.name,
+            'parent': None if bone.parent is None else bone.parent.name,
+            'head': [float(value) for value in bone.head_local],
+            'deform': bool(bone.use_deform),
+            'segments': int(bone.bbone_segments),
+            'envelope_multiply': bool(bone.use_envelope_multiply)}
+
+
+def _parents_first(bones):
+    """The bones of an armature, each after the one it is attached to."""
+    ordered = []
+
+    def take(bone):
+        ordered.append(bone)
+        for child in bone.children:
+            take(child)
+
+    for bone in bones:
+        if bone.parent is None:
+            take(bone)
+    return ordered
+
+
+def _modifier(modifier):
+    entry = {'name': modifier.name, 'type': modifier.type,
+             'viewport': bool(modifier.show_viewport)}
+    if modifier.type == 'ARMATURE':
+        entry.update(
+            armature=(None if modifier.object is None
+                      else modifier.object.name),
+            preserve_volume=bool(modifier.use_deform_preserve_volume),
+            multi_modifier=bool(modifier.use_multi_modifier),
+            vertex_group=modifier.vertex_group,
+            vertex_groups=bool(modifier.use_vertex_groups))
+    return entry
+
+
+def _armature_of(obj):
+    """The armature object that bends `obj`: that of the first Armature
+    modifier the viewport shows and that names one, or None."""
+    return next((modifier.object for modifier in obj.modifiers
+                 if modifier.type == 'ARMATURE' and modifier.show_viewport
+                 and modifier.object is not None), None)
+
+
+def _corner_normals(mesh):
+    """Three float32 for each corner of each loop triangle of `mesh`, in the
+    triangles' own order."""
+    if hasattr(mesh, 'calc_normals_split'):  # Blender before 4.1
+        mesh.calc_normals_split()
+        return array('f', (value for triangle in mesh.loop_triangles
+                           for normal in triangle.split_normals
+                           for value in normal))
+    normals = mesh.corner_normals
+    return array('f', (value for triangle in mesh.loop_triangles
+                       for loop in triangle.loops
+                       for value in normals[loop].vector))
+
+
+def _read_at_rest(obj, depsgraph, output, k):
+    """Read one mesh object with its armature at rest into the arrays of the
+    k-th object, and return its record."""
+    evaluated = obj.evaluated_get(depsgraph)
+    # The vertices keep their weights only when every data layer is asked
+    # for.
+    mesh = evaluated.to_mesh(preserve_all_data_layers=True,
+                             depsgraph=depsgraph)
+    try:
+        mesh.calc_loop_triangles()
+        normals = _corner_normals(mesh)
+        vertices = array('f', bytes(4 * 3 * len(mesh.vertices)))
+        mesh.vertices.foreach_get('co', vertices)
+        triangles = array('i', bytes(4 * 3 * len(mesh.loop_triangles)))
+        mesh.loop_triangles.foreach_get('vertices', triangles)
+        counts = array('i', (len(vertex.groups) for vertex in mesh.vertices))
+        shares = [(share.group, share.weight) for vertex in mesh.vertices
+                  for share in vertex.groups]
+    finally:
+        evaluated.to_mesh_clear()
+    _write(output, f'{k}.rest.f32', vertices)
+    _write(output, f'{k}.rest.i32', triangles)
+    _write(output, f'{k}.normals.f32', normals)
+    _write(output, f'{k}.counts.i32', counts)
+    _write(output, f'{k}.groups.i32', array('i', (one[0] for one in shares)))
+    _write(output, f'{k}.weights.f32', array('f', (one[1] for one in shares)))
+    record = {
+        'matrix': [value for row in evaluated.matrix_world for value in row],
+        'vertices': len(vertices) // 3, 'triangles': len(triangles) // 3,
+        'armature': None, 'armature_matrix': None, 'bones': [],
+        'groups': [group.name for group in evaluated.vertex_groups],
+        'modifiers': [_modifier(modifier) for modifier in obj.modifiers]}
+    armature = _armature_of(obj)
+    if armature is not None:
+        standing = armature.evaluated_get(depsgraph)
+        record.update(
+            armature=armature.name,
+            armature_matrix=[value for row in standing.matrix_world
+                             for value in row],
+            bones=[_bone(bone) for bone in
+                   _parents_first(armature.data.bones)])
+    return record
+
+
+def _at_rest(bpy, scene, objects, output):
+    """What a figure needs of each object of `objects`, the records already
+    written, that Blender evaluated and that has an Armature modifier, by
+    name. A file with none is not evaluated again."""
+    hung = [(k, scene.objects[record['name']])
+            for k, record in enumerate(objects) if record['evaluated']]
+    hung = [(k, obj) for k, obj in hung
+            if any(modifier.type == 'ARMATURE' for modifier in obj.modifiers)]
+    if not hung:
+        return {}
+    for _, obj in hung:
+        for modifier in obj.modifiers:
+            if modifier.type == 'ARMATURE' and modifier.object is not None:
+                modifier.object.data.pose_position = 'REST'
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph.update()
+    read = {}
+    for k, obj in hung:
+        try:
+            read[obj.name] = _read_at_rest(obj, depsgraph, output, k)
+        except Exception as error:
+            # A figure of this object is refused; its rigid part is not.
+            traceback.print_exc()
+            read[obj.name] = {'error': f'{type(error).__name__}: {error}'}
+    return read
 
 
 def _value(socket):
@@ -260,6 +414,9 @@ def main(request_path):
     principled = _principled(bpy)
     materials = _materials(bpy.data.materials)
 
+    # Last: it moves the armatures.
+    at_rest = _at_rest(bpy, scene, objects, output)
+
     result = {
         'blender': bpy.app.version_string,
         'unit_system': units.system,
@@ -270,6 +427,7 @@ def main(request_path):
         'inventory': inventory,
         'objects': objects,
         'unread': unread,
+        'at_rest': at_rest,
         'materials': materials,
         'principled': principled,
     }

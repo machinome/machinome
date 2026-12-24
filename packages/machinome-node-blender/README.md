@@ -1,9 +1,9 @@
 # machinome-node-blender
 
 The Blender node type of [Machinome](https://github.com/machinome/machinome):
-the package `machinome.node.blender`, whose `BlenderNode` is a part read
-from one mesh object of a committed Blender file, evaluated by
-[Blender](https://www.blender.org) itself, found as `blender` on `PATH`.
+the package `machinome.node.blender`: `BlenderNode`, a part, and
+`FigureNode`, a body bent by its bones, read from a committed Blender file
+by [Blender](https://www.blender.org), found as `blender` on `PATH`.
 
 ## Install
 

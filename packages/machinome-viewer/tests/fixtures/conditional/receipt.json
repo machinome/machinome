@@ -3,20 +3,20 @@
   "source": "packages/machinome/tests/when_project/model.py",
   "documents": {
     "bench": {
-      "version": 17,
+      "version": 18,
       "machine_identity": "4072ec029eccf58e9bd08909a6548790a45f2ecc0cae39ab7ec8ddd7e08db27b",
       "program": false,
-      "sha256": "ded181ac3442195cc1b4af9e40bbc888dec063c295387cc4d9abac3dd94c990e",
+      "sha256": "c4e7e1b90dff38e1d8a891131e1b4bfc1c8658addf2a323ba5a17ea8d21fb044",
       "models": {
         "models/when_project/model-Lever-2ea541c5d4da.stl": "3d6f3271835b8ecb05ab8022ba01aae2c4a26bfa04bbce222c3a4d3eaf43cd83",
         "models/when_project/model-Seat-ae4e74c66116.stl": "fe4ad21db9e39641670e3514c254a121fc4cf0627021640b97ff07e8237ac5cc"
       }
     },
     "lamp": {
-      "version": 17,
+      "version": 18,
       "machine_identity": "2172febeeacf1e1c223524a4153700092515c627df7d52f6d7f7161bca2f09a6",
       "program": false,
-      "sha256": "1dc7fed9654f2a5b059f40197fce92f024d7428f3a6fbd22678157f4b0e684a6",
+      "sha256": "07bcbb04bb427e0f0728bc4e205ba934e083dbf6aba34b3b153584ad95a3a8fc",
       "models": {
         "models/when_project/model-Glass-82c268188cd6.stl": "b866024d196d67d132d153b8b797eef3d9b2a36a35147af84c9de144b613c179",
         "models/when_project/model-Marker-13ce08699c85.stl": "f02631b1f361c8e3005f7ba318fb968e555a924cccae510c956f271acbed9d3b"
@@ -255,15 +255,15 @@
   },
   "sources": {
     "packages/machinome/tests/when_project/model.py": "efcd91b2a759bbd00980983dbc2444716b6a20cda6627d78d54584183d02f75e",
-    "packages/machinome/tests/when_project/export_fixtures.py": "43ea95efc182bf00a2937cf35804bbccdc1b988e69a3a4897084f6a49e70965c",
-    "packages/machinome/tests/test_when_engines.py": "2bc390e9cf04d1041983efa7d0ec0b604c2651e1ee177dbb76585b34c2f95b70",
+    "packages/machinome/tests/when_project/export_fixtures.py": "9b7ad677f2c9ebdd4c2a60163a5c6668f1f8f339b4a49381798d7c0317dd510a",
+    "packages/machinome/tests/test_when_engines.py": "50f191e70d7a0e68efbeca46bc8cf73d05df5c6ef7affbb42e2015d751cdd16a",
     "packages/machinome/machinome/math.py": "536e375ce07f1f0abb816a7375f8b7d8b20d1170bf80d223611cbd8b799c5410",
-    "packages/machinome/machinome/core/serializer.py": "21eb361e0b9051a3446c1b1eb52ef1f452ee3237d53540928f5ac499b882bf34",
+    "packages/machinome/machinome/core/serializer.py": "016a167522d5df740eda7c710f58eacb2914a7738139e37fe15bfe6c7d8d21f8",
     "uv.lock": "d6a2a6220f1e44333e77fb77100cb1abf8034985b8bdc7a7d6f31ff33e21481c"
   },
   "runtime": {
     "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
-    "executable": "/home/asa/devel/machinome/machinome/WTs/unified-model/.venv/bin/python",
+    "executable": "/home/asa/devel/machinome/machinome/WTs/figures/.venv/bin/python",
     "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39"
   }
 }

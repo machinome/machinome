@@ -26,7 +26,7 @@ function machineOf(block: Record<string, unknown>,
                    states: Record<string, unknown>): LoadedMachine {
   const document = {
     format: 'machinome-export',
-    version: 17,
+    version: 18,
     drivers,
     states,
     instructions: {},
@@ -246,7 +246,7 @@ describe('the next event is the one whose landing comes first', () => {
 
 const ENDLESS = {
  "format": "machinome-export",
- "version": 17,
+ "version": 18,
  "drivers": {
   "crank": {
    "default": 0.0,
@@ -329,7 +329,7 @@ const ENDLESS = {
 
 const REFIRING = {
  "format": "machinome-export",
- "version": 17,
+ "version": 18,
  "drivers": {
   "crank": {
    "default": 0.0,

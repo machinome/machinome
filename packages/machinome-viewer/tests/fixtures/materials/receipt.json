@@ -3,9 +3,9 @@
   "source": "packages/machinome/tests/materials_project/model.py",
   "documents": {
     "posed": {
-      "version": 17,
+      "version": 18,
       "machine": true,
-      "sha256": "673c5e4a7466bf62d560e057d91bda4d7041426845018283b354d4c28d3981fe",
+      "sha256": "0e2292ca299cdd4548634399e4b2a53ca2d603d956fe839a5bde03267a5d9f25",
       "models": {
         "models/materials_project/model-Bare-60dc370026bc.stl": "d14f29909a50adbe393ffd61d7c1c271fd95870c82441f9465a15fcb88470755",
         "models/materials_project/model-FilmPane-cdde74c01594.stl": "9669b7b07289a0482f0ac8624717a9bcd23efd1e8341c28e06a56dbef1361204",
@@ -85,9 +85,9 @@
       }
     },
     "counting": {
-      "version": 17,
+      "version": 18,
       "machine": true,
-      "sha256": "fc57962837abed097966649e4d8744041e7e8160800df8bc4dba1d5735cf807c",
+      "sha256": "73b6ec91ecdb71988e906db36cde39d3d4b8bf9527179c0bd2ba420bb72af04a",
       "models": {
         "models/materials_project/model-Bare-60dc370026bc.stl": "d14f29909a50adbe393ffd61d7c1c271fd95870c82441f9465a15fcb88470755",
         "models/materials_project/model-FilmPane-cdde74c01594.stl": "9669b7b07289a0482f0ac8624717a9bcd23efd1e8341c28e06a56dbef1361204",
@@ -167,9 +167,9 @@
       }
     },
     "pressing": {
-      "version": 17,
+      "version": 18,
       "machine": true,
-      "sha256": "2f0371dc97bbd4259c02a5e4b401c4a84b805a71467d42cdb675a1f60fd0926a",
+      "sha256": "4309c8020cc144e4f80116a0ae938145fd46f09bb6b8d676906aa76c31e274e8",
       "models": {
         "models/materials_project/model-Bare-60dc370026bc.stl": "d14f29909a50adbe393ffd61d7c1c271fd95870c82441f9465a15fcb88470755",
         "models/materials_project/model-FilmPane-cdde74c01594.stl": "9669b7b07289a0482f0ac8624717a9bcd23efd1e8341c28e06a56dbef1361204",
@@ -279,14 +279,14 @@
   },
   "sources": {
     "packages/machinome/tests/materials_project/model.py": "8718b49018172e9a9f9155a3c4306088af8a30e1ce051ecd8574aec5f271d021",
-    "packages/machinome/tests/materials_project/export_fixtures.py": "289dbe7f94260f3bdae2188130aecfdd857b656ab2a27ee7aaf120835c3ca1ed",
-    "packages/machinome/machinome/material.py": "d71a973d4a4d6cd62527a4ca1f2e798407a64d7013272ad03c41b72e1b868c81",
-    "packages/machinome/machinome/core/serializer.py": "21eb361e0b9051a3446c1b1eb52ef1f452ee3237d53540928f5ac499b882bf34",
+    "packages/machinome/tests/materials_project/export_fixtures.py": "6a807b363999bcc12c6390b76e64099c5e9e80c3ac9262f03361bd72510c13a1",
+    "packages/machinome/machinome/material.py": "621a151262fce45d4b27312b6658b1308e6a948c0d40e7a25bff41584e3258fa",
+    "packages/machinome/machinome/core/serializer.py": "016a167522d5df740eda7c710f58eacb2914a7738139e37fe15bfe6c7d8d21f8",
     "uv.lock": "d6a2a6220f1e44333e77fb77100cb1abf8034985b8bdc7a7d6f31ff33e21481c"
   },
   "runtime": {
     "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
-    "executable": "/home/asa/devel/machinome/machinome/WTs/unified-model/.venv/bin/python",
+    "executable": "/home/asa/devel/machinome/machinome/WTs/figures/.venv/bin/python",
     "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39"
   }
 }

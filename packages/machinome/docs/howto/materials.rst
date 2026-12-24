@@ -277,9 +277,9 @@ leave its coat and sheen as they are, so a dimmed lacquered part keeps its
 gloss.
 
 A part whose look is a plain colour is drawn exactly as before. A document
-that publishes any other look is format 16, and one that publishes a coat
-or a sheen is format 17; viewer API |source_viewer_api| reads both
-(:doc:`/concepts/publishing`). A document without a coat or a sheen is
+that publishes any other look requires format 16, and one that publishes a
+coat or a sheen format 17; the current source publishes format 18, which
+viewer API |source_viewer_api| reads (:doc:`/concepts/publishing`). A document without a coat or a sheen is
 published exactly as it was before coats and sheens existed.
 
 OpenSCAD draws a look's colour, and an alpha of ``1 − 0.9 ×

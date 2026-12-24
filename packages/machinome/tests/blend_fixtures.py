@@ -108,10 +108,45 @@ Every scene is in millimetres (`METRIC`, unit scale 0.001) unless said:
 - `painted.blend`: one cube, `Painted`, in one Principled material
   `Repaint` of base colour `#5288a4` in linear values, the rest Blender's
   defaults; `painted RRGGBB` rewrites it with another colour.
+- `figure.blend` (`tests/test_figure_blender.py`, OpenSpec change
+  `pose-a-figure-by-its-bones`, design Decision 11): a body the size of a
+  person and its shirt on one armature. `Skeleton` has three bones, `hip`,
+  `chest` attached to its end and `arm.L` attached to `chest` and not
+  touching it; its object stands off the origin, turned and scaled by one
+  factor, and holds a pose and an action. `Body` is a closed tube that
+  climbs the trunk and turns along the arm, shaded smooth, its object
+  turned and stretched, with a Subdivision (viewport level 1, render level
+  2) and then the Armature; the vertices at each joint share two bones, and
+  it carries the material `Skin`. `Shirt` is a closed box round the chest
+  and the arm, shaded flat, its object mirrored and stretched, with the
+  Armature alone. `figure_at_rest.blend` is the same scene without the pose
+  and the action. `figure_posed.json` is what Blender makes of
+  `figure.blend`, in millimetres in the scene's frame: `rest`, each
+  object's vertices with the armature at rest, and each vertex's normal,
+  and `states`, each with the turns given to the pose bones (by bone, in
+  order, `[angle, axis]` in degrees about an axis of the scene) and each
+  object's vertices.
+- `figure_refused.blend`: one closed box per case on an armature, each named
+  for what a figure refuses of it, or admits, all on `Skeleton` (`hip` and
+  `chest`) unless said. `Subdivided after`: a Subdivision under the
+  Armature. `Hidden after`: the same Subdivision, off in the viewport.
+  `Preserving volume`, `Multi`, `Masked` and `Groups off`: that setting of
+  the Armature modifier. `Twice`: two Armature modifiers. `Unattached`: no
+  modifier. `Attached off`: its Armature off in the viewport. `Attached to
+  nothing`: its Armature naming no object. `Unweighted`: eight vertices with
+  no weight. `Open`: a box without its lid. `Elsewhere`: on `Second
+  skeleton`. `Segmented` and `Beside the segments`: on `Segmented
+  skeleton`, whose `chest` has four segments, the second weighted on `hip`
+  alone. `Enveloped`: on `Enveloped skeleton`, whose `hip` multiplies by its
+  envelope. `Controlled`: on `Controlled skeleton`, whose `control` has its
+  Deform switch off and a weight on every vertex; `Uncarried`: there too,
+  four vertices weighted on `control` alone.
 """
 
+import json
 import os
 import sys
+from math import radians
 
 #: The scene's unit scale for millimetres.
 MILLIMETRES = 0.001
@@ -124,6 +159,16 @@ SIMPLE_DRIVER = 'var * 2'
 #: The car's Baltic blue, as its master writes it.
 PAINTED = {'Base Color': (0.0843762, 0.2462013, 0.3712377, 1.0),
            'Metallic': 0.15, 'Roughness': 0.27, 'Coat Weight': 0.5}
+
+
+#: The turns `figure_posed.json` holds Blender's answer to, by bone.
+TURNS = (
+    {'arm.L': [[90, [0, 1, 0]]]},
+    {'chest': [[25, [1, 0, 0]], [-40, [0, 0, 1]]],
+     'arm.L': [[-65, [0.6, 0.0, 0.8]]]},
+    {'hip': [[50, [0, 1, 0]]], 'chest': [[-20, [0, 1, 0]]],
+     'arm.L': [[30, [1, 0, 0]], [40, [0, 0, 1]]]},
+)
 
 
 def linear(hex_code):
@@ -197,6 +242,285 @@ def main(directory, arguments):
         made, _, _ = principled('Repaint', {'Base Color': linear(hex_code)})
         cube('Painted', 10).data.materials.append(made)
         save('painted.blend')
+
+    def armature(name, bones):
+        """An armature object `name` of `bones`: (name, head, tail, the bone
+        it is attached to or None), in millimetres in its own frame."""
+        bpy.ops.object.armature_add(location=(0, 0, 0))
+        made = bpy.context.active_object
+        made.name = made.data.name = name
+        bpy.ops.object.mode_set(mode='EDIT')
+        edit = made.data.edit_bones
+        edit.remove(edit[0])
+        for bone, head, tail, parent in bones:
+            new = edit.new(bone)
+            new.head, new.tail = head, tail
+            if parent is not None:
+                new.parent = edit[parent]
+        bpy.ops.object.mode_set(mode='OBJECT')
+        return made
+
+    def mesh_object(name, vertices, faces, smooth):
+        data = bpy.data.meshes.new(name)
+        data.from_pydata(vertices, [], faces)
+        data.validate(verbose=True)
+        for polygon in data.polygons:
+            polygon.use_smooth = smooth
+        made = bpy.data.objects.new(name, data)
+        bpy.context.scene.collection.objects.link(made)
+        return made
+
+    def outward(made):
+        """Turn every face of a closed mesh outwards."""
+        turned = bmesh.new()
+        turned.from_mesh(made.data)
+        bmesh.ops.recalc_face_normals(turned, faces=turned.faces[:])
+        turned.to_mesh(made.data)
+        turned.free()
+
+    def weigh(made, weights):
+        """`weights(vertex)` gives one vertex's weight by bone."""
+        for vertex in made.data.vertices:
+            for bone, weight in weights(vertex).items():
+                group = (made.vertex_groups.get(bone)
+                         or made.vertex_groups.new(name=bone))
+                group.add([vertex.index], weight, 'REPLACE')
+
+    def hang(made, on):
+        modifier = made.modifiers.new('Armature', 'ARMATURE')
+        modifier.object = on
+        return modifier
+
+    def world_vertices(made):
+        """`made` as the viewport shows it: its vertices and their normals
+        in the scene's frame, in millimetres as this scene's units are."""
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        depsgraph.update()
+        evaluated = made.evaluated_get(depsgraph)
+        mesh = evaluated.to_mesh()
+        matrix = evaluated.matrix_world.copy()
+        direction = matrix.to_3x3().inverted().transposed()
+        points = [list(matrix @ vertex.co) for vertex in mesh.vertices]
+        normals = [list((direction @ vertex.normal).normalized())
+                   for vertex in mesh.vertices]
+        evaluated.to_mesh_clear()
+        return points, normals
+
+    def figure(posed):
+        """The scene of `figure.blend`, with its pose and its action, or
+        without either: (the armature, the body, the shirt)."""
+        from mathutils import Euler, Matrix, Vector
+
+        fresh()
+        skeleton = armature('Skeleton', (
+            ('hip', (0, 0, 0), (0, 0, 640), None),
+            ('chest', (0, 0, 640), (0, 0, 1120), 'hip'),
+            ('arm.L', (200, 0, 1080), (760, 0, 1080), 'chest')))
+        skeleton.location = (120, -80, 40)
+        skeleton.rotation_euler = (0.0, 0.0, radians(30))
+        skeleton.scale = (1.25, 1.25, 1.25)
+        bpy.context.view_layer.update()
+        place = skeleton.matrix_world.copy()
+
+        def smooth_step(value, start, end):
+            part = min(1.0, max(0.0, (value - start) / (end - start)))
+            return part * part * (3 - 2 * part)
+
+        def shares(point):
+            """The weights of a point of the armature's frame: the trunk by
+            its height, the arm by its distance along it."""
+            arm = smooth_step(point.x, 140, 300)
+            chest = (1 - arm) * smooth_step(point.z, 540, 740)
+            hip = (1 - arm) * (1 - smooth_step(point.z, 540, 740))
+            return {bone: weight for bone, weight in
+                    (('hip', hip), ('chest', chest), ('arm.L', arm))
+                    if weight > 0}
+
+        def placed(made, points, transform):
+            """Put `made` where `points`, given in the armature's frame,
+            stand, its own object frame being `transform`."""
+            made.matrix_world = transform
+            back = transform.inverted() @ place
+            for vertex, point in zip(made.data.vertices, points):
+                vertex.co = back @ point
+
+        # The path of the tube's rings: up the trunk, then along the arm.
+        path = [((0, 0, z), (0, 0, 1)) for z in range(20, 1000, 70)]
+        path += [((30, 0, 1050), (1, 0, 1))]
+        path += [((x, 0, 1080), (1, 0, 0)) for x in range(110, 760, 60)]
+        sides, points, faces = 12, [], []
+        for centre, along in path:
+            along = Vector(along).normalized()
+            across = Vector((0, 1, 0))
+            other = along.cross(across)
+            for k in range(sides):
+                angle = radians(360 * k / sides)
+                turned = Matrix.Rotation(angle, 3, along) @ across
+                points.append(Vector(centre) + 60 * turned)
+        for ring in range(len(path) - 1):
+            for k in range(sides):
+                low, high = ring * sides, (ring + 1) * sides
+                following = (k + 1) % sides
+                faces.append((low + k, low + following, high + following,
+                              high + k))
+        faces.append(tuple(range(sides)))
+        faces.append(tuple(len(points) - sides + k for k in range(sides)))
+        body = mesh_object('Body', points, faces, smooth=True)
+        weigh(body, lambda vertex: shares(points[vertex.index]))
+        placed(body, points,
+               Matrix.LocRotScale(Vector((40, 10, 700)),
+                                  Euler((0.3, 0.0, 0.5)),
+                                  Vector((1.0, 1.4, 0.8))))
+        outward(body)
+        body.data.materials.append(principled('Skin', {
+            'Base Color': linear('c58c6a'), 'Roughness': 0.55})[0])
+        subdivision(body, 1, 2)
+        hang(body, skeleton)
+
+        # The shirt: a box of 8 cells along the arm by 4 up the chest.
+        columns, rows = 8, 4
+        points, faces, index = [], [], {}
+
+        def at(i, j, k):
+            key = (i, j, k)
+            if key not in index:
+                index[key] = len(points)
+                points.append(Vector((-110 + 60 * i, -90 + 180 * j,
+                                      760 + 110 * k)))
+            return index[key]
+
+        for i in range(columns):
+            for k in range(rows):
+                for j in (0, 1):
+                    faces.append((at(i, j, k), at(i + 1, j, k),
+                                  at(i + 1, j, k + 1), at(i, j, k + 1)))
+            for k in (0, rows):
+                faces.append((at(i, 0, k), at(i + 1, 0, k), at(i + 1, 1, k),
+                              at(i, 1, k)))
+        for i in (0, columns):
+            for k in range(rows):
+                faces.append((at(i, 0, k), at(i, 1, k), at(i, 1, k + 1),
+                              at(i, 0, k + 1)))
+        shirt = mesh_object('Shirt', points, faces, smooth=False)
+        weigh(shirt, lambda vertex: shares(points[vertex.index]))
+        placed(shirt, points,
+               Matrix.LocRotScale(Vector((0, 60, 900)),
+                                  Euler((0.0, 0.2, -0.4)),
+                                  Vector((-1.0, 1.0, 1.6))))
+        # Blender sees the winding in the object's own frame, which the
+        # mirrored placement turns over.
+        outward(shirt)
+        hang(shirt, skeleton)
+
+        if posed:
+            give(skeleton, {'chest': [[35, [0, 1, 0]]],
+                            'arm.L': [[-50, [0, 1, 0]]]})
+            for bone in skeleton.pose.bones:
+                bone.keyframe_insert('rotation_quaternion', frame=1)
+            give(skeleton, {'arm.L': [[70, [0, 0, 1]]]})
+            for bone in skeleton.pose.bones:
+                bone.keyframe_insert('rotation_quaternion', frame=40)
+            bpy.context.scene.frame_set(1)
+        return skeleton, body, shirt
+
+    def give(skeleton, turns):
+        """Turn the pose bones: each turn `[angle, axis]`, in degrees about
+        an axis of the scene, the first innermost, every other bone at
+        rest. A pose bone's rotation is in its own frame at rest."""
+        from mathutils import Matrix, Vector
+
+        placed = skeleton.matrix_world.to_3x3().normalized()
+        for bone in skeleton.pose.bones:
+            turn = Matrix.Identity(3)
+            for angle, axis in turns.get(bone.name, ()):
+                turn = Matrix.Rotation(radians(angle), 3, Vector(axis)) @ turn
+            frame = placed @ bone.bone.matrix_local.to_3x3()
+            bone.rotation_mode = 'QUATERNION'
+            bone.rotation_quaternion = (
+                frame.inverted() @ turn @ frame).to_quaternion()
+        bpy.context.view_layer.update()
+
+    def figures():
+        figure(posed=False)
+        save('figure_at_rest.blend')
+        skeleton, body, shirt = figure(posed=True)
+        save('figure.blend')
+
+        skeleton.animation_data_clear()
+        give(skeleton, {})
+        rest = {}
+        for made in (body, shirt):
+            points, normals = world_vertices(made)
+            rest[made.name] = {'vertices': points, 'normals': normals}
+        states = []
+        for turns in TURNS:
+            give(skeleton, turns)
+            states.append({'turns': turns, **{
+                made.name: world_vertices(made)[0]
+                for made in (body, shirt)}})
+        with open(os.path.join(directory, 'figure_posed.json'),
+                  'w') as stream:
+            json.dump({'rest': rest, 'states': states}, stream)
+
+    def refused_figures():
+        fresh()
+        trunk = (('hip', (0, 0, 0), (0, 0, 20), None),
+                 ('chest', (0, 0, 20), (0, 0, 40), 'hip'))
+        skeleton = armature('Skeleton', trunk)
+        second = armature('Second skeleton', trunk)
+        segmented = armature('Segmented skeleton', trunk)
+        segmented.data.bones['chest'].bbone_segments = 4
+        enveloped = armature('Enveloped skeleton', trunk)
+        enveloped.data.bones['hip'].use_envelope_multiply = True
+        controlled = armature('Controlled skeleton', (
+            *trunk, ('control', (30, 0, 0), (30, 0, 20), None)))
+        controlled.data.bones['control'].use_deform = False
+
+        def by_height(vertex):
+            return ({'hip': 1.0} if vertex.co.z < 15
+                    else {'hip': 0.5, 'chest': 0.5} if vertex.co.z < 25
+                    else {'chest': 1.0})
+
+        def hanging(name, on=skeleton, weights=by_height, lid=True):
+            """A closed box 40 high in four rings of four vertices, at
+            z = 0, 10, 30 and 40, weighted by height."""
+            points = [(x, y, z) for z in (0, 10, 30, 40)
+                      for x, y in ((-5, -5), (5, -5), (5, 5), (-5, 5))]
+            faces = [(4 * ring + k, 4 * ring + (k + 1) % 4,
+                      4 * ring + 4 + (k + 1) % 4, 4 * ring + 4 + k)
+                     for ring in range(3) for k in range(4)]
+            faces += [(3, 2, 1, 0)] + ([(12, 13, 14, 15)] if lid else [])
+            made = mesh_object(name, points, faces, smooth=False)
+            weigh(made, weights)
+            return made, hang(made, on) if on is not None else None
+
+        subdivision(hanging('Subdivided after')[0], 1, 1)
+        subdivision(hanging('Hidden after')[0], 1, 1).show_viewport = False
+        hanging('Preserving volume')[1].use_deform_preserve_volume = True
+        hanging('Multi')[1].use_multi_modifier = True
+        masked, modifier = hanging('Masked')
+        masked.vertex_groups.new(name='mask').add([0, 1], 1.0, 'REPLACE')
+        modifier.vertex_group = 'mask'
+        _, modifier = hanging('Groups off')
+        modifier.use_vertex_groups = False
+        modifier.use_bone_envelopes = True
+        hang(hanging('Twice')[0], second).name = 'Second armature'
+        hanging('Unattached', on=None)
+        hanging('Attached off')[1].show_viewport = False
+        hanging('Attached to nothing')[1].object = None
+        hanging('Unweighted', weights=lambda vertex: (
+            {'hip': 1.0} if vertex.co.z < 20 else {}))
+        hanging('Open', lid=False)
+        hanging('Elsewhere', on=second)
+        hanging('Segmented', on=segmented)
+        hanging('Beside the segments', on=segmented,
+                weights=lambda vertex: {'hip': 1.0})
+        hanging('Enveloped', on=enveloped)
+        hanging('Controlled', on=controlled, weights=lambda vertex: {
+            'control': 1.0, 'hip': 0.25, 'chest': 0.25})
+        hanging('Uncarried', on=controlled, weights=lambda vertex: (
+            {'control': 1.0} if vertex.co.z > 35 else {'hip': 1.0}))
+        save('figure_refused.blend')
 
     if arguments:
         kind, value = arguments
@@ -440,6 +764,9 @@ def main(directory, arguments):
     case('Over one', principled('Over one', {
         **PAINTED, 'Coat Weight': 1.5})[0])
     save('surfaces.blend')
+
+    figures()
+    refused_figures()
 
 
 if __name__ == '__main__':

@@ -76,6 +76,12 @@ writes its mesh again with the same bytes and keeps its material: that one
 build needs Blender, as any build of a changed ``.blend`` does. Nothing is
 deprecated by this change.
 
+Every model is now published in a document of version 18
+(:doc:`/concepts/publishing`), which the viewer of an earlier version
+refuses by name: install the viewer numbered with the framework, and export
+a model again before showing its export in the new viewer. A model without
+a figure needs no other change.
+
 .. _upgrading-0-8-to-0-9:
 
 Upgrading from Machinome 0.8 to 0.9

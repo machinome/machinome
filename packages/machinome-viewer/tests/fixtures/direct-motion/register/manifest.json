@@ -1,6 +1,6 @@
 {
   "format": "machinome-export",
-  "version": 17,
+  "version": 18,
   "drivers": {
     "shift": {
       "default": 0.0,
@@ -136,14 +136,14 @@
     "name": "Register",
     "type": "AssemblyNode",
     "color": null,
-    "mtime": 1797850132.4298415,
+    "mtime": 1798111704.0855699,
     "operations": [],
     "children": [
       {
         "name": "register",
         "type": "AssemblyNode",
         "color": null,
-        "mtime": 1797850132.4298415,
+        "mtime": 1798111704.0855699,
         "operations": [
           [
             "t",
@@ -167,7 +167,7 @@
             "name": "marker",
             "type": "AssemblyNode",
             "color": null,
-            "mtime": 1797850132.4298415,
+            "mtime": 1798111704.0855699,
             "operations": [
               [
                 "r",
@@ -184,7 +184,7 @@
                 "name": "knob",
                 "type": "LeafNode",
                 "color": null,
-                "mtime": 1797797141.9324133,
+                "mtime": 1798111704.0855699,
                 "operations": [],
                 "model": "models/running_project/parts-Dial-9f2c3557d753.stl",
                 "piece": "09bf024e82f3"
@@ -216,7 +216,7 @@
     }
   ],
   "source": {
-    "revision": "e081ba1329f999865401f6b2f953c438a0f1a8fe",
-    "dirty": false
+    "revision": "e9472c3b2c8218bd0a6ec7b2f17abb770f334b0a",
+    "dirty": true
   }
 }

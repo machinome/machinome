@@ -138,6 +138,7 @@ tests/step_project/*.step
 # repository carries no generated file.
 tests/blend_project/*.blend
 tests/blend_project/*.blend1
+tests/blend_project/figure_posed.json
 
 # dev-env worktrees (scripts/dev-env)
 WTs/

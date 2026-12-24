@@ -15,6 +15,7 @@
 // normalised device coordinates by the canvas's own client rectangle.
 
 import * as THREE from 'three';
+import { FigureMesh } from './figure';
 
 export interface Point {
   x: number;
@@ -72,11 +73,17 @@ export function projectToViewport(
   };
 }
 
-/** The union of each mesh's geometry box, in world coordinates. The
- * meshes' `matrixWorld` must be current. */
+/** The union of each mesh's box, in world coordinates: its geometry's, or,
+ * for a part of a figure, its own as the figure stands (OpenSpec
+ * `draw-a-figure`, design Decision 4). The meshes' `matrixWorld` must be
+ * current. */
 export function worldBounds(meshes: readonly THREE.Mesh[]): THREE.Box3 {
   const bounds = new THREE.Box3();
   for (const mesh of meshes) {
+    if (mesh instanceof FigureMesh) {
+      bounds.union(mesh.worldBox());
+      continue;
+    }
     if (mesh.geometry.boundingBox === null) {
       mesh.geometry.computeBoundingBox();
     }

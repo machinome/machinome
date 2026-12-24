@@ -1065,3 +1065,56 @@ class MaterialsDocumentationTest(unittest.TestCase):
                 self.assertIn('|source_viewer_api|', text)
         status = (DOCS / 'project' / 'status.rst').read_text()
         self.assertIn('machinome.material', status)
+
+
+class FiguresDocumentationTest(unittest.TestCase):
+    """The manual teaches figures beside Blender parts, and names the
+    document version that carries them (change
+    `pose-a-figure-by-its-bones`)."""
+
+    def section(self):
+        page = (DOCS / 'howto' / 'imported-parts.rst').read_text()
+        after = page.split('.. _blend-figure:\n', 1)[1]
+        return ' '.join(after.split('\n.. _step-import:\n', 1)[0].split())
+
+    def test_the_how_to_declares_turns_and_tests_a_figure(self):
+        section = self.section()
+        for spelled in ('from machinome.node.blender import BlenderNode, '
+                        'Bone, FigureNode', "Bone('upper_arm.L')",
+                        'RotationalPort()', 'def simulate(self)', '.rotate(',
+                        '.hand.mesh', 'assertIntersecting('):
+            with self.subTest(spelled=spelled):
+                self.assertIn(spelled, section)
+
+    def test_the_how_to_prepares_the_file(self):
+        section = self.section()
+        for phrase in ('one armature', 'the Armature modifier last',
+                       'rest position', 'Preserve Volume', 'Deform'):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, section)
+
+    def test_the_how_to_says_what_a_figure_does_not_do(self):
+        section = self.section()
+        for phrase in ('no animation', 'no inverse kinematics',
+                       'not a part of the machine'):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, section)
+
+    def test_the_api_reference_documents_the_two_names(self):
+        api = (DOCS / 'reference' / 'api.rst').read_text()
+        for name in ('FigureNode', 'Bone'):
+            with self.subTest(name=name):
+                self.assertEqual(
+                    api.count(f'.. autoclass:: machinome.node.blender.{name}\n'),
+                    1)
+
+    def test_format_18_is_stated_with_its_reader(self):
+        for relative in ('concepts/publishing.rst',
+                         'reference/viewer/compatibility.rst'):
+            text = (DOCS / relative).read_text()
+            with self.subTest(page=relative):
+                self.assertRegex(text, r'\n   \* - 18\n')
+                self.assertIn('|source_viewer_api|', text)
+        status = (DOCS / 'project' / 'status.rst').read_text()
+        self.assertIn('FigureNode', status)
+        self.assertIn('format 18', status)

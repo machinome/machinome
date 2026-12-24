@@ -271,14 +271,14 @@ describe('the corpus', () => {
   it('is the producer\'s file, byte for byte', () => {
     expect(CORPUS_BYTES.length).toBe(433613);
     expect(createHash('md5').update(CORPUS_BYTES).digest('hex'))
-      .toBe('96997031de0f668952c97ffb43a85358');
+      .toBe('5de3093aa2df26b16dc0232ccc8b8634');
   });
 
-  it('carries sixty-two machines, each a version 17 document with its '
+  it('carries sixty-two machines, each a version 18 document with its '
      + '`machine` block and its tree, each recording every step', () => {
     expect(fixture.machines.length).toBe(62);
     for (const entry of fixture.machines) {
-      expect(entry.document.version, entry.name).toBe(17);
+      expect(entry.document.version, entry.name).toBe(18);
       expect(entry.document.machine, entry.name).toBeDefined();
       expect(entry.document.root, entry.name).toBeDefined();
       expect(entry.document.states, entry.name).toBeDefined();

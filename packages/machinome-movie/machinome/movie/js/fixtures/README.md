@@ -80,7 +80,7 @@ side's suite.
   (`time-mode-*`). Two read an export manifest of their own under
   `exports/`, written for them: `before-the-one-form/`, the counter's
   manifest as the framework wrote it at version 8, and `with-a-program/`,
-  the counter's version 17 manifest with an empty `program`.
+  the counter's version 18 manifest with an empty `program`.
 - `scripts/pin-resolved.mjs NAME...` writes `resolved/<name>.json` from the
   document and its takes, for a person to review before committing; never
   regenerate a pin to make a failing test pass.

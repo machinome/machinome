@@ -5,7 +5,7 @@ These two exports were produced by the ordinary
 [`when_project/model.py`](../../../../machinome/tests/when_project/model.py)
 by [`when_project/export_fixtures.py`](../../../../machinome/tests/when_project/export_fixtures.py).
 The viewer consumes their unchanged JSON and real STL files. Both declare
-document version 17: their expressions hold the conditional `(C ? A : B)`
+document version 18: their expressions hold the conditional `(C ? A : B)`
 that `machinome.math.when` publishes.
 
 `bench` is the Pobeda car's front bench, a machine with a `State` whose two

@@ -295,7 +295,7 @@ const leaf = (name: string, model: string, extra: Record<string, unknown> = {}) 
   model: `models/${model}`, ...extra,
 });
 const documentOf = (children: unknown[]) => ({
-  format: 'machinome-export', version: 17,
+  format: 'machinome-export', version: 18,
   drivers: {}, states: {}, instructions: {},
   machine: { identity: 'shared', clock: 'time', own: '_own', commits: [], bounds: [],
              limits: { crossing_tolerance: 1e-12, max_crossings: 1000 }, rates: [], plays: [] },

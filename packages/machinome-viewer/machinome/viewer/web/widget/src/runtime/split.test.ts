@@ -260,7 +260,7 @@ describe('a surface reached exactly where a signal arrives or a run ends',
 
 const CHATTERING = {
  "format": "machinome-export",
- "version": 17,
+ "version": 18,
  "drivers": {
   "crank": {
    "default": 0.0,

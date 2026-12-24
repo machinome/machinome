@@ -8,7 +8,7 @@
 
 The sources of a model's own app (OpenSpec `show-a-models-own-app`), and
 nothing else. The model is `tests/fixtures/calculator/`, the framework's
-`Calculator` published as a version 17 build, reused verbatim: a
+`Calculator` published as a version 18 build, reused verbatim: a
 test copies that build to a temporary directory, bundles `app/index.tsx`
 into the copy with the web viewer's `bundle_app`, and writes the record it
 returns into the copy's `viewer.json` as `app`.

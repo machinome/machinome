@@ -5,7 +5,7 @@ These three exports were produced by the ordinary
 [`materials_project/model.py`](../../../../machinome/tests/materials_project/model.py)
 by [`materials_project/export_fixtures.py`](../../../../machinome/tests/materials_project/export_fixtures.py).
 The viewer consumes their unchanged JSON and real STL files. All three
-declare document version 17: their parts publish looks under `color`.
+declare document version 18: their parts publish looks under `color`.
 
 `posed` is a cabin seen through its glass, the Pobeda car's need written
 as a model: a floor and a seat of steel under paint, a chromed knob, a

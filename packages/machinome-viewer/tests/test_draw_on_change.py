@@ -20,7 +20,7 @@ committed fixtures:
 - B4: a pressed instruction makes draw calls on every frame until its
   signal ends, and none in the thirty frames after.
 
-The documents are the committed fixtures of version 17; `columns` is the
+The documents are the committed fixtures of version 18; `columns` is the
 `direct-motion` export, given a colour on its parts in the test's own copy:
 a part drawn in no colour is drawn by its normals, which a hover's lift
 does not change.

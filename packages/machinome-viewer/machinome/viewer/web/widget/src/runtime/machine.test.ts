@@ -49,7 +49,7 @@ const COUNT = {
 function handMade(law: string, options: MachineOptions = {}) {
   return runtimeOf(loaded({
     format: 'machinome-export',
-    version: 17,
+    version: 18,
     drivers: { x: FREE },
     states: { n: COUNT },
     instructions: {},

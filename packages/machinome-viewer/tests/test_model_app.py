@@ -6,7 +6,7 @@
 `show-a-models-own-app`, design Decision 15, B1 to B6).
 
 The model is `tests/fixtures/calculator/`, the framework's
-`Calculator` published as a version 17 build, reused verbatim; the app is
+`Calculator` published as a version 18 build, reused verbatim; the app is
 `tests/fixtures/calculator-app/`'s, bundled into a temporary copy of that
 build with the provider's own `bundle_app`, its record written into the
 copy's `viewer.json` as `app`, as the framework's build does. Nothing here

@@ -1,5 +1,5 @@
 {
-  "bench_commit": "02cc0644095b0fc3229d52c3fb002803a9d4c320",
+  "bench_commit": "e9472c3b2c8218bd0a6ec7b2f17abb770f334b0a",
   "fixture": {
     "operations": {
       "SharedMotion": [],
@@ -24,9 +24,9 @@
       },
       "document": {
         "length": 1774,
-        "sha256": "09475231667e7bb378f2a81ea16c548138b6cb4c9c3df0c2fa9335a94b18683e"
+        "sha256": "c030aa8e04429f48a59761874e6b3e41f1223f27c121c9cf7c5e9c4b9664f09a"
       },
-      "version": 17
+      "version": 18
     },
     "scad_code": {
       "SharedMotion": {

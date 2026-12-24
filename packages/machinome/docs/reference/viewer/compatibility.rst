@@ -79,7 +79,11 @@ look is refused, and older readers refuse format 16. API 36 reads format
 ``sheen_tint``, or both: the viewer draws such a part with three.js's clear
 coat and sheen, and every other part as before. A document declaring less
 than 17 that holds a coat or a sheen is refused, and older readers refuse
-format 17.
+format 17. API 38 reads format 18, in which a figure carries ``bones`` and
+its parts a ``skin``: the viewer draws each part bent by the bones as they
+are turned, lit as its Blender file is, and answers for it as for any part
+(:ref:`blend-figure`). It reads format 18 alone, and older readers refuse
+it.
 :doc:`/project/status` records publication state.
 
 Document capabilities
@@ -127,6 +131,8 @@ Document capabilities
        alone or chosen by state.
    * - 17
      - A look's coat and sheen, beside its four.
+   * - 18
+     - A figure's bones and their turns, and its parts' bending meshes.
 
 A profile-contact call requires its producer-supplied version-13 table
 and returns a numeric contact flag. It does not add a browser-host operation

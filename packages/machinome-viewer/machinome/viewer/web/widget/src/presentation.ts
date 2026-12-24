@@ -118,12 +118,14 @@ export interface HighlightState {
 }
 
 /** A kind of material: how the plain material of an appearance is made
- * from its look. The viewer declares three (`RIGID` and `MARKING` in
+ * from its look, and, for a kind drawn on a mesh of its own, how that mesh
+ * is made. The viewer declares four (`RIGID`, `MARKING` and `FIGURE` in
  * `tree.ts`, `FLEXIBLE` in `flexible.ts`); the holder assumes nothing
  * about any of them. */
 export interface MaterialKind {
   readonly name: string;
   make(look: MaterialLook | null): THREE.Material;
+  mesh?(geometry: THREE.BufferGeometry, material: THREE.Material): THREE.Mesh;
 }
 
 /** What a mesh is made or moved in: a look, or a colour alone, which is
@@ -312,7 +314,8 @@ export class MaterialPresentation {
        look: Appearing | null): THREE.Mesh {
     const value = look === null ? null : materialLook(look);
     const appearance = this.acquire(kind, value);
-    const mesh = new THREE.Mesh(geometry, appearance.plain);
+    const mesh = kind.mesh?.(geometry, appearance.plain)
+      ?? new THREE.Mesh(geometry, appearance.plain);
     this.place(mesh);
     holders.set(mesh, this);
     this.held.set(mesh, { kind, look: value, appearance, material: appearance.plain });

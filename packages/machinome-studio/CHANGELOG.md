@@ -6,6 +6,11 @@ that release's section.
 
 ## Unreleased
 
+- The API skill the agents read teaches a figure that bends: `FigureNode`
+  and `Bone` from `machinome.node.blender`, a person beside the machine
+  whose parts hang on one skeleton of a Blender file, turned in the
+  figure's own `simulate()` and measured in a test by a bone's `mesh`, what
+  its file must hold, document 18 and viewer API 38.
 - The API skill the agents read teaches a surface's coat and sheen,
   `coat_weight`, `coat_roughness`, `sheen_weight`, `sheen_roughness` and
   `sheen_tint`, format 17 and viewer API 36, and the surface a

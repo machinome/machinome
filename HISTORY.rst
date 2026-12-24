@@ -5,6 +5,27 @@ History
 Unreleased
 ----------
 
+* **A figure that bends**: ``FigureNode`` and ``Bone``, from
+  ``machinome.node.blender``. A person, or another body, stands beside the
+  machine as one surface and bends by the bones of a Blender file. Its parts
+  are ``BlenderNode``\ s whose objects hang on one armature of one file, and
+  ``Bone('upper_arm.L')``, in the class body, is the bone of that name:
+  ``bone.rotate(angle, axis)``, in the figure's own ``simulate()``, turns it
+  about its head by any value a part's ``rotate`` takes, and the bones
+  attached to it follow; ``bone.mesh``, in a test, is the piece of the posed
+  body it carries, closed, in world coordinates. A figure is declared,
+  placed, coloured, layered and given ports as an assembly is, and is no
+  part of the machine: no piece to make, and passed by in the checks over a
+  whole machine. It stands as the armature rests, whatever pose the file is
+  saved in, and is lit as the file is; a file Blender would bend by another
+  rule, a modifier after the Armature or Preserve Volume among them, is
+  refused naming the setting. Nothing is added to ``BlenderNode``, and a
+  part outside a figure keeps its bytes. Every document is now of version
+  18, with a figure's ``bones`` and its parts' ``skin``, which viewer API 38
+  reads; a model without a figure publishes the document it did but for that
+  number (``pose-a-figure-by-its-bones``, ``draw-a-figure``,
+  ``serve-a-figures-parts``, ADR-212).
+
 * **A Blender part's surface, and a coat and a sheen**: a ``BlenderNode``
   part shows the material its object has in the file with nothing written
   in Python: the one material its evaluated slots hold, a Principled BSDF

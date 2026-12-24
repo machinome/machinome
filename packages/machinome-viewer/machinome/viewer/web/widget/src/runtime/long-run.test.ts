@@ -35,7 +35,7 @@ const side = (name: string, bound: number) => ({
 });
 const WINDER = {
   format: 'machinome-export',
-  version: 17,
+  version: 18,
   drivers: { crank: driver('deg') },
   states: { turns: count },
   instructions: {},
@@ -64,7 +64,7 @@ const WINDER = {
  * 3 mm for 10, and a fan that turns at the slide's own feed. */
 const SHUTTER = {
   format: 'machinome-export',
-  version: 17,
+  version: 18,
   drivers: { crank: driver('deg'), feed: driver('mm') },
   states: { shut: count },
   instructions: {},

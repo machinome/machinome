@@ -597,7 +597,7 @@ describe('an instruction this viewer could not play is refused at load',
          });
 
 // ---------------------------------------------------------------------
-// The one form: a version 17 document carries its `machine` block on
+// The one form: a version 18 document carries its `machine` block on
 // every machine, with `rates` and `plays` (the framework's evidence,
 // "What the document says, decided in task 4.1"). The documents are the
 // framework's corpus as it publishes them, and a fixture of a machine
@@ -626,7 +626,7 @@ const STATELESS = JSON.parse(readFileSync(new URL(
   '../../../../../../tests/fixtures/state-color/posed/manifest.json',
   import.meta.url), 'utf8')) as Record<string, unknown>;
 
-describe('a version 17 document is read from its `machine` block', () => {
+describe('a version 18 document is read from its `machine` block', () => {
   it('reads a machine with a State and a motor: the block, the rate and '
      + 'the memory it keeps', () => {
     const entry = oneFormOf('SwitchMotor');
@@ -665,7 +665,7 @@ describe('a version 17 document is read from its `machine` block', () => {
 
   it('reads a machine with no State: its block, its commits empty', () => {
     const machine = load(STATELESS);
-    expect(STATELESS.version).toBe(17);
+    expect(STATELESS.version).toBe(18);
     expect(machine.commits).toEqual([]);
     expect(machine.bounds).toEqual([]);
     expect(machine.rates).toEqual([]);

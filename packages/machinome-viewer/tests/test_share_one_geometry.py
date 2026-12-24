@@ -60,7 +60,7 @@ def part(name, model, x, colour='#c08040'):
 
 def document(models):
     colours = ['#c08040', '#4080c0', '#40c080', '#c04080']
-    return {'format': 'machinome-export', 'version': 17,
+    return {'format': 'machinome-export', 'version': 18,
             'drivers': {}, 'states': {}, 'instructions': {},
             'machine': {'identity': 'shared-geometry', 'clock': 'time', 'own': '_own',
                         'commits': [], 'bounds': [],

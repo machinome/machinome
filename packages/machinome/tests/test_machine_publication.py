@@ -81,11 +81,11 @@ class ProducerPublicationTest(BaseNodeTest):
             export_node(node, out_dir, widget=False)
         with open(os.path.join(out_dir, 'manifest.json')) as handle:
             manifest = json.load(handle)
-        self.assertEqual(manifest['version'], 17)
+        self.assertEqual(manifest['version'], 18)
         self.assertIn('machine', manifest)
         self.assertIn('states', manifest)
         self.assertEqual(len([one for one in logs.output
-                              if 'document version 17' in one]), 1)
+                              if 'document version 18' in one]), 1)
 
     def test_a_build_publication_writes_the_document_with_the_warning(self):
         """`machinome build` and `machinome develop` both publish through the
@@ -105,10 +105,10 @@ class ProducerPublicationTest(BaseNodeTest):
                 builder._write_viewer_snapshot_with_inventory(inventory)
         with open(os.path.join(builder.build_dir, 'viewer.json')) as handle:
             snapshot = json.load(handle)
-        self.assertEqual(snapshot['version'], 17)
+        self.assertEqual(snapshot['version'], 18)
         self.assertIn('machine', snapshot)
         self.assertEqual(len([one for one in logs.output
-                              if 'document version 17' in one]), 1)
+                              if 'document version 18' in one]), 1)
 
 
 class BrowserRefusalTest(BaseNodeTest):
@@ -117,7 +117,7 @@ class BrowserRefusalTest(BaseNodeTest):
     `symbolic_document` at all -- and a version the installed viewer
     cannot read is refused BEFORE the browser starts."""
 
-    def test_the_web_viewer_refuses_naming_version_seventeen(self):
+    def test_the_web_viewer_refuses_naming_version_eighteen(self):
         node = built(Counter())
         beside = os.path.dirname(self.build_dir)
         before = set(os.listdir(beside))
@@ -130,7 +130,7 @@ class BrowserRefusalTest(BaseNodeTest):
             with self.assertRaises(ViewerError) as caught:
                 stage_module._stage(node, self.build_dir)
         message = str(caught.exception)
-        self.assertIn('17', message)
+        self.assertIn('18', message)
         self.assertIn('1, 2, 3, 4, 5', message)
         self.assertIn('0.1.0', message)
         started.assert_not_called()
@@ -138,17 +138,17 @@ class BrowserRefusalTest(BaseNodeTest):
         # comparison, so a refused capture leaves nothing behind.
         self.assertEqual(set(os.listdir(beside)) - before, set())
 
-    def test_a_viewer_reporting_seventeen_photographs_it(self):
+    def test_a_viewer_reporting_eighteen_photographs_it(self):
         node = built(Counter())
         with patch('machinome.viewer.web.bundle.has_bundle',
                    return_value=True), \
                 patch.object(web, 'document_versions',
-                             return_value=[1, 2, 3, 4, 5, 17]):
+                             return_value=[1, 2, 3, 4, 5, 18]):
             staging = stage_module._stage(node, self.build_dir)
         self.addCleanup(shutil.rmtree, staging, ignore_errors=True)
         with open(os.path.join(staging, 'viewer.json')) as handle:
             document = json.load(handle)
-        self.assertEqual(document['version'], 17)
+        self.assertEqual(document['version'], 18)
         self.assertIn('machine', document)
         self.assertEqual(sorted(document['states']), ['tens', 'units'])
         self.assertEqual(sorted(document['drivers']), ['crank'])

@@ -148,7 +148,7 @@ const MACHINE = (identity: string) => ({
 
 function layered(): Doc {
   return {
-    format: 'machinome-export', version: 17,
+    format: 'machinome-export', version: 18,
     drivers: { lift: { default: 0, range: [0, 12], unit: 'mm', dtype: null, scale: null } },
     states: {},
     instructions: {},
@@ -820,7 +820,7 @@ const FREE_DRIVER = { default: 0, range: [0, 10], unit: null, dtype: null, scale
 
 function oneLayer(): Doc {
   return {
-    format: 'machinome-export', version: 17,
+    format: 'machinome-export', version: 18,
     drivers: {
       'chassis.front.left.steer': { ...FREE_DRIVER },
       'chassis.pedal': { ...FREE_DRIVER },

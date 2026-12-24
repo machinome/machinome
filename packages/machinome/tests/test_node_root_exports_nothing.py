@@ -177,11 +177,12 @@ class TheRootResolvesNothingTest(TestCase):
         # `join-freecad`: the FreeCAD node type's classes were never the
         # root's names; nor was `bend-a-sheet`'s bent sheet, nor
         # `bend-a-tube`'s bent tube and its stock, nor `wrap-a-blend-part`'s
-        # Blender part.
+        # Blender part, nor `pose-a-figure-by-its-bones`' figure and bone.
         self.assertEqual(sorted(set(listed) - set(FORMER)),
-                         ['BlenderNode', 'Build123dBentSheetNode',
-                          'Build123dBentTubeNode', 'FreeCADAssemblyNode',
-                          'FreeCADJoint', 'RoundTube'])
+                         ['BlenderNode', 'Bone', 'Build123dBentSheetNode',
+                          'Build123dBentTubeNode', 'FigureNode',
+                          'FreeCADAssemblyNode', 'FreeCADJoint',
+                          'RoundTube'])
 
 
 #: One statement from the root, across lines when parenthesised or

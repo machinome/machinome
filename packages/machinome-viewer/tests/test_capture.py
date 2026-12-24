@@ -135,9 +135,9 @@ class StillCaptureSelectionTest(TestCase):
         return stage.call_args
 
     def test_every_staged_document_is_captured_on_demand(self):
-        for document in ({'version': 17, 'machine': {}},
-                         {'version': 17, 'machine': {}, 'instructions': {}},
-                         {'version': 17, 'machine': {},
+        for document in ({'version': 18, 'machine': {}},
+                         {'version': 18, 'machine': {}, 'instructions': {}},
+                         {'version': 18, 'machine': {},
                           'instructions': {'Stroke': {}}},
                          'invalid document'):
             with self.subTest(document=document):
@@ -207,12 +207,12 @@ class InstantTest(TestCase):
     def test_an_older_document_is_refused_naming_its_version(self):
         path = self.staging / 'viewer.json'
         document = json.loads(path.read_text())
-        for version in (16, 8, 5, 2):
+        for version in (17, 16, 8, 5, 2):
             with self.subTest(version=version):
                 path.write_text(json.dumps({**document, 'version': version}))
                 message = self.refused(Capture(str(self.staging)), 0.0)
                 self.assertIn(f'version {version}', message)
-                self.assertIn('17', message)
+                self.assertIn('18', message)
                 self.assertIn('export', message)
 
     def test_a_staging_without_a_document_is_still_named_first(self):

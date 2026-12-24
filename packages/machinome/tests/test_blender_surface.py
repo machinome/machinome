@@ -313,7 +313,8 @@ SURFACE_STAND_IN = '''
                    'scale_length': 0.0010000000474974513,
                    'python_not_run': False, 'python_report': '',
                    'inventory': inventory, 'objects': objects,
-                   'unread': [], 'materials': spec['materials'],
+                   'unread': [], 'at_rest': {},
+                   'materials': spec['materials'],
                    'principled': spec['principled']}, stream)
     '''
 

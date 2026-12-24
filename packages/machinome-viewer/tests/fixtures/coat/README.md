@@ -5,7 +5,7 @@ These two exports were produced by the ordinary
 [`coat_project/model.py`](../../../../machinome/tests/coat_project/model.py)
 by [`coat_project/export_fixtures.py`](../../../../machinome/tests/coat_project/export_fixtures.py).
 The viewer consumes their unchanged JSON and real STL files. Both
-declare document version 17: their parts publish looks with a coat or a
+declare document version 18: their parts publish looks with a coat or a
 sheen under `color`.
 
 `posed` is a showroom of the Pobeda car's surfaces, each coated or sheened

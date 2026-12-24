@@ -5,7 +5,7 @@
  */
 
 // A part's coat and sheen (OpenSpec `draw-a-coat-and-a-sheen`, design
-// Decisions 1 to 5). In a document of the one form, version 17, a look
+// Decisions 1 to 5). In a document of the one form, version 18, a look
 // object may carry, beside its four keys, a coat's `coat_weight` and `coat_roughness`, a sheen's
 // `sheen_weight`, `sheen_roughness` and `sheen_tint`, or both. A look
 // with a coat or a sheen is drawn on three.js's physical material; every
@@ -298,7 +298,7 @@ describe('the material of a coat or a sheen (Decision 2)', () => {
 });
 
 // ---------------------------------------------------------------------
-// Design Decision 3: admission in the one form, version 17.
+// Design Decision 3: admission in the one form, version 18.
 
 describe('a document of the one form (Decision 3)', () => {
   /** The refusal of a key set, naming the node and the keys it has. */
@@ -310,7 +310,7 @@ describe('a document of the one form (Decision 3)', () => {
     ['counting', countingFixture],
   ])('reads the standard-produced %s document with its machine', (_name, raw) => {
     const document = structuredClone(raw) as unknown as Manifest;
-    expect(document.version).toBe(17);
+    expect(document.version).toBe(18);
     const loaded = assertRenderable(document, '/showroom.json');
     expect(loaded.machine).not.toBeNull();
   });
@@ -319,29 +319,29 @@ describe('a document of the one form (Decision 3)', () => {
     ['a coat', LACQUER],
     ['a sheen', VELVET],
     ['both', SATIN],
-  ])('reads %s at version 17 and refuses it at 16 by the version, before its looks are read', (_name, look) => {
+  ])('reads %s at version 18 and refuses it at 16 by the version, before its looks are read', (_name, look) => {
     expect(() => assertRenderable(only(['enamel'], look, 16), '/showroom.json'))
-      .toThrow(/version 16.*17/);
-    expect(() => assertRenderable(only(['enamel'], look, 17), '/showroom.json')).not.toThrow();
+      .toThrow(/version 16.*18/);
+    expect(() => assertRenderable(only(['enamel'], look, 18), '/showroom.json')).not.toThrow();
   });
 
-  it('reads a choice with a coated side at version 17 and refuses it at 16 by the version', () => {
+  it('reads a choice with a coated side at version 18 and refuses it at 16 by the version', () => {
     const choice = { when: '_b0', on: LACQUER, off: MATT };
     expect(() => assertRenderable(only(['lamp', 'shade'], choice, 16), '/showroom.json'))
-      .toThrow(/version 16.*17/);
+      .toThrow(/version 16.*18/);
     expect(() => assertRenderable(only(['lamp', 'shade'], { ...choice, on: MATT, off: VELVET }, 16), '/showroom.json'))
-      .toThrow(/version 16.*17/);
-    expect(() => assertRenderable(only(['lamp', 'shade'], choice, 17), '/showroom.json')).not.toThrow();
+      .toThrow(/version 16.*18/);
+    expect(() => assertRenderable(only(['lamp', 'shade'], choice, 18), '/showroom.json')).not.toThrow();
   });
 
-  it('reads at version 17 each of the four sets of keys, a weight of 0 included', () => {
+  it('reads at version 18 each of the four sets of keys, a weight of 0 included', () => {
     for (const look of [
       MATT, LACQUER, VELVET, SATIN, COATED_GLASS, '#112233',
       { ...MATT, coat_weight: 0, coat_roughness: 0 },
       { ...FELT, sheen_weight: 0, sheen_roughness: 1, sheen_tint: '#000000' },
       { ...LACQUER, coat_weight: 1, coat_roughness: 1 },
     ]) {
-      expect(() => assertRenderable(only(['enamel'], look, 17), '/showroom.json'), JSON.stringify(look))
+      expect(() => assertRenderable(only(['enamel'], look, 18), '/showroom.json'), JSON.stringify(look))
         .not.toThrow();
     }
   });
@@ -361,19 +361,19 @@ describe('a document of the one form (Decision 3)', () => {
     ['sheen_weight above 1', { ...VELVET, sheen_weight: 1.5 }, /node enamel.*sheen_weight/],
     ['sheen_roughness as text', { ...VELVET, sheen_roughness: '0.5' }, /node enamel.*sheen_roughness/],
     ['coat_weight not finite', { ...LACQUER, coat_weight: null }, /node enamel.*coat_weight/],
-  ])('refuses a malformed coat or sheen at version 17, naming the node: %s', (_name, look, message) => {
-    expect(() => assertRenderable(only(['enamel'], look, 17), '/showroom.json')).toThrow(message);
+  ])('refuses a malformed coat or sheen at version 18, naming the node: %s', (_name, look, message) => {
+    expect(() => assertRenderable(only(['enamel'], look, 18), '/showroom.json')).toThrow(message);
   });
 
-  it('refuses a malformed coated side of a choice at version 17', () => {
+  it('refuses a malformed coated side of a choice at version 18', () => {
     const choice = { when: '_b0', on: { ...LACQUER, coat_roughness: 2 }, off: MATT };
-    expect(() => assertRenderable(only(['lamp', 'shade'], choice, 17), '/showroom.json'))
+    expect(() => assertRenderable(only(['lamp', 'shade'], choice, 18), '/showroom.json'))
       .toThrow(/node shade.*on side.*coat_roughness/);
   });
 
   it('refuses a coat in a document of a version before 16 by the version', () => {
     expect(() => assertRenderable(only(['enamel'], LACQUER, 15), '/showroom.json'))
-      .toThrow(/version 15.*17/);
+      .toThrow(/version 15.*18/);
   });
 });
 
@@ -586,7 +586,7 @@ describe('a look chosen by state, with a coat or a sheen on one side (Decision 5
 
   it('a flexible part switches between a coated and an uncoated look on the same body', async () => {
     const document: Manifest = {
-      format: 'machinome-export', version: 17,
+      format: 'machinome-export', version: 18,
       drivers: { powered: { default: 0, range: null, unit: null, scale: null, dtype: null } },
       states: {},
       machine: {

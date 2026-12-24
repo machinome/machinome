@@ -3,9 +3,9 @@
   "source": "packages/machinome/tests/coat_project/model.py",
   "documents": {
     "posed": {
-      "version": 17,
+      "version": 18,
       "machine": true,
-      "sha256": "33c6625ef26f226d9a2fc874ee1b76c4f98ae92430e6e761210a3a8afbb97639",
+      "sha256": "57589e531d95db5624d23af3493b48a5e250193b6599bdadf4838a1735bd49c7",
       "models": {
         "models/coat_project/model-BareEnamel-035ab705f7b5.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
         "models/coat_project/model-BareIvory-5bf6bc28012d.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
@@ -149,9 +149,9 @@
       }
     },
     "counting": {
-      "version": 17,
+      "version": 18,
       "machine": true,
-      "sha256": "ceea48fd5680607dcea56769073398bd98f12070b65ff94e1b59529d0b2da5a3",
+      "sha256": "9657937c2bed53e1e04a3bfe3c52dfa0a4a833840597132685131c8a1359568d",
       "models": {
         "models/coat_project/model-BareEnamel-035ab705f7b5.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
         "models/coat_project/model-BareIvory-5bf6bc28012d.stl": "c691e2a490d87a88e8dc5258c470a949910395bdfcb58037a7e044f758541187",
@@ -351,14 +351,14 @@
   },
   "sources": {
     "packages/machinome/tests/coat_project/model.py": "eec5f79ae9e44638b283c2ea3bfebc093f7b4c8d69a9f313c2ee1e9c737c52f6",
-    "packages/machinome/tests/coat_project/export_fixtures.py": "1e67f53cea2c79ebe2fbbfcdd2673ed9e3af4d4b403ecc43aa37a1c4fd9b928c",
+    "packages/machinome/tests/coat_project/export_fixtures.py": "28a5cf984d6ce65c4b7432573896d98c55338355ce5771e8483d28080121aacf",
     "packages/machinome/machinome/material.py": "621a151262fce45d4b27312b6658b1308e6a948c0d40e7a25bff41584e3258fa",
-    "packages/machinome/machinome/core/serializer.py": "21eb361e0b9051a3446c1b1eb52ef1f452ee3237d53540928f5ac499b882bf34",
+    "packages/machinome/machinome/core/serializer.py": "016a167522d5df740eda7c710f58eacb2914a7738139e37fe15bfe6c7d8d21f8",
     "uv.lock": "d6a2a6220f1e44333e77fb77100cb1abf8034985b8bdc7a7d6f31ff33e21481c"
   },
   "runtime": {
     "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
-    "executable": "/home/asa/devel/machinome/machinome/WTs/materials/.venv/bin/python",
+    "executable": "/home/asa/devel/machinome/machinome/WTs/figures/.venv/bin/python",
     "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39"
   }
 }

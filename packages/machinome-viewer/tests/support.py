@@ -32,19 +32,19 @@ SPINNER = FIXTURES / 'spinner'
 #: own README. Its test waits for the lock project's migration
 #: (`waiting.py`).
 LOCK = FIXTURES / 'lock'
-#: The framework's own marked bench, exported verbatim: a version 17
+#: The framework's own marked bench, exported verbatim: a version 18
 #: document whose two parts carry three markings between them, beside
 #: REAL part meshes and their decal sheets. See its own README.
 MARKED = FIXTURES / 'marked'
 #: The Curta-SHAPED fixture, exported from the framework's own
-#: `tests/machine_project/calculator.py:Calculator`: a version 17
+#: `tests/machine_project/calculator.py:Calculator`: a version 18
 #: document whose machine has four wheels of one class, a stroke over
 #: four digits and an operand, a clearing relation per wheel, a selector
 #: wired through a port, an anti-reversal ratchet and an off-rest freeze,
 #: beside the meshes it names. See its own README.
 CALCULATOR = FIXTURES / 'calculator'
 #: The PENDULUM regulator, exported from the framework's own
-#: `tests/machine_project/pendulum.py:Regulator`: a version 17 document
+#: `tests/machine_project/pendulum.py:Regulator`: a version 18 document
 #: whose motor turns the escape wheel from the moment the machine is
 #: loaded, a bob swinging with its travel and a count the machine writes
 #: at every release, beside the meshes it names. See its own README.
@@ -119,7 +119,7 @@ def published_lock(target):
 
 def published_calculator(target):
     """Stage the CALCULATOR fixture: the Curta-shaped machine as a
-    version 17 document, already named ``viewer.json``, beside the meshes
+    version 18 document, already named ``viewer.json``, beside the meshes
     it names."""
     shutil.copytree(CALCULATOR, target)
     return Path(target)

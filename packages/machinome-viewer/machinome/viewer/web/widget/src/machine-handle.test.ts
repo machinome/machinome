@@ -14,7 +14,7 @@
 // counting renderer, its animation loop kept and driven here frame by frame
 // with the timestamps the test chooses, `ResizeObserver` and `fetch`
 // stubbed -- over the documents of the framework's corpus, which is
-// version 17 and carries each machine's tree.
+// version 18 and carries each machine's tree.
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

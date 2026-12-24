@@ -11,14 +11,14 @@ PYTHONPATH="$PWD" machinome export tests/markings_project/assembly.py:Bench \
     -o <dir> --no-widget
 ```
 
-run from `packages/machinome` on branch `unified-model` at `61410bdf`,
-and copied in whole: 62,432 bytes, of which the document is 3,089.
+run from `packages/machinome` on branch `figures`, over `e9472c3b`,
+and copied in whole: 59,611 bytes, of which the document is 3,091.
 
 ## What the document settles
 
 Four facts this cycle needed and no prose had:
 
-1. It declares **`version: 17`**, the one form. The `markings` list is
+1. It declares **`version: 18`**, the one form. The `markings` list is
    additive: the capability is gated on no version.
 2. `plate` carries **two** markings — `badge` then `band`, in declaration
    order — with **different colours** (`#FFFFFF` and `#C0C0C0`).
@@ -38,7 +38,7 @@ cubes, because those fixtures test a run and a gesture, where a cube shows
 what a digit drum shows. This one tests **pixels on a surface** — the decal's
 colour where the decal is and the part's where it is not — and that question
 is meaningless unless the decal genuinely lies on the part it marks. The two
-part meshes are among the 62,432 bytes, and they are the cheapest honest
+part meshes are among the 59,611 bytes, and they are the cheapest honest
 answer.
 
 `dial-Dial-9f2c3557d753.stl` is the dial (R = 9.45 mm, meshed at its declared

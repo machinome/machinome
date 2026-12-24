@@ -9,10 +9,11 @@
 This module does that from what the core offers: the assembled node, the
 document serializer (`machinome.core.serializer`) and the artifact inventory
 (`machinome.core.pieces`). It serializes the photographed node into a staging
-directory of its own beside the build and copies the models and markings it
-names there, so the capture reads one directory and the project's published
-build is never touched. The core's modules are imported inside the functions
-that use them, so resolving the viewer costs none of them.
+directory of its own beside the build and copies the models, the markings and
+the files a figure bends that it names there, so the capture reads one
+directory and the project's published build is never touched. The core's
+modules are imported inside the functions that use them, so resolving the
+viewer costs none of them.
 """
 
 import json
@@ -58,6 +59,9 @@ def _stage(node, build_dir):
     # A marking is staged beside the models it belongs to, by the
     # same build-relative path: the capture reads one directory.
     markings = {}
+    # And the file each part of a figure bends, once however many parts
+    # name it.
+    skins = {}
     # A capture BAKES one instant: the node arrives posed at whatever
     # `--drive` and `--time` asked for, and its operations hold the
     # numbers that pose produced. The machine beside them is published at
@@ -75,6 +79,9 @@ def _stage(node, build_dir):
             inventory.register,
             graph_values=True,
             marking_path=lambda rigid_node, artifact: markings.setdefault(
+                artifact, artifact_path(artifact, build_dir),
+            ),
+            skin_path=lambda part, artifact: skins.setdefault(
                 artifact, artifact_path(artifact, build_dir),
             ),
         )
@@ -98,16 +105,17 @@ def _stage(node, build_dir):
                         f"Build artifact is missing: {relative}")
                 target = os.path.join(staging, relative)
                 inventory.copy_artifact(source, target)
-            for source, relative in markings.items():
-                if not os.path.isfile(source):
-                    raise ViewerError(
-                        f"Marking artifact is missing: {relative}")
-                target = os.path.join(staging, relative)
-                os.makedirs(os.path.dirname(target) or '.', exist_ok=True)
-                # Not `inventory.copy_artifact`: that serves only
-                # paths registered as pieces, and a marking is
-                # deliberately not one.
-                shutil.copy2(source, target)
+            for kind, named in (("Marking", markings), ("Figure", skins)):
+                for source, relative in named.items():
+                    if not os.path.isfile(source):
+                        raise ViewerError(
+                            f"{kind} artifact is missing: {relative}")
+                    target = os.path.join(staging, relative)
+                    os.makedirs(os.path.dirname(target) or '.', exist_ok=True)
+                    # Not `inventory.copy_artifact`: that serves only
+                    # paths registered as pieces, and neither a marking nor
+                    # a figure's part is one.
+                    shutil.copy2(source, target)
             inventory.validate()
             # Document last: a successful staged directory never names a
             # missing or incoherent model.

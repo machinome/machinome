@@ -142,7 +142,7 @@ def leaf(name, model, colour, x=0.0, y=0.0):
 
 
 def document(children):
-    return {'format': 'machinome-export', 'version': 17,
+    return {'format': 'machinome-export', 'version': 18,
             'drivers': {}, 'states': {}, 'instructions': {},
             'machine': {'identity': 'rigid-parts', 'clock': 'time', 'own': '_own',
                         'commits': [], 'bounds': [],

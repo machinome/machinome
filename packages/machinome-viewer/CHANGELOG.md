@@ -5,6 +5,20 @@ it carries release together and share one version.
 
 ## Unreleased
 
+- The viewer draws figures: a person, or another body, shown beside a
+  machine and bent by the bones of its Blender file. A node with `bones` is
+  a figure, and each part directly under it that names a `skin` file bends
+  with them, whole across every joint, in its own colour or look, lit by the
+  directions the file gives, so a smooth body is drawn smooth and a flat
+  coat flat. A figure moves in the same frame as the parts the same input
+  moves, and nothing of it is computed while no input its bones read moves.
+  Showing, hiding, layers, highlighting, ghosting, pressing,
+  `partOnScreen()` and the framing act on its parts as on any part, where
+  the pose has put them. Figures over one file share its geometry. No
+  member, option or hook is added. A figure that cannot be read, or a file
+  made for other bones, is refused by name. The viewer reads a document of
+  version 18 alone, and one without a figure is drawn as before. Viewer API
+  38; document version 18 (`draw-a-figure`, ADR-095).
 - The viewer draws a part's coat and sheen. A look of the one document
   form may also carry a coat, `coat_weight` and `coat_roughness`, a sheen,
   `sheen_weight`, `sheen_roughness` and `sheen_tint`, or both, and the

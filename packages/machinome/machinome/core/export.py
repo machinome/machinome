@@ -241,6 +241,9 @@ def _write_export(node, output_dir, viewer, source, app,
                 # portability rules and the same containment guard as a
                 # model, so the export stays self-contained.
                 markings = {}
+                # Each file a figure's part bends, the same way, once
+                # however many parts name it.
+                skins = {}
                 # Compiled BEFORE the symbolic walk, off the NUMERIC rest
                 # render: every document carries its machine, and the walk
                 # poses what the machine keeps memory for.
@@ -260,6 +263,11 @@ def _write_export(node, output_dir, viewer, source, app,
                                 artifact,
                                 _artifact_model_path(artifact, rigid_node),
                             ),
+                        skin_path=lambda part, artifact:
+                            skins.setdefault(
+                                artifact,
+                                _artifact_model_path(artifact, part),
+                            ),
                     )
                     drivers = drivers_table(declarations)
                     events = instructions_table(instructions)
@@ -268,7 +276,7 @@ def _write_export(node, output_dir, viewer, source, app,
                 if layer is not None:
                     root, controls = _cut_one_layer(
                         node, root, controls, layer, inventory, models,
-                        markings)
+                        markings, skins)
                 manifest = document_body(
                     node, root, drivers, events, None, bank,
                     controls=controls, machine=machine, app=app)
@@ -291,8 +299,8 @@ def _write_export(node, output_dir, viewer, source, app,
                     target = os.path.join(output_dir, model_path)
                     inventory.copy_artifact(stl_file, target)
                     logger.info(f'{stl_file} -> {target}')
-                for artifact, marking_path in markings.items():
-                    target = os.path.join(output_dir, marking_path)
+                for artifact, path in (*markings.items(), *skins.items()):
+                    target = os.path.join(output_dir, path)
                     _copy_artifact(artifact, target)
                     logger.info(f'{artifact} -> {target}')
                 for key in ('script', 'stylesheet'):
@@ -314,10 +322,11 @@ def _write_export(node, output_dir, viewer, source, app,
     return manifest
 
 
-def _cut_one_layer(node, root, controls, layer, inventory, models, markings):
+def _cut_one_layer(node, root, controls, layer, inventory, models, markings,
+                   skins):
     """The serialized tree `root` and the `controls` table cut to the layer
-    `layer`, with the pieces of the kept parts registered, and `models` and
-    `markings` restricted to the files a kept entry names.
+    `layer`, with the pieces of the kept parts registered, and `models`,
+    `markings` and `skins` restricted to the files a kept entry names.
 
     The key is checked against the WHOLE tree's layers, before anything is
     cut, so a model with two layers of one key is refused as its whole
@@ -343,8 +352,11 @@ def _cut_one_layer(node, root, controls, layer, inventory, models, markings):
 
     kept_models = set()
     kept_markings = set()
+    kept_skins = set()
 
     def register(entry):
+        if 'skin' in entry:
+            kept_skins.add(entry['skin']['model'])
         if 'model' in entry:
             kept_models.add(entry['model'])
             for marking in entry.get('markings', ()):
@@ -363,6 +375,9 @@ def _cut_one_layer(node, root, controls, layer, inventory, models, markings):
     for artifact in [one for one, path in markings.items()
                      if path not in kept_markings]:
         del markings[artifact]
+    for artifact in [one for one, path in skins.items()
+                     if path not in kept_skins]:
+        del skins[artifact]
     return cut, one_layer.rewrite_controls(controls, paths)
 
 

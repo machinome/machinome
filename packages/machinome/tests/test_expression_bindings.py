@@ -323,7 +323,7 @@ class VersionRuleTest(BaseNodeTest):
         manifest = export_node(bound(CrossNodeSharedTree()), out_dir, widget=False)
 
         self.assertEqual(manifest['version'], DOCUMENT_VERSION)
-        self.assertEqual(manifest['version'], 17)
+        self.assertEqual(manifest['version'], 18)
         self.assertIn('bindings', manifest)
 
     def test_a_flexible_tree_with_sharing_declares_four(self):
@@ -333,7 +333,7 @@ class VersionRuleTest(BaseNodeTest):
 
         manifest = export_node(engine, out_dir, widget=False)
 
-        self.assertEqual(manifest['version'], 17)
+        self.assertEqual(manifest['version'], 18)
         self.assertIn('bindings', manifest)
 
     def test_bind_document_does_not_touch_a_tree_with_nothing_shared(self):
@@ -408,7 +408,7 @@ class PassThroughTest(BaseNodeTest):
         a_angle = operations_of(manifest['root'], 'a')[0][1]
         self.assertIn(a_angle, names)
 
-        self.assertEqual(manifest['version'], 17)
+        self.assertEqual(manifest['version'], 18)
         joined = ' '.join(logs.output)
         self.assertIn('[1, 2]', joined)
         self.assertLess(len(joined), 10000,
@@ -555,7 +555,7 @@ class RepublicationStabilityTest(BaseNodeTest):
         document = os.path.join(build_dir, 'viewer.json')
         with open(document) as handle:
             published = json.load(handle)
-        self.assertEqual(published['version'], 17)
+        self.assertEqual(published['version'], 18)
         self.assertTrue(published['bindings'])
         before = os.stat(document).st_mtime_ns
 

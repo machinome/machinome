@@ -230,10 +230,10 @@ const assembly = (name: string, children: unknown[]) => ({
   name, type: 'AssemblyNode', color: null, mtime: 1, operations: [], children,
 });
 
-/** A machine of the one form (version 17), which without an app gets the
+/** A machine of the one form (version 18), which without an app gets the
  * panel of one machine. */
 const MACHINE = {
-  format: 'machinome-export', version: 17,
+  format: 'machinome-export', version: 18,
   drivers: { press: FLOAT([0, 2], 'mm'), wheel: INT([0, 9]) },
   states: { count: INT() },
   instructions: { Push: { by: { press: 0.5 }, duration: 0.5 } },

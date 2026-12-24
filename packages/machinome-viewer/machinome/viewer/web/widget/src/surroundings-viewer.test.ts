@@ -140,7 +140,7 @@ const leaf = (name: string, color: string | null, extra: Record<string, unknown>
 /** Every kind of part: coloured and colourless rigid parts, a flexible
  * part and markings. */
 const KINDS = {
-  format: 'machinome-export', version: 17,
+  format: 'machinome-export', version: 18,
   drivers: {}, states: {}, instructions: {},
   machine: { identity: 'kinds', clock: 'time', own: '_own', commits: [], bounds: [],
              limits: { crossing_tolerance: 1e-12, max_crossings: 1000 }, rates: [], plays: [] },

@@ -34,7 +34,7 @@ def main():
         node = cls()
         bind_declared_defaults(node)
         result = export_node(node, str(destination / name), widget=False)
-        assert result['version'] == 17, (name, result['version'])
+        assert result['version'] == 18, (name, result['version'])
         document = destination / name / 'manifest.json'
         receipt['documents'][name] = {
             'version': result['version'],

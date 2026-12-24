@@ -72,7 +72,8 @@ already know and by what the part needs; a project may mix them freely.
      - ``machinome.node.blender``
      - ``blend_source`` (+ ``blend_object``)
      - no
-     - Blender and ``machinome[blender]`` (:doc:`imported-parts`)
+     - Blender and ``machinome[blender]`` (:doc:`imported-parts`; its parts
+       bend inside a ``FigureNode``, :ref:`blend-figure`)
    * - ``MolejoNode``
      - ``machinome.node.molejo``
      - ``render()`` returning a molejo ``Shape``

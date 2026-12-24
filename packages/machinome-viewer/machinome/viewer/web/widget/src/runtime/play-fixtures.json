@@ -4,7 +4,7 @@
   "rest": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "button": {
       "default": 0.0,
@@ -761,7 +761,7 @@
   "stopped": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "button": {
       "default": 0.0,
@@ -1307,7 +1307,7 @@
   "pointer": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "button": {
       "default": 0.0,
@@ -1765,7 +1765,7 @@
   "train": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "button": {
       "default": 0.0,
@@ -2173,7 +2173,7 @@
  "outside": {
   "document": {
    "format": "machinome-export",
-   "version": 17,
+   "version": 18,
    "drivers": {
     "button": {
      "default": 0.0,

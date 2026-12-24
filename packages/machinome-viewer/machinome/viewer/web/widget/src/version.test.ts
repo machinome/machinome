@@ -214,8 +214,8 @@ describe('API_VERSION', () => {
   // 21): each entry a signal answers carries `stops`, the stops that
   // halted its input in the run that blocked it, so a host may require
   // learning what stopped its signal. Additive: the document list stays.
-  it('declares the stops of a blocked signal as API 37', () => {
-    expect(API_VERSION).toBe(37);
+  it('declares the stops of a blocked signal as API 37 or later', () => {
+    expect(API_VERSION).toBeGreaterThanOrEqual(37);
   });
 
   // API 36 also draws a coat and a sheen (OpenSpec
@@ -226,13 +226,22 @@ describe('API_VERSION', () => {
   it('declares a coat and a sheen as API 36 or later', () => {
     expect(API_VERSION).toBeGreaterThanOrEqual(36);
   });
+
+  // API 38 (OpenSpec `draw-a-figure`): figures, bodies shown beside a
+  // machine that bend by their bones. No member, option or hook is added;
+  // a host that means to show people reads the number before mounting. The
+  // document list moves with it, to 18 alone.
+  it('declares the drawing of figures as API 38', () => {
+    expect(API_VERSION).toBe(38);
+  });
 });
 
 describe('DOCUMENT_VERSIONS', () => {
   it('is declared in package.json, where a Python caller can read it', () => {
     expect(Array.isArray(pkg.machinomeDocumentVersions)).toBe(true);
-    // The one form alone (OpenSpec `unify-the-simulation-model`).
-    expect(pkg.machinomeDocumentVersions).toEqual([17]);
+    // The one form alone (OpenSpec `unify-the-simulation-model`), which may
+    // carry figures (OpenSpec `draw-a-figure`).
+    expect(pkg.machinomeDocumentVersions).toEqual([18]);
   });
 
   it('is the list the package declares, not a second copy', () => {

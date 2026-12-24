@@ -67,7 +67,7 @@ class PublishedColorTest(TestCase):
                 node = cls(); bind_declared_defaults(node); node.set_state(powered=1)
                 before = dict(node._states)
                 result = document(node)
-                self.assertEqual(result['version'], 17)
+                self.assertEqual(result['version'], 18)
                 choice = result['root']['children'][0]['color']
                 self.assertEqual(set(choice), {'when', 'on', 'off'})
                 self.assertEqual((choice['on'], choice['off']), (ON, OFF))
@@ -119,7 +119,7 @@ class RelationObservationTest(TestCase):
             self.assertEqual(glass.color, expected)
             node.assemble()
             result = document(node)
-            self.assertEqual(result['version'], 17)
+            self.assertEqual(result['version'], 18)
             choice = result['root']['children'][1]['children'][0]['color']
             self.assertEqual((choice['on'], choice['off']), (ON, OFF))
             self.assertEqual(glass.color, expected)
@@ -145,7 +145,7 @@ class SharingAndGeometryTest(TestCase):
         from .color_project.model import NumericChoice
         node = NumericChoice(); bind_declared_defaults(node)
         result = document(node)
-        self.assertEqual(result['version'], 17)
+        self.assertEqual(result['version'], 18)
         self.assertEqual(result['root']['children'][0]['color'], ON)
 
     def test_symbolic_presentation_channels_select_the_exact_palette(self):
@@ -187,7 +187,7 @@ class ArtifactIdentityTest(TestCase):
                     self.assertAlmostEqual(current[3], 864.)
                     self.assertEqual(current[4], (12., 12., 6.))
                 exported = export_node(node, str(Path(directory) / 'export'), widget=False)
-                self.assertEqual(exported['version'], 17)
+                self.assertEqual(exported['version'], 18)
                 self.assertEqual(exported['root']['children'][0]['piece'], identity[2])
 
 class NativeAppearanceAdmissionTest(TestCase):

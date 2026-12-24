@@ -30,7 +30,7 @@ afterEach(() => {
 function document(size = 80, readers = 30): Manifest {
   const expressions = Array.from({ length: readers }, (_, i) => `_b${size - 1} + ${i + 1000}`);
   return {
-    format: 'machinome-export', version: 17,
+    format: 'machinome-export', version: 18,
     drivers: { x: { default: 2, range: null, unit: 'mm', dtype: null, scale: null } },
     states: {}, instructions: {},
     machine: { identity: 'pressure', clock: 'time', own: '_own', commits: [], bounds: [],

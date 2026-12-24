@@ -239,13 +239,131 @@ A ``BlenderNode`` is a mesh: it has no B-rep geometry, and a fusion
 holding one is a mesh fusion, as for an STL. The node reads one mesh
 object: not a curve, text or other object that is not a mesh, not several
 objects as one part, and not another animation frame or shape key than the
-file's own.
+file's own. An object on an armature is one rigid part, in the pose its file
+is saved in; to bend it, make it a part of a figure (:ref:`blend-figure`).
 
 The same run of Blender reads the object's material, and the part shows it
 with nothing written in Python: its colour, metal, roughness, glass, coat
 and sheen. What is read, what the build says when the file holds what a
 part cannot show, and how a colour written in Python takes the file's
 place are in :ref:`blend-surface`.
+
+.. _blend-figure:
+
+A figure that bends
+~~~~~~~~~~~~~~~~~~~
+
+A person shown at a machine is one surface, and bends. Model the body in
+Blender with an armature, dress it with other objects on the same armature,
+and declare a ``FigureNode``: its parts are ``BlenderNode``\ s of one file,
+and the bones it turns are declared by the names they have in Blender.
+
+.. code-block:: python
+
+    from machinome.motion.ports import RotationalPort
+    from machinome.node.assembly import AssemblyNode
+    from machinome.node.blender import BlenderNode, Bone, FigureNode
+    from machinome.simulation import Driver
+
+    class Body(BlenderNode):
+        blend_source = 'worker.blend'
+        blend_object = 'Body'
+
+    class Shirt(BlenderNode):
+        blend_source = 'worker.blend'
+        blend_object = 'Shirt'
+
+    class Worker(FigureNode):
+        lift = RotationalPort()
+
+        body = Body()
+        shirt = Shirt()
+
+        arm = Bone('upper_arm.L')
+        hand = Bone('hand.L')
+
+        def simulate(self):
+            self.arm.rotate(-self.lift.value, (0, 1, 0))
+
+    class Shop(AssemblyNode):
+        raised = Driver(default=0.0, range=(0.0, 90.0))
+
+        lever = Lever()
+        worker = Worker()
+
+        def simulate(self):
+            self.worker.lift = self.raised
+
+A figure is declared, placed, named, coloured, put on layers and given
+ports and parameters as an assembly is, and its parts show their materials
+as any Blender part does. Several people may stand over one file, each with
+its own colours and its own pose: the body's geometry is kept once.
+
+**A turn** is ``bone.rotate(angle, axis)``, in degrees, by the right-hand
+rule, through the bone's head. The axis is a direction in the figure's own
+frame as it stands at rest, never the bone's own axes. The bones attached to
+the bone follow it, two turns of one bone apply in the order two turns of a
+part do, and a bone the figure does not declare goes with the one it is
+attached to. A figure turns its bones in its own ``simulate()`` and nowhere
+else: what moves them comes in through its ports, as ``lift`` does here.
+
+**A figure is not a part of the machine.** None of it is a piece to
+manufacture, and the checks a test makes over a whole machine, such as
+``assertNoSolidInterference``, pass it by, so a hand closed on a lever is no
+collision. A test asks about the hand by name. ``bone.mesh`` is the piece of
+the posed body, garments included, that the bone carries: a closed mesh in
+world coordinates. A part's ``mesh`` is the whole part as it is posed, and
+an assertion given the part measures that:
+
+.. code-block:: python
+
+    import numpy as np
+
+    from machinome.simulation import ScenarioTest
+
+    class ShopTest(ScenarioTest):
+        node = Shop
+        meshes = True
+
+        def test_the_raised_hand_is_at_the_lever(self):
+            sim = self.simulation()
+            sim.signal('raised', to=90, duration=1)
+            sim.run(1)
+
+            hand = self.node.worker.hand.mesh
+            gap = hand.centroid - self.node.lever.mesh.centroid
+            self.assertLess(np.linalg.norm(gap), 40)
+            self.assertIntersecting(self.node.lever, self.node.worker.shirt)
+
+**What the file must hold.** A figure bends by one rule, the mean of its
+bones' motions by each vertex's weights, the four largest of them, and a
+file Blender would bend by another rule is refused, naming the part, the
+object and the setting. Before saving it:
+
+* Put every object of the figure on one armature, each by one Armature
+  modifier, enabled in the viewport, that names it.
+* Keep the Armature modifier last: a Subdivision or any other modifier the
+  viewport shows goes above it.
+* Leave the modifier's Vertex Groups on, and its Preserve Volume, Multi
+  Modifier and own Vertex Group off.
+* Give every vertex a weight on a bone whose Deform switch is on.
+* Leave the bones that move the body at one segment, without Envelope
+  Multiply.
+* Close each object, as any Blender part, or declare
+  ``require_watertight = False`` on it.
+
+The figure stands as the armature stands at its rest position (**Object
+Data, Skeleton, Rest Position** shows it), so model the body in the pose the
+figure is to have before a bone turns. The pose the file was saved in, its
+actions, constraints and limits are not read. Faces shaded smooth in Blender
+are drawn smooth, flat ones flat, and sharp edges stay sharp.
+
+**What a figure does not do.** It plays no animation from the file and has
+no inverse kinematics: your ``simulate()`` computes the angles. A bone turns,
+and is not moved or scaled. A figure holds ``BlenderNode`` parts alone, and
+none with a marking or an ``adjust()``; a tool in the hand is a part of the
+machine, placed by the machine. The same ``BlenderNode`` class outside a
+figure is the rigid part it always is, as the file is posed.
 
 .. _step-import:
 

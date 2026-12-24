@@ -649,6 +649,14 @@ kernel, installed by ``machinome[openscad]`` and ``machinome[solid2]``.
       at build, naming the defect. Set to ``False`` to admit an open
       mesh knowingly; the flag never changes geometry.
 
+.. autoclass:: machinome.node.blender.FigureNode
+
+   A figure's parts and its bones are declared in the class body, and
+   everything else is an assembly's. See :ref:`blend-figure` for what its
+   file must hold and what is refused.
+
+.. autoclass:: machinome.node.blender.Bone
+
 .. autoclass:: machinome.node.step.StepNode
 
    A B-rep part selected from a STEP document. See :doc:`/howto/imported-parts`

@@ -532,6 +532,11 @@ How to read these tasks:
 - [ ] 4.5 Regenerate the framework's committed exports
   (`docs/_exports`, the document fixtures) and the expression parity
   fixture; the manual's embedded models open in the new viewer.
+  The change `pose-a-figure-by-its-bones` wrote them once more, at version
+  18: `counter-01`, `-02`, `-04`, `-05` and `spinner`, and the document
+  fixtures. `counter-08` and `counter-09` are left as they were, at versions
+  5 and 8: the tutorial's models they come from, `c08_running` and
+  `c09_clocked`, still declare `Time.running()` and do not load.
 - [ ] 4.6 Carry out the viewer's companion change (one runtime, the page's
   `machine()` whose every signal answers a list, the hooks, the panel, the
   slider shown on a real page first, `setSpeed(0)` refused naming

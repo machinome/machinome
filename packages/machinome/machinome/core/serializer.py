@@ -16,7 +16,9 @@ the BANK -- every declared driver and state bound to a symbolic token of
 its own qualified id (``symbolic_document``), never through ``set_state``,
 whose numbers-only contract is what keeps a bound pose a pure function of
 numbers -- with the memory the machine keeps and the clock where a motor
-moves a part; the ``drivers`` and ``states`` tables, which publish each
+moves a part, a figure listing its ``bones``, which such expressions
+turn, and each of its parts naming under ``skin`` the file of the mesh
+they bend; the ``drivers`` and ``states`` tables, which publish each
 qualified id's declared metadata (``range`` presentation only, never a
 clamp); the ``instructions`` table, what the machine can be TOLD; the
 ``bindings`` table (ADR-080), each subexpression that repeats across the
@@ -29,6 +31,9 @@ renders nothing.
 from contextlib import contextmanager
 
 from machinome.core.expressions import bind_expressions
+from machinome.node.figure import (
+    Figure, bends, bones_document, skin_file, skin_mtime,
+)
 from machinome.node.qualified import (
     DriverToken, declared_drivers_of, driver_id, drive_tree,
 )
@@ -40,8 +45,9 @@ DOCUMENT_FORMAT = 'machinome-export'
 
 #: The version every document declares: one form for every machine, its
 #: `machine` object carrying the machine's commits, bounds, rates and
-#: plays, and its clock the free name `time`.
-DOCUMENT_VERSION = 17
+#: plays, and its clock the free name `time`; a figure's entry carries its
+#: `bones` and its parts' the `skin` they bend.
+DOCUMENT_VERSION = 18
 
 
 _MISSING = object()
@@ -261,6 +267,9 @@ def _collect_slots(root, slots):
         params = root['flexible']['params']
         for key in params:
             slots.append(_Slot(params, key))
+    for bone in root.get('bones', ()):
+        for turn in bone.get('turns', ()):
+            slots.append(_Slot(turn, 1))
     for child in root.get('children', ()):
         _collect_slots(child, slots)
 
@@ -301,8 +310,9 @@ def _collect_machine_slots(machine, slots):
 
 def bind_document(root, driver_ids, machine=None):
     """Publish each subexpression that repeats across ``root``'s operation
-    and flexible ``params`` expressions once, named, and rewrite every
-    occurrence to reference it in place (ADR-080).
+    and flexible ``params`` expressions, and the turns of its figures'
+    bones, once, named, and rewrite every occurrence to reference it in
+    place (ADR-080).
 
     ``driver_ids`` is every qualified id the document's expressions may
     read -- the ``drivers`` table's keys, and the states and minted names
@@ -595,7 +605,7 @@ def _serialize_color(node, graph_values):
 
 
 def serialize_node(node, model_path, piece_id=None, *, graph_values=False,
-                   marking_path=None):
+                   marking_path=None, skin_path=None):
     """Serialize one node using ``model_path`` for rigid artifacts.
 
     The established parent-linking rule must run before recursion because a
@@ -618,6 +628,14 @@ def serialize_node(node, model_path, piece_id=None, *, graph_values=False,
     the picture it renders today -- and a caller that resolves no
     marking publishes the document it published before markings
     existed.
+
+    ``skin_path`` is resolved the same way, as ``skin_path(node,
+    artifact)`` for the file a part of a figure keeps
+    (`machinome.node.figure`): what it returns is the ``model`` of the
+    part's ``skin``, which stands in place of a model and a piece. A
+    figure is an assembly's entry with its ``bones``. Without
+    ``skin_path`` no file is opened: a part names none, and a figure's
+    bones are those its class declares, with their turns and no heads.
     """
     data = {
         'name': node.name,
@@ -655,15 +673,26 @@ def serialize_node(node, model_path, piece_id=None, *, graph_values=False,
         data['flexible'] = node.flexible_document(graph=graph_values)
         return data
 
+    if bends(node):
+        # No model reference and no piece: the figure above it says how
+        # the mesh its file holds is bent.
+        if skin_path is not None:
+            data['skin'] = {'model': skin_path(node, skin_file(node)),
+                            'mtime': skin_mtime(node)}
+        return data
+
     children = node.render()
     if type(children) not in (list, tuple):
         return data
 
     node._link_children(children)
+    if isinstance(node, Figure):
+        data['bones'] = bones_document(node, graph=graph_values,
+                                       heads=skin_path is not None)
     data['children'] = [
         serialize_node(child, model_path, piece_id,
                        graph_values=graph_values,
-                       marking_path=marking_path)
+                       marking_path=marking_path, skin_path=skin_path)
         for child in children
     ]
     return data

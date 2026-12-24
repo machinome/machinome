@@ -1529,7 +1529,7 @@ class ByteIdentityTest(BaseNodeTest):
         document = self.published(PlainBench())
 
         self.assertEqual(document['format'], 'machinome-export')
-        self.assertEqual(document['version'], 17)
+        self.assertEqual(document['version'], 18)
         self.assertNotIn('program', document)
         self.assertNotIn('bindings', document)
 

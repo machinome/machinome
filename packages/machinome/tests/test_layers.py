@@ -44,9 +44,10 @@ FIXTURE = TESTS / 'layers_project'
 #: source file's modification time is a property of the checkout, not of the
 #: document. Recorded before any source change, in `evidence.md`.
 #: Taken again when every document became the one form, version 17
-#: with its `machine` object and no `animation`.
+#: with its `machine` object and no `animation`, and at version 18, which
+#: changed the number alone.
 UNTAGGED_SHA256 = (
-    'dd4e5fcabba54fb8458735c22da3f8708f508e68eb5afc9c6a7f219093d2f4e8')
+    'ee8e3062b229ade673f58670b938f4c6a0cd7ec0d6d8aad8b8aa8a78df0a5faa')
 
 ELECTRICAL = {'key': 'electrical', 'label': 'Electrical path'}
 MECHANICAL = {'key': 'mechanical', 'label': 'Rotor stepping'}

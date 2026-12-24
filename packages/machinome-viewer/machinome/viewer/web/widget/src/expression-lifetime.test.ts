@@ -41,7 +41,7 @@ function pressure(threshold: number): void {
  * `_b1` and twelve entries of padding. */
 function document(): Manifest {
   return {
-    format: 'machinome-export', version: 17,
+    format: 'machinome-export', version: 18,
     drivers: { crank: { default: 0, range: null, unit: 'deg', dtype: null, scale: null } },
     states: {}, instructions: {},
     bindings: [

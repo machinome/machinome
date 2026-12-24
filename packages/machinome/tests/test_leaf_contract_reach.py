@@ -67,6 +67,12 @@ ALLOWED = {
         'read-a-blend-parts-surface: the Blender node supplies the surface '
         'its object has in the file as its own `color`, an instance of the '
         'public class a project imports from machinome.material',
+    **{('__init__.py', 'machinome.node.figure', name):
+       'pose-a-figure-by-its-bones: the core recognises a figure and a bone '
+       'by type, and the Blender node derives the two a project imports, '
+       'says which parts a figure holds and gives such a part its geometry'
+       for name in ('Figure', 'FigureBone', 'holds', 'make_skin',
+                    'posed_mesh', 'present_posed', 'publish_skin')},
     **{(module, 'machinome.extras', 'require_extra'):
        'lean-install: a kernel module refuses its absent extra at import '
        '(kernel-extras); at the cut (`cut-the-brep-nodes`) the check stays '

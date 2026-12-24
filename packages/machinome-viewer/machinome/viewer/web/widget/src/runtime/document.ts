@@ -1013,8 +1013,9 @@ function admitted(host: PathHost, plays: readonly LoadedPlay[],
 
 /** `{name: part}` for every name a published pose expression of `root`'s
  * tree reads, each with the path of the first part, in a depth-first
- * walk, whose position reads it: a part's operations and a flexible
- * part's shape parameters, the colour not walked. */
+ * walk, whose position reads it: a part's operations, a flexible part's
+ * shape parameters and the turns of a figure's bones, the figure being the
+ * part; the colour not walked. */
 function positionReads(root: ManifestNode | undefined,
                        namesOf: (expression: string) => Set<string>):
 Map<string, string> {
@@ -1038,6 +1039,9 @@ Map<string, string> {
     }
     if (entry.flexible !== undefined) {
       read(Object.values(entry.flexible.params ?? {}));
+    }
+    for (const bone of entry.bones ?? []) {
+      for (const turn of bone.turns ?? []) read(turn.slice(1));
     }
     for (const name of [...names].sort()) {
       if (!found.has(name)) {

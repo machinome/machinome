@@ -53,6 +53,17 @@ class StateColorContractTest(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, self.text)
 
+    def test_a_figure_bent_by_a_blender_file_s_bones(self):
+        # `pose-a-figure-by-its-bones`: the skill teaches the two names,
+        # what the file must hold, and the format and viewer that carry it.
+        text = ' '.join(self.text.split())
+        for phrase in ('import BlenderNode, Bone, FigureNode',
+                       '`Bone(name)`', '`rotate(angle, axis)`',
+                       'no part of the machine', 'Armature modifier last',
+                       'document 18', 'API 38'):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
     def test_a_colour_string_and_the_old_path_are_named_only_as_deprecated(self):
         # A marking's `color='#FFFFFF'` keyword stays a string; a node's
         # `color = '#…'` and `when` over two strings are deprecated, and so

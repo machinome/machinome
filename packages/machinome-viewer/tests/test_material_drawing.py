@@ -115,7 +115,7 @@ class MaterialFixtureTest(unittest.TestCase):
                 raw = (root / 'manifest.json').read_bytes()
                 self.assertEqual(hashlib.sha256(raw).hexdigest(), expected['sha256'])
                 document = json.loads(raw)
-                self.assertEqual(document['version'], 17)
+                self.assertEqual(document['version'], 18)
                 self.assertTrue(expected['machine'])
                 self.assertIn('machine', document)
                 for model, digest in expected['models'].items():

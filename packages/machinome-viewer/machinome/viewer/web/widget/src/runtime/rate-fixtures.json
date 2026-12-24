@@ -4,7 +4,7 @@
   "switched": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "current": {
       "default": 0.0,
@@ -314,7 +314,7 @@
   "engine": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "key": {
       "default": 0.0,
@@ -1219,7 +1219,7 @@
   "glide": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "key": {
       "default": 0.0,
@@ -1609,7 +1609,7 @@
   "split": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "key": {
       "default": 0.0,
@@ -2029,7 +2029,7 @@
   "keyoff": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "key": {
       "default": 0.0,
@@ -2495,7 +2495,7 @@
   "zero": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "key": {
       "default": 0.0,
@@ -2823,7 +2823,7 @@
   "marble": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "angle": {
       "default": 0.0,
@@ -3275,7 +3275,7 @@
   "train": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "on": {
       "default": 1.0,
@@ -3523,7 +3523,7 @@
   "memory": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "key": {
       "default": 0.0,
@@ -4188,7 +4188,7 @@
   "cam": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "key": {
       "default": 1.0,
@@ -4534,7 +4534,7 @@
   "product": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "key": {
       "default": 1.0,
@@ -4769,7 +4769,7 @@
   "sine": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "throttle": {
       "default": 1.0,
@@ -5000,7 +5000,7 @@
   "cubic": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "gain": {
       "default": 1.0,
@@ -5247,7 +5247,7 @@
   "astrarium": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "enabled": {
       "default": 1.0,
@@ -5746,7 +5746,7 @@
   "chatter": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "enabled": {
       "default": 1.0,
@@ -6010,7 +6010,7 @@
   "alternating": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "on": {
       "default": 1.0,
@@ -6188,7 +6188,7 @@
   "6.0": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "current": {
       "default": 0.0,
@@ -6350,7 +6350,7 @@
   "6000.0": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "current": {
       "default": 0.0,
@@ -6514,7 +6514,7 @@
   "RangedMotor": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "on": {
       "default": 0.0,
@@ -6656,7 +6656,7 @@
   "RangedShaft": {
    "document": {
     "format": "machinome-export",
-    "version": 17,
+    "version": 18,
     "drivers": {
      "on": {
       "default": 0.0,

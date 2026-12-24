@@ -597,7 +597,7 @@ class ViewerSnapshotContentTest(TestCase):
         # Schema v2 (instance-qualified drivers): a tree declaring no
         # driver publishes an empty table and is otherwise the document
         # version 1 published.
-        self.assertEqual(data['version'], 17)
+        self.assertEqual(data['version'], 18)
         self.assertEqual(data['drivers'], {})
         self.assertEqual(data['root']['name'], 'part')
         self.assertEqual(data['root']['model'], 'part.stl')

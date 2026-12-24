@@ -444,7 +444,7 @@ class ExportRigidLeafTest(ExportBaseTest):
         self.assertEqual(manifest['format'], 'machinome-export')
         # Every document is of the one form: a tree declaring no driver
         # publishes empty tables and its machine.
-        self.assertEqual(manifest['version'], 17)
+        self.assertEqual(manifest['version'], 18)
         self.assertEqual(manifest['drivers'], {})
         self.assertNotIn('animation', manifest)
         self.assertEqual(manifest['machine']['clock'], 'time')
@@ -720,14 +720,14 @@ class RunningPublicationWarningTest(BaseNodeTest):
     def test_an_unreadable_export_warns_once_and_is_written_anyway(self):
         manifest, records, asked = self.export(
             self.running,
-            'document version 17; the installed viewer renders 1, 2, 3, 4 '
+            'document version 18; the installed viewer renders 1, 2, 3, 4 '
             '(machinome-viewer 0.1.0)')
-        warnings = [line for line in records if 'document version 17' in line]
+        warnings = [line for line in records if 'document version 18' in line]
         self.assertEqual(len(warnings), 1, records)
         self.assertIn('1, 2, 3, 4', warnings[0])
         self.assertIn('0.1.0', warnings[0])
-        self.assertEqual(manifest['version'], 17)
-        asked.assert_called_once_with(17, 'web')
+        self.assertEqual(manifest['version'], 18)
+        asked.assert_called_once_with(18, 'web')
 
     def test_a_viewer_that_can_read_it_is_not_warned_about(self):
         from machinome.core import export as export_module
@@ -736,4 +736,4 @@ class RunningPublicationWarningTest(BaseNodeTest):
         with patch.object(export_module.viewers, 'unreadable',
                           return_value=None):
             manifest = export_node(self.running, output, widget=False)
-        self.assertEqual(manifest['version'], 17)
+        self.assertEqual(manifest['version'], 18)

@@ -535,7 +535,7 @@ describe('WidgetTree driver-aware updates', () => {
                                bindingTable(document, 'columns'));
     await tree.loaded;
 
-    expect(document.version).toBe(17);
+    expect(document.version).toBe(18);
     expect(tree.animated).toBe(false);
   });
 
@@ -551,7 +551,7 @@ describe('WidgetTree driver-aware updates', () => {
                                 bindingTable(document, 'regulator'));
     await tree.loaded;
 
-    expect(document.version).toBe(17);
+    expect(document.version).toBe(18);
     expect((document as unknown as { machine: { clock: string } })
       .machine.clock).toBe('time');
     expect(tree.animated).toBe(false);

@@ -54,8 +54,9 @@ NODE_TYPES = {
     'jscad': ('JScadNode',),
     'stl': ('StlNode',),
     'freecad': ('FreeCADAssemblyNode', 'FreeCADJoint'),
-    # `wrap-a-blend-part`: one mesh object of a committed Blender file.
-    'blender': ('BlenderNode',),
+    # `wrap-a-blend-part`: one mesh object of a committed Blender file; and
+    # `pose-a-figure-by-its-bones`: a figure of such parts and its bones.
+    'blender': ('BlenderNode', 'FigureNode', 'Bone'),
 }
 
 #: The modules that used to spell a node type's module, and must not.

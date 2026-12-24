@@ -27,7 +27,7 @@ class ColorFixtureTest(TestCase):
                 raw = (root / 'manifest.json').read_bytes()
                 self.assertEqual(sha256(raw).hexdigest(), expected['sha256'])
                 document = json.loads(raw)
-                self.assertEqual(document['version'], 17)
+                self.assertEqual(document['version'], 18)
                 for model, digest in expected['models'].items():
                     self.assertEqual(sha256((root / model).read_bytes()).hexdigest(), digest)
 

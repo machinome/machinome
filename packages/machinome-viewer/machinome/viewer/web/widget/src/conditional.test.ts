@@ -162,10 +162,10 @@ const posed = (version: number, operation: string,
 // its version before any expression is read (`document.test.ts`).
 describe('a conditional is read in a document of the one form', () => {
   it('in an operation, a bindings entry an operation names, and a colour condition', () => {
-    expect(() => assertRenderable(posed(17, '((x > 0) ? 1 : 0)'), '/m.json')).not.toThrow();
+    expect(() => assertRenderable(posed(18, '((x > 0) ? 1 : 0)'), '/m.json')).not.toThrow();
     const shared = [{ name: '_c', expression: '((x > 0) ? 1 : 0)' }];
-    expect(() => assertRenderable(posed(17, '(_c + 1)', shared), '/m.json')).not.toThrow();
-    const lamp = posed(17, 'x');
+    expect(() => assertRenderable(posed(18, '(_c + 1)', shared), '/m.json')).not.toThrow();
+    const lamp = posed(18, 'x');
     lamp.root.children![0].color = { when: '((x > 0) ? 1 : 0)', on: '#ffe684', off: '#b4b1a4' } as never;
     expect(() => assertRenderable(lamp, '/lamp.json')).not.toThrow();
   });
@@ -177,7 +177,7 @@ describe('a conditional is read in a document of the one form', () => {
     const broken = '((x > 0) ? 1)';
     let refusal: unknown = null;
     try {
-      assertRenderable(posed(17, broken), '/m.json');
+      assertRenderable(posed(18, broken), '/m.json');
     } catch (error) {
       refusal = error;
     }

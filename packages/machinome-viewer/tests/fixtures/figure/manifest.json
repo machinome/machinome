@@ -1,0 +1,370 @@
+{
+  "format": "machinome-export",
+  "version": 18,
+  "drivers": {
+    "bow": {
+      "default": 0.0,
+      "range": [
+        -40.0,
+        40.0
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    },
+    "grinding": {
+      "default": 0.0,
+      "range": [
+        0.0,
+        1.0
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    },
+    "raised": {
+      "default": 0.0,
+      "range": [
+        0.0,
+        90.0
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    }
+  },
+  "states": {},
+  "instructions": {},
+  "layers": [
+    {
+      "key": "clothes",
+      "label": "Clothes"
+    }
+  ],
+  "bindings": [
+    {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+    },
+    {
+      "name": "_b1",
+      "expression": "(30 * grinding)"
+    },
+    {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+    },
+    {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+    },
+    {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+    },
+    {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+    },
+    {
+      "name": "_b6",
+      "expression": "(bow * -1)"
+    }
+  ],
+  "machine": {
+    "identity": "83671fa7597585c06d4ef004688f249176aa7b85301eaa546ea06a54d304a68c",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [
+      {
+        "sources": [
+          "grinding"
+        ],
+        "coordinate": "grindstone.turn",
+        "position": null,
+        "rate": "_b1",
+        "memory": {
+          "carried": "_rate0_carried",
+          "since": "_rate0_since",
+          "rate": "_rate0_rate",
+          "branches": []
+        },
+        "travel": "_b5",
+        "switches": [],
+        "shapes": {
+          "grinding": "affine"
+        },
+        "description": "grinding drives grindstone.turn",
+        "stated_by": "Workshop"
+      }
+    ],
+    "plays": []
+  },
+  "root": {
+    "name": "Workshop",
+    "type": "AssemblyNode",
+    "color": null,
+    "mtime": 1798117170.552759,
+    "operations": [],
+    "children": [
+      {
+        "name": "grindstone",
+        "type": "LeafNode",
+        "color": "#9a9a92",
+        "mtime": 1798115166.3979495,
+        "operations": [
+          [
+            "r",
+            "_b5",
+            [
+              0,
+              1,
+              0
+            ]
+          ],
+          [
+            "t",
+            [
+              "650",
+              "700",
+              "400"
+            ]
+          ]
+        ],
+        "model": "models/blend_project/workshop-Grindstone-5c6d854cbd02.stl",
+        "piece": "3becd12fca2c"
+      },
+      {
+        "name": "smith",
+        "type": "AssemblyNode",
+        "color": "#8a4b2a",
+        "mtime": 1798117170.552759,
+        "operations": [],
+        "bones": [
+          {
+            "name": "hip",
+            "head": [
+              120.0,
+              -80.0,
+              40.0
+            ]
+          },
+          {
+            "name": "chest",
+            "head": [
+              120.0,
+              -80.0,
+              840.0
+            ],
+            "parent": 0,
+            "turns": [
+              [
+                "r",
+                "bow",
+                [
+                  1,
+                  0,
+                  0
+                ]
+              ]
+            ]
+          },
+          {
+            "name": "arm.L",
+            "head": [
+              336.50633811950684,
+              45.0,
+              1390.0
+            ],
+            "parent": 1,
+            "turns": [
+              [
+                "r",
+                "(-raised)",
+                [
+                  0,
+                  1,
+                  0
+                ]
+              ],
+              [
+                "r",
+                "(bow / 2)",
+                [
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            ]
+          }
+        ],
+        "children": [
+          {
+            "name": "body",
+            "type": "LeafNode",
+            "color": "#c58c6a",
+            "mtime": 1798117170.552759,
+            "operations": [],
+            "skin": {
+              "model": "models/blend_project/figure-faaa4f6b4000.skin",
+              "mtime": 1798117170.552759
+            }
+          },
+          {
+            "name": "shirt",
+            "type": "LeafNode",
+            "color": null,
+            "mtime": 1798117170.552759,
+            "operations": [],
+            "skin": {
+              "model": "models/blend_project/figure-42d5f16edf5f.skin",
+              "mtime": 1798117170.552759
+            }
+          }
+        ]
+      },
+      {
+        "name": "apprentice",
+        "type": "AssemblyNode",
+        "color": "#3f6f8f",
+        "mtime": 1798117170.552759,
+        "operations": [
+          [
+            "r",
+            "20",
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          [
+            "t",
+            [
+              "1300",
+              "0",
+              "0"
+            ]
+          ]
+        ],
+        "bones": [
+          {
+            "name": "hip",
+            "head": [
+              120.0,
+              -80.0,
+              40.0
+            ]
+          },
+          {
+            "name": "chest",
+            "head": [
+              120.0,
+              -80.0,
+              840.0
+            ],
+            "parent": 0,
+            "turns": [
+              [
+                "r",
+                "_b6",
+                [
+                  1,
+                  0,
+                  0
+                ]
+              ]
+            ]
+          },
+          {
+            "name": "arm.L",
+            "head": [
+              336.50633811950684,
+              45.0,
+              1390.0
+            ],
+            "parent": 1,
+            "turns": [
+              [
+                "r",
+                "(-(raised * 0.5))",
+                [
+                  0,
+                  1,
+                  0
+                ]
+              ],
+              [
+                "r",
+                "(_b6 / 2)",
+                [
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            ]
+          }
+        ],
+        "children": [
+          {
+            "name": "body",
+            "type": "LeafNode",
+            "color": "#6b4632",
+            "mtime": 1798117170.552759,
+            "operations": [],
+            "skin": {
+              "model": "models/blend_project/figure-faaa4f6b4000.skin",
+              "mtime": 1798117170.552759
+            }
+          },
+          {
+            "name": "shirt",
+            "type": "LeafNode",
+            "color": null,
+            "mtime": 1798117170.552759,
+            "operations": [],
+            "layers": [
+              "clothes"
+            ],
+            "skin": {
+              "model": "models/blend_project/figure-42d5f16edf5f.skin",
+              "mtime": 1798117170.552759
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "pieces": [
+    {
+      "id": "3becd12fca2c",
+      "name": "Grindstone",
+      "sources": [
+        "blend_project/workshop.py"
+      ],
+      "models": [
+        "models/blend_project/workshop-Grindstone-5c6d854cbd02.stl"
+      ],
+      "count": 1,
+      "size": [
+        500.0,
+        80.0,
+        433.0126953125
+      ],
+      "volume": 12990380.859375,
+      "watertight": true
+    }
+  ],
+  "source": {
+    "revision": "e9472c3b2c8218bd0a6ec7b2f17abb770f334b0a",
+    "dirty": true
+  }
+}

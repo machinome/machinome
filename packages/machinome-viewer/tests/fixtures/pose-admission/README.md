@@ -23,7 +23,7 @@ public `Sim`; the normal viewer tests only read the retained document and
 geometry. `receipt.json` records source/document/mesh SHA-256 values, the
 producer/runtime versions and three native refusals of a signal and its run,
 preserving bank and joint. A valid signal to press 1.5 commits count 1. The
-document is version 17. Regeneration needs the `stl` extra but no native CAD
+document is version 18. Regeneration needs the `stl` extra but no native CAD
 evaluation.
 
 `tests/test_pose_admission.py` mounts this packet through the normal built

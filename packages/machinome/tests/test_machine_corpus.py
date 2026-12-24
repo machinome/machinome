@@ -231,13 +231,13 @@ class CorpusDocumentTest(BaseNodeTest):
                                      f'{entry["name"]} {key}')
 
     def test_every_machine_publishes_the_one_form(self):
-        """Every machine publishes version 17 with its `machine` object,
+        """Every machine publishes version 18 with its `machine` object,
         its `rates` and its `plays`, and the tree its parts are placed
         by, without the paths and the mtimes a checkout decides."""
         for entry in corpus()['machines']:
             with self.subTest(machine=entry['name']):
                 document = entry['document']
-                self.assertEqual(document['version'], 17)
+                self.assertEqual(document['version'], 18)
                 self.assertEqual(document['machine']['clock'], 'time')
                 self.assertIn('rates', document['machine'])
                 self.assertIn('plays', document['machine'])

@@ -365,7 +365,7 @@ class BindingsVersionTest(TestCase):
         condition = conditional[0][1:].split(' ? ')[0]
         self.assertEqual(conditional[0], f'({condition} ? 10 : 0)')
         self.assertEqual(entries[condition], '(lever > 0.5)')
-        self.assertEqual(published['version'], 17)
+        self.assertEqual(published['version'], 18)
         self.assertNotIn('program', published)
         self.assertIn('machine', published)
 
@@ -560,7 +560,7 @@ class ColorWhenIdentityTest(TestCase):
         for name in NAMES:
             with self.subTest(fixture=name):
                 found = exported[name]
-                self.assertEqual(found['version'], 17)
+                self.assertEqual(found['version'], 18)
                 committed = neutral(
                     (FIXTURES / name / 'manifest.json').read_bytes())
                 self.assertEqual(found['manifest'], committed)

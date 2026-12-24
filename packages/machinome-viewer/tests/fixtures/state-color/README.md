@@ -5,7 +5,7 @@ These eight exports were produced by the ordinary
 [`color_project/model.py`](../../../../machinome/tests/color_project/model.py)
 by [`color_project/export_fixtures.py`](../../../../machinome/tests/color_project/export_fixtures.py).
 The source and tests are part of the same repository; the viewer consumes
-their unchanged JSON and real STL files, all of document version 17.
+their unchanged JSON and real STL files, all of document version 18.
 `receipt.json` records producer identity, independent native palette
 expectations and document/model hashes.
 

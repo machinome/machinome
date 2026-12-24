@@ -37,7 +37,7 @@ class ConditionalFixtureTest(TestCase):
                 root = FIXTURE / name
                 raw = (root / 'manifest.json').read_bytes()
                 self.assertEqual(sha256(raw).hexdigest(), expected['sha256'])
-                self.assertEqual(json.loads(raw)['version'], 17)
+                self.assertEqual(json.loads(raw)['version'], 18)
                 for model, digest in expected['models'].items():
                     self.assertEqual(sha256((root / model).read_bytes()).hexdigest(), digest)
 

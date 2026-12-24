@@ -5,7 +5,7 @@
  */
 
 // The controls table at load, on the framework's own exports of the one
-// form (version 17): `tests/fixtures/direct-motion/`, written by the
+// form (version 18): `tests/fixtures/direct-motion/`, written by the
 // framework's `tools/generate_control_fixtures.py`. A table the viewer
 // cannot resolve is refused before anything is rendered; a machine that
 // declares no `State` carries controls as any other does.
@@ -44,7 +44,7 @@ function stateless(): Manifest & Record<string, any> {
 describe('assertRenderable on a document carrying controls', () => {
   it.each(FIXTURES)('reads the framework\'s %s export, in its own key order', (name) => {
     const document = fixture(name);
-    expect(document.version).toBe(17);
+    expect(document.version).toBe(18);
     const { controls } = assertRenderable(document, `/${name}.json`);
     expect(controls.map((one) => one.name)).toEqual(Object.keys(document.controls));
   });

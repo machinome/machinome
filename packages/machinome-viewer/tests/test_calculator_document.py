@@ -6,7 +6,7 @@
 
 `tests/fixtures/calculator/viewer.json` is the framework's own
 `tests/machine_project/calculator.py:Calculator`, exported verbatim -- a
-**version 17** document whose `machine` carries six committing relations
+**version 18** document whose `machine` carries six committing relations
 and THREE BOUNDS.
 
 What this proves is the mechanism AND the interlocks. A stroke of the
@@ -77,7 +77,7 @@ class CalculatorFixtureTest(TestCase):
 
     def test_the_document_is_the_framework_s_own_calculator(self):
         self.assertEqual((CALCULATOR / 'viewer.json').stat().st_size, 15170)
-        self.assertEqual(self.document['version'], 17)
+        self.assertEqual(self.document['version'], 18)
         self.assertEqual(sorted(self.document['drivers']),
                          ['crank', 'feed', 'operand', 'ring', 'setting'])
         self.assertEqual(sorted(self.document['states']),
@@ -326,7 +326,7 @@ class CalculatorInABrowserTest(TestCase):
         self.assertEqual(mounted['identity'],
                          self.document['machine']['identity'])
         self.assertEqual(mounted['clock'], 'time')
-        self.assertEqual(result['apiVersion'], 37)
+        self.assertEqual(result['apiVersion'], 38)
         # The bank's id order is DERIVED: drivers, then states, then the
         # clock.
         self.assertEqual(mounted['order'],
@@ -776,7 +776,7 @@ class InstructionPlayedInABrowserTest(TestCase):
               f'{result["wall"]:.2f} s ({fps:.1f} fps), per-frame run and pose '
               f'median {median:.2f} ms, worst {costs[-1]:.2f} ms')
         self.assertTrue(result['moved'], 'the model did not move on screen')
-        self.assertEqual(result['apiVersion'], 37)
+        self.assertEqual(result['apiVersion'], 38)
 
         self.assertTrue(
             (SHOTS / 'panel-instruction-mid-stroke.png').is_file())

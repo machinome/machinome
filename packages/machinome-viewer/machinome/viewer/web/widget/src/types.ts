@@ -83,6 +83,26 @@ export interface ManifestColorChoice {
 
 export type ManifestColor = string | null | ManifestLook | ManifestColorChoice;
 
+/** One bone of a figure (OpenSpec `draw-a-figure`): its name, the place of
+ * its head at rest in the figure's frame, the place in the list of the bone
+ * it is attached to, always an earlier one, and its turns, each about its
+ * head, in the form and order of a part's `operations`. A bone attached to
+ * none, or turned by nothing, has no such key. */
+export interface ManifestBone {
+  name: string;
+  head: [number, number, number];
+  parent?: number;
+  turns?: RawRotation[];
+}
+
+/** The geometry of a part of a figure: a `.skin` file, whose vertices know
+ * the bones that move them, under the same rules as a `model`, and the
+ * file's own stamp. */
+export interface ManifestSkin {
+  model: string;
+  mtime?: number;
+}
+
 export interface ManifestNode {
   name: string;
   type: string;
@@ -98,6 +118,11 @@ export interface ManifestNode {
   // A flexible leaf: geometry from a spec, and neither a model nor
   // children below it. Present only in a version 3 document.
   flexible?: ManifestFlexible;
+  // A figure: an assembly whose parts bend by these bones, each listed
+  // after the one it is attached to. From version 18.
+  bones?: ManifestBone[];
+  // A part of the figure directly above it, in place of a `model`.
+  skin?: ManifestSkin;
   // What this rigid part carries on its surface, one entry per declared
   // marking in declaration order. ADDITIVE and gated on NO document
   // version: the framework's own marked fixture declares version 2. The

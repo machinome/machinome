@@ -29,8 +29,10 @@ and of the ``machinome.production.material`` import path, are unreleased
 too; a document that publishes a look other than a plain colour requires
 format 16. The coat and the sheen of a ``SurfaceMaterial``, and a Blender
 part showing its file's material, are unreleased as well; a document that
-publishes a coat or a sheen requires format 17. All four formats are read
-by viewer API |source_viewer_api|.
+publishes a coat or a sheen requires format 17. ``FigureNode`` and
+``Bone``, a figure bent by the bones of a Blender file, are unreleased too;
+they require format 18, the one the current source publishes for every
+model, which viewer API |source_viewer_api| reads.
 The source reader supports |source_document_versions|, while the released
 viewer facts above remain those of |release|. No package publication is
 implied.

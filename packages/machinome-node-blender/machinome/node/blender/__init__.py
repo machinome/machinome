@@ -26,7 +26,9 @@ nothing.
 - `machinome.node.blender`: `BlenderNode`, which runs Blender, selects its
   object from what Blender read, places it, converts it to millimetres and
   refuses every outcome that is not one mesh object Blender evaluated in
-  full;
+  full; and `FigureNode` and `Bone`, a person or another body beside the
+  machine, whose parts are `BlenderNode`s that bend by the bones of their
+  file;
 - `machinome.node.blender.worker`: the script Blender's own Python runs,
   which reads the file through Blender's API and is never imported here.
 
@@ -52,6 +54,14 @@ names the mesh and the surface, so a part built before the surface was
 read is read once more, its STL written again with the same bytes. A kept
 surface lost alone, its STL current, comes back only when the part is next
 stale.
+
+The run reads an object that hangs on a skeleton a second time, with the
+skeleton at its rest position, and a part of a figure is made of that
+reading: its mesh, the direction each corner is lit by, and the bones and
+weights that move each vertex. It keeps a `.skin` file in place of the STL
+(`machinome.node.figure`), and refuses an object Blender bends in any way
+but by the weighted mean of its bones. A part that is not in a figure reads
+nothing of it.
 """
 
 import json
@@ -65,6 +75,8 @@ import tempfile
 import numpy as np
 import trimesh
 
+from machinome.node.figure import (Figure, FigureBone, holds, make_skin,
+                                   posed_mesh, present_posed, publish_skin)
 from machinome.node.leaf import LeafNode
 from machinome.node.sources import (require_source_file, source_closure,
                                     ExternalSourceIdentity)
@@ -91,8 +103,9 @@ _WORKER = os.path.join(os.path.dirname(os.path.realpath(__file__)),
 #: every entry for that path, so at most one reading per file lives, and a
 #: file saved since is read again. An entry holds the file's facts (the
 #: version, the units, the report of Python not run, the inventory), the
-#: objects read with their arrays, and the names of those whose reading
-#: raised. Only a run that succeeded is kept.
+#: objects read with their arrays, those that hang on a skeleton read again
+#: at rest, and the names of those whose reading raised. Only a run that
+#: succeeded is kept.
 _readings = {}
 
 #: The surfaces kept beside the meshes, for the rest of the process, keyed on
@@ -370,6 +383,42 @@ def _placed(vertices, triangles, matrix, factor):
     return placed, faces
 
 
+#: The arrays of an object read at rest: the name in its record, the file's
+#: ending, the kind of number and the shape.
+_AT_REST = (('vertices', 'rest.f32', '<f4', (-1, 3)),
+            ('triangles', 'rest.i32', '<i4', (-1, 3)),
+            ('normals', 'normals.f32', '<f4', (-1, 3, 3)),
+            ('counts', 'counts.i32', '<i4', (-1,)),
+            ('indices', 'groups.i32', '<i4', (-1,)),
+            ('weights', 'weights.f32', '<f4', (-1,)))
+
+
+def _turned(normals, matrix):
+    """The directions of the corners of each triangle where the object sits
+    in the scene: by the inverse transpose of its world `matrix`, which
+    keeps them square to a stretched surface, and in the order `_placed`
+    gives the corners. Their lengths are not kept."""
+    linear = np.asarray(matrix, dtype=np.float64).reshape(4, 4)[:3, :3]
+    turned = np.asarray(normals, dtype=np.float64) @ np.linalg.inv(linear)
+    return turned[:, ::-1] if np.linalg.det(linear) < 0 else turned
+
+
+def _influences(rest):
+    """What moves the vertices of an object read at rest: three arrays, the
+    vertex, the place of the bone among the armature's and the weight, one
+    entry for each weight above zero in the group of a bone that deforms."""
+    places = {bone['name']: k for k, bone in enumerate(rest['bones'])
+              if bone['deform']}
+    # A weight in a group the object no longer has moves nothing: the last
+    # place answers for it.
+    bones = np.array([places.get(name, -1) for name in rest['groups']] + [-1])
+    vertex = np.repeat(np.arange(len(rest['vertices'])), rest['counts'])
+    bone = bones[np.minimum(rest['indices'], len(rest['groups']))]
+    weight = rest['weights']
+    moves = (bone >= 0) & (weight > 0)
+    return vertex[moves], bone[moves], weight[moves]
+
+
 def _open_edges(mesh):
     """Edges belonging to exactly one face: the holes in the surface."""
     return len(trimesh.grouping.group_rows(mesh.edges_sorted, require_count=1))
@@ -414,6 +463,11 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
     naming an object that does not render may need one more. The `.blend`
     and the declaring module, with the project modules it imports, are its
     tracked sources.
+
+    Declared in a `FigureNode`, the same class is a part of a figure: the
+    object as it stands with its skeleton at the rest position, bent by the
+    bones the figure turns. Its place decides it, and nothing in the class
+    does.
     """
 
     #: The committed `.blend`, relative to the wrapper module's directory.
@@ -478,11 +532,16 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
         # first: a current STL always has beside it the surface of its own
         # reading, and a preparation that dies between the two leaves the
         # STL stale.
+        #
+        # A part of a figure keeps the file its figure bends in place of
+        # the STL, judged on every build and published first: the surface's
+        # own currency brings it back.
         made = []
 
         def reading():
             if not made:
-                result, mesh = self._materialized_mesh()
+                result, mesh = (self._materialized_mesh() if self.rigid
+                                else self._mesh_at_rest())
                 surface, reports = _surface_of(
                     result['slots'], result['materials'],
                     result['principled'], result['blender'])
@@ -496,11 +555,24 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
             with open(temporary, 'w') as stream:
                 stream.write(text)
 
+        if not self.rigid:
+            publish_skin(self, lambda: reading()[0], lambda header:
+                         self._require_closed(header['open_edges'],
+                                              header['object']))
+            self.publish_artifact(self._kept_file(), write_kept)
+            return
         self.publish_artifact(self._kept_file(), write_kept)
         self.publish_artifact(
             self.stl_file,
             lambda temporary: reading()[0].export(temporary,
                                                   file_type='stl'))
+
+    def present(self, rendered):
+        return (super().present(rendered) if self.rigid
+                else present_posed(self))
+
+    def base_mesh(self):
+        return super().base_mesh() if self.rigid else posed_mesh(self)
 
     #: A subclass that declares its own `color` shadows this property with
     #: a plain class attribute, so it is never invoked and nothing kept is
@@ -559,6 +631,26 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
 
         return result, mesh
 
+    def _mesh_at_rest(self):
+        """The reading and the geometry a part of a figure keeps: the object
+        with its skeleton at the rest position, placed, in millimetres, with
+        the weights that move each vertex."""
+        result, _, _ = self._evaluated()
+        name, rest = result['object'], result['at_rest']
+        influences = self._require_bending(name, rest)
+
+        factor = _millimetres_per_unit(result['unit_system'],
+                                       result['scale_length'])
+        placed, faces = _placed(rest['vertices'], rest['triangles'],
+                                rest['matrix'], factor)
+        heads, _ = _placed([bone['head'] for bone in rest['bones']], [],
+                           rest['armature_matrix'], factor)
+        bones = [(bone['name'], head, bone['parent'])
+                 for bone, head in zip(rest['bones'], heads)]
+        return result, make_skin(
+            name, rest['armature'], bones, placed, influences, faces,
+            _turned(rest['normals'], rest['matrix']))
+
     def _evaluated(self):
         """This node's object as Blender read it, judged: (result, vertices,
         triangles), the arrays as Blender wrote them, float32 coordinates in
@@ -593,6 +685,7 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
             if name not in reading['objects']:
                 more = self._read(name)
                 reading['objects'].update(more['objects'])
+                reading['at_rest'].update(more['at_rest'])
                 reading['unread'] = sorted(
                     (set(reading['unread']) | set(more['unread']))
                     - set(reading['objects']))
@@ -602,7 +695,8 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
             self._judge({**result, 'outcome': 'not_evaluated'})
         result.update(matrix=record['matrix'], vertices=record['vertices'],
                       triangles=record['triangles'],
-                      slots=record['materials'])
+                      slots=record['materials'],
+                      at_rest=reading['at_rest'].get(name))
         if len(triangles) == 0:
             raise ValueError(
                 f"{self.name}: {name!r} in {source} evaluates to no "
@@ -613,7 +707,8 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
         """Run Blender once on the file, the worker reading `wanted` (an
         object's name, or None) and every mesh object that renders, and
         return the reading: the file's facts, each object read as (its
-        record, its vertices, its triangles), and `unread`. A run that
+        record, its vertices, its triangles), the record of each that hangs
+        on a skeleton with its arrays at rest, and `unread`. A run that
         fails, writes no result or does not finish raises, and nothing of
         it is kept."""
         blender = shutil.which('blender')
@@ -656,7 +751,7 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
                 result = json.load(stream)
 
             # The arrays are read before the directory goes.
-            objects = {}
+            objects, at_rest = {}, result['at_rest']
             for k, record in enumerate(result['objects']):
                 vertices = triangles = None
                 if record['evaluated']:
@@ -665,11 +760,17 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
                     triangles = np.fromfile(os.path.join(work, f'{k}.i32'),
                                             dtype='<i4').reshape(-1, 3)
                 objects[record['name']] = (record, vertices, triangles)
+                rest = at_rest.get(record['name'], {'error': None})
+                if 'error' not in rest:
+                    for key, ending, kind, shape in _AT_REST:
+                        rest[key] = np.fromfile(
+                            os.path.join(work, f'{k}.{ending}'),
+                            dtype=kind).reshape(shape)
 
         facts = {key: result[key] for key in (
             'blender', 'unit_system', 'scale_length', 'python_not_run',
             'python_report', 'inventory', 'materials', 'principled')}
-        return {'facts': facts, 'objects': objects,
+        return {'facts': facts, 'objects': objects, 'at_rest': at_rest,
                 'unread': list(result['unread'])}
 
     def _judge(self, result):
@@ -753,9 +854,163 @@ class BlenderNode(ExternalSourceIdentity, LeafNode):
         if mesh.is_watertight or not self.require_watertight:
             return
 
-        raise ValueError(
+        raise self._not_watertight(_open_edges(mesh), name)
+
+    def _require_closed(self, open_edges, name):
+        """The same gate for a part of a figure, whose file counts the open
+        edges of its mesh at rest."""
+        if open_edges and self.require_watertight:
+            raise self._not_watertight(open_edges, name)
+
+    def _not_watertight(self, open_edges, name):
+        return ValueError(
             f'{self.name}: {name!r} in {self.blend_source} is not watertight '
-            f'-- {_open_edges(mesh)} open edges leave the surface unclosed, '
+            f'-- {open_edges} open edges leave the surface unclosed, '
             'so the mesh encloses no solid. Repair the mesh, or declare '
             f'`require_watertight = False` on {self.__class__.__name__} to '
             'admit it knowingly.')
+
+    def _require_bending(self, name, rest):
+        """What moves each vertex of the object `name`, read at rest
+        (`_influences`), when a figure bends it as Blender does: by the
+        weighted mean of its bones. Every setting that bends it otherwise is
+        refused, naming it and what to change in Blender."""
+        where = f'{self.name}: {name!r} in {self.blend_source}'
+        if rest is not None and 'error' in rest:
+            raise ValueError(
+                f'{where} could not be read with its armature at the rest '
+                f"position ({rest['error']}).")
+        modifiers = [] if rest is None else [
+            modifier for modifier in rest['modifiers'] if modifier['viewport']]
+        armatures = [modifier for modifier in modifiers
+                     if modifier['type'] == 'ARMATURE'
+                     and modifier['armature'] is not None]
+        if not armatures:
+            raise ValueError(
+                f'{where} has no Armature modifier that is shown in the '
+                'viewport and names an armature, so no bone moves it. In '
+                "Blender, attach the object to the figure's skeleton and "
+                'save the file.')
+        if len(armatures) > 1:
+            raise ValueError(
+                f'{where} has {len(armatures)} Armature modifiers shown in '
+                'the viewport '
+                f"({_quoted(modifier['name'] for modifier in armatures)}), "
+                'and a part of a figure bends by one. Remove the others in '
+                'Blender and save the file.')
+        armature, = armatures
+        after = modifiers[modifiers.index(armature) + 1:]
+        if after:
+            raise ValueError(
+                f'{where} has {_quoted(one["name"] for one in after)} after '
+                f"its Armature modifier {armature['name']!r}: Blender applies "
+                'it to the bent body, and a figure bends the body it has at '
+                'rest. Move the Armature modifier below it, to be the last, '
+                'and save the file.')
+        for unlike, setting, change in (
+                (armature['preserve_volume'], 'Preserve Volume on',
+                 'Switch it off'),
+                (armature['multi_modifier'], 'Multi Modifier on',
+                 'Switch it off'),
+                (armature['vertex_group'],
+                 f"the Vertex Group {armature['vertex_group']!r}",
+                 'Clear it'),
+                (not armature['vertex_groups'], 'Vertex Groups off',
+                 'Switch it on')):
+            if unlike:
+                raise ValueError(
+                    f"{where}: its Armature modifier {armature['name']!r} has "
+                    f'{setting}, which bends the object otherwise than a '
+                    f'figure does, by the weighted mean of its bones. '
+                    f'{change} in Blender and save the file.')
+
+        vertex, bone, weight = _influences(rest)
+        for k in np.unique(bone):
+            moving = rest['bones'][k]
+            if moving['segments'] > 1 or moving['envelope_multiply']:
+                setting, change = (
+                    (f"{moving['segments']} segments", 'Give it one segment')
+                    if moving['segments'] > 1 else
+                    ('Envelope Multiply on', 'Switch it off'))
+                raise ValueError(
+                    f"{where} is moved by the bone {moving['name']!r} of "
+                    f"{rest['armature']!r}, which has {setting} and so bends "
+                    'the object otherwise than a figure does, by the weighted '
+                    f'mean of its bones. {change} in Blender and save the '
+                    'file.')
+        unmoved = len(rest['vertices']) - len(np.unique(vertex))
+        if unmoved:
+            raise ValueError(
+                f'{where} has {unmoved} vertices with no bone: none has a '
+                f"weight above zero for a bone of {rest['armature']!r} that "
+                'deforms, so they would stay while the body leaves. Give them '
+                'weights in Blender and save the file.')
+        return vertex, bone, weight
+
+
+class Bone(FigureBone):
+    """A bone of a figure's skeleton, declared by its name in Blender.
+
+    Written in the class body of a `FigureNode`, under any attribute;
+    `name` is compared exactly::
+
+        class Worker(FigureNode):
+            forearm = Bone('lower_arm.L')
+
+    In the figure, `self.forearm` is that figure's own bone.
+
+    `rotate(angle, axis)` turns it, in the figure's `simulate()` and nowhere
+    else, by `angle` degrees about `axis`, a direction in the figure's frame
+    as the figure stands at rest, by the right-hand rule, through the bone's
+    head, and returns the bone. The bones attached to it follow. Several
+    turns apply in the order several `rotate` calls turn a part, and `angle`
+    takes what a part's does. A turn is stated anew at each `simulate()`.
+
+    `mesh` is the piece of the posed body the bone carries, for a test: the
+    triangles of all the figure's parts whose weight is largest on this bone,
+    closed where they are cut from the rest, in world coordinates, a fresh
+    mesh at every reading.
+    """
+
+
+class FigureNode(Figure):
+    """A person, or another body, shown beside a machine and moved by the
+    bones of a Blender file.
+
+    Each of its parts is a `BlenderNode` over an object of one file, all of
+    them hanging on one armature, and its bones are declared by the names
+    they have in Blender::
+
+        class Body(BlenderNode):
+            blend_source = 'worker.blend'
+            blend_object = 'Body'
+
+        class Shirt(BlenderNode):
+            blend_source = 'worker.blend'
+            blend_object = 'Shirt'
+
+        class Worker(FigureNode):
+            lift = RotationalPort()
+
+            body = Body()
+            shirt = Shirt()
+
+            arm = Bone('upper_arm.L')
+
+            def simulate(self):
+                self.arm.rotate(-self.lift.value, (0, 1, 0))
+
+    A figure is declared, placed, coloured, put on a layer and given ports
+    as an assembly is, and it is no part of the machine: none of it is a
+    piece to make, and the checks a test makes over a whole machine pass it
+    by.
+
+    It stands as its objects stand in Blender with the armature at its rest
+    position, whatever pose the file is saved in, and bends by the turns its
+    own `simulate()` gives its bones. The mesh of one of its parts is that
+    part as it is posed; the mesh of a bone, the piece of the body it
+    carries.
+    """
+
+
+holds(FigureNode, BlenderNode, lambda part: part.blend_object)

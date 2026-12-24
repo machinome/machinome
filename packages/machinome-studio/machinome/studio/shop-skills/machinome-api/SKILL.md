@@ -39,7 +39,7 @@ from machinome.node.solid2 import Solid2Node
 from machinome.node.openscad import OpenScadNode
 from machinome.node.jscad import JScadNode
 from machinome.node.stl import StlNode
-from machinome.node.blender import BlenderNode
+from machinome.node.blender import BlenderNode, Bone, FigureNode
 from machinome.node.step import StepNode
 from machinome.node.molejo import MolejoNode
 from machinome.node.declarative import declared_children
@@ -108,6 +108,7 @@ Leaves make one part each; internal nodes combine parts.
 | `StepNode` | `step_source` (+ `part`, `adjust()`) | — | yes | nothing |
 | `MolejoNode` | `render()` + one port per shape parameter | a molejo `Shape` | yes | nothing |
 | `AssemblyNode` | `render()`, `simulate()` | child nodes | if all children are | — |
+| `FigureNode` | `BlenderNode` children + `Bone`s, `simulate()` | — | no | Blender (`blender` on `PATH`) |
 | `FusionNode` | `render()` | child nodes, fused into one rigid solid | if all children are | OpenSCAD when any child is faceted |
 
 - `Solid2Node.as_number()` resolves a solid2 expression by running OpenSCAD
@@ -222,6 +223,35 @@ Leaves make one part each; internal nodes combine parts.
   never exact. Not read: non-mesh objects, several objects as one part,
   other frames or shape keys. The part shows the material its object has
   in the file with nothing written (see "Materials and surfaces").
+- `FigureNode` (`machinome.node.blender`): a person or another body shown
+  beside the machine, bending by the bones of a Blender file. It is
+  declared, placed, named, coloured, layered and given ports, parameters
+  and `simulate()` as an `AssemblyNode` is, and it is no part of the
+  machine: no piece, no production record, passed by in the checks over a
+  whole machine (`assertNoSolidInterference` and the like). Its children
+  are `BlenderNode`s of one file, each object on the same armature by one
+  Armature modifier; `Bone(name)` in the class body, under any attribute,
+  is the bone of that exact Blender name (a wrong one fails the build
+  listing the names). In the figure's own `simulate()` and nowhere else,
+  the bone's `rotate(angle, axis)` turns it in degrees by the right-hand
+  rule about `axis`, a direction in the figure's frame at rest, through the
+  bone's head; `angle` takes what a part's `rotate` takes, several turns
+  compose as a part's do, and the bones attached to it follow. A machine
+  moves a figure through the figure's ports. In a test, `bone.mesh` is the
+  closed piece of the posed body, garments included, whose weight is
+  largest on that bone, in world coordinates, and a part's `mesh` is the
+  whole part posed. The figure stands at the armature's rest position,
+  whatever pose is saved, and is lit as the file shades it. Refused naming
+  the setting: a modifier shown after the Armature (put the Armature
+  modifier last), Preserve Volume, Multi Modifier, the modifier's own
+  Vertex Group or its Vertex Groups off, a vertex no bone with Deform on
+  moves, a bone in segments or with Envelope Multiply, two files or two
+  armatures, a child of another node type, a part with a marking or an
+  `adjust()`. No animations, no inverse kinematics, no moving or scaling a
+  bone. The document carries the figure's `bones` and its parts' `skin` in
+  document 18, the one version the current source publishes for every
+  model, which viewer API 38 reads. Several figures over one file keep
+  its geometry once.
 - `StepNode`: `step_source` is a STEP file, relative to the module (an
   absolute path resolves to itself); the file need not be committed.
   `part` names the product as the file carries it. A file with exactly

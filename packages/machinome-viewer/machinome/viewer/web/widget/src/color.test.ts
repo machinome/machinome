@@ -22,7 +22,7 @@ const choice = (when = 'powered') => ({ when, on: ON, off: OFF });
 const leaf = (name: string, color: unknown = null, operations: unknown[] = []): ManifestNode =>
   ({ name, type: 'part', color, operations, model: `${name}.stl` } as ManifestNode);
 const document = (color: unknown = choice()): Manifest => ({
-  format: 'machinome-export', version: 17,
+  format: 'machinome-export', version: 18,
   drivers: { powered: { default: 0, range: null, unit: null, scale: null, dtype: null } },
   states: {}, instructions: {},
   machine: { identity: 'lamp', clock: 'time', own: '_own', commits: [], bounds: [],

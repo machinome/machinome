@@ -8,7 +8,7 @@
 
 The sources of a model's own app for a machine with no `State`, and nothing
 else. The model is `tests/fixtures/marked/`, the framework's marked bench, a
-version 17 build with one driver, `angle`, reused verbatim: a test copies that
+version 18 build with one driver, `angle`, reused verbatim: a test copies that
 build to a temporary directory, gives the copy's document an instruction
 `Turn` (`angle` to 90) and two layers, `dial` and `plate`, one on each part,
 bundles `app/index.tsx` into the copy with the web viewer's `bundle_app`, and

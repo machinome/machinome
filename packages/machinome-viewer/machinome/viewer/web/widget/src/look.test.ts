@@ -251,15 +251,15 @@ describe('a document of the one form (Decision 5)', () => {
     ['counting', countingFixture],
   ])('reads the standard-produced %s document with its machine', (_name, raw) => {
     const document = structuredClone(raw) as unknown as Manifest;
-    expect(document.version).toBe(17);
+    expect(document.version).toBe(18);
     const loaded = assertRenderable(document, '/cabin.json');
     expect(loaded.machine).not.toBeNull();
   });
 
-  it('refuses a document of a version before 17 by its version, before its looks are read', () => {
-    for (const version of [14, 15, 16]) {
+  it('refuses a document of a version before 18 by its version, before its looks are read', () => {
+    for (const version of [14, 15, 16, 17]) {
       expect(() => assertRenderable({ ...posed(), version } as never, '/cabin.json'),
-        `version ${version}`).toThrow(new RegExp(`version ${version}.*17`));
+        `version ${version}`).toThrow(new RegExp(`version ${version}.*18`));
     }
   });
 
@@ -446,7 +446,7 @@ describe('the look a part shows (Decision 5)', () => {
 
   it('a flexible part switches between see-through and opaque on the same body', async () => {
     const document: Manifest = {
-      format: 'machinome-export', version: 17,
+      format: 'machinome-export', version: 18,
       drivers: { powered: { default: 0, range: null, unit: null, scale: null, dtype: null } },
       states: {},
       machine: {
