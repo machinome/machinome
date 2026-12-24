@@ -1,0 +1,56 @@
+[
+ {
+  "order": "SA",
+  "preserve": false,
+  "angle": 70,
+  "vertices": 1634,
+  "worst_mm": 0.00015561307386383375,
+  "mean_mm": 2.489363468820091e-05,
+  "weightless": 0
+ },
+ {
+  "order": "A",
+  "preserve": false,
+  "angle": 70,
+  "vertices": 108,
+  "worst_mm": 9.7703922079969e-05,
+  "mean_mm": 2.5449329274870096e-05,
+  "weightless": 0
+ },
+ {
+  "order": "AS",
+  "preserve": false,
+  "angle": 70,
+  "vertices": 1634,
+  "worst_mm": 10.754574711619133,
+  "mean_mm": 2.8675783728199966,
+  "weightless": 0
+ },
+ {
+  "order": "AS",
+  "preserve": false,
+  "angle": 30,
+  "vertices": 1634,
+  "worst_mm": 4.852876654157809,
+  "mean_mm": 1.2939697257911302,
+  "weightless": 0
+ },
+ {
+  "order": "A",
+  "preserve": true,
+  "angle": 70,
+  "vertices": 108,
+  "worst_mm": 10.850866615387565,
+  "mean_mm": 2.2188337840618524,
+  "weightless": 0
+ },
+ {
+  "order": "A",
+  "preserve": true,
+  "angle": 30,
+  "vertices": 108,
+  "worst_mm": 2.044470969606529,
+  "mean_mm": 0.4243364169420812,
+  "weightless": 0
+ }
+]
