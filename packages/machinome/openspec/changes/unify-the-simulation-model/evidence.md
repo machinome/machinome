@@ -6269,3 +6269,76 @@ One at a time, on the tree as it is left:
 - the simulation suite of the head of `tasks.md`: 1108 passed, 3589
   subtests, the counters of `tests/test_machine_cost.py` at their recorded
   values. No Python of the framework is changed.
+
+### Reviewed by the session that ordered the work (24 December 2026)
+
+The builder's work is `b32b0f98`. It was then joined with `unified-model`
+at `8aa6c19c`, the lathe's corrections and cloth (`7d8ecb78`; this file is
+the one both wrote, and keeps both texts), and the bench was given the
+shared bench's molejo 0.3.0, Python and JavaScript, by copying its two
+folders. Everything below was run on that joined tree.
+
+**The addition past the comparison stays.** A part no draw reaches, hidden
+itself or under a hidden part, is placed and raises no picture. It is what
+the car needed: its engine turns under a layer that is not shown, and a
+turning part does not stand where it stood. What reads where a part stands
+between draws was read for it: `partOnScreen`, the controls on parts and
+the framing each bring the scene's matrices up to date themselves
+(`viewer.ts`), `project` asks the camera alone, and `applyVisibility`, the
+one writer of `visible`, raises the picture when a part is shown, so it is
+drawn where the machine has it. The fifteenth way of breaking it that no
+test caught, the composition check skipped below a part that stands still,
+is left as the builder read it.
+
+**The written rule is brought in line**, in the viewer's change: the
+requirement "A continuous viewer draws a frame only when its picture has
+changed" now says that a frame is drawn when it leaves something a draw
+reaches other than it was, with a new scenario, "A motion that changes
+nothing in sight is not drawn"; its design says how, and that this narrows
+points 2 and 4 of ADR-080, whose own text is left as accepted for the
+change's archive; the viewer's changelog has its sentence. The change is
+valid (`openspec validate unify-the-simulation-model --strict`).
+
+**Run again**, one at a time, load 22 to 46:
+
+| | result |
+| --- | --- |
+| the bundle, made by `ensure_current()` | 743,367 bytes, MD5 `43ed4ad0a1d596a551f49c6d6a148eb0` |
+| `tsc --noEmit`, and with `tsconfig.app.json` | both pass |
+| the widget's suite, `vitest run` | 83 files, 2,233 passed (44 s) |
+| the viewer's suite, `pytest tests`, first run | 317 passed, 14 skipped, 1 failed (502 s) |
+| the one that failed, `FullscreenE2ETest`, alone, twice | 11 passed, 11 passed |
+| its file, `tests/test_widget_e2e.py`, whole | 63 passed (129 s) |
+| the viewer's suite, second run | 318 passed, 14 skipped (640 s) |
+| `test_machine_cost.py`, `_corpus`, `_onward`, `_identity` | 120 passed, 881 subtests (31 s) |
+
+The one failure of the first run was
+`test_a_plain_mount_goes_full_screen_and_the_canvas_grows_to_the_viewport`,
+at a load of 25; its words were not kept. It passed in each of the four
+runs after it and is taken for the load, not for this change.
+
+**The car** (Pobeda, `engines-reconstruction`, its smallest page as
+exported at `5021511`, the same export twice: once with the bundle of
+`8aa6c19c`, once with this one; `car2/scripts/frame_split.py`, three turns
+each, the processor time of the page's thread in ms a frame, load 17 to
+29):
+
+| | before | after |
+| --- | --- | --- |
+| idling in neutral, settled | 10.12 (9.06, 10.44, 10.12) | 1.93 (2.31, 1.67, 1.93) |
+| of which inside the drawing | 10.01 | 0.24 |
+| frames drawn | every one of 247 | 8 of 251 |
+| the same, measured again before pulling away | 9.20 | 2.96 |
+| pulling away | 11.54 (10.15, 11.96, 11.54) | 11.58 (9.53, 11.58, 12.21) |
+| at rest, the key off | 0.51 | 0.52 |
+
+The museum's page idles at 5.18 by the car's own record. Driving, where
+every part in sight moves, costs what it did. The page read the same
+after each work: 425 rpm firing at idle, and 24.8 against 25.1 km/h at the
+end of the pull, which is the spread of when the measure stops.
+
+Not run again: the builder's 3,000 parts in node and in Chromium, its
+fifteen ways of breaking the correction, the simulation suite of the head
+of `tasks.md`, and the framework's long suite, which the cloth's session
+ran on `8aa6c19c`.
+

@@ -212,7 +212,21 @@ level evaluated, no pose, no draw. That is what the counters pin.
 
 A frame draws only when its picture changed (ADR-080): a frame at rest
 draws nothing; a frame in which a signal or a motor moved a part poses and
-draws once. The page is told of a change (`onMachineChange`) in a frame in
+draws once. A frame in which the machine moved and every part a draw
+reaches came out where it stood, looking and shaped as it was, poses and
+does not draw (24 December 2026, from the Pobeda car idling in neutral:
+its engine turned, the gears it would turn stood still, and every frame
+was drawn). The tree compares each node's new matrix with the one it has,
+number for number, and raises the picture only for a node that differs
+and that a draw reaches; a node that is hidden, or under a hidden one, is
+placed and raises nothing, and `applyVisibility` raises the picture when
+it is shown. Whoever reads where a part stands between draws
+(`partOnScreen`, the controls on parts, the framing) brings the scene's
+matrices up to date itself, as before. This narrows two points of
+ADR-080: its point 2, which raised the picture whenever an update's
+change set reached a node, and its point 4, which drew every frame while
+something moved. The ADR's own text is left as accepted; bringing it in
+line is for this change's archive. The page is told of a change (`onMachineChange`) in a frame in
 which a bank value other than `time` moved, never for a frame in which
 only `time` moved (the viewer-package delta).
 
