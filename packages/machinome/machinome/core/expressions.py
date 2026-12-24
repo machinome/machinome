@@ -327,8 +327,9 @@ def _verify_reconstruction(rewritten, parsed, bindings, names):
                 'producer built once its bindings are resolved')
 
 
-def _canonical(roots):
-    """Intern reachable identities, then count occurrences (saturated at two)."""
+def _canonical(roots, counted=None):
+    """Intern reachable identities, then count occurrences (saturated at
+    two) in the first `counted` roots, or in every one."""
     from machinome.expression_graph import postorder
     interner = Interner()
     copies = {}
@@ -340,7 +341,7 @@ def _canonical(roots):
                 node.kind, node.op, tuple(copies[c] for c in node.children))
     result = [copies[node] for node in roots]
     counts = {}
-    for node in result:
+    for node in result[:counted]:
         counts[node] = min(2, counts.get(node, 0) + 1)
     for node in reversed(interner.order):
         count = counts.get(node, 0)
@@ -348,6 +349,22 @@ def _canonical(roots):
             counts[child] = min(2, counts.get(child, 0) + count)
     interner.counts = counts
     return result, interner
+
+
+def _shared_after(roots, interner, named):
+    """What is written more than once in the texts of `roots`, in the
+    interner's order, each node of `named` standing as its name and each
+    found here as the one it is given."""
+    counts = {}
+    for node in roots:
+        counts[node] = min(2, counts.get(node, 0) + 1)
+    for node in reversed(interner.order):
+        if node in named or node not in counts:
+            continue
+        for child in node.children:
+            counts[child] = min(2, counts.get(child, 0) + 1)
+    return [node for node in interner.order if counts.get(node, 0) > 1
+            and node not in named and _is_bindable(node)]
 
 
 def closed_expression(root):
@@ -376,11 +393,16 @@ def closed_expression(root):
     return f'let({definitions}) {body}'
 
 
-def bind_expressions(expressions, driver_ids):
+def bind_expressions(expressions, driver_ids, after=()):
     """Compile native roots and legacy scalar strings into schema-4 bindings.
 
     Native motion never passes through text. Unreadable legacy expressions
     retain their historical verbatim fallback and bounded warning.
+
+    `after` are expressions written with the names the others' table holds:
+    what only they share is named at the table's end, and neither an entry
+    before it nor any of `expressions` is another text for their being
+    there. The rewritten texts are the ones of `expressions`, then theirs.
     """
     from machinome.expression_graph import ExpressionNode, postorder
     driver_ids = tuple(driver_ids)
@@ -389,6 +411,8 @@ def bind_expressions(expressions, driver_ids):
     warnings = []
     legacy_interner = Interner()
     expressions = list(expressions)
+    first = len(expressions)
+    expressions += after
     native_roots = [getattr(expr, '_expression_node', expr) for expr in expressions]
     raw = {}
     for node in postorder([n for n in native_roots if isinstance(n, (ExpressionNode, Node))]):
@@ -419,27 +443,36 @@ def bind_expressions(expressions, driver_ids):
         parsed.append(node)
         originals.append(original)
 
-    valid, interner = _canonical([node for node in parsed if node is not None])
-    valid = iter(valid)
+    roots, interner = _canonical(
+        [node for node in parsed if node is not None],
+        sum(node is not None for node in parsed[:first]))
+    valid = iter(roots)
     parsed = [next(valid) if node is not None else None for node in parsed]
     shared = [node for node in interner.order
               if _is_bindable(node) and interner.counts.get(node, 0) > 1]
+    own = set(shared)
+    shared += _shared_after(
+        [node for node in parsed[first:] if node is not None], interner, own)
     names = _mint_names(shared, _mint_prefix(driver_ids))
     bindings = _bindings_list(shared, names)
-    # Compute descendant flags once, including for deep unshared chains.
-    has_names = {}
-    for node in interner.order:
-        has_names[node] = any(c in names or has_names[c] for c in node.children)
     rewritten = []
-    for original, node in zip(originals, parsed):
-        if node is None:
-            rewritten.append(original)
-        elif node in names:
-            rewritten.append(names[node])
-        elif has_names[node] or original is None or re.search(r'\blet\s*\(', original):
-            rewritten.append(render(node, names))
-        else:
-            rewritten.append(original)
+    for part, known in ((slice(0, first), {node: names[node] for node in own}),
+                        (slice(first, None), names)):
+        # Compute descendant flags once, including for deep unshared chains.
+        has_names = {}
+        for node in interner.order:
+            has_names[node] = any(c in known or has_names[c]
+                                  for c in node.children)
+        for original, node in zip(originals[part], parsed[part]):
+            if node is None:
+                rewritten.append(original)
+            elif node in known:
+                rewritten.append(known[node])
+            elif (has_names[node] or original is None
+                    or re.search(r'\blet\s*\(', original)):
+                rewritten.append(render(node, known))
+            else:
+                rewritten.append(original)
     _validate_bindings(bindings, driver_ids, _mint_prefix(driver_ids))
     _verify_reconstruction(rewritten, parsed, bindings, names)
     return rewritten, bindings, warnings

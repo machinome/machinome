@@ -247,7 +247,8 @@ SHALL answer `identity()`, `clock()` — which names the clock `time` —,
 `order()`, `drivers()`, `states()` and `state()`, as it does today;
 `signal(name, {to, by, duration})` and `signal(name)` under the
 requirements "A host signals the machine's inputs" and "A host signals a
-declared instruction by name"; `snapshot()`, `restore(snapshot)` and
+declared instruction by name"; `place(name)` under "A host reads where a
+part stands"; `snapshot()`, `restore(snapshot)` and
 `reset()` under the requirement "The viewer runs the machine's signals
 through time"; and `stop()`, `run()` and `run(seconds)` under "The
 machine's time advances every animation frame". The handle SHALL keep
@@ -305,6 +306,45 @@ what to write instead:
 - **THEN** the call throws saying that nothing replaces it and that time
   runs from the moment the machine is loaded until the page stops it, and
   nothing changes
+
+### Requirement: A host reads where a part stands
+
+The machine's `place(name)` SHALL answer, as a number, where the part a
+joint moves stands in the bank the machine stands at, `name` being the
+joint's qualified name in the model and the number in the joint's own unit,
+degrees or millimetres. It SHALL be the place the part is drawn at, whatever
+places it: a law, a part after a motor's, a play, a mate. It SHALL be read
+from the document's `places` when it is asked for, and SHALL change nothing:
+no frame SHALL evaluate a place nothing asked for.
+
+Every other name SHALL be refused, changing nothing: an input or a state
+naming `state()`; any other naming the joints nearest to it; and, on a
+document that publishes no `places`, saying to export the model again. A
+document whose `places` is not a table of expressions and numbers, or holds
+an expression naming what the document does not declare, SHALL be refused by
+name when it is loaded.
+
+A machine a republish keeps SHALL answer by the new document's `places`,
+through a handle the page kept as through a new one. `onMachineChange` SHALL
+NOT be notified of a frame in which only a motor moved its parts, which its
+own requirement says.
+
+#### Scenario: A gear after a motor
+
+- **WHEN** a host reads the place of a gear driven from a motor's shaft at
+  ratio −0.5 while the motor turns
+- **THEN** it receives, at each reading, the angle the gear is drawn at then
+
+#### Scenario: An input is no part
+
+- **WHEN** a host calls `machine().place('crank')`, `crank` being an input
+- **THEN** the call throws saying to read `machine().state()['crank']`
+
+#### Scenario: A document exported before
+
+- **WHEN** a host asks a document without `places` where a part stands
+- **THEN** the call throws saying to export the model again, and the
+  document is otherwise shown as any other
 
 ### Requirement: A host signals the machine's inputs
 
@@ -986,8 +1026,8 @@ per machine, embedded verbatim; a script of steps — `signal`, `run`,
 its two instants, the events it committed with the relations that fired
 each, the values written, the instant and where every moving input stood,
 the stops it met, and every signal on its way with the travel it admitted
-and its status — and the whole bank afterwards; and, for a step the
-producer refused, the KIND of refusal and the qualified names its message
+and its status — and the whole bank afterwards; after every step, where each
+joint stands; and, for a step the producer refused, the KIND of refusal and the qualified names its message
 carries.
 
 The package SHALL carry that corpus as the producer generated it, byte for
@@ -1000,7 +1040,11 @@ comparison, editing the fixture or omitting a scenario.
 
 The replay SHALL load and execute EVERY machine of the corpus and EVERY
 step of every script, and SHALL compare, per run, everything the corpus
-records and the refusals by kind and by name. No step SHALL be departed
+records and the refusals by kind and by name, and SHALL compare, after every
+step, where the document's `places` stand each joint with where the producer
+held it. The one joint whose law takes the remainder of a negative, which a
+page draws elsewhere, SHALL be named in the test and SHALL be the only one.
+No step SHALL be departed
 from, deferred or passed over: a named signal is replayed exactly as a
 signal on an input is, what the instruction MEANS being part of the
 contract and not merely that the name was accepted.
@@ -1386,13 +1430,14 @@ they keep the machine — its bank, its clock and its signals on their way.
 The package SHALL declare one API version, expose it on every mount handle and
 the browser global, and make it readable without executing the bundle. It SHALL
 be raised whenever the mount interface or handle changes incompatibly, and when
-a capability a host may require is added. The declared version SHALL be 37.
+a capability a host may require is added. The declared version SHALL be 39.
 Version 36 is the ONE MACHINE — every document read in its one form,
 `machine()` answering on every document, its inputs and instructions moved
 by signals and its time running every frame, where a build at the version
 before it reads the older forms, refuses the one, and answers the members
 this one removes. Version 37 adds, to each entry a signal's promise
-answers, the stops that halted a blocked input. Both stand on top of every
+answers, the stops that halted a blocked input. Version 38 is the drawing of
+figures. Version 39 adds `machine().place(name)`. Each stands on top of every
 capability an earlier version declared.
 
 The package SHALL also declare, in the same one place, the document schema

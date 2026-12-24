@@ -27,6 +27,7 @@ from machinome.node.solid2 import Solid2Node
 from machinome.simulation import Driver
 from machinome.simulation.enumeration import bind_declared_defaults
 
+from .base import before_places
 from .materials_project import model as cabin
 from .test_state_color import document
 from .test_when import NAMES as COLOR_NAMES, neutral
@@ -485,8 +486,8 @@ class FixtureIdentityTest(TestCase):
     """The colour, conditional and materials fixtures, which publish no
     coat and no sheen, keep their bytes: those the one simulation model
     alone publishes, committed and recorded at `6d5e467a`, `mtime` and
-    `source` aside, which record the machine and the checkout, and the
-    version, 17 there."""
+    `source` aside, which record the machine and the checkout, the version,
+    17 there, and the places, which it did not publish yet."""
 
     @classmethod
     def setUpClass(cls):
@@ -518,7 +519,8 @@ class FixtureIdentityTest(TestCase):
                 bind_declared_defaults(node)
                 result = export_node(node, str(folder), widget=False)
                 self.assertEqual(result['version'], version)
-                published = neutral((folder / 'manifest.json').read_bytes())
+                published = json.dumps(before_places(json.loads(neutral(
+                    (folder / 'manifest.json').read_bytes()))), indent=2)
                 self.assertEqual(
                     published,
                     neutral((VIEWER_FIXTURES / fixtures / name

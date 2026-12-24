@@ -28,6 +28,15 @@ Read the machine
    transition is still being drawn on screen, and it follows a slider of the
    built-in panel while a maker drags it.
 
+.. js:method:: MachineHandle.place(name)
+
+   Return where the part a joint moves stands, in degrees or millimetres:
+   ``place('carriage.travel')``, by the name the model gives the joint. It is
+   where the part is drawn, whatever moves it, a motor included. Any other
+   name throws, naming the joints near it; an input or a state is read from
+   ``state()``. A document exported before the viewer's API 39 holds no
+   places, and the error says to export the model again.
+
 .. js:method:: MachineHandle.drawing()
 
    Return whether a drawn transition is running now: true from the request

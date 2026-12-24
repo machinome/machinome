@@ -23,6 +23,9 @@ export interface AppHost {
   /** End where they stand the signals of the call that answered `answer`
    * still on their way (the player's stop). */
   end(answer: Promise<unknown>): void;
+  /** Call `listener` after each frame or operation in which a part can
+   * have moved, until the answer is called (`usePlace`). */
+  follow(listener: () => void): () => void;
 }
 
 export const HostContext = createContext<AppHost | null>(null);

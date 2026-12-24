@@ -105,6 +105,10 @@
       }
     ]
   },
+  "places": {
+    "bob.swing": "(12.0 * sin(((360.0 * _b5) / 2.0)))",
+    "wheel.turn": "_b5"
+  },
   "root": {
     "children": [
       {

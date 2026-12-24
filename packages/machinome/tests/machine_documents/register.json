@@ -210,6 +210,11 @@
     "plays": [],
     "rates": []
   },
+  "places": {
+    "w0.face.turn": "(36.0 * w0.digit)",
+    "w1.face.turn": "(36.0 * w1.digit)",
+    "w2.face.turn": "(36.0 * w2.digit)"
+  },
   "root": {
     "children": [
       {

@@ -281,6 +281,12 @@ export interface Manifest {
    * reads no `app` ignores it and shows the automatic panel. Validated by
    * `viewer.ts`'s `assertApp` on `assertRenderable`'s refusal surface. */
   app?: ManifestApp;
+  /** Where each joint coordinate of the tree stands, by its qualified
+   * name: the expression over the bank its part is drawn at, or a number
+   * where nothing moves it (OpenSpec `unify-the-simulation-model`).
+   * ADDITIVE and gated on no document version: read by a page that asks,
+   * and by nothing that draws. Validated by `places.ts`'s `readPlaces`. */
+  places?: Record<string, string | number>;
   root: ManifestNode;
 }
 

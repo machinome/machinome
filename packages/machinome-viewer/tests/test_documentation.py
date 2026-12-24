@@ -54,7 +54,7 @@ def test_the_pages_are_in_the_manual():
 
 
 def test_model_color_is_an_unreleased_source_capability():
-    assert widget()['machinomeViewerApi'] == 38
+    assert widget()['machinomeViewerApi'] == 39
     assert widget()['machinomeDocumentVersions'] == [18]
     entry = (ROOT / 'CHANGELOG.md').read_text().split('## Unreleased\n')[1].split('\n## ')[0]
     assert 'Viewer API 30' in entry
@@ -142,7 +142,7 @@ def test_release_facts_stay_separate_from_current_source_capability():
     assert conf_value('viewer_api') == '29'
     assert conf_value('document_versions') == '1 to 13'
     assert conf_value('source_viewer_api') == str(widget()['machinomeViewerApi'])
-    assert conf_value('source_viewer_api') == '38'
+    assert conf_value('source_viewer_api') == '39'
     assert conf_value('source_document_versions') == '18 to 18'
     assert conf_value('viewer_version') == widget()['version']
 
@@ -309,12 +309,12 @@ def test_a_models_app_is_documented():
 
 def test_the_apps_hooks_are_documented():
     """OpenSpec `give-an-app-hooks-for-any-model`, the `user-documentation`
-    delta: the helper's seven names, the posed hooks' refusals, the two
+    delta: the helper's names, the posed hooks' refusals, the two
     answers of a play, `useMachine()` without the layers, and the pages that
     send a reader to each hook."""
     app = flat('reference/viewer/app.rst')
     for name in ('Viewport', 'useViewer', 'useMachine', 'usePlay',
-                 'useLayers', 'usePose', 'usePlayer'):
+                 'useLayers', 'usePose', 'usePlayer', 'usePlace(name)'):
         assert name in app, name
     assert "this model is not posed; usePose() reads a posed model's drivers" in app
     assert ("this model is not posed; usePlayer() plays a posed model's "

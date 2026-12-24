@@ -74,6 +74,10 @@
     "plays": [],
     "rates": []
   },
+  "places": {
+    "tens_dial.turn": "(36.0 * tens)",
+    "units_dial.turn": "(36.0 * units)"
+  },
   "root": {
     "children": [
       {

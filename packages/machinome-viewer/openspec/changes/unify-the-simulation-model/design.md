@@ -302,6 +302,13 @@ which it requires today beside `animation` and `autoplay`.
   frozen, re-rendering after every `onMachineChange`; its `drawing` field
   goes. It refuses no machine. A frame in which only `time` moved is not a
   change the page is told of, so it re-renders nothing.
+- `usePlace(name)` answers where the part a joint moves stands, as
+  `machine().place(name)` does, and re-renders when that number changes. It
+  is told by the run of the pose, not by the draw and not by
+  `onMachineChange`, which stays silent while only a motor turns: a page
+  that reads the bank is not made to render every frame for a part it does
+  not read. *Not taken:* notifying `onMachineChange` of such a frame, which
+  would render every app of a motor's machine at every frame.
 - `usePlayer()` plays an instruction by `machine().signal(name)`, and keeps
   its words: `playing`, `play(name)` resolving `'ended'` or `'stopped'`,
   `stop()`. Its `stop()` ends the play's signals where they stand. It
@@ -498,9 +505,9 @@ covers on every machine.
   React render a frame] → It is what the app asked for by reading the bank;
   a frame in which only time moved re-renders nothing.
 - [A motor's part moves while its bank does not change, so `useMachine()`
-  does not re-render for it] → Stated as it is; an app that needs to show a
-  motor's angle as it turns is brought to the pilot as a finding, with no
-  hook added for it here.
+  does not re-render for it] → Stated as it is. Brought to the pilot as a
+  finding by the 1К62 lathe, the Vandercook press and the car, and answered
+  on 24 December 2026: `usePlace(name)` and `machine().place(name)`.
 - [The slider's drag was not built until the pilot answered] → He
   answered on 21 December 2026; until task 4.11 is built a ranged input
   keeps its typed value, its nudges and its jogs, which send signals.

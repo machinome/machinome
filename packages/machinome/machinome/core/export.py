@@ -31,7 +31,8 @@ from . import one_layer
 from .serializer import (
     DOCUMENT_FORMAT, DOCUMENT_VERSION, compiled_machine, compiled_controls,
     document_body, layer_table,
-    drivers_table, instructions_table, serialize_node, symbolic_document,
+    drivers_table, instructions_table, part_places, serialize_node,
+    symbolic_document,
 )
 from .app import (AppRefused, bundle, bundler, checked_entry, declared_app,
                   widgetless_refusal)
@@ -271,6 +272,7 @@ def _write_export(node, output_dir, viewer, source, app,
                     )
                     drivers = drivers_table(declarations)
                     events = instructions_table(instructions)
+                    places = part_places(node)
 
                 controls = compiled_controls(None, bank, machine)
                 if layer is not None:
@@ -279,7 +281,8 @@ def _write_export(node, output_dir, viewer, source, app,
                         markings, skins)
                 manifest = document_body(
                     node, root, drivers, events, None, bank,
-                    controls=controls, machine=machine, app=app)
+                    controls=controls, machine=machine, app=app,
+                    places=places)
                 if layer is not None:
                     # Producer-owned, as `source` is: `document_body` does
                     # not write it, so `viewer.json` never carries it.

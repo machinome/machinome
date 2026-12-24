@@ -118,7 +118,8 @@
             "count": 0,
             "press": 6.442137473829186,
             "time": 0.0
-          }
+          },
+          "places": {}
         },
         {
           "bank": {
@@ -149,21 +150,24 @@
               "admitted": -6.442137473829186,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {}
         },
         {
           "bank": {
             "count": 0,
             "press": 6.442137473829186,
             "time": 0.0
-          }
+          },
+          "places": {}
         },
         {
           "bank": {
             "count": 0,
             "press": 6.442137473829186,
             "time": 0.0
-          }
+          },
+          "places": {}
         },
         {
           "bank": {
@@ -194,14 +198,16 @@
               "admitted": -5.385010373147302,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {}
         },
         {
           "bank": {
             "count": 1,
             "press": 1.0571271006818843,
             "time": 1.0
-          }
+          },
+          "places": {}
         },
         {
           "bank": {
@@ -219,14 +225,16 @@
               "admitted": 0.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {}
         },
         {
           "bank": {
             "count": 1,
             "press": 1.0571271006818843,
             "time": 2.0
-          }
+          },
+          "places": {}
         },
         {
           "bank": {
@@ -244,7 +252,8 @@
               "admitted": -1.0571271006818843,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {}
         }
       ]
     },
@@ -348,6 +357,10 @@
           },
           "rates": [],
           "plays": []
+        },
+        "places": {
+          "units_dial.turn": "(36.0 * units)",
+          "tens_dial.turn": "(36.0 * tens)"
         },
         "root": {
           "name": "Counter",
@@ -461,6 +474,10 @@
             "tens": 0,
             "time": 0.0,
             "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0
           }
         },
         {
@@ -611,14 +628,10 @@
               "admitted": 3700.0,
               "status": "completed"
             }
-          ]
-        },
-        {
-          "bank": {
-            "crank": 3700.0,
-            "tens": 1,
-            "time": 1.0,
-            "units": 0
+          ],
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 36.0
           }
         },
         {
@@ -627,6 +640,22 @@
             "tens": 1,
             "time": 1.0,
             "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 36.0
+          }
+        },
+        {
+          "bank": {
+            "crank": 3700.0,
+            "tens": 1,
+            "time": 1.0,
+            "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 36.0
           }
         },
         {
@@ -646,14 +675,10 @@
               "admitted": -800.0,
               "status": "completed"
             }
-          ]
-        },
-        {
-          "bank": {
-            "crank": 3700.0,
-            "tens": 1,
-            "time": 1.0,
-            "units": 0
+          ],
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 36.0
           }
         },
         {
@@ -662,6 +687,22 @@
             "tens": 1,
             "time": 1.0,
             "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 36.0
+          }
+        },
+        {
+          "bank": {
+            "crank": 3700.0,
+            "tens": 1,
+            "time": 1.0,
+            "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 36.0
           }
         },
         {
@@ -695,14 +736,10 @@
               "admitted": 300.0,
               "status": "completed"
             }
-          ]
-        },
-        {
-          "bank": {
-            "crank": 0,
-            "tens": 0,
-            "time": 0.0,
-            "units": 0
+          ],
+          "places": {
+            "units_dial.turn": 36.0,
+            "tens_dial.turn": 36.0
           }
         },
         {
@@ -711,6 +748,22 @@
             "tens": 0,
             "time": 0.0,
             "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0
+          }
+        },
+        {
+          "bank": {
+            "crank": 0,
+            "tens": 0,
+            "time": 0.0,
+            "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0
           }
         },
         {
@@ -727,6 +780,10 @@
               "tens",
               "units"
             ]
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0
           }
         },
         {
@@ -741,6 +798,10 @@
             "names": [
               "units"
             ]
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0
           }
         },
         {
@@ -749,6 +810,10 @@
             "tens": 0,
             "time": 0.0,
             "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0
           }
         },
         {
@@ -808,7 +873,11 @@
               "admitted": 1080.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "units_dial.turn": 108.0,
+            "tens_dial.turn": 0.0
+          }
         }
       ]
     },
@@ -913,6 +982,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "units_dial.turn": "(36.0 * units)",
+          "tens_dial.turn": "(36.0 * tens)"
+        },
         "root": {
           "name": "KinkedCounter",
           "type": "AssemblyNode",
@@ -981,6 +1054,10 @@
             "tens": 0,
             "time": 0.0,
             "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0
           }
         },
         {
@@ -1000,7 +1077,11 @@
               "admitted": -400.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0
+          }
         },
         {
           "bank": {
@@ -1008,6 +1089,10 @@
             "tens": 0,
             "time": 1.0,
             "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0
           }
         },
         {
@@ -1067,7 +1152,11 @@
               "admitted": 1500.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "units_dial.turn": 108.0,
+            "tens_dial.turn": 0.0
+          }
         }
       ]
     },
@@ -1318,6 +1407,11 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "w0.face.turn": "(36.0 * w0.digit)",
+          "w1.face.turn": "(36.0 * w1.digit)",
+          "w2.face.turn": "(36.0 * w2.digit)"
+        },
         "root": {
           "name": "Register",
           "type": "AssemblyNode",
@@ -1459,6 +1553,11 @@
             "w0.digit": 0,
             "w1.digit": 0,
             "w2.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0
           }
         },
         {
@@ -1481,7 +1580,12 @@
               "admitted": 3,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0
+          }
         },
         {
           "bank": {
@@ -1492,6 +1596,11 @@
             "w0.digit": 0,
             "w1.digit": 0,
             "w2.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0
           }
         },
         {
@@ -1557,7 +1666,12 @@
               "admitted": 1100.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "w0.face.turn": 72.0,
+            "w1.face.turn": 36.0,
+            "w2.face.turn": 0.0
+          }
         },
         {
           "bank": {
@@ -1568,6 +1682,11 @@
             "w0.digit": 2,
             "w1.digit": 1,
             "w2.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 72.0,
+            "w1.face.turn": 36.0,
+            "w2.face.turn": 0.0
           }
         },
         {
@@ -1627,17 +1746,11 @@
               "admitted": 500.0,
               "status": "completed"
             }
-          ]
-        },
-        {
-          "bank": {
-            "crank": 0,
-            "operand": 1,
-            "ring": 0.0,
-            "time": 0.0,
-            "w0.digit": 0,
-            "w1.digit": 0,
-            "w2.digit": 0
+          ],
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0
           }
         },
         {
@@ -1649,6 +1762,27 @@
             "w0.digit": 0,
             "w1.digit": 0,
             "w2.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0
+          }
+        },
+        {
+          "bank": {
+            "crank": 0,
+            "operand": 1,
+            "ring": 0.0,
+            "time": 0.0,
+            "w0.digit": 0,
+            "w1.digit": 0,
+            "w2.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0
           }
         },
         {
@@ -1671,7 +1805,12 @@
               "admitted": -2,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0
+          }
         },
         {
           "bank": {
@@ -1682,6 +1821,11 @@
             "w0.digit": 0,
             "w1.digit": 0,
             "w2.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0
           }
         },
         {
@@ -1719,7 +1863,12 @@
               "admitted": 400.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "w0.face.turn": 324.0,
+            "w1.face.turn": 324.0,
+            "w2.face.turn": 324.0
+          }
         }
       ]
     },
@@ -1799,6 +1948,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "dial.face.turn": "(36.0 * dial.digit)"
+        },
         "root": {
           "name": "Clearer",
           "type": "AssemblyNode",
@@ -1858,6 +2010,9 @@
             "dial.digit": 0,
             "ring": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.face.turn": 0.0
           }
         },
         {
@@ -1889,13 +2044,19 @@
               "admitted": 60.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "dial.face.turn": 0.0
+          }
         },
         {
           "bank": {
             "dial.digit": 0,
             "ring": 60.0,
             "time": 1.0
+          },
+          "places": {
+            "dial.face.turn": 0.0
           }
         },
         {
@@ -1914,7 +2075,10 @@
               "admitted": -60.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "dial.face.turn": 0.0
+          }
         }
       ]
     },
@@ -2053,6 +2217,11 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "units_dial.turn": "(36.0 * units)",
+          "tens_dial.turn": "(36.0 * tens)",
+          "crank_dial.turn": "crank"
+        },
         "root": {
           "name": "Pawl",
           "type": "AssemblyNode",
@@ -2137,6 +2306,11 @@
             "tens": 0,
             "time": 0.0,
             "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0,
+            "crank_dial.turn": 0.0
           }
         },
         {
@@ -2196,7 +2370,12 @@
               "admitted": 1100.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "units_dial.turn": 108.0,
+            "tens_dial.turn": 0.0,
+            "crank_dial.turn": 1100.0
+          }
         },
         {
           "bank": {
@@ -2204,6 +2383,11 @@
             "tens": 0,
             "time": 1.0,
             "units": 3
+          },
+          "places": {
+            "units_dial.turn": 108.0,
+            "tens_dial.turn": 0.0,
+            "crank_dial.turn": 1100.0
           }
         },
         {
@@ -2234,7 +2418,12 @@
               "admitted": -2.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "units_dial.turn": 108.0,
+            "tens_dial.turn": 0.0,
+            "crank_dial.turn": 1098.0
+          }
         }
       ]
     },
@@ -2381,6 +2570,11 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "units_dial.turn": "(36.0 * units)",
+          "tens_dial.turn": "(36.0 * tens)",
+          "plate.lift": "lift"
+        },
         "root": {
           "name": "Stroke",
           "type": "AssemblyNode",
@@ -2483,6 +2677,11 @@
             "tens": 0,
             "time": 0.0,
             "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0,
+            "plate.lift": 0.0
           }
         },
         {
@@ -2514,7 +2713,12 @@
               "admitted": 9.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0,
+            "plate.lift": 9.0
+          }
         },
         {
           "bank": {
@@ -2523,6 +2727,11 @@
             "tens": 0,
             "time": 1.0,
             "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0,
+            "plate.lift": 9.0
           }
         },
         {
@@ -2557,15 +2766,11 @@
               "admitted": 400.0,
               "status": "completed"
             }
-          ]
-        },
-        {
-          "bank": {
-            "crank": 0,
-            "lift": 0.0,
-            "tens": 0,
-            "time": 0.0,
-            "units": 0
+          ],
+          "places": {
+            "units_dial.turn": 36.0,
+            "tens_dial.turn": 0.0,
+            "plate.lift": 9.0
           }
         },
         {
@@ -2575,6 +2780,11 @@
             "tens": 0,
             "time": 0.0,
             "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0,
+            "plate.lift": 0.0
           }
         },
         {
@@ -2584,6 +2794,25 @@
             "tens": 0,
             "time": 0.0,
             "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0,
+            "plate.lift": 0.0
+          }
+        },
+        {
+          "bank": {
+            "crank": 0,
+            "lift": 0.0,
+            "tens": 0,
+            "time": 0.0,
+            "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0,
+            "plate.lift": 0.0
           }
         },
         {
@@ -2634,7 +2863,12 @@
               "admitted": 360.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "units_dial.turn": 36.0,
+            "tens_dial.turn": 0.0,
+            "plate.lift": 9.0
+          }
         }
       ]
     },
@@ -2781,6 +3015,11 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "units_dial.turn": "(36.0 * units)",
+          "tens_dial.turn": "(36.0 * tens)",
+          "plate.lift": "lift"
+        },
         "root": {
           "name": "ScaledStroke",
           "type": "AssemblyNode",
@@ -2856,6 +3095,11 @@
             "tens": 0,
             "time": 0.0,
             "units": 0
+          },
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0,
+            "plate.lift": 0.0
           }
         },
         {
@@ -2887,7 +3131,12 @@
               "admitted": 4.5,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "units_dial.turn": 0.0,
+            "tens_dial.turn": 0.0,
+            "plate.lift": 9.0
+          }
         }
       ]
     },
@@ -3028,6 +3277,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "crank_dial.turn": "crank",
+          "knob.travel": "_b0"
+        },
         "root": {
           "name": "Lock",
           "type": "AssemblyNode",
@@ -3095,6 +3348,10 @@
             "crank": 0.0,
             "selector": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "crank_dial.turn": 0.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -3114,7 +3371,11 @@
               "admitted": 3.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "crank_dial.turn": 0.0,
+            "knob.travel": 18.0
+          }
         },
         {
           "bank": {
@@ -3122,6 +3383,10 @@
             "crank": 0.0,
             "selector": 3.0,
             "time": 1.0
+          },
+          "places": {
+            "crank_dial.turn": 0.0,
+            "knob.travel": 18.0
           }
         },
         {
@@ -3152,7 +3417,11 @@
               "admitted": 0.9999999999999999,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "crank_dial.turn": 0.9999999999999999,
+            "knob.travel": 18.0
+          }
         }
       ]
     },
@@ -3250,6 +3519,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "crank_dial.turn": "crank",
+          "knob.travel": "_b0"
+        },
         "root": {
           "name": "Kinked",
           "type": "AssemblyNode",
@@ -3317,6 +3590,10 @@
             "crank": 0.0,
             "selector": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "crank_dial.turn": 0.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -3347,7 +3624,11 @@
               "admitted": 4.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "crank_dial.turn": 0.0,
+            "knob.travel": 24.0
+          }
         },
         {
           "bank": {
@@ -3355,6 +3636,10 @@
             "crank": 0.0,
             "selector": 4.0,
             "time": 1.0
+          },
+          "places": {
+            "crank_dial.turn": 0.0,
+            "knob.travel": 24.0
           }
         },
         {
@@ -3385,7 +3670,11 @@
               "admitted": 30.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "crank_dial.turn": 30.0,
+            "knob.travel": 24.0
+          }
         }
       ]
     },
@@ -3572,6 +3861,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "crank_dial.turn": "crank",
+          "knob.travel": "_b0"
+        },
         "root": {
           "name": "Freeze",
           "type": "AssemblyNode",
@@ -3666,6 +3959,10 @@
             "crank": 0.0,
             "selector": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "crank_dial.turn": 0.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -3685,7 +3982,11 @@
               "admitted": 3.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "crank_dial.turn": 0.0,
+            "knob.travel": 18.0
+          }
         },
         {
           "bank": {
@@ -3693,6 +3994,10 @@
             "crank": 0.0,
             "selector": 3.0,
             "time": 1.0
+          },
+          "places": {
+            "crank_dial.turn": 0.0,
+            "knob.travel": 18.0
           }
         },
         {
@@ -3712,7 +4017,11 @@
               "admitted": 200.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "crank_dial.turn": 200.0,
+            "knob.travel": 18.0
+          }
         },
         {
           "bank": {
@@ -3720,6 +4029,10 @@
             "crank": 200.0,
             "selector": 3.0,
             "time": 2.0
+          },
+          "places": {
+            "crank_dial.turn": 200.0,
+            "knob.travel": 18.0
           }
         },
         {
@@ -3750,7 +4063,11 @@
               "admitted": 0.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "crank_dial.turn": 200.0,
+            "knob.travel": 18.0
+          }
         },
         {
           "bank": {
@@ -3758,6 +4075,10 @@
             "crank": 200.0,
             "selector": 3.0,
             "time": 3.0
+          },
+          "places": {
+            "crank_dial.turn": 200.0,
+            "knob.travel": 18.0
           }
         },
         {
@@ -3790,7 +4111,11 @@
               "admitted": 160.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "crank_dial.turn": 360.0,
+            "knob.travel": 18.0
+          }
         },
         {
           "bank": {
@@ -3798,6 +4123,10 @@
             "crank": 360.0,
             "selector": 3.0,
             "time": 4.0
+          },
+          "places": {
+            "crank_dial.turn": 360.0,
+            "knob.travel": 18.0
           }
         },
         {
@@ -3817,7 +4146,11 @@
               "admitted": 3.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "crank_dial.turn": 360.0,
+            "knob.travel": 36.0
+          }
         }
       ]
     },
@@ -3921,6 +4254,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "shutter.travel": "_b0"
+        },
         "root": {
           "name": "Gate",
           "type": "AssemblyNode",
@@ -3971,6 +4307,9 @@
             "crank": 0.0,
             "opened": 0,
             "time": 0.0
+          },
+          "places": {
+            "shutter.travel": 0.0
           }
         },
         {
@@ -4013,13 +4352,19 @@
               "admitted": 300.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "shutter.travel": 3.0
+          }
         },
         {
           "bank": {
             "crank": 300.0,
             "opened": 1,
             "time": 1.0
+          },
+          "places": {
+            "shutter.travel": 3.0
           }
         },
         {
@@ -4087,7 +4432,10 @@
               "admitted": 800.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "shutter.travel": 11.0
+          }
         }
       ]
     },
@@ -4191,6 +4539,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "shutter.travel": "_b0"
+        },
         "root": {
           "name": "Shut",
           "type": "AssemblyNode",
@@ -4232,6 +4583,9 @@
             "crank": 0.0,
             "shutting": 0,
             "time": 0.0
+          },
+          "places": {
+            "shutter.travel": 0.0
           }
         },
         {
@@ -4246,6 +4600,9 @@
               "shutter.travel",
               "travel"
             ]
+          },
+          "places": {
+            "shutter.travel": 0.0
           }
         }
       ]
@@ -4345,6 +4702,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "a_dial.turn": "a",
+          "b_dial.turn": "b"
+        },
         "root": {
           "name": "SamePair",
           "type": "AssemblyNode",
@@ -4404,6 +4765,10 @@
             "b": 0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "a_dial.turn": 0.0,
+            "b_dial.turn": 0.0
           }
         },
         {
@@ -4438,7 +4803,11 @@
               "admitted": 200.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "a_dial.turn": 1.0,
+            "b_dial.turn": 1.0
+          }
         }
       ]
     },
@@ -4537,6 +4906,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "a_dial.turn": "a",
+          "b_dial.turn": "b"
+        },
         "root": {
           "name": "SwappedPair",
           "type": "AssemblyNode",
@@ -4596,6 +4969,10 @@
             "b": 0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "a_dial.turn": 0.0,
+            "b_dial.turn": 0.0
           }
         },
         {
@@ -4630,7 +5007,11 @@
               "admitted": 200.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "a_dial.turn": 1.0,
+            "b_dial.turn": 1.0
+          }
         }
       ]
     },
@@ -4723,6 +5104,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "a_dial.turn": "a",
+          "b_dial.turn": "b"
+        },
         "root": {
           "name": "UlpPair",
           "type": "AssemblyNode",
@@ -4782,6 +5167,10 @@
             "b": 0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "a_dial.turn": 0.0,
+            "b_dial.turn": 0.0
           }
         },
         {
@@ -4826,7 +5215,11 @@
               "admitted": 200.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "a_dial.turn": 1.0,
+            "b_dial.turn": 11.0
+          }
         }
       ]
     },
@@ -4888,6 +5281,9 @@
           },
           "rates": [],
           "plays": []
+        },
+        "places": {
+          "a_dial.turn": "a"
         },
         "root": {
           "name": "Strict",
@@ -4970,6 +5366,9 @@
             "a": 0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "a_dial.turn": 0.0
           }
         },
         {
@@ -5001,13 +5400,19 @@
               "admitted": 150.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "a_dial.turn": 1.0
+          }
         },
         {
           "bank": {
             "a": 1,
             "crank": 150.0,
             "time": 1.0
+          },
+          "places": {
+            "a_dial.turn": 1.0
           }
         },
         {
@@ -5026,13 +5431,9 @@
               "admitted": 50.0,
               "status": "completed"
             }
-          ]
-        },
-        {
-          "bank": {
-            "a": 0,
-            "crank": 0.0,
-            "time": 0.0
+          ],
+          "places": {
+            "a_dial.turn": 1.0
           }
         },
         {
@@ -5040,6 +5441,19 @@
             "a": 0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "a_dial.turn": 0.0
+          }
+        },
+        {
+          "bank": {
+            "a": 0,
+            "crank": 0.0,
+            "time": 0.0
+          },
+          "places": {
+            "a_dial.turn": 0.0
           }
         },
         {
@@ -5058,13 +5472,19 @@
               "admitted": 100.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "a_dial.turn": 0.0
+          }
         },
         {
           "bank": {
             "a": 0,
             "crank": 100.0,
             "time": 1.0
+          },
+          "places": {
+            "a_dial.turn": 0.0
           }
         },
         {
@@ -5096,13 +5516,19 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "a_dial.turn": 1.0
+          }
         },
         {
           "bank": {
             "a": 1,
             "crank": 101.0,
             "time": 2.0
+          },
+          "places": {
+            "a_dial.turn": 1.0
           }
         },
         {
@@ -5121,7 +5547,10 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "a_dial.turn": 1.0
+          }
         }
       ]
     },
@@ -5184,6 +5613,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "a_dial.turn": "a"
+        },
         "root": {
           "name": "NonStrict",
           "type": "AssemblyNode",
@@ -5235,6 +5667,9 @@
             "a": 0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "a_dial.turn": 0.0
           }
         },
         {
@@ -5266,13 +5701,19 @@
               "admitted": 100.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "a_dial.turn": 1.0
+          }
         },
         {
           "bank": {
             "a": 1,
             "crank": 100.0,
             "time": 1.0
+          },
+          "places": {
+            "a_dial.turn": 1.0
           }
         },
         {
@@ -5291,7 +5732,10 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "a_dial.turn": 1.0
+          }
         }
       ]
     },
@@ -5413,6 +5857,10 @@
             }
           ],
           "plays": []
+        },
+        "places": {
+          "wheel.turn": "_b5",
+          "bob.swing": "(12.0 * sin(((360.0 * _b5) / 2.0)))"
         },
         "root": {
           "name": "Regulator",
@@ -5546,7 +5994,11 @@
             }
           ],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "wheel.turn": 5.0,
+            "bob.swing": 7.34788079488412e-15
+          }
         },
         {
           "bank": {
@@ -5557,6 +6009,10 @@
             "engaged": 1,
             "gravity": 1.0,
             "time": 5.0
+          },
+          "places": {
+            "wheel.turn": 5.0,
+            "bob.swing": 7.34788079488412e-15
           }
         },
         {
@@ -5574,6 +6030,10 @@
             "names": [
               "time"
             ]
+          },
+          "places": {
+            "wheel.turn": 5.0,
+            "bob.swing": 7.34788079488412e-15
           }
         },
         {
@@ -5590,7 +6050,11 @@
           "end": 5.0,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "wheel.turn": 5.0,
+            "bob.swing": 7.34788079488412e-15
+          }
         },
         {
           "bank": {
@@ -5601,6 +6065,10 @@
             "engaged": 1,
             "gravity": 1.0,
             "time": 5.0
+          },
+          "places": {
+            "wheel.turn": 5.0,
+            "bob.swing": 7.34788079488412e-15
           }
         }
       ]
@@ -5766,6 +6234,11 @@
           ],
           "plays": []
         },
+        "places": {
+          "wheel.turn": "_b5",
+          "bob.swing": "(12.0 * sin(((360.0 * _b5) / 2.0)))",
+          "plate.lift": "lift"
+        },
         "root": {
           "name": "Lift",
           "type": "AssemblyNode",
@@ -5893,7 +6366,12 @@
             }
           ],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "wheel.turn": 4.0,
+            "bob.swing": -5.878304635907295e-15,
+            "plate.lift": 0.0
+          }
         },
         {
           "bank": {
@@ -5905,6 +6383,11 @@
             "gravity": 1.0,
             "lift": 0.0,
             "time": 4.0
+          },
+          "places": {
+            "wheel.turn": 4.0,
+            "bob.swing": -5.878304635907295e-15,
+            "plate.lift": 0.0
           }
         },
         {
@@ -5952,7 +6435,12 @@
               "admitted": 9.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "wheel.turn": 5.0,
+            "bob.swing": 7.34788079488412e-15,
+            "plate.lift": 9.0
+          }
         }
       ]
     },
@@ -6067,6 +6555,9 @@
           ],
           "plays": []
         },
+        "places": {
+          "wheel.turn": "_b5"
+        },
         "root": {
           "name": "ClockAlone",
           "type": "AssemblyNode",
@@ -6142,7 +6633,10 @@
             }
           ],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "wheel.turn": 3.0
+          }
         }
       ]
     },
@@ -6230,6 +6724,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "dial.turn": "crank"
+        },
         "root": {
           "name": "Decorative",
           "type": "AssemblyNode",
@@ -6278,6 +6775,9 @@
             "count": 0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0
           }
         },
         {
@@ -6321,7 +6821,10 @@
               "admitted": 800.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "dial.turn": 800.0
+          }
         }
       ]
     },
@@ -6409,6 +6912,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "dial.turn": "crank"
+        },
         "root": {
           "name": "Untouchable",
           "type": "AssemblyNode",
@@ -6457,6 +6963,9 @@
             "count": 0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0
           }
         },
         {
@@ -6500,7 +7009,10 @@
               "admitted": 800.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "dial.turn": 800.0
+          }
         }
       ]
     },
@@ -6563,6 +7075,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "face.turn": "(10.0 * value)"
+        },
         "root": {
           "name": "Scaled",
           "type": "AssemblyNode",
@@ -6605,6 +7120,9 @@
             "crank": 0.0,
             "time": 0.0,
             "value": 0.0
+          },
+          "places": {
+            "face.turn": 0.0
           }
         },
         {
@@ -6636,7 +7154,10 @@
               "admitted": 400.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "face.turn": 40.0
+          }
         }
       ]
     },
@@ -6699,6 +7220,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "face.turn": "value"
+        },
         "root": {
           "name": "Rounded",
           "type": "AssemblyNode",
@@ -6741,6 +7265,9 @@
             "crank": 0.0,
             "time": 0.0,
             "value": 0
+          },
+          "places": {
+            "face.turn": 0.0
           }
         },
         {
@@ -6772,7 +7299,10 @@
               "admitted": 400.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "face.turn": 9.0
+          }
         }
       ]
     },
@@ -6849,6 +7379,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "face.turn": "value"
+        },
         "root": {
           "name": "JumpsOnly",
           "type": "AssemblyNode",
@@ -6891,6 +7424,9 @@
             "crank": 0.0,
             "time": 0.0,
             "value": 0
+          },
+          "places": {
+            "face.turn": 0.0
           }
         },
         {
@@ -7042,7 +7578,10 @@
               "admitted": 4000.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "face.turn": 1.0
+          }
         }
       ]
     },
@@ -7130,6 +7669,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "dial.turn": "crank",
+          "slide.travel": "feed"
+        },
         "root": {
           "name": "Standing",
           "type": "AssemblyNode",
@@ -7212,6 +7755,10 @@
             "crank": 0.0,
             "feed": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "slide.travel": 0.0
           }
         },
         {
@@ -7242,7 +7789,11 @@
               "admitted": 0.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "dial.turn": 0.0,
+            "slide.travel": 0.0
+          }
         },
         {
           "bank": {
@@ -7250,6 +7801,10 @@
             "crank": 0.0,
             "feed": 0.0,
             "time": 1.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "slide.travel": 0.0
           }
         },
         {
@@ -7269,7 +7824,11 @@
               "admitted": 5.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "dial.turn": 0.0,
+            "slide.travel": 5.0
+          }
         },
         {
           "bank": {
@@ -7277,6 +7836,10 @@
             "crank": 0.0,
             "feed": 5.0,
             "time": 2.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "slide.travel": 5.0
           }
         },
         {
@@ -7309,7 +7872,11 @@
               "admitted": 400.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "dial.turn": 400.0,
+            "slide.travel": 5.0
+          }
         }
       ]
     },
@@ -7372,6 +7939,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "dial.turn": "crank"
+        },
         "root": {
           "name": "Ceiling",
           "type": "AssemblyNode",
@@ -7414,6 +7984,9 @@
             "count": 0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0
           }
         },
         {
@@ -7457,7 +8030,10 @@
               "admitted": 500.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "dial.turn": 500.0
+          }
         }
       ]
     },
@@ -7520,6 +8096,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "slide.travel": "shuttle"
+        },
         "root": {
           "name": "Signed",
           "type": "AssemblyNode",
@@ -7561,6 +8140,9 @@
             "count": 0,
             "shuttle": -5.0,
             "time": 0.0
+          },
+          "places": {
+            "slide.travel": -5.0
           }
         },
         {
@@ -7604,7 +8186,10 @@
               "admitted": 10.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "slide.travel": 5.0
+          }
         }
       ]
     },
@@ -7694,6 +8279,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "dial.turn": "crank"
+        },
         "root": {
           "name": "Conflict",
           "type": "AssemblyNode",
@@ -7736,6 +8324,9 @@
             "count": 0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0
           }
         },
         {
@@ -7750,6 +8341,9 @@
               "count",
               "crank"
             ]
+          },
+          "places": {
+            "dial.turn": 0.0
           }
         }
       ]
@@ -8286,6 +8880,14 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "w0.face.turn": "(36.0 * w0.digit)",
+          "w1.face.turn": "(36.0 * w1.digit)",
+          "w2.face.turn": "(36.0 * w2.digit)",
+          "w3.face.turn": "(36.0 * w3.digit)",
+          "crank_dial.turn": "crank",
+          "knob.travel": "_b0"
+        },
         "root": {
           "name": "Calculator",
           "type": "AssemblyNode",
@@ -8560,6 +9162,14 @@
             "w1.digit": 0,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 0.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -8586,7 +9196,15 @@
               "admitted": 3,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 0.0,
+            "knob.travel": 0.0
+          }
         },
         {
           "bank": {
@@ -8601,6 +9219,14 @@
             "w1.digit": 0,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 0.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -8673,7 +9299,15 @@
               "admitted": 1100.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "w0.face.turn": 72.0,
+            "w1.face.turn": 36.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1100.0,
+            "knob.travel": 0.0
+          }
         },
         {
           "bank": {
@@ -8688,6 +9322,14 @@
             "w1.digit": 1,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 72.0,
+            "w1.face.turn": 36.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1100.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -8725,7 +9367,15 @@
               "admitted": 0.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "w0.face.turn": 72.0,
+            "w1.face.turn": 36.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1100.0,
+            "knob.travel": 0.0
+          }
         },
         {
           "bank": {
@@ -8740,6 +9390,14 @@
             "w1.digit": 1,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 72.0,
+            "w1.face.turn": 36.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1100.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -8777,7 +9435,15 @@
               "admitted": -2.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "w0.face.turn": 72.0,
+            "w1.face.turn": 36.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1098.0,
+            "knob.travel": 0.0
+          }
         },
         {
           "bank": {
@@ -8792,6 +9458,14 @@
             "w1.digit": 1,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 72.0,
+            "w1.face.turn": 36.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1098.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -8818,7 +9492,15 @@
               "admitted": 10.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "w0.face.turn": 72.0,
+            "w1.face.turn": 36.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1108.0,
+            "knob.travel": 0.0
+          }
         },
         {
           "bank": {
@@ -8833,6 +9515,14 @@
             "w1.digit": 1,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 72.0,
+            "w1.face.turn": 36.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1108.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -8870,7 +9560,15 @@
               "admitted": 0.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "w0.face.turn": 72.0,
+            "w1.face.turn": 36.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1108.0,
+            "knob.travel": 0.0
+          }
         },
         {
           "bank": {
@@ -8885,6 +9583,14 @@
             "w1.digit": 1,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 72.0,
+            "w1.face.turn": 36.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1108.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -8984,7 +9690,15 @@
               "admitted": 500.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1108.0,
+            "knob.travel": 0.0
+          }
         },
         {
           "bank": {
@@ -8999,6 +9713,14 @@
             "w1.digit": 0,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1108.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -9062,21 +9784,14 @@
               "admitted": 350.0,
               "status": "completed"
             }
-          ]
-        },
-        {
-          "bank": {
-            "crank": 1108.0,
-            "feed": 350.0,
-            "halved": 4,
-            "operand": 4,
-            "ring": 500.0,
-            "setting": 0.0,
-            "time": 8.0,
-            "w0.digit": 0,
-            "w1.digit": 0,
-            "w2.digit": 0,
-            "w3.digit": 0
+          ],
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1108.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -9092,6 +9807,37 @@
             "w1.digit": 0,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1108.0,
+            "knob.travel": 0.0
+          }
+        },
+        {
+          "bank": {
+            "crank": 1108.0,
+            "feed": 350.0,
+            "halved": 4,
+            "operand": 4,
+            "ring": 500.0,
+            "setting": 0.0,
+            "time": 8.0,
+            "w0.digit": 0,
+            "w1.digit": 0,
+            "w2.digit": 0,
+            "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1108.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -9143,7 +9889,15 @@
               "admitted": 200.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1108.0,
+            "knob.travel": 0.0
+          }
         },
         {
           "bank": {
@@ -9158,6 +9912,14 @@
             "w1.digit": 0,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 1108.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -9173,6 +9935,14 @@
             "w1.digit": 0,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 0.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -9188,6 +9958,14 @@
             "w1.digit": 0,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 0.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -9214,21 +9992,14 @@
               "admitted": 3,
               "status": "completed"
             }
-          ]
-        },
-        {
-          "bank": {
-            "crank": 0,
-            "feed": 0.0,
-            "halved": 0,
-            "operand": 4,
-            "ring": 0.0,
-            "setting": 0.0,
-            "time": 0.5,
-            "w0.digit": 0,
-            "w1.digit": 0,
-            "w2.digit": 0,
-            "w3.digit": 0
+          ],
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 0.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -9244,6 +10015,37 @@
             "w1.digit": 0,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 0.0,
+            "knob.travel": 0.0
+          }
+        },
+        {
+          "bank": {
+            "crank": 0,
+            "feed": 0.0,
+            "halved": 0,
+            "operand": 4,
+            "ring": 0.0,
+            "setting": 0.0,
+            "time": 0.5,
+            "w0.digit": 0,
+            "w1.digit": 0,
+            "w2.digit": 0,
+            "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 0.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -9286,21 +10088,14 @@
               "admitted": 360.0,
               "status": "completed"
             }
-          ]
-        },
-        {
-          "bank": {
-            "crank": 0,
-            "feed": 0.0,
-            "halved": 0,
-            "operand": 4,
-            "ring": 0.0,
-            "setting": 0.0,
-            "time": 0.5,
-            "w0.digit": 0,
-            "w1.digit": 0,
-            "w2.digit": 0,
-            "w3.digit": 0
+          ],
+          "places": {
+            "w0.face.turn": 144.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 360.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -9316,6 +10111,37 @@
             "w1.digit": 0,
             "w2.digit": 0,
             "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 0.0,
+            "knob.travel": 0.0
+          }
+        },
+        {
+          "bank": {
+            "crank": 0,
+            "feed": 0.0,
+            "halved": 0,
+            "operand": 4,
+            "ring": 0.0,
+            "setting": 0.0,
+            "time": 0.5,
+            "w0.digit": 0,
+            "w1.digit": 0,
+            "w2.digit": 0,
+            "w3.digit": 0
+          },
+          "places": {
+            "w0.face.turn": 0.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 0.0,
+            "knob.travel": 0.0
           }
         },
         {
@@ -9358,7 +10184,15 @@
               "admitted": 360.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "w0.face.turn": 144.0,
+            "w1.face.turn": 0.0,
+            "w2.face.turn": 0.0,
+            "w3.face.turn": 0.0,
+            "crank_dial.turn": 360.0,
+            "knob.travel": 0.0
+          }
         }
       ]
     },
@@ -9515,6 +10349,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "lever.turn": "(22 * lift)",
+          "seat.travel": "slide"
+        },
         "root": {
           "name": "Bench",
           "type": "AssemblyNode",
@@ -9627,6 +10465,10 @@
             "lifts": 0,
             "slide": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "lever.turn": 0.0,
+            "seat.travel": 0.0
           }
         },
         {
@@ -9659,7 +10501,11 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "lever.turn": 22.0,
+            "seat.travel": 0.0
+          }
         },
         {
           "bank": {
@@ -9667,6 +10513,10 @@
             "lifts": 1,
             "slide": 0.0,
             "time": 1.0
+          },
+          "places": {
+            "lever.turn": 22.0,
+            "seat.travel": 0.0
           }
         },
         {
@@ -9697,7 +10547,11 @@
               "admitted": 20.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "lever.turn": 22.0,
+            "seat.travel": 20.0
+          }
         },
         {
           "bank": {
@@ -9705,6 +10559,10 @@
             "lifts": 1,
             "slide": 20.0,
             "time": 2.0
+          },
+          "places": {
+            "lever.turn": 22.0,
+            "seat.travel": 20.0
           }
         },
         {
@@ -9735,7 +10593,11 @@
               "admitted": -40.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "lever.turn": 22.0,
+            "seat.travel": -20.0
+          }
         },
         {
           "bank": {
@@ -9743,6 +10605,10 @@
             "lifts": 1,
             "slide": -20.0,
             "time": 3.0
+          },
+          "places": {
+            "lever.turn": 22.0,
+            "seat.travel": -20.0
           }
         },
         {
@@ -9762,7 +10628,11 @@
               "admitted": 24.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "lever.turn": 22.0,
+            "seat.travel": 4.0
+          }
         },
         {
           "bank": {
@@ -9770,6 +10640,10 @@
             "lifts": 1,
             "slide": 4.0,
             "time": 4.0
+          },
+          "places": {
+            "lever.turn": 22.0,
+            "seat.travel": 4.0
           }
         },
         {
@@ -9789,7 +10663,11 @@
               "admitted": -1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "lever.turn": 0.0,
+            "seat.travel": 4.0
+          }
         },
         {
           "bank": {
@@ -9797,6 +10675,10 @@
             "lifts": 1,
             "slide": 4.0,
             "time": 5.0
+          },
+          "places": {
+            "lever.turn": 0.0,
+            "seat.travel": 4.0
           }
         },
         {
@@ -9827,7 +10709,11 @@
               "admitted": 0.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "lever.turn": 0.0,
+            "seat.travel": 4.0
+          }
         },
         {
           "bank": {
@@ -9835,6 +10721,10 @@
             "lifts": 1,
             "slide": 4.0,
             "time": 6.0
+          },
+          "places": {
+            "lever.turn": 0.0,
+            "seat.travel": 4.0
           }
         },
         {
@@ -9865,7 +10755,11 @@
               "admitted": 0.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "lever.turn": 0.0,
+            "seat.travel": 4.0
+          }
         }
       ]
     },
@@ -10075,6 +10969,10 @@
           ],
           "plays": []
         },
+        "places": {
+          "timer.turn": "_b5",
+          "dial.turn": "crank"
+        },
         "root": {
           "name": "Joint",
           "type": "AssemblyNode",
@@ -10173,6 +11071,10 @@
             "sums": 0,
             "teeth": 0,
             "time": 0.0
+          },
+          "places": {
+            "timer.turn": 0.0,
+            "dial.turn": 0.0
           }
         },
         {
@@ -10189,6 +11091,10 @@
             "sums": 0,
             "teeth": 0,
             "time": 0.0
+          },
+          "places": {
+            "timer.turn": 0.0,
+            "dial.turn": 0.0
           }
         },
         {
@@ -10690,7 +11596,11 @@
               "admitted": 100.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "timer.turn": 2.0,
+            "dial.turn": 720.0
+          }
         },
         {
           "bank": {
@@ -10706,6 +11616,10 @@
             "sums": 8,
             "teeth": 20,
             "time": 2.0
+          },
+          "places": {
+            "timer.turn": 2.0,
+            "dial.turn": 720.0
           }
         },
         {
@@ -10747,7 +11661,11 @@
               "admitted": 18.0,
               "status": "active"
             }
-          ]
+          ],
+          "places": {
+            "timer.turn": 2.5,
+            "dial.turn": 738.0
+          }
         },
         {
           "bank": {
@@ -10763,6 +11681,10 @@
             "sums": 8,
             "teeth": 20,
             "time": 2.5
+          },
+          "places": {
+            "timer.turn": 2.5,
+            "dial.turn": 738.0
           }
         },
         {
@@ -10820,7 +11742,11 @@
               "admitted": -18.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "timer.turn": 3.5,
+            "dial.turn": 720.0
+          }
         },
         {
           "bank": {
@@ -10841,7 +11767,11 @@
           "end": 3.5,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "timer.turn": 3.5,
+            "dial.turn": 720.0
+          }
         }
       ]
     },
@@ -10904,6 +11834,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "crank_dial.turn": "crank"
+        },
         "root": {
           "name": "Teeth",
           "type": "AssemblyNode",
@@ -10962,6 +11895,9 @@
             "crank": 0.0,
             "teeth": 0,
             "time": 0.0
+          },
+          "places": {
+            "crank_dial.turn": 0.0
           }
         },
         {
@@ -11053,13 +11989,19 @@
               "admitted": 251.99999999999997,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "crank_dial.turn": 251.99999999999997
+          }
         },
         {
           "bank": {
             "crank": 251.99999999999997,
             "teeth": 6,
             "time": 1.0
+          },
+          "places": {
+            "crank_dial.turn": 251.99999999999997
           }
         },
         {
@@ -11091,7 +12033,10 @@
               "admitted": 3.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "crank_dial.turn": 254.99999999999997
+          }
         },
         {
           "bank": {
@@ -11106,6 +12051,9 @@
               "time",
               "crank_dial"
             ]
+          },
+          "places": {
+            "crank_dial.turn": 254.99999999999997
           }
         }
       ]
@@ -11199,6 +12147,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "a_dial.turn": "a",
+          "b_dial.turn": "b"
+        },
         "root": {
           "name": "LandingOrder",
           "type": "AssemblyNode",
@@ -11258,6 +12210,10 @@
             "b": 0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "a_dial.turn": 0.0,
+            "b_dial.turn": 0.0
           }
         },
         {
@@ -11302,7 +12258,11 @@
               "admitted": 14.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "a_dial.turn": 1.0,
+            "b_dial.turn": 11.0
+          }
         }
       ]
     },
@@ -11426,6 +12386,10 @@
           ],
           "plays": []
         },
+        "places": {
+          "timer.turn": "_b5",
+          "dial.turn": "a"
+        },
         "root": {
           "name": "Bilinear",
           "type": "AssemblyNode",
@@ -11488,6 +12452,10 @@
             "hits": 0,
             "on": 1.0,
             "time": 0.0
+          },
+          "places": {
+            "timer.turn": 0.0,
+            "dial.turn": 0.0
           }
         },
         {
@@ -11571,7 +12539,11 @@
               "admitted": 5.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "timer.turn": 1.0,
+            "dial.turn": 5.0
+          }
         }
       ]
     },
@@ -11673,6 +12645,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "slide.travel": "_b1"
+        },
         "root": {
           "name": "Product",
           "type": "AssemblyNode",
@@ -11721,6 +12696,9 @@
             "b": 0.0,
             "count": 0,
             "time": 0.0
+          },
+          "places": {
+            "slide.travel": 0.0
           }
         },
         {
@@ -11729,6 +12707,9 @@
             "b": 0.0,
             "count": 0,
             "time": 0.0
+          },
+          "places": {
+            "slide.travel": 0.0
           }
         },
         {
@@ -11765,7 +12746,10 @@
               "admitted": 22.360679774997894,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "slide.travel": 49.999999999999986
+          }
         }
       ]
     },
@@ -11898,6 +12882,10 @@
           ],
           "plays": []
         },
+        "places": {
+          "timer.turn": "_b5",
+          "dial.turn": "a"
+        },
         "root": {
           "name": "Cubic",
           "type": "AssemblyNode",
@@ -11969,6 +12957,10 @@
             "hits": 0,
             "on": 1.0,
             "time": 0.0
+          },
+          "places": {
+            "timer.turn": 0.0,
+            "dial.turn": 1.0
           }
         },
         {
@@ -11990,6 +12982,10 @@
               "hits",
               "time"
             ]
+          },
+          "places": {
+            "timer.turn": 0.0,
+            "dial.turn": 1.0
           }
         },
         {
@@ -12062,7 +13058,11 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "timer.turn": 2.0,
+            "dial.turn": 2.0
+          }
         }
       ]
     },
@@ -12176,6 +13176,9 @@
           ],
           "plays": []
         },
+        "places": {
+          "shaft.turn": "_b5"
+        },
         "root": {
           "name": "SwitchMotor",
           "type": "AssemblyNode",
@@ -12247,6 +13250,9 @@
             "current": 0.0,
             "presses": 0,
             "time": 0.0
+          },
+          "places": {
+            "shaft.turn": 0.0
           }
         },
         {
@@ -12281,7 +13287,10 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "shaft.turn": 0.0
+          }
         },
         {
           "bank": {
@@ -12296,7 +13305,10 @@
           "end": 2.5,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "shaft.turn": 15.0
+          }
         },
         {
           "bank": {
@@ -12306,6 +13318,9 @@
             "current": 1.0,
             "presses": 1,
             "time": 2.5
+          },
+          "places": {
+            "shaft.turn": 15.0
           }
         },
         {
@@ -12327,7 +13342,10 @@
               "admitted": -0.5,
               "status": "active"
             }
-          ]
+          ],
+          "places": {
+            "shaft.turn": 16.125
+          }
         },
         {
           "bank": {
@@ -12337,6 +13355,9 @@
             "current": 0.5,
             "presses": 1,
             "time": 2.75
+          },
+          "places": {
+            "shaft.turn": 16.125
           }
         },
         {
@@ -12358,7 +13379,10 @@
               "admitted": -1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "shaft.turn": 16.5
+          }
         },
         {
           "bank": {
@@ -12368,6 +13392,9 @@
             "current": 0.5,
             "presses": 1,
             "time": 2.75
+          },
+          "places": {
+            "shaft.turn": 16.125
           }
         },
         {
@@ -12383,7 +13410,10 @@
           "end": 3.75,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "shaft.turn": 19.125
+          }
         }
       ]
     },
@@ -12498,6 +13528,9 @@
           ],
           "plays": []
         },
+        "places": {
+          "shaft.turn": "_b5"
+        },
         "root": {
           "name": "FastMotor",
           "type": "AssemblyNode",
@@ -12546,6 +13579,9 @@
             "enabled": 0.0,
             "time": 0.0,
             "turns": 0
+          },
+          "places": {
+            "shaft.turn": 0.0
           }
         },
         {
@@ -12567,7 +13603,10 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "shaft.turn": 45.0
+          }
         },
         {
           "bank": {
@@ -12603,7 +13642,10 @@
             }
           ],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "shaft.turn": 765.0
+          }
         }
       ]
     },
@@ -12765,6 +13807,9 @@
           ],
           "plays": []
         },
+        "places": {
+          "crankshaft.turn": "_b6"
+        },
         "root": {
           "name": "ReversibleEngine",
           "type": "AssemblyNode",
@@ -12826,6 +13871,9 @@
             "throttle": 1.0,
             "time": 0.0,
             "turns": 0
+          },
+          "places": {
+            "crankshaft.turn": 0.0
           }
         },
         {
@@ -12860,7 +13908,10 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "crankshaft.turn": 600.0
+          }
         },
         {
           "bank": {
@@ -12872,6 +13923,9 @@
             "throttle": 1.0,
             "time": 1.0,
             "turns": 1
+          },
+          "places": {
+            "crankshaft.turn": 600.0
           }
         },
         {
@@ -12920,7 +13974,10 @@
               "admitted": -2.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "crankshaft.turn": 600.0
+          }
         },
         {
           "bank": {
@@ -12958,7 +14015,10 @@
             }
           ],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "crankshaft.turn": 0.0
+          }
         }
       ]
     },
@@ -13095,6 +14155,9 @@
           ],
           "plays": []
         },
+        "places": {
+          "crank.turn": "_b6"
+        },
         "root": {
           "name": "MarbleCrank",
           "type": "AssemblyNode",
@@ -13153,6 +14216,9 @@
             "running": 0.0,
             "time": 0.0,
             "turns": 0
+          },
+          "places": {
+            "crank.turn": 0.0
           }
         },
         {
@@ -13176,7 +14242,10 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "crank.turn": 180.0
+          }
         },
         {
           "bank": {
@@ -13188,6 +14257,9 @@
             "running": 1.0,
             "time": 4.0,
             "turns": 0
+          },
+          "places": {
+            "crank.turn": 180.0
           }
         },
         {
@@ -13224,7 +14296,10 @@
               "admitted": 200.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "crank.turn": 470.0
+          }
         }
       ]
     },
@@ -13304,6 +14379,9 @@
             }
           ],
           "plays": []
+        },
+        "places": {
+          "wheel.turn": "_b5"
         },
         "root": {
           "name": "Flywheel",
@@ -13396,7 +14474,10 @@
           "end": 1.75,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "wheel.turn": 0.0
+          }
         },
         {
           "bank": {
@@ -13405,6 +14486,9 @@
             "_rate0_since": 0.0,
             "speed": 0.0,
             "time": 1.75
+          },
+          "places": {
+            "wheel.turn": 0.0
           }
         },
         {
@@ -13425,7 +14509,10 @@
               "admitted": 51.8,
               "status": "active"
             }
-          ]
+          ],
+          "places": {
+            "wheel.turn": 6.475
+          }
         },
         {
           "bank": {
@@ -13445,7 +14532,10 @@
               "admitted": 77.7,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "wheel.turn": 150.54375
+          }
         },
         {
           "bank": {
@@ -13454,6 +14544,9 @@
             "_rate0_since": 2.125,
             "speed": 77.7,
             "time": 3.875
+          },
+          "places": {
+            "wheel.turn": 150.54375
           }
         },
         {
@@ -13474,7 +14567,10 @@
               "admitted": -64.75,
               "status": "active"
             }
-          ]
+          ],
+          "places": {
+            "wheel.turn": 178.871875
+          }
         },
         {
           "bank": {
@@ -13494,7 +14590,10 @@
               "admitted": -77.7,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "wheel.turn": 179.68124999999998
+          }
         },
         {
           "bank": {
@@ -13508,7 +14607,10 @@
           "end": 5.25,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "wheel.turn": 179.68124999999998
+          }
         },
         {
           "bank": {
@@ -13522,7 +14624,10 @@
           "end": 12.5,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "wheel.turn": 179.68124999999998
+          }
         },
         {
           "bank": {
@@ -13531,6 +14636,9 @@
             "_rate0_since": 4.625,
             "speed": 0.0,
             "time": 12.5
+          },
+          "places": {
+            "wheel.turn": 179.68124999999998
           }
         },
         {
@@ -13551,7 +14659,10 @@
               "admitted": -12.9,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "wheel.turn": 167.58749999999998
+          }
         }
       ]
     },
@@ -13690,6 +14801,11 @@
           ],
           "plays": []
         },
+        "places": {
+          "drum.turn": "_b5",
+          "pinion.turn": "(-3 * _b5)",
+          "fan.turn": "_b11"
+        },
         "root": {
           "name": "TwoMotors",
           "type": "AssemblyNode",
@@ -13816,6 +14932,11 @@
             "cooling": 0.0,
             "time": 0.0,
             "winding": 0.0
+          },
+          "places": {
+            "drum.turn": 0.0,
+            "pinion.turn": -0.0,
+            "fan.turn": 0.0
           }
         },
         {
@@ -13840,7 +14961,12 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "drum.turn": 50.625,
+            "pinion.turn": -151.875,
+            "fan.turn": 0.0
+          }
         },
         {
           "bank": {
@@ -13858,7 +14984,12 @@
           "end": 2.0,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "drum.turn": 163.125,
+            "pinion.turn": -489.375,
+            "fan.turn": 0.0
+          }
         },
         {
           "bank": {
@@ -13871,6 +15002,11 @@
             "cooling": 0.0,
             "time": 2.0,
             "winding": 1.0
+          },
+          "places": {
+            "drum.turn": 163.125,
+            "pinion.turn": -489.375,
+            "fan.turn": 0.0
           }
         },
         {
@@ -13895,7 +15031,12 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "drum.turn": 230.625,
+            "pinion.turn": -691.875,
+            "fan.turn": 112.5
+          }
         },
         {
           "bank": {
@@ -13908,6 +15049,11 @@
             "cooling": 1.0,
             "time": 2.75,
             "winding": 1.0
+          },
+          "places": {
+            "drum.turn": 230.625,
+            "pinion.turn": -691.875,
+            "fan.turn": 112.5
           }
         },
         {
@@ -13932,7 +15078,12 @@
               "admitted": -1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "drum.turn": 247.5,
+            "pinion.turn": -742.5,
+            "fan.turn": 262.5
+          }
         },
         {
           "bank": {
@@ -13950,7 +15101,12 @@
           "end": 4.75,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "drum.turn": 247.5,
+            "pinion.turn": -742.5,
+            "fan.turn": 512.5
+          }
         },
         {
           "bank": {
@@ -13963,6 +15119,11 @@
             "cooling": 1.0,
             "time": 4.75,
             "winding": 0.0
+          },
+          "places": {
+            "drum.turn": 247.5,
+            "pinion.turn": -742.5,
+            "fan.turn": 512.5
           }
         },
         {
@@ -13987,7 +15148,12 @@
               "admitted": -1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "drum.turn": 247.5,
+            "pinion.turn": -742.5,
+            "fan.turn": 550.0
+          }
         },
         {
           "bank": {
@@ -14005,7 +15171,12 @@
           "end": 6.75,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "drum.turn": 247.5,
+            "pinion.turn": -742.5,
+            "fan.turn": 550.0
+          }
         }
       ]
     },
@@ -14138,6 +15309,9 @@
           ],
           "plays": []
         },
+        "places": {
+          "shaft.turn": "_b5"
+        },
         "root": {
           "name": "OneTurnClutch",
           "type": "AssemblyNode",
@@ -14230,7 +15404,10 @@
           "end": 0.5,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "shaft.turn": 0.0
+          }
         },
         {
           "bank": {
@@ -14240,6 +15417,9 @@
             "engaged": 0,
             "pedal": 0.0,
             "time": 0.5
+          },
+          "places": {
+            "shaft.turn": 0.0
           }
         },
         {
@@ -14274,7 +15454,10 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "shaft.turn": 100.0
+          }
         },
         {
           "bank": {
@@ -14289,7 +15472,10 @@
           "end": 1.375,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "shaft.turn": 300.0
+          }
         },
         {
           "bank": {
@@ -14315,7 +15501,10 @@
             }
           ],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "shaft.turn": 360.00000000000006
+          }
         },
         {
           "bank": {
@@ -14330,7 +15519,10 @@
           "end": 3.875,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "shaft.turn": 360.00000000000006
+          }
         },
         {
           "bank": {
@@ -14340,6 +15532,9 @@
             "engaged": 0,
             "pedal": 1.0,
             "time": 3.875
+          },
+          "places": {
+            "shaft.turn": 360.00000000000006
           }
         },
         {
@@ -14361,7 +15556,10 @@
               "admitted": -1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "shaft.turn": 360.00000000000006
+          }
         },
         {
           "bank": {
@@ -14371,6 +15569,9 @@
             "engaged": 0,
             "pedal": 0.0,
             "time": 4.625
+          },
+          "places": {
+            "shaft.turn": 360.00000000000006
           }
         },
         {
@@ -14415,7 +15616,10 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "shaft.turn": 720.0000000000002
+          }
         },
         {
           "bank": {
@@ -14430,7 +15634,10 @@
           "end": 8.5,
           "commits": [],
           "stops": [],
-          "signals": []
+          "signals": [],
+          "places": {
+            "shaft.turn": 720.0000000000002
+          }
         }
       ]
     },
@@ -14688,6 +15895,20 @@
           },
           "rates": [],
           "plays": []
+        },
+        "places": {
+          "Columns.Column 2.earth_beads-0.travel": "(7.0 * min(max((earth_2 - 3), 0.0), 1.0))",
+          "Columns.Column 2.earth_beads-1.travel": "(7.0 * min(max((earth_2 - 2), 0.0), 1.0))",
+          "Columns.Column 2.earth_beads-2.travel": "(7.0 * min(max((earth_2 - 1), 0.0), 1.0))",
+          "Columns.Column 2.earth_beads-3.travel": "(7.0 * min(max((earth_2 - 0), 0.0), 1.0))",
+          "Columns.Column 1.earth_beads-0.travel": "(7.0 * min(max((earth_1 - 3), 0.0), 1.0))",
+          "Columns.Column 1.earth_beads-1.travel": "(7.0 * min(max((earth_1 - 2), 0.0), 1.0))",
+          "Columns.Column 1.earth_beads-2.travel": "(7.0 * min(max((earth_1 - 1), 0.0), 1.0))",
+          "Columns.Column 1.earth_beads-3.travel": "(7.0 * min(max((earth_1 - 0), 0.0), 1.0))",
+          "Column 9.earth_beads-0.travel": "_b3",
+          "Column 9.earth_beads-1.travel": "_b7",
+          "Column 9.earth_beads-2.travel": "_b11",
+          "Column 9.earth_beads-3.travel": "_b15"
         },
         "root": {
           "name": "Soroban",
@@ -14961,6 +16182,20 @@
             "earth_2": 0.0,
             "earth_9": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "Columns.Column 2.earth_beads-0.travel": 0.0,
+            "Columns.Column 2.earth_beads-1.travel": 0.0,
+            "Columns.Column 2.earth_beads-2.travel": 0.0,
+            "Columns.Column 2.earth_beads-3.travel": 0.0,
+            "Columns.Column 1.earth_beads-0.travel": 0.0,
+            "Columns.Column 1.earth_beads-1.travel": 0.0,
+            "Columns.Column 1.earth_beads-2.travel": 0.0,
+            "Columns.Column 1.earth_beads-3.travel": 0.0,
+            "Column 9.earth_beads-0.travel": 0.0,
+            "Column 9.earth_beads-1.travel": 0.0,
+            "Column 9.earth_beads-2.travel": 0.0,
+            "Column 9.earth_beads-3.travel": 0.0
           }
         },
         {
@@ -14969,6 +16204,20 @@
             "earth_2": 0.0,
             "earth_9": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "Columns.Column 2.earth_beads-0.travel": 0.0,
+            "Columns.Column 2.earth_beads-1.travel": 0.0,
+            "Columns.Column 2.earth_beads-2.travel": 0.0,
+            "Columns.Column 2.earth_beads-3.travel": 0.0,
+            "Columns.Column 1.earth_beads-0.travel": 0.0,
+            "Columns.Column 1.earth_beads-1.travel": 0.0,
+            "Columns.Column 1.earth_beads-2.travel": 0.0,
+            "Columns.Column 1.earth_beads-3.travel": 0.0,
+            "Column 9.earth_beads-0.travel": 0.0,
+            "Column 9.earth_beads-1.travel": 0.0,
+            "Column 9.earth_beads-2.travel": 0.0,
+            "Column 9.earth_beads-3.travel": 0.0
           }
         },
         {
@@ -15004,7 +16253,21 @@
               "admitted": 0.7142857142857143,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "Columns.Column 2.earth_beads-0.travel": 0.0,
+            "Columns.Column 2.earth_beads-1.travel": 3.5,
+            "Columns.Column 2.earth_beads-2.travel": 7.0,
+            "Columns.Column 2.earth_beads-3.travel": 7.0,
+            "Columns.Column 1.earth_beads-0.travel": 0.0,
+            "Columns.Column 1.earth_beads-1.travel": 0.0,
+            "Columns.Column 1.earth_beads-2.travel": 0.0,
+            "Columns.Column 1.earth_beads-3.travel": 0.0,
+            "Column 9.earth_beads-0.travel": 0.0,
+            "Column 9.earth_beads-1.travel": 0.0,
+            "Column 9.earth_beads-2.travel": 0.0,
+            "Column 9.earth_beads-3.travel": 5.0
+          }
         }
       ]
     },
@@ -15167,6 +16430,10 @@
             }
           ]
         },
+        "places": {
+          "y.turn": "_b3",
+          "z.turn": "_b7"
+        },
         "root": {
           "name": "BoundedTrain",
           "type": "AssemblyNode",
@@ -15277,6 +16544,10 @@
             "presses": 0,
             "time": 0.0,
             "x": 0.0
+          },
+          "places": {
+            "y.turn": 0.0,
+            "z.turn": 0.0
           }
         },
         {
@@ -15309,7 +16580,11 @@
               "admitted": 40.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "y.turn": 30.0,
+            "z.turn": 20.0
+          }
         },
         {
           "bank": {
@@ -15319,6 +16594,10 @@
             "presses": 0,
             "time": 1.0,
             "x": 40.0
+          },
+          "places": {
+            "y.turn": 30.0,
+            "z.turn": 20.0
           }
         },
         {
@@ -15340,7 +16619,11 @@
               "admitted": -15.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "y.turn": 30.0,
+            "z.turn": 20.0
+          }
         },
         {
           "bank": {
@@ -15350,6 +16633,10 @@
             "presses": 0,
             "time": 2.0,
             "x": 25.0
+          },
+          "places": {
+            "y.turn": 30.0,
+            "z.turn": 20.0
           }
         },
         {
@@ -15382,7 +16669,11 @@
               "admitted": -65.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "y.turn": -30.0,
+            "z.turn": -20.0
+          }
         },
         {
           "bank": {
@@ -15392,6 +16683,10 @@
             "presses": 0,
             "time": 3.0,
             "x": -40.0
+          },
+          "places": {
+            "y.turn": -30.0,
+            "z.turn": -20.0
           }
         },
         {
@@ -15413,7 +16708,11 @@
               "admitted": 15.0,
               "status": "active"
             }
-          ]
+          ],
+          "places": {
+            "y.turn": -30.0,
+            "z.turn": -20.0
+          }
         },
         {
           "bank": {
@@ -15423,6 +16722,10 @@
             "presses": 0,
             "time": 4.0,
             "x": -25.0
+          },
+          "places": {
+            "y.turn": -30.0,
+            "z.turn": -20.0
           }
         },
         {
@@ -15444,7 +16747,11 @@
               "admitted": 30.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "y.turn": -20.0,
+            "z.turn": -20.0
+          }
         },
         {
           "bank": {
@@ -15454,6 +16761,10 @@
             "presses": 0,
             "time": 4.0,
             "x": -25.0
+          },
+          "places": {
+            "y.turn": -30.0,
+            "z.turn": -20.0
           }
         },
         {
@@ -15464,6 +16775,10 @@
             "presses": 0,
             "time": 0.0,
             "x": 0.0
+          },
+          "places": {
+            "y.turn": 0.0,
+            "z.turn": 0.0
           }
         },
         {
@@ -15474,6 +16789,10 @@
             "presses": 0,
             "time": 0.0,
             "x": 0.0
+          },
+          "places": {
+            "y.turn": 0.0,
+            "z.turn": 0.0
           }
         },
         {
@@ -15495,7 +16814,11 @@
               "admitted": 15.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "y.turn": 5.0,
+            "z.turn": 0.0
+          }
         }
       ]
     },
@@ -15569,6 +16892,10 @@
           },
           "rates": [],
           "plays": []
+        },
+        "places": {
+          "slide.travel": "height",
+          "plate.lift": "lift"
         },
         "root": {
           "name": "LiftedLever",
@@ -15646,6 +16973,10 @@
             "height": -4.9425,
             "lift": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "slide.travel": -4.9425,
+            "plate.lift": 0.0
           }
         },
         {
@@ -15675,13 +17006,10 @@
               "admitted": 8.85,
               "status": "blocked"
             }
-          ]
-        },
-        {
-          "bank": {
-            "height": -4.9425,
-            "lift": 0.0,
-            "time": 0.0
+          ],
+          "places": {
+            "slide.travel": 3.9074999999999998,
+            "plate.lift": 0.0
           }
         },
         {
@@ -15689,6 +17017,10 @@
             "height": -4.9425,
             "lift": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "slide.travel": -4.9425,
+            "plate.lift": 0.0
           }
         },
         {
@@ -15696,6 +17028,21 @@
             "height": -4.9425,
             "lift": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "slide.travel": -4.9425,
+            "plate.lift": 0.0
+          }
+        },
+        {
+          "bank": {
+            "height": -4.9425,
+            "lift": 0.0,
+            "time": 0.0
+          },
+          "places": {
+            "slide.travel": -4.9425,
+            "plate.lift": 0.0
           }
         },
         {
@@ -15740,7 +17087,11 @@
               "admitted": 8.85,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "slide.travel": 3.9074999999999998,
+            "plate.lift": 9.0
+          }
         }
       ]
     },
@@ -15808,6 +17159,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "front.travel": "height",
+          "back.travel": "height"
+        },
         "root": {
           "name": "Paired",
           "type": "AssemblyNode",
@@ -15863,6 +17218,10 @@
           "bank": {
             "height": -4.9425,
             "time": 0.0
+          },
+          "places": {
+            "front.travel": -4.9425,
+            "back.travel": -4.9425
           }
         },
         {
@@ -15891,7 +17250,11 @@
               "admitted": 8.85,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "front.travel": 3.9074999999999993,
+            "back.travel": 3.9074999999999993
+          }
         }
       ]
     },
@@ -15958,6 +17321,10 @@
           },
           "rates": [],
           "plays": []
+        },
+        "places": {
+          "dial.turn": "ring",
+          "carriage.travel": "lift"
         },
         "root": {
           "name": "Seated",
@@ -16028,6 +17395,10 @@
             "lift": 2.0,
             "ring": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "carriage.travel": 2.0
           }
         },
         {
@@ -16057,13 +17428,10 @@
               "admitted": 1.95,
               "status": "blocked"
             }
-          ]
-        },
-        {
-          "bank": {
-            "lift": 2.0,
-            "ring": 0.0,
-            "time": 0.0
+          ],
+          "places": {
+            "dial.turn": 1.95,
+            "carriage.travel": 2.0
           }
         },
         {
@@ -16071,6 +17439,21 @@
             "lift": 2.0,
             "ring": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "carriage.travel": 2.0
+          }
+        },
+        {
+          "bank": {
+            "lift": 2.0,
+            "ring": 0.0,
+            "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "carriage.travel": 2.0
           }
         },
         {
@@ -16100,7 +17483,11 @@
               "admitted": -1.95,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "dial.turn": -1.95,
+            "carriage.travel": 2.0
+          }
         }
       ]
     },
@@ -16182,6 +17569,10 @@
           },
           "rates": [],
           "plays": []
+        },
+        "places": {
+          "dial.turn": "_b0",
+          "carriage.travel": "lift"
         },
         "root": {
           "name": "SeatedByTwo",
@@ -16302,6 +17693,10 @@
             "ring": 0.0,
             "sleeve": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "carriage.travel": 2.0
           }
         },
         {
@@ -16310,6 +17705,10 @@
             "ring": 0.0,
             "sleeve": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "carriage.travel": 2.0
           }
         },
         {
@@ -16346,14 +17745,10 @@
               "admitted": 0.6499999999999999,
               "status": "blocked"
             }
-          ]
-        },
-        {
-          "bank": {
-            "lift": 2.0,
-            "ring": 0.0,
-            "sleeve": 0.0,
-            "time": 0.0
+          ],
+          "places": {
+            "dial.turn": 1.9499999999999997,
+            "carriage.travel": 2.0
           }
         },
         {
@@ -16362,6 +17757,10 @@
             "ring": 0.0,
             "sleeve": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "carriage.travel": 2.0
           }
         },
         {
@@ -16370,6 +17769,22 @@
             "ring": 0.0,
             "sleeve": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "carriage.travel": 2.0
+          }
+        },
+        {
+          "bank": {
+            "lift": 2.0,
+            "ring": 0.0,
+            "sleeve": 0.0,
+            "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "carriage.travel": 2.0
           }
         },
         {
@@ -16406,14 +17821,10 @@
               "admitted": 0.6499999999999999,
               "status": "blocked"
             }
-          ]
-        },
-        {
-          "bank": {
-            "lift": 2.0,
-            "ring": 0.0,
-            "sleeve": 0.0,
-            "time": 0.0
+          ],
+          "places": {
+            "dial.turn": -1.9499999999999997,
+            "carriage.travel": 2.0
           }
         },
         {
@@ -16422,6 +17833,10 @@
             "ring": 0.0,
             "sleeve": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "carriage.travel": 2.0
           }
         },
         {
@@ -16430,6 +17845,22 @@
             "ring": 0.0,
             "sleeve": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "carriage.travel": 2.0
+          }
+        },
+        {
+          "bank": {
+            "lift": 2.0,
+            "ring": 0.0,
+            "sleeve": 0.0,
+            "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "carriage.travel": 2.0
           }
         },
         {
@@ -16454,14 +17885,10 @@
               "admitted": 0.392,
               "status": "completed"
             }
-          ]
-        },
-        {
-          "bank": {
-            "lift": 2.0,
-            "ring": 0.418,
-            "sleeve": 0.392,
-            "time": 0.5000000000000003
+          ],
+          "places": {
+            "dial.turn": 0.81,
+            "carriage.travel": 2.0
           }
         },
         {
@@ -16470,6 +17897,22 @@
             "ring": 0.418,
             "sleeve": 0.392,
             "time": 0.5000000000000003
+          },
+          "places": {
+            "dial.turn": 0.81,
+            "carriage.travel": 2.0
+          }
+        },
+        {
+          "bank": {
+            "lift": 2.0,
+            "ring": 0.418,
+            "sleeve": 0.392,
+            "time": 0.5000000000000003
+          },
+          "places": {
+            "dial.turn": 0.81,
+            "carriage.travel": 2.0
           }
         },
         {
@@ -16506,7 +17949,11 @@
               "admitted": 1.113,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "dial.turn": 1.95,
+            "carriage.travel": 2.0
+          }
         }
       ]
     },
@@ -16574,6 +18021,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "slide.travel": "_b0"
+        },
         "root": {
           "name": "Summed",
           "type": "AssemblyNode",
@@ -16631,13 +18081,9 @@
           "end": 1.2,
           "commits": [],
           "stops": [],
-          "signals": []
-        },
-        {
-          "bank": {
-            "ring": -3.1811,
-            "sleeve": -7.6438,
-            "time": 1.2
+          "signals": [],
+          "places": {
+            "slide.travel": -10.8249
           }
         },
         {
@@ -16645,6 +18091,19 @@
             "ring": -3.1811,
             "sleeve": -7.6438,
             "time": 1.2
+          },
+          "places": {
+            "slide.travel": -10.8249
+          }
+        },
+        {
+          "bank": {
+            "ring": -3.1811,
+            "sleeve": -7.6438,
+            "time": 1.2
+          },
+          "places": {
+            "slide.travel": -10.8249
           }
         },
         {
@@ -16680,7 +18139,10 @@
               "admitted": 10.355599999999999,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "slide.travel": 7.265199999999999
+          }
         }
       ]
     },
@@ -16755,6 +18217,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "one.travel": "ring",
+          "two.travel": "sleeve"
+        },
         "root": {
           "name": "Levers",
           "type": "AssemblyNode",
@@ -16817,6 +18283,10 @@
             "ring": -1.0,
             "sleeve": -1.8,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": -1.0,
+            "two.travel": -1.8
           }
         },
         {
@@ -16824,6 +18294,10 @@
             "ring": -1.0,
             "sleeve": -1.8,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": -1.0,
+            "two.travel": -1.8
           }
         },
         {
@@ -16868,7 +18342,11 @@
               "admitted": 5.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "one.travel": 2.85,
+            "two.travel": 3.1999999999999997
+          }
         }
       ]
     },
@@ -16943,6 +18421,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "one.travel": "ring",
+          "two.travel": "sleeve"
+        },
         "root": {
           "name": "Levers",
           "type": "AssemblyNode",
@@ -17005,6 +18487,10 @@
             "ring": -4.9425,
             "sleeve": -4.9425,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": -4.9425,
+            "two.travel": -4.9425
           }
         },
         {
@@ -17012,6 +18498,10 @@
             "ring": -4.9425,
             "sleeve": -4.9425,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": -4.9425,
+            "two.travel": -4.9425
           }
         },
         {
@@ -17056,7 +18546,11 @@
               "admitted": 8.85,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "one.travel": 3.9074999999999998,
+            "two.travel": 3.9074999999999998
+          }
         }
       ]
     },
@@ -17131,6 +18625,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "one.travel": "ring",
+          "two.travel": "sleeve"
+        },
         "root": {
           "name": "Levers",
           "type": "AssemblyNode",
@@ -17203,13 +18701,10 @@
           "end": 2.5,
           "commits": [],
           "stops": [],
-          "signals": []
-        },
-        {
-          "bank": {
-            "ring": -9.0,
-            "sleeve": -2.9,
-            "time": 2.5
+          "signals": [],
+          "places": {
+            "one.travel": -9.0,
+            "two.travel": -2.9
           }
         },
         {
@@ -17217,6 +18712,21 @@
             "ring": -9.0,
             "sleeve": -2.9,
             "time": 2.5
+          },
+          "places": {
+            "one.travel": -9.0,
+            "two.travel": -2.9
+          }
+        },
+        {
+          "bank": {
+            "ring": -9.0,
+            "sleeve": -2.9,
+            "time": 2.5
+          },
+          "places": {
+            "one.travel": -9.0,
+            "two.travel": -2.9
           }
         },
         {
@@ -17261,7 +18771,11 @@
               "admitted": 6.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "one.travel": 3.3999999999999995,
+            "two.travel": 3.0999999999999996
+          }
         }
       ]
     },
@@ -17319,6 +18833,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "one.travel": "ring",
+          "two.travel": "sleeve"
+        },
         "root": {
           "name": "Levers",
           "type": "AssemblyNode",
@@ -17391,13 +18909,10 @@
           "end": 2.5,
           "commits": [],
           "stops": [],
-          "signals": []
-        },
-        {
-          "bank": {
-            "ring": -9.0,
-            "sleeve": -2.9,
-            "time": 2.5
+          "signals": [],
+          "places": {
+            "one.travel": -9.0,
+            "two.travel": -2.9
           }
         },
         {
@@ -17405,6 +18920,21 @@
             "ring": -9.0,
             "sleeve": -2.9,
             "time": 2.5
+          },
+          "places": {
+            "one.travel": -9.0,
+            "two.travel": -2.9
+          }
+        },
+        {
+          "bank": {
+            "ring": -9.0,
+            "sleeve": -2.9,
+            "time": 2.5
+          },
+          "places": {
+            "one.travel": -9.0,
+            "two.travel": -2.9
           }
         },
         {
@@ -17439,7 +18969,11 @@
               "admitted": 6.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "one.travel": 3.3999999999999995,
+            "two.travel": 3.1
+          }
         }
       ]
     },
@@ -17524,6 +19058,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "one.travel": "ring",
+          "two.travel": "_b0"
+        },
         "root": {
           "name": "Shared",
           "type": "AssemblyNode",
@@ -17586,6 +19124,10 @@
             "ring": -2.6,
             "sleeve": -7.1,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": -2.6,
+            "two.travel": -9.7
           }
         },
         {
@@ -17593,6 +19135,10 @@
             "ring": -2.6,
             "sleeve": -7.1,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": -2.6,
+            "two.travel": -9.7
           }
         },
         {
@@ -17637,7 +19183,11 @@
               "admitted": 6.25,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "one.travel": 2.5,
+            "two.travel": 1.6500000000000001
+          }
         }
       ]
     },
@@ -17722,6 +19272,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "one.travel": "ring",
+          "two.travel": "_b0"
+        },
         "root": {
           "name": "Shared",
           "type": "AssemblyNode",
@@ -17784,6 +19338,10 @@
             "ring": -2.9,
             "sleeve": -0.4,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": -2.9,
+            "two.travel": -2.5
           }
         },
         {
@@ -17791,6 +19349,10 @@
             "ring": -2.9,
             "sleeve": -0.4,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": -2.9,
+            "two.travel": -2.5
           }
         },
         {
@@ -17826,7 +19388,11 @@
               "admitted": 1.4999999999999996,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "one.travel": 2.449999999999999,
+            "two.travel": 1.3499999999999992
+          }
         }
       ]
     },
@@ -17911,6 +19477,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "one.travel": "ring",
+          "two.travel": "_b0"
+        },
         "root": {
           "name": "Shared",
           "type": "AssemblyNode",
@@ -17973,6 +19543,10 @@
             "ring": -7.9,
             "sleeve": -7.9,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": -7.9,
+            "two.travel": 0.0
           }
         },
         {
@@ -17980,6 +19554,10 @@
             "ring": -7.9,
             "sleeve": -7.9,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": -7.9,
+            "two.travel": 0.0
           }
         },
         {
@@ -18024,7 +19602,11 @@
               "admitted": 7.6000000000000005,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "one.travel": -0.3,
+            "two.travel": 0.0
+          }
         }
       ]
     },
@@ -18116,6 +19698,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "one.travel": "lift",
+          "two.travel": "_b0"
+        },
         "root": {
           "name": "Beside",
           "type": "AssemblyNode",
@@ -18196,14 +19782,10 @@
           "end": 0.7,
           "commits": [],
           "stops": [],
-          "signals": []
-        },
-        {
-          "bank": {
-            "lift": -8.8,
-            "ring": -0.3,
-            "sleeve": -7.2,
-            "time": 0.7
+          "signals": [],
+          "places": {
+            "one.travel": -8.8,
+            "two.travel": -7.5
           }
         },
         {
@@ -18212,6 +19794,10 @@
             "ring": -0.3,
             "sleeve": -7.2,
             "time": 0.7
+          },
+          "places": {
+            "one.travel": -8.8,
+            "two.travel": -7.5
           }
         },
         {
@@ -18220,6 +19806,22 @@
             "ring": -0.3,
             "sleeve": -7.2,
             "time": 0.7
+          },
+          "places": {
+            "one.travel": -8.8,
+            "two.travel": -7.5
+          }
+        },
+        {
+          "bank": {
+            "lift": -8.8,
+            "ring": -0.3,
+            "sleeve": -7.2,
+            "time": 0.7
+          },
+          "places": {
+            "one.travel": -8.8,
+            "two.travel": -7.5
           }
         },
         {
@@ -18271,7 +19873,11 @@
               "admitted": 11.7,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "one.travel": 8.099999999999998,
+            "two.travel": 5.699999999999999
+          }
         }
       ]
     },
@@ -18368,6 +19974,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "one.travel": "near",
+          "two.travel": "far"
+        },
         "root": {
           "name": "Latches",
           "type": "AssemblyNode",
@@ -18454,6 +20064,10 @@
             "near": 3.0,
             "right": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": 3.0,
+            "two.travel": 3.0
           }
         },
         {
@@ -18463,6 +20077,10 @@
             "near": 3.0,
             "right": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": 3.0,
+            "two.travel": 3.0
           }
         },
         {
@@ -18509,15 +20127,10 @@
               "admitted": 2.0,
               "status": "blocked"
             }
-          ]
-        },
-        {
-          "bank": {
-            "far": 3.0,
-            "left": 0.0,
-            "near": 3.0,
-            "right": 0.0,
-            "time": 0.0
+          ],
+          "places": {
+            "one.travel": 3.0,
+            "two.travel": 3.0
           }
         },
         {
@@ -18527,6 +20140,10 @@
             "near": 3.0,
             "right": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": 3.0,
+            "two.travel": 3.0
           }
         },
         {
@@ -18536,6 +20153,23 @@
             "near": 3.0,
             "right": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "one.travel": 3.0,
+            "two.travel": 3.0
+          }
+        },
+        {
+          "bank": {
+            "far": 3.0,
+            "left": 0.0,
+            "near": 3.0,
+            "right": 0.0,
+            "time": 0.0
+          },
+          "places": {
+            "one.travel": 3.0,
+            "two.travel": 3.0
           }
         },
         {
@@ -18572,7 +20206,11 @@
               "admitted": 2.0,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "one.travel": 3.0,
+            "two.travel": 3.0
+          }
         }
       ]
     },
@@ -18674,6 +20312,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "wheel.turn": "crank"
+        },
         "root": {
           "name": "Limited",
           "type": "AssemblyNode",
@@ -18753,6 +20394,9 @@
             "choice": 0.0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "wheel.turn": 0.0
           }
         },
         {
@@ -18771,13 +20415,9 @@
               "admitted": 1.27,
               "status": "completed"
             }
-          ]
-        },
-        {
-          "bank": {
-            "choice": 0.0,
-            "crank": 0.0,
-            "time": 0.0
+          ],
+          "places": {
+            "wheel.turn": 0.0
           }
         },
         {
@@ -18785,6 +20425,19 @@
             "choice": 0.0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "wheel.turn": 0.0
+          }
+        },
+        {
+          "bank": {
+            "choice": 0.0,
+            "crank": 0.0,
+            "time": 0.0
+          },
+          "places": {
+            "wheel.turn": 0.0
           }
         },
         {
@@ -18803,13 +20456,19 @@
               "admitted": 2.9,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "wheel.turn": 0.0
+          }
         },
         {
           "bank": {
             "choice": 2.9,
             "crank": 0.0,
             "time": 1.0
+          },
+          "places": {
+            "wheel.turn": 0.0
           }
         },
         {
@@ -18828,13 +20487,9 @@
               "admitted": -2.6,
               "status": "completed"
             }
-          ]
-        },
-        {
-          "bank": {
-            "choice": 0.0,
-            "crank": 0.0,
-            "time": 0.0
+          ],
+          "places": {
+            "wheel.turn": 0.0
           }
         },
         {
@@ -18842,6 +20497,19 @@
             "choice": 0.0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "wheel.turn": 0.0
+          }
+        },
+        {
+          "bank": {
+            "choice": 0.0,
+            "crank": 0.0,
+            "time": 0.0
+          },
+          "places": {
+            "wheel.turn": 0.0
           }
         },
         {
@@ -18860,7 +20528,10 @@
               "admitted": 0.9999999999999999,
               "status": "active"
             }
-          ]
+          ],
+          "places": {
+            "wheel.turn": 0.0
+          }
         },
         {
           "bank": {
@@ -18878,7 +20549,10 @@
               "admitted": 2.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "wheel.turn": 0.0
+          }
         }
       ]
     },
@@ -18998,6 +20672,10 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "gauge.turn": "_b0",
+          "wheel.turn": "crank"
+        },
         "root": {
           "name": "LimitedByTwo",
           "type": "AssemblyNode",
@@ -19063,6 +20741,10 @@
             "crank": 0.0,
             "second": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "gauge.turn": 0.0,
+            "wheel.turn": 0.0
           }
         },
         {
@@ -19071,6 +20753,10 @@
             "crank": 0.0,
             "second": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "gauge.turn": 0.0,
+            "wheel.turn": 0.0
           }
         },
         {
@@ -19095,7 +20781,11 @@
               "admitted": 0.6,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "gauge.turn": 1.7000000000000002,
+            "wheel.turn": 0.0
+          }
         }
       ]
     },
@@ -19207,6 +20897,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "wheel.turn": "crank"
+        },
         "root": {
           "name": "LimitedByProduct",
           "type": "AssemblyNode",
@@ -19256,6 +20949,9 @@
             "crank": 0.0,
             "second": 5.0,
             "time": 0.0
+          },
+          "places": {
+            "wheel.turn": 0.0
           }
         },
         {
@@ -19264,6 +20960,9 @@
             "crank": 0.0,
             "second": 5.0,
             "time": 0.0
+          },
+          "places": {
+            "wheel.turn": 0.0
           }
         },
         {
@@ -19288,7 +20987,10 @@
               "admitted": 3.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "wheel.turn": 0.0
+          }
         }
       ]
     },
@@ -19422,6 +21124,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "wheel.turn": "crank"
+        },
         "root": {
           "name": "Gated",
           "type": "AssemblyNode",
@@ -19464,6 +21169,9 @@
             "choice": 0.0,
             "crank": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "wheel.turn": 0.0
           }
         },
         {
@@ -19493,7 +21201,10 @@
               "admitted": 2.1999999999999997,
               "status": "blocked"
             }
-          ]
+          ],
+          "places": {
+            "wheel.turn": 0.0
+          }
         }
       ]
     },
@@ -19662,6 +21373,9 @@
           ],
           "plays": []
         },
+        "places": {
+          "nut.turn": "_b7"
+        },
         "root": {
           "name": "HalfNut",
           "type": "AssemblyNode",
@@ -19722,6 +21436,9 @@
             "pressed": 0.0,
             "seated": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "nut.turn": 0.0
           }
         },
         {
@@ -19771,17 +21488,9 @@
               "admitted": 0.3,
               "status": "completed"
             }
-          ]
-        },
-        {
-          "bank": {
-            "_rate0_carried": 0.0,
-            "_rate0_rate": -0.0,
-            "_rate0_since": 0.0,
-            "lever": 0.0,
-            "pressed": 0.0,
-            "seated": 0.0,
-            "time": 0.0
+          ],
+          "places": {
+            "nut.turn": -6.38378239159465e-15
           }
         },
         {
@@ -19793,6 +21502,23 @@
             "pressed": 0.0,
             "seated": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "nut.turn": 0.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": -0.0,
+            "_rate0_since": 0.0,
+            "lever": 0.0,
+            "pressed": 0.0,
+            "seated": 0.0,
+            "time": 0.0
+          },
+          "places": {
+            "nut.turn": 0.0
           }
         },
         {
@@ -19842,7 +21568,10 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "nut.turn": -3.191891195797325e-15
+          }
         }
       ]
     },
@@ -19938,6 +21667,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "carriage.travel": "_b2"
+        },
         "root": {
           "name": "Carriage",
           "type": "AssemblyNode",
@@ -19992,6 +21724,9 @@
             "kept": 0.0,
             "screw": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "carriage.travel": 0.0
           }
         },
         {
@@ -20012,7 +21747,10 @@
               "admitted": 5.0,
               "status": "active"
             }
-          ]
+          ],
+          "places": {
+            "carriage.travel": 60.0
+          }
         },
         {
           "bank": {
@@ -20021,6 +21759,9 @@
             "kept": 0.0,
             "screw": 5.0,
             "time": 1.0
+          },
+          "places": {
+            "carriage.travel": 60.0
           }
         },
         {
@@ -20087,7 +21828,10 @@
               "admitted": 70.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "carriage.travel": 169.997
+          }
         }
       ]
     },
@@ -20231,6 +21975,9 @@
           "rates": [],
           "plays": []
         },
+        "places": {
+          "carriage.travel": "(_b2 + (3 * _b3))"
+        },
         "root": {
           "name": "Geared",
           "type": "AssemblyNode",
@@ -20285,6 +22032,9 @@
             "passed": 0.0,
             "screw": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "carriage.travel": 0.0
           }
         },
         {
@@ -20318,7 +22068,10 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "carriage.travel": -9.0
+          }
         },
         {
           "bank": {
@@ -20327,6 +22080,9 @@
             "passed": 0.0,
             "screw": 0.0,
             "time": 0.1
+          },
+          "places": {
+            "carriage.travel": -9.0
           }
         },
         {
@@ -20360,7 +22116,10 @@
               "admitted": 10.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "carriage.travel": 231.0
+          }
         }
       ]
     },
@@ -20483,6 +22242,10 @@
           ],
           "plays": []
         },
+        "places": {
+          "shaft.turn": "_b5",
+          "gear.turn": "_b7"
+        },
         "root": {
           "name": "GearTrain",
           "type": "AssemblyNode",
@@ -20544,6 +22307,10 @@
             "current": 0.0,
             "time": 0.0,
             "turns": 0
+          },
+          "places": {
+            "shaft.turn": 0.0,
+            "gear.turn": 30.0
           }
         },
         {
@@ -20576,7 +22343,11 @@
               "admitted": 1.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "shaft.turn": 765.0,
+            "gear.turn": -352.5
+          }
         }
       ]
     },
@@ -20668,6 +22439,9 @@
             }
           ]
         },
+        "places": {
+          "follower.travel": "_b3"
+        },
         "root": {
           "name": "Backlash",
           "type": "AssemblyNode",
@@ -20731,6 +22505,9 @@
             "crank": 0.0,
             "passed": 0.0,
             "time": 0.0
+          },
+          "places": {
+            "follower.travel": 0.0
           }
         },
         {
@@ -20750,7 +22527,10 @@
               "admitted": 30.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "follower.travel": 25.0
+          }
         },
         {
           "bank": {
@@ -20758,6 +22538,9 @@
             "crank": 30.0,
             "passed": 0.0,
             "time": 1.0
+          },
+          "places": {
+            "follower.travel": 25.0
           }
         },
         {
@@ -20777,7 +22560,10 @@
               "admitted": -20.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "follower.travel": 15.0
+          }
         },
         {
           "bank": {
@@ -20785,6 +22571,9 @@
             "crank": 10.0,
             "passed": 0.0,
             "time": 2.0
+          },
+          "places": {
+            "follower.travel": 15.0
           }
         },
         {
@@ -20817,7 +22606,10 @@
               "admitted": 50.0,
               "status": "completed"
             }
-          ]
+          ],
+          "places": {
+            "follower.travel": 55.0
+          }
         }
       ]
     }

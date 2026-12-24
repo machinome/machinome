@@ -174,8 +174,8 @@ intermediate port SHALL be composed THROUGH and never appear.
 
 A consumer therefore evaluates, per frame, exactly the expressions it
 evaluates for any other document, from a scope holding the whole bank. No
-second table of poses SHALL be published, and flexible parts SHALL follow
-this rule unchanged.
+second table of poses SHALL be published for a consumer to draw by, and
+flexible parts SHALL follow this rule unchanged.
 
 The producer SHALL restore every value it bound — its value, its binder and
 its freshness marks — and SHALL re-place the joints from what they then
@@ -235,6 +235,41 @@ SHALL NEVER be reported as one of its binders.
 - **THEN** every coordinate holds the value that pose computes, each bound by
   the relation that states it, and no coordinate is reported as bound by two
   statements
+
+### Requirement: A document says where each joint stands
+
+The build's document and the export's SHALL carry `places`, an object from
+the qualified name of each joint coordinate of the tree, in the order the
+tree is walked, to where the part that joint moves stands: the expression
+over the bank its placement is composed of, a motor's travel and a play's
+follower among them, in the coordinate's own unit; or a number where nothing
+moves it. A joint nothing gives a value to SHALL be left out, and the key
+SHALL be absent where no joint stands anywhere. A capture of one instant
+SHALL carry none.
+
+The table SHALL be ADDITIVE: it moves no version, a consumer that ignores it
+draws and runs the whole machine, and nothing else the document says SHALL
+be another text for its being there. A place SHALL be written with the names
+the `bindings` table holds for the document's other expressions; what only
+places share SHALL be named by entries added at the table's end.
+
+#### Scenario: A gear after a motor's shaft
+
+- **WHEN** a model whose motor turns a shaft, and whose shaft drives a gear
+  at ratio −0.5, is exported
+- **THEN** the document's `places` holds `shaft.turn` and `gear.turn`, the
+  second an expression over the motor's memory and the clock
+
+#### Scenario: The rest of the document stands
+
+- **WHEN** a model is published with its places and without them
+- **THEN** every other key is the same to the byte, `bindings` but for
+  entries added at its end
+
+#### Scenario: A model whose parts have no joint
+
+- **WHEN** a model none of whose parts declares a joint is published
+- **THEN** its document carries no `places`
 
 ### Requirement: Every document's clock is the free name time
 
@@ -401,7 +436,7 @@ such corpus.
 
 The fixture SHALL carry, per machine: its name; the published document's
 machine-bearing keys — `format`, `version`, `drivers`, `states`,
-`instructions`, `bindings` and `machine` — VERBATIM, with `root`, the
+`instructions`, `bindings`, `machine` and `places` — VERBATIM, with `root`, the
 document's tree less its models' files and their times, from which a
 runtime derives the inputs a part's placement reads; and a SCRIPT of steps,
 each a `signal`, a `run`, a `restore` or a `reset`. A run step SHALL record
@@ -410,7 +445,8 @@ order it happened with its relations, its targets and their new values, its
 instant and where every signalled input stood there, every stop with its
 coordinate, its side, the bound evaluated at the landing, its instant and the
 signals it halted, and every signal on its way with its admitted travel and
-its status — and the whole bank after it.
+its status — and the whole bank after it. Every step SHALL record where the
+simulation holds each joint after it.
 
 A signal naming an instruction SHALL be recorded as the signals it sends,
 so that the fixture pins what an instruction MEANS and not merely that it
@@ -1847,7 +1883,7 @@ its own.
 ### Requirement: A one-layer export keeps the whole machine's behaviour
 
 A one-layer export SHALL carry the whole model's `drivers`, `states`,
-`instructions` and `machine` objects and its `app` record, as the whole export
+`instructions`, `machine` and `places` objects and its `app` record, as the whole export
 carries them, so the export behaves exactly as the whole model; a driver, a
 state, an instruction, a commit, a rate or a play that moves no kept part
 SHALL stay. Its `bindings` SHALL be those of its own document. In the

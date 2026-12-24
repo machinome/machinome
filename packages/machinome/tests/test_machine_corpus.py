@@ -243,7 +243,7 @@ class CorpusDocumentTest(BaseNodeTest):
                 self.assertIn('plays', document['machine'])
                 self.assertLessEqual(set(document), {
                     'format', 'version', 'drivers', 'states',
-                    'instructions', 'bindings', 'machine', 'root'})
+                    'instructions', 'bindings', 'machine', 'places', 'root'})
 
                 def walk(node):
                     self.assertNotIn('mtime', node)

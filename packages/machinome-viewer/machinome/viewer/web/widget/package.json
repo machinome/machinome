@@ -1,7 +1,7 @@
 {
   "name": "@machinome/viewer",
   "version": "0.9.0",
-  "machinomeViewerApi": 38,
+  "machinomeViewerApi": 39,
   "machinomeDocumentVersions": [
     18
   ],

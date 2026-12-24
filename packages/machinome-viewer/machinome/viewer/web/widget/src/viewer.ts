@@ -83,6 +83,8 @@ import {
 import type { FullscreenController } from './fullscreen';
 import { MachineChangeNotifier } from './machineChange';
 import type { MachineChangeListener } from './machineChange';
+import { readPlaces } from './places';
+import type { Places } from './places';
 import { mountApp, sameApp } from './app';
 import type { ShownApp } from './app';
 import type { ManifestApp } from './types';
@@ -187,6 +189,12 @@ export interface MachineHandle extends MachineRuntime {
   /** On a stopped machine, let `seconds` pass at once, as one run, posed
    * and drawn once; answers the run's record. Refused while time runs. */
   run(seconds: number): Run;
+  /** Where the part that joint moves stands now, in the joint's own unit,
+   * degrees or millimetres: `name` is the joint as the model names it from
+   * its root, such as `carriage.travel`, whatever places the part -- a law,
+   * a gear after a motor, a play, a mate. Refused for any other name,
+   * naming the joints near it. */
+  place(name: string): number;
   /** Refused, naming `signal(input, {to or by, duration})`
    * (`refusals.ts`, as are the six below). */
   move(input: string, request?: unknown): never;
@@ -615,6 +623,14 @@ export async function mountAt(
   const machineChanges = new MachineChangeNotifier();
   let machineDepth = 0;
   let machineChanged = false;
+  // The same for the app this mount hosts, told also of a frame in which
+  // only a motor moved its parts (`usePlace`), of which a page that reads
+  // the bank is told nothing.
+  const placeChanges = new MachineChangeNotifier();
+  let placesMoved = false;
+  // Each machine's own places, by the last document installed over it, so
+  // a handle a page kept reads what it stands by.
+  const placesOf = new WeakMap<object, Places>();
   const markMachineChanged = (): void => { machineChanged = true; };
   function machineOperation<T>(action: () => T): T {
     machineDepth += 1;
@@ -622,9 +638,12 @@ export async function mountAt(
       return action();
     } finally {
       machineDepth -= 1;
-      if (machineDepth === 0 && machineChanged) {
+      if (machineDepth === 0) {
+        const [told, followed] = [machineChanged, placesMoved];
         machineChanged = false;
-        if (!disposed) machineChanges.notify();
+        placesMoved = false;
+        if (told && !disposed) machineChanges.notify();
+        if (followed && !disposed) placeChanges.notify();
       }
     }
   }
@@ -632,7 +651,9 @@ export async function mountAt(
    * at once, after it is installed (design Decision 6). */
   const notifyMachineInstalled = (): void => {
     machineChanged = false;
+    placesMoved = false;
     if (!disposed) machineChanges.notify();
+    if (!disposed) placeChanges.notify();
   };
   let panelChrome: PanelChrome | undefined;
   const panelNudge: Record<string, number> = {};
@@ -1401,6 +1422,7 @@ export async function mountAt(
         if (!framing || (tree?.reads(changes) ?? false)) {
           tree?.update(bankScope(next, time, bindingsTable), changes);
         }
+        if (moved.length > 0) placesMoved = true;
         if (shown) {
           markMachineChanged();
           // The panel's handles and readouts follow the bank, field by
@@ -1685,13 +1707,14 @@ export async function mountAt(
       record: wanted, baseUrl, container, viewport: place, viewer: appHandle,
       moved: () => { drawn = null; },
       end: endSignal,
+      follow: (listener) => placeChanges.subscribe(listener),
     });
     shownApp = next;
     await next.ready;
   };
 
   const replaceTree = async (view: ViewerView | null) => {
-    const { document, table, machine: loaded,
+    const { document, table, machine: loaded, places,
             controls: declared, settlement } = await loadDocument(sourceUrl);
     // Every exit before the installation abandons the validated document
     // (OpenSpec `keep-a-live-model-parsed`, design Decision 1, point 3);
@@ -1715,6 +1738,7 @@ export async function mountAt(
           bindingsTable = table;
           hadMachine = machine !== undefined;
           startMachine(loaded);
+          placesOf.set(machine!, places);
           if (!disposed) next.update(scope());
         }
       } catch (error) { next.dispose(); throw error; }
@@ -1937,6 +1961,7 @@ export async function mountAt(
       // anything else is released, and nobody is notified of the disposal
       // (`show-a-models-own-app`, design Decisions 6 and 10).
       machineChanges.dispose();
+      placeChanges.dispose();
       renderer.setAnimationLoop(null);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       if (continuous) {
@@ -2012,8 +2037,8 @@ export async function mountAt(
       notifyAssemblyChange();
     },
     async manifestChanged() {
-      const { document, table, machine: incomingMachine, controls: declared,
-              settlement } = await loadDocument(sourceUrl);
+      const { document, table, machine: incomingMachine, places,
+              controls: declared, settlement } = await loadDocument(sourceUrl);
       // Every exit before the installation abandons the validated document
       // (OpenSpec `keep-a-live-model-parsed`, design Decision 1, point 3);
       // after `installed()` the `finally` does nothing.
@@ -2041,6 +2066,7 @@ export async function mountAt(
         const hadMachine = machine !== undefined;
         if (keepMachine) loadedMachine = incomingMachine;
         else startMachine(incomingMachine);
+        placesOf.set(machine!, places);
         settlement.installed();
         // Before the panels: a removed app frees its place for the panel,
         // and an added one keeps the panel from being built (design
@@ -2165,6 +2191,8 @@ export async function mountAt(
           sendSignal(started, name, words),
         stop: () => { timeRuns = false; },
         run: run as MachineHandle['run'],
+        place: (name: string) =>
+          placesOf.get(started)!.at(name, started.snapshot().bank),
         // The panel reads the bank they leave, whoever called them. Each
         // verb is one operation of the machine's, notified once at
         // its end (OpenSpec `show-a-models-own-app`, design Decision 6).
@@ -2779,6 +2807,8 @@ export interface LoadedDocument {
   table: BindingTable;
   /** The compiled machine every document of the one form carries. */
   machine: LoadedMachine;
+  /** Where each joint of the tree stands, for a page that asks. */
+  places: Places;
   /** The controls a version 5 document's parts carry, parsed and
    * checked, in the document's own key order (OpenSpec
    * `drive-the-run-by-touch`, design D1). `[]` for a document with no
@@ -3258,6 +3288,8 @@ function assertRenderableScoped(document: Manifest,
     (node.children ?? []).forEach(visit);
   };
   visit(document.root);
+  const places = readPlaces(document, sourceUrl, table);
+  places.expressions().forEach(note);
 
   // Entries the document never references are validated too (D7): an
   // entry naming an undeclared driver is a malformed table by the
@@ -3293,7 +3325,7 @@ function assertRenderableScoped(document: Manifest,
     );
   }
 
-  return { table, machine, controls };
+  return { table, machine, places, controls };
 }
 
 async function loadDocument(
@@ -3314,9 +3346,8 @@ async function loadDocument(
   } catch (error) {
     throw new Error(`Failed to parse ${sourceUrl}: ${String(error)}`);
   }
-  const { table, machine, controls, settlement } = assertRenderable(
-    document, sourceUrl);
-  return { document, table, machine, controls, settlement };
+  const { settlement, ...loaded } = assertRenderable(document, sourceUrl);
+  return { document, ...loaded, settlement };
 }
 
 function resolveContainer(target: HTMLElement | string): HTMLElement {

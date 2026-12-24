@@ -9,7 +9,10 @@ machine and refuses none for what its tree declares: that `useViewer()`
 answers the mount's handle; that `useMachine()` answers the machine's bank
 as `bank`, re-renders after every change of the bank the page is told of,
 not when only the clock moved, limits no value to its range, and answers
-neither the layers nor whether a transition is drawn; that `useLayers()`
+neither the layers nor whether a transition is drawn; that `usePlace(name)`
+answers where the part a joint moves stands and re-renders each time the part
+moves, a motor's part included, and never while it stands still; that
+`useLayers()`
 answers the layers and the shown one on every machine; and that
 `usePlayer()` plays a declared instruction as a named signal, stops one,
 and lets a new play stop the one before. For `usePlayer()` it SHALL state
@@ -34,6 +37,13 @@ show the layers through `useLayers()`.
   viewer's reference
 - **THEN** the reference states `useMachine()` and `usePlayer()`, what each
   answers, and that neither refuses a machine for what its tree declares
+
+#### Scenario: A maker showing a motor's angle
+
+- **WHEN** a maker who wants to show how far a motor's shaft has turned looks
+  up the helper in the viewer's reference
+- **THEN** the reference states `usePlace(name)`, the name to give it and
+  that it follows the shaft while it turns
 
 #### Scenario: A maker writing a sequence of moves
 

@@ -69,7 +69,8 @@ class BundleLookupTest(TestCase):
         # API 37: each entry a signal answers carries the stops that
         # halted its input. API 38 draws figures, whose bodies bend by
         # their bones (`draw-a-figure`), and reads version 18 alone.
-        self.assertEqual(bundle.api_version(), 38)
+        # API 39: `machine().place(name)`, where a part stands.
+        self.assertEqual(bundle.api_version(), 39)
 
     def test_declares_the_document_versions_this_build_reads(self):
         self.assertEqual(bundle.document_versions(),

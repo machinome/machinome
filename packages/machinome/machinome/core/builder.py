@@ -20,7 +20,7 @@ from .loader import (ProjectManifestError, load_node,
                      project_root, project_source_generation, read_project)
 from .serializer import (
     compiled_machine, compiled_controls, document_body,
-    DOCUMENT_FORMAT, drivers_table, instructions_table,
+    DOCUMENT_FORMAT, drivers_table, instructions_table, part_places,
     serialize_node, symbolic_document,
 )
 from . import pieces
@@ -806,6 +806,7 @@ class Builder(FileSystemEventHandler):
             )
             drivers = drivers_table(declarations)
             events = instructions_table(instructions)
+            places = part_places(self.node)
         # The version its content needs; `bindings` beside `drivers` and
         # `instructions`, ahead of `root`, and deterministically ordered
         # (design.md D5) -- which is what keeps the byte comparison below
@@ -815,7 +816,7 @@ class Builder(FileSystemEventHandler):
                                  None, bank,
                                  controls=compiled_controls(None, bank,
                                                             machine),
-                                 machine=machine, app=app)
+                                 machine=machine, app=app, places=places)
         snapshot['root'] = root
         snapshot['pieces'] = inventory.pieces()
         _warn_unreadable(snapshot['version'], getattr(self, 'viewer', None),

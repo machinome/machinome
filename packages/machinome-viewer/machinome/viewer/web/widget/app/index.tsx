@@ -16,6 +16,9 @@
 //                  handle's `show`;
 //   useMachine()   the machine's bank, re-rendering after every change of
 //                  it the page is told of, whoever made it;
+//   usePlace(name) where a part stands, by the name the model gives its
+//                  joint, re-rendering in every frame the part moves in, a
+//                  motor's alone included;
 //   usePlayer()    plays a declared instruction as a named signal, and
 //                  stops the one it plays where its inputs stand.
 //
@@ -46,6 +49,19 @@ function useHost(): AppHost {
 /** The mount's handle, whole: every member a host page has. */
 export function useViewer(): ViewerHandle {
   return useHost().viewer;
+}
+
+/** Where a part stands, in its joint's own unit, degrees or millimetres:
+ * `name` is the joint as the model names it from its root, such as
+ * `carriage.travel`. The component re-renders whenever that number changes,
+ * whatever moved the part, a motor alone included, and in no frame that
+ * leaves it where it stood. A name that is no joint of the machine refuses
+ * the app, naming the ones near it, as `machine().place(name)` does. */
+export function usePlace(name: string): number {
+  const { viewer, follow } = useHost();
+  // An app is shown only over a loaded document, which has its machine.
+  const read = useCallback(() => viewer.machine()!.place(name), [viewer, name]);
+  return useSyncExternalStore(follow, read);
 }
 
 /** What `useMachine()` answers: the machine's bank as `state()` answers

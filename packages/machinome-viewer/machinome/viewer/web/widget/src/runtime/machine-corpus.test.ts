@@ -30,6 +30,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bindingTable } from '../bindings';
+import { readPlaces } from '../places';
+import type { Places } from '../places';
 import type { Manifest } from '../types';
 import { readMachine } from './document';
 import { runtimeOf } from './machine';
@@ -80,6 +82,8 @@ interface CorpusRecord {
   stops?: CorpusStop[];
   signals?: CorpusOutcome[];
   refused?: { kind: string; names: string[] };
+  /** Where the framework's simulation holds each part after the step. */
+  places: Record<string, number>;
 }
 
 interface CorpusMachine {
@@ -112,6 +116,12 @@ const FLOAT = fixture.tolerance.float;
  * which it stops and with what it waits for: none. Nothing else in this
  * file skips a step. */
 const WAITING: Record<string, { from: number; waits: string }> = {};
+
+/** The one part of the corpus a page draws elsewhere than the simulation
+ * holds it: its law takes the remainder of a negative, to which the
+ * document's `%` gives the other sign. The framework's own finding, open
+ * (`workflow/warts.md`, "The framework's two meanings of `%`"). */
+const DRAWN_ELSEWHERE = 'Geared carriage.travel';
 
 /** A refusal's kind as this runtime names it: as the framework names
  * it. */
@@ -149,6 +159,12 @@ function machineOf(entry: CorpusMachine): MachineRuntime {
   const document = entry.document as unknown as Manifest;
   return runtimeOf(
     readMachine(document, url, bindingTable(document, url)));
+}
+
+function placesOf(entry: CorpusMachine): Places {
+  const url = `machine-corpus.json#${entry.name}`;
+  const document = entry.document as unknown as Manifest;
+  return readPlaces(document, url, bindingTable(document, url));
 }
 
 function exactly(found: unknown, want: unknown, where: string): void {
@@ -199,7 +215,8 @@ function sameRun(found: Run, want: CorpusRecord, where: string): void {
   });
 }
 
-function replayStep(machine: MachineRuntime, step: CorpusStep,
+function replayStep(machine: MachineRuntime, places: Places,
+                    step: CorpusStep,
                     expected: CorpusRecord,
                     snapshots: Map<string, MachineSnapshot>,
                     where: string, census = false): void {
@@ -248,14 +265,20 @@ function replayStep(machine: MachineRuntime, step: CorpusStep,
     throw new Error(`${where}: unknown script step`);
   }
   // The whole bank a snapshot carries, as the generator records it.
-  sameNumbers(machine.snapshot().bank, expected.bank, `${where} bank`);
+  const { bank } = machine.snapshot();
+  sameNumbers(bank, expected.bank, `${where} bank`);
+  for (const [part, stands] of Object.entries(expected.places)) {
+    if (where.startsWith('Geared ') && DRAWN_ELSEWHERE.endsWith(part)) continue;
+    exactly(places.at(part, bank), stands, `${where} place of ${part}`);
+  }
 }
 
 function replay(entry: CorpusMachine, census = false): void {
   const machine = machineOf(entry);
+  const places = placesOf(entry);
   const snapshots = new Map<string, MachineSnapshot>();
   entry.script.slice(0, replayed(entry)).forEach((step, index) => {
-    replayStep(machine, step, entry.requests[index], snapshots,
+    replayStep(machine, places, step, entry.requests[index], snapshots,
                `${entry.name} step ${index} ${JSON.stringify(step)}`, census);
   });
 }
@@ -269,12 +292,12 @@ describe('the corpus', () => {
   });
 
   it('is the producer\'s file, byte for byte', () => {
-    expect(CORPUS_BYTES.length).toBe(493767);
+    expect(CORPUS_BYTES.length).toBe(541019);
     expect(createHash('md5').update(CORPUS_BYTES).digest('hex'))
-      .toBe('f6942b3c83f727510179e15002f46aee');
+      .toBe('3984d0c584276a3b064f348ff6cf0881');
   });
 
-  it('carries sixty-six machines, each a version 18 document with its '
+  it('carries seventy machines, each a version 18 document with its '
      + '`machine` block and its tree, each recording every step', () => {
     expect(fixture.machines.length).toBe(70);
     for (const entry of fixture.machines) {
@@ -303,9 +326,9 @@ describe('the census', () => {
     (total, entry) => total + entry.requests.reduce(
       (sum, one) => sum + numbersIn(one), 0), 0);
 
-  it('is 375 steps and 3306 recorded numbers over 70 machines', () => {
+  it('is 375 steps and 4091 recorded numbers over 70 machines', () => {
     expect(steps).toBe(375);
-    expect(numbers).toBe(3306);
+    expect(numbers).toBe(4091);
   });
 
   it('names only machines the corpus carries as waiting, each with a '
@@ -357,6 +380,23 @@ describe('the viewer reproduces the framework\'s own corpus', () => {
   }
 });
 
+describe('the places', () => {
+  it('stand where the simulation holds the part, but one', () => {
+    const elsewhere = new Set<string>();
+    for (const entry of fixture.machines) {
+      const places = placesOf(entry);
+      entry.requests.forEach(({ bank, places: want }) => {
+        for (const [part, stands] of Object.entries(want)) {
+          if (places.at(part, bank) !== stands) {
+            elsewhere.add(`${entry.name} ${part}`);
+          }
+        }
+      });
+    }
+    expect([...elsewhere]).toEqual([DRAWN_ELSEWHERE]);
+  });
+});
+
 describe('the census, closed', () => {
   it('replayed every step and every recorded number not waiting', () => {
     let steps = 0;
@@ -379,7 +419,7 @@ describe('the census, closed', () => {
     expect(WAITING).toEqual({});
     expect(compared.machines.size).toBe(fixture.machines.length);
     expect(compared.steps).toBe(375);
-    expect(compared.numbers).toBe(3306);
+    expect(compared.numbers).toBe(4091);
   });
 });
 
@@ -437,9 +477,10 @@ describe('a named signal and the same signal by hand', () => {
 
   it('is reproduced by this runtime, both ways', () => {
     const machine = machineOf(entry);
+    const places = placesOf(entry);
     const snapshots = new Map<string, MachineSnapshot>();
     entry.script.slice(0, 24).forEach((step, index) => replayStep(
-      machine, step, entry.requests[index], snapshots,
+      machine, places, step, entry.requests[index], snapshots,
       `Calculator step ${index}`));
     machine.signal('Stroke');
     const pressed = machine.run(2);

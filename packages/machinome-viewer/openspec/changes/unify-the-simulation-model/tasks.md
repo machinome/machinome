@@ -421,7 +421,8 @@ Waits on framework phase 6 (task 6.1, the manual).
   `skills/write-the-manual/SKILL.md`: the operating guide of one machine;
   the host reference with `machine()`, its signals and what they answer,
   the speed, and every removed member with what its refusal says to write;
-  the app's hooks; the capture's `--time`; the export page's `?t=`. The
+  the app's hooks, `usePlace` among them, and `machine().place(name)`; the
+  capture's `--time`; the export page's `?t=`. The
   manual's own tests and a strict build.
 - [ ] 5.2 The decision records of design decision 13, their index entries,
   the superseded and amended records marked.

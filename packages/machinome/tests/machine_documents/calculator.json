@@ -478,6 +478,14 @@
     "plays": [],
     "rates": []
   },
+  "places": {
+    "crank_dial.turn": "crank",
+    "knob.travel": "_b0",
+    "w0.face.turn": "(36.0 * w0.digit)",
+    "w1.face.turn": "(36.0 * w1.digit)",
+    "w2.face.turn": "(36.0 * w2.digit)",
+    "w3.face.turn": "(36.0 * w3.digit)"
+  },
   "root": {
     "children": [
       {

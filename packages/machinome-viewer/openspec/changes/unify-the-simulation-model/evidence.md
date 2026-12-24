@@ -4941,3 +4941,27 @@ The viewer's Python and browser tests, in two parts at a load of 32 to 50:
 `test_a_refused_frame_stops_time_where_the_last_frame_left_it`, whose first
 frame was longer than the 0.07 s the machine has before the refusal. Alone
 it passes.
+
+## A page reads where a part stands (24 December 2026)
+
+The page's half of the framework's evidence of the same date.
+`src/places.ts` evaluates a place when it is asked for, through the pass's
+own cache of shared names, and refuses any other name by saying what to read
+or which joints are near. `usePlace` is told by the pose of a frame that
+moved a part, not by the draw and not by `onMachineChange`, which is as it
+was; React renders the component when the number it reads has changed.
+
+**Red.** `src/places.test.ts`, `app/app.test.tsx` (H8) and, in a browser,
+`tests/test_model_app.py` (B9): a component reading a blade a motor turns is
+rendered in the frames it turns in, one reading the bank in none of them, and
+neither once the motor is off. The replay of the corpus compares every place
+the framework recorded, exactly.
+
+**On the lathe**, a run of its page's machine with the mains on, the clutch
+moved, the handwheel turned and both feeds worked: the spindle, the lead
+screw, the carriage and the cross slide read as its page works them out by
+hand, but while the clutch lever is moving, where the page's own arithmetic
+is wrong, by up to 96°: it takes a motor to have turned at the last speed it
+remembers, and the speed is changing. A place there is the expression the
+part is drawn by. All 589 places read in 13 ms the first time; four readings
+in a frame while the spindle turns, 0.2 ms.

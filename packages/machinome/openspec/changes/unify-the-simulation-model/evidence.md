@@ -6027,3 +6027,37 @@ and by motor with the lever, the stitch height and the clutch moved, and a
 bobbin wound full: 1,894 events and the final state, the same to the last
 digit as the machine as it is, and no slower (131 s against 135). Neither
 project was changed.
+
+## A document says where each joint stands (24 December 2026)
+
+From the 1К62 lathe, the Vandercook press, the Lumière camera and the car,
+whose pages work out again, in TypeScript, laws the models already state in
+Python, because a page had no way to ask where a part stands
+(`machinome-viewer/workflow/warts.md`, "A page cannot read where a motor's
+part stands"). Presented to the pilot in prose and ratified the same day: in
+the page, `machine().place(name)` and `usePlace(name)`; in the document, the
+key `places`; the model writes nothing.
+
+`part_places` reads each joint's composed expression where the tree is
+already bound for publication, a motor's travel and a play's follower among
+them, so a place is the very expression the part is drawn by. They are
+written with the names the `bindings` table holds already; what only they
+share is named at its end, so no other byte of a document changes. The
+version stays 18: a document without the key is read as before.
+
+**Red**, `tests/test_part_places.py`: no document had the key. The corpus
+records where the engine holds every joint after every step, 785 places over
+70 machines and 375 steps; everything else in it is the same to the byte.
+The five pinned documents of `tests/machine_documents/` differ by the key
+alone.
+
+**What it costs.** The lathe, 589 joints: 36 KB of 2.4 MB, 5.6 KB of 223 KB
+compressed, no name added to its table.
+
+**A joint drawn elsewhere.** One place of the 785 is not the engine's: the
+carriage of the fixture `Geared`, whose law takes the remainder of a negative
+crank. The simulation poses it by Python's remainder and the document
+publishes the truncated one, which is the finding held for the pilot in
+`workflow/warts.md`, "The framework's two meanings of `%`". The page answers
+where it draws the part. The exception is named in the page's test, which
+holds it to be the only one.

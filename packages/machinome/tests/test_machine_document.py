@@ -738,7 +738,8 @@ class MachineObjectInTheDocumentTest(BaseNodeTest):
         body = published(Counter)
         keys = [key for key in body if key != 'root']
         self.assertEqual(keys, ['format', 'version', 'drivers', 'states',
-                                'instructions', 'bindings', 'machine'])
+                                'instructions', 'bindings', 'machine',
+                                'places'])
         self.assertNotIn('program', body)
         self.assertNotIn('controls', body)
 
@@ -1309,7 +1310,7 @@ class OneFormTest(BaseNodeTest):
                 self.assertLessEqual(set(document), {
                     'format', 'version', 'drivers', 'states',
                     'instructions', 'controls', 'layers', 'bindings',
-                    'machine', 'app', 'root'})
+                    'machine', 'places', 'app', 'root'})
                 self.assertEqual(list(document['machine']), self.KEYS)
                 self.assertEqual(document['machine']['clock'], 'time')
                 self.assertIn('states', document)

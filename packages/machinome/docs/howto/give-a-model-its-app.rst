@@ -175,7 +175,7 @@ near the app's root, and pass it down.
 ``useMachine()`` and ``usePlay()`` read a clocked machine and ``usePose()`` and
 ``usePlayer()`` a posed one; each refuses the app on a model of another kind,
 and ``useViewer()`` is the way to drive a running model.
-:doc:`/reference/viewer/app` lists the seven names. A model that declares
+:doc:`/reference/viewer/app` lists its names. A model that declares
 layers lets its app show one at a time, on any model, with ``useLayers()``:
 :doc:`/howto/show-a-layer`.
 

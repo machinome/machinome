@@ -111,6 +111,12 @@ def preserve(test):
     return new_test
 
 
+def before_places(document):
+    """`document` without its `places`, for a test that compares it with
+    bytes published before a document said where its joints stand."""
+    return {key: value for key, value in document.items() if key != 'places'}
+
+
 def published_document(node):
     """The document a producer assembles for `node`, its declared
     defaults bound, minus the two keys a producer owns -- the model
@@ -123,6 +129,7 @@ def published_document(node):
                                             compiled_controls,
                                             document_body, drivers_table,
                                             instructions_table,
+                                            part_places,
                                             serialize_node,
                                             symbolic_document)
     from machinome.simulation.enumeration import bind_declared_defaults
@@ -134,8 +141,9 @@ def published_document(node):
                               graph_values=True)
         drivers = drivers_table(declarations)
         events = instructions_table(instructions)
+        places = part_places(node)
     body = document_body(node, root, drivers, events, None, initial,
                          controls=compiled_controls(None, initial, machine),
-                         machine=machine)
+                         machine=machine, places=places)
     body['root'] = root
     return body

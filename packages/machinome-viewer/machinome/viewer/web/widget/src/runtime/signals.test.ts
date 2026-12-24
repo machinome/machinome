@@ -498,7 +498,7 @@ describe('a signal of zero duration', () => {
 describe('an instruction naming several drivers', () => {
   const recorded = (name: string) => corpus.machines.find(
     (one) => one.name === name) as unknown as {
-      requests: (Run & { bank: Record<string, number> })[];
+      requests: (Run & { bank: Record<string, number>; places: Record<string, number> })[];
     };
 
   it('sends a signal TO each target together, and the run lists both', () => {
@@ -508,7 +508,7 @@ describe('an instruction naming several drivers', () => {
     };
     const machine = machineOf(document);
     machine.signal('Both');
-    const { bank, ...want } = recorded('Product').requests[2];
+    const { bank, places: _, ...want } = recorded('Product').requests[2];
     const ran = machine.run(1);
     expect(ran).toEqual(want);
     expect(ran.signals.map((one) => one.input)).toEqual(['a', 'b']);
@@ -522,7 +522,7 @@ describe('an instruction naming several drivers', () => {
     };
     const machine = machineOf(document);
     machine.signal('Push');
-    const { bank, ...want } = recorded('Soroban').requests[2];
+    const { bank, places: _, ...want } = recorded('Soroban').requests[2];
     expect(machine.run(1)).toEqual(want);
     expect(machine.snapshot().bank).toEqual(bank);
   });

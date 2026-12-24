@@ -23,7 +23,7 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import * as helper from './index';
-import { Viewport, useMachine, useViewer } from './index';
+import { Viewport, useMachine, usePlace, useViewer } from './index';
 import { start } from './start';
 
 interface FakeLayer { readonly key: string; readonly label: string }
@@ -49,7 +49,14 @@ interface FakeHost {
     viewer: any;
     refuse: ReturnType<typeof vi.fn>;
     end: ReturnType<typeof vi.fn>;
+    follow(listener: () => void): () => void;
   };
+  /** Stand each part elsewhere, telling nobody. */
+  stand(places: Record<string, number>): void;
+  /** What the viewer tells the app it hosts after a frame in which a part
+   * can have moved. */
+  moved(): void;
+  followers(): number;
   /** Replace the bank the fake machine answers, without notifying. */
   set(bank: Record<string, number>): void;
   /** Replace the declared layers, as a republish does: a shown layer the
@@ -119,7 +126,16 @@ function fakeHost(): FakeHost {
     signals.push(sent);
     return answer;
   });
-  const machine = { state, signal };
+  let places: Record<string, number> = { 'arm.turn': 0, 'wheel.turn': 0 };
+  const place = (name: string): number => {
+    if (!(name in places)) {
+      throw new Error(`machine().place('${name}'): this machine has no joint `
+                      + `'${name}'; near it: 'arm.turn'.`);
+    }
+    return places[name];
+  };
+  const followers = new Set<() => void>();
+  const machine = { state, signal, place };
   let layers: readonly FakeLayer[] = Object.freeze([
     Object.freeze({ key: 'electrical', label: 'Electrical path' }),
     Object.freeze({ key: 'mechanical', label: 'Rotor stepping' }),
@@ -172,7 +188,16 @@ function fakeHost(): FakeHost {
   const viewport = document.createElement('div');
   viewport.className = 'machinome-viewport';
   return {
-    host: { contract: 1, element, viewport, viewer, refuse: vi.fn(), end },
+    host: {
+      contract: 1, element, viewport, viewer, refuse: vi.fn(), end,
+      follow(listener) {
+        followers.add(listener);
+        return () => { followers.delete(listener); };
+      },
+    },
+    stand(next) { places = { ...places, ...next }; },
+    moved() { for (const listener of [...followers]) listener(); },
+    followers: () => followers.size,
     set(next) { bank = next; },
     setLayers(next) {
       layers = next;
@@ -279,6 +304,100 @@ describe('H1: useMachine re-renders on a notification, and only then changes', (
     disposers.splice(0);
     expect(fake.listeners(), 'unmounting unsubscribes').toBe(0);
     expect(fake.host.element.children).toHaveLength(0);
+  });
+});
+
+describe('H8: usePlace reads where a part stands, and renders when it moves', () => {
+  /** An app reading one part, counting its renders. */
+  function reading(name: string): { App: () => JSX.Element; seen: number[] } {
+    const seen: number[] = [];
+    return {
+      seen,
+      App() {
+        const at = usePlace(name);
+        seen.push(at);
+        return <div><Viewport /><output>{at}</output></div>;
+      },
+    };
+  }
+
+  it('H8: a frame that moves the part renders once, one that moves another does not', async () => {
+    const fake = fakeHost();
+    fake.stand({ 'arm.turn': 10 });
+    const { App, seen } = reading('arm.turn');
+    const dispose = show(App, fake);
+    await settle();
+    expect(seen).toEqual([10]);
+    fake.stand({ 'arm.turn': 12.5 });
+    fake.moved();
+    await settle();
+    expect(seen).toEqual([10, 12.5]);
+    expect(fake.host.element.querySelector('output')!.textContent).toBe('12.5');
+    fake.stand({ 'wheel.turn': 90 });
+    fake.moved();
+    fake.notify();
+    await settle();
+    expect(seen, 'the arm stood still').toEqual([10, 12.5]);
+    dispose();
+    disposers.splice(0);
+    expect(fake.followers(), 'unmounting unsubscribes').toBe(0);
+  });
+
+  it('H8: a part moved between the first render and the subscription is not lost', async () => {
+    const fake = fakeHost();
+    const { App, seen } = reading('arm.turn');
+    function Late() {
+      const shown = App();
+      if (seen.length === 1) fake.stand({ 'arm.turn': 3 });
+      return shown;
+    }
+    show(Late, fake);
+    await settle();
+    expect(seen[seen.length - 1]).toBe(3);
+  });
+
+  it('H8: another name reads the other part', async () => {
+    const fake = fakeHost();
+    fake.stand({ 'arm.turn': 1, 'wheel.turn': 2 });
+    let choose = (_name: string): void => undefined;
+    function App() {
+      const [name, setName] = useState('arm.turn');
+      choose = setName;
+      return <div><Viewport /><output>{usePlace(name)}</output></div>;
+    }
+    show(App, fake);
+    flushSync(() => choose('wheel.turn'));
+    expect(fake.host.element.querySelector('output')!.textContent).toBe('2');
+  });
+
+  it('H8: a name that is no joint refuses the app, naming the ones near it', () => {
+    const fake = fakeHost();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    show(reading('arm').App, fake);
+    expect(fake.host.refuse).toHaveBeenCalledTimes(1);
+    expect(fake.host.refuse.mock.calls[0][0]).toContain(
+      "this machine has no joint 'arm'; near it: 'arm.turn'");
+  });
+
+  it('H8: with useMachine beside it, a frame that moves both renders once', async () => {
+    const fake = fakeHost();
+    let renders = 0;
+    function App() {
+      const at = usePlace('arm.turn');
+      const { bank } = useMachine();
+      renders += 1;
+      return <div><Viewport /><output>{at + bank.shoulder}</output></div>;
+    }
+    show(App, fake);
+    await settle();
+    const before = renders;
+    fake.stand({ 'arm.turn': 5 });
+    fake.set({ shoulder: 1, elbow: 0, wrist: 0, time: 1 });
+    fake.notify();
+    fake.moved();
+    await settle();
+    expect(renders).toBe(before + 1);
+    expect(fake.host.element.querySelector('output')!.textContent).toBe('6');
   });
 });
 

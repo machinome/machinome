@@ -22,8 +22,9 @@ they bend; the ``drivers`` and ``states`` tables, which publish each
 qualified id's declared metadata (``range`` presentation only, never a
 clamp); the ``instructions`` table, what the machine can be TOLD; the
 ``bindings`` table (ADR-080), each subexpression that repeats across the
-document published once, named, and referenced in place; and the
-``machine`` object, what compile time decided about the machine. A
+document published once, named, and referenced in place; the ``machine``
+object, what compile time decided about the machine; and the ``places``
+table, where each joint coordinate of the tree stands. A
 consumer that cannot read this version refuses the document by name and
 renders nothing.
 """
@@ -308,7 +309,28 @@ def _collect_machine_slots(machine, slots):
             slots.append(_Slot(switch, 'level'))
 
 
-def bind_document(root, driver_ids, machine=None):
+def part_places(node):
+    """``{qualified id: place}`` for every joint coordinate of ``node``'s
+    tree, by the name the model gives the part (``carriage.travel``).
+
+    Called inside ``symbolic_document``, once the tree is serialized, so a
+    place is the expression over the bank its part is drawn at, a motor's
+    part and a play's follower among them, in the coordinate's own unit;
+    or a number, where nothing moves the part. A joint nothing gives a
+    value to stands nowhere, and is left out.
+    """
+    from machinome.motion.ports import get_coordinate
+    from machinome.simulation.solving import qualified_coordinates
+
+    found = {}
+    for identifier, (owner, name) in qualified_coordinates(node).items():
+        place = get_coordinate(owner, name)._value
+        if place is not None:
+            found[identifier] = place
+    return found
+
+
+def bind_document(root, driver_ids, machine=None, places=None):
     """Publish each subexpression that repeats across ``root``'s operation
     and flexible ``params`` expressions, and the turns of its figures'
     bones, once, named, and rewrite every occurrence to reference it in
@@ -325,6 +347,12 @@ def bind_document(root, driver_ids, machine=None):
     pose expression that displays it is published once and nothing
     anywhere carries producer-local ``let(...)`` syntax.
 
+    ``places``, when given, is the ``places`` table, rewritten in place
+    AFTER all of those: a place is nearly always a subexpression one of
+    them holds, so it is written with the names they already share, what
+    only places share is named at the table's end, and nothing else of the
+    document is another text for its being there.
+
     Returns the ordered ``bindings`` list: ``[]`` when nothing in the tree
     repeats, in which case ``root`` is left untouched and the caller omits
     the ``bindings`` key entirely, publishing the byte-identical document
@@ -334,9 +362,11 @@ def bind_document(root, driver_ids, machine=None):
     _collect_slots(root, slots)
     if machine is not None:
         _collect_machine_slots(machine, slots)
-    expressions = [slot.get() for slot in slots]
-    rewritten, bindings, _warnings = bind_expressions(expressions, driver_ids)
-    for slot, text in zip(slots, rewritten):
+    after = [_Slot(places, part) for part in places or ()]
+    rewritten, bindings, _warnings = bind_expressions(
+        [slot.get() for slot in slots], driver_ids,
+        [slot.get() for slot in after])
+    for slot, text in zip(slots + after, rewritten):
         slot.set(text)
     return bindings
 
@@ -398,7 +428,8 @@ def _refuse_an_uncompiled_machine(node, machine):
 
 
 def document_body(node, root, drivers, instructions, program=None,
-                  initial=None, controls=None, machine=None, app=None):
+                  initial=None, controls=None, machine=None, app=None,
+                  places=None):
     """Everything a published document carries except the two keys a
     producer owns -- the model paths it resolves in ``root``, and
     ``pieces``.
@@ -441,6 +472,12 @@ def document_body(node, root, drivers, instructions, program=None,
     bytes it published before layers existed; they move no version, a
     consumer that ignores them drawing the whole machine.
 
+    ``places`` is what ``part_places`` found, published after ``machine``
+    and ADDITIVELY: the key is absent when no joint of the tree stands
+    anywhere, and from a producer that gives none, the capture of one
+    instant. It moves no version, a consumer that ignores it drawing the
+    whole machine.
+
     ``app`` is the record of the model's own app (OpenSpec change
     ``declare-a-models-app``): ``{'script', 'stylesheet'?}`` naming the
     files bundled beside the document, or ``{'refusal'}``. It is the
@@ -457,7 +494,7 @@ def document_body(node, root, drivers, instructions, program=None,
     block = machine_block(machine, initial)
     states = states_table(machine.states)
     identifiers = set(drivers) | set(states) | machine.published_names()
-    bindings = bind_document(root, sorted(identifiers), block)
+    bindings = bind_document(root, sorted(identifiers), block, places)
     body = {
         'format': DOCUMENT_FORMAT,
         'version': DOCUMENT_VERSION,
@@ -472,6 +509,8 @@ def document_body(node, root, drivers, instructions, program=None,
     if bindings:
         body['bindings'] = bindings
     body['machine'] = block
+    if places:
+        body['places'] = places
     if app is not None:
         body['app'] = app
     return body

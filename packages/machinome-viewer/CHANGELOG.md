@@ -5,6 +5,17 @@ it carries release together and share one version.
 
 ## Unreleased
 
+- A page reads where a part stands. `machine().place(name)` answers the
+  place of the part a joint moves, in degrees or millimetres, by the name
+  the model gives the joint, `carriage.travel`, whatever places the part: a
+  law, a gear after a motor, a play, a mate. In an app, `usePlace(name)`
+  answers the same number and renders the component again in each frame the
+  part moves in, and in no other, a frame in which only a motor turns
+  included; `onMachineChange` stays silent in such a frame, as before. Any
+  other name is refused, naming the joints near it, and an input or a state
+  naming `state()`. The places are the document's own `places`, which a
+  model exported before does not hold: a page that asks says to export it
+  again. Viewer API 39; document version 18 (`unify-the-simulation-model`).
 - The viewer draws figures: a person, or another body, shown beside a
   machine and bent by the bones of its Blender file. A node with `bones` is
   a figure, and each part directly under it that names a `skin` file bends

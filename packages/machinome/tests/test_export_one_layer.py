@@ -898,6 +898,16 @@ class DocumentTest(TestCase):
             expanded(self.cut['machine'], self.cut['bindings']),
             expanded(self.whole['machine'], self.whole['bindings']))
 
+    def test_d3_every_joint_of_the_machine_stands_somewhere_in_a_cut(self):
+        whole, cut = whole_rig()[0], cut_rig()[0]
+        self.assertTrue(whole['places'])
+        self.assertEqual(list(cut['places']), list(whole['places']))
+        self.assertEqual(expanded(cut['places'], cut.get('bindings', [])),
+                         expanded(whole['places'], whole.get('bindings', [])))
+        # A model whose parts have no joint has none, cut or whole.
+        self.assertNotIn('places', self.whole)
+        self.assertNotIn('places', self.cut)
+
     def test_d4_pieces_and_files_are_the_kept_parts_only(self):
         whole_root = self.whole['root']
         counts = {}

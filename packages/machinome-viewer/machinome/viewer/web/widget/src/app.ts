@@ -54,6 +54,11 @@ export interface AppHost {
    * answered `answer`: what the helper's player stops with. Not a member
    * of the handle, and nothing an app writes. */
   end(answer: Promise<unknown>): void;
+  /** Call `listener` after each frame or operation in which a part can
+   * have moved, a motor's alone among them, until the answer is called:
+   * what the helper's `usePlace` reads again on. Not a member of the
+   * handle, and nothing an app writes. */
+  follow(listener: () => void): () => void;
 }
 
 /** How an element is put into the document: in a page, appended, which
@@ -74,6 +79,9 @@ export interface AppRequest {
   /** The viewer's end of a signal where it stands, handed to the app's
    * host. */
   end?: (answer: Promise<never>) => void;
+  /** The viewer's telling of every frame a part can have moved in, handed
+   * to the app's host. */
+  follow?: (listener: () => void) => () => void;
 }
 
 /** One app in one mount. */
@@ -293,6 +301,8 @@ export function mountAppWith(attach: Attach, request: AppRequest): ShownApp {
       viewer,
       refuse: (sentence: string) => refuse(String(sentence)),
       end: (answer: Promise<unknown>) => request.end?.(answer as Promise<never>),
+      follow: (listener: () => void) =>
+        request.follow?.(listener) ?? (() => undefined),
     };
     let returned: unknown;
     try {

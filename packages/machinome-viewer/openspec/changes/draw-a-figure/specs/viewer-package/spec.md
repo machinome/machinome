@@ -154,8 +154,8 @@ fail as a model file that cannot be read does, naming the file.
 The viewer SHALL read documents of version 18, the one document form with
 figures, and SHALL refuse every other version by name, version 17 included,
 saying to export the model again. The document versions it declares SHALL be 18
-alone and its API version SHALL be 38: version 38 is the drawing of figures. A
-document of version 18 without a figure SHALL be drawn as the same document of
+alone and its API version SHALL be 38 or a later one: version 38 is the
+drawing of figures. A document of version 18 without a figure SHALL be drawn as the same document of
 version 17 was by the version before.
 
 A picture the package takes of a model with a figure SHALL hold the figure

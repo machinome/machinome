@@ -31,12 +31,13 @@ The helper
 ==========
 
 An app imports its own files, ``react``, ``react-dom`` and the helper
-``@machinome/viewer/app``, which offers seven names:
+``@machinome/viewer/app``, which offers eight names:
 
 .. code-block:: tsx
 
    import {
-     Viewport, useLayers, useMachine, usePlay, usePlayer, usePose, useViewer,
+     Viewport, useLayers, useMachine, usePlace, usePlay, usePlayer, usePose,
+     useViewer,
    } from '@machinome/viewer/app';
 
 .. js:function:: Viewport({className, style})
@@ -61,6 +62,16 @@ An app imports its own files, ``react``, ``react-dom`` and the helper
    drawing, a republished document. Between two changes it gets the same object
    again. On a model that is not a clocked machine it refuses the app: *this
    model is not a clocked machine; useMachine() reads a clocked machine's bank*.
+
+.. js:function:: usePlace(name)
+
+   Return where the part a joint moves stands, as
+   :js:meth:`MachineHandle.place` answers it: ``usePlace('spindle.turn')``.
+
+   The component re-renders each time the part moves, whatever moves it, a
+   motor included, and never while it stands still. A component that shows
+   one part's place is best a small one, so that nothing beside it renders at
+   every frame.
 
 .. js:function:: usePlay()
 

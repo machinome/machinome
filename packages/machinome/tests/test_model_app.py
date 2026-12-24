@@ -48,6 +48,7 @@ from pathlib import Path
 from unittest import TestCase, skipIf, skipUnless
 from unittest.mock import patch
 
+from tests.base import before_places
 from tests.brep_engine_absent import run_machinome
 
 TESTS = Path(__file__).resolve().parent
@@ -535,7 +536,10 @@ class NoAppTest(_Scratch):
                 reference=f'{CALCULATOR_FILE}:Calculator')
         self.assertEqual(outcome, BuildOutcome.CURRENT)
         self.assertNotIn('app', self.document())
-        self.assertEqual(normalized_sha256(self.published()), P4_SHA256)
+        # Recorded before a document said where its joints stand.
+        document = before_places(json.loads(self.published()))
+        self.assertEqual(normalized_sha256(json.dumps(document).encode()),
+                         P4_SHA256)
 
 
 # -- R: refusals are recorded, not substituted --------------------------------

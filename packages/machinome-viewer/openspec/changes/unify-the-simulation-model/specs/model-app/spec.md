@@ -46,6 +46,37 @@ no machine for what its tree declares.
   `State`
 - **THEN** it answers the bank of its drivers and the app is not refused
 
+### Requirement: An app reads where a part stands
+
+The helper's hook `usePlace(name)` SHALL answer, on every machine, where the
+part a joint moves stands, as the machine's handle answers it from
+`place(name)`. It SHALL render the component again in each frame or after
+each operation that leaves the part standing elsewhere, whatever moved it, a
+motor's rate alone among them, once however many joints the component reads,
+and SHALL NOT render it for one that leaves the part where it stood. A part
+moved between the component's first render and its subscription SHALL NOT be
+lost, and a republish SHALL give the place the new document says. A name the
+handle refuses SHALL refuse the app with the handle's own message.
+
+#### Scenario: A blade a motor turns
+
+- **WHEN** a component reads the turn of a blade a motor turns, and another
+  reads the machine's bank
+- **THEN** the first is rendered in each frame the blade turns in, with where
+  it stands, and the second in none of them
+
+#### Scenario: A part that stands still
+
+- **WHEN** the motor is switched off
+- **THEN** the component reading the blade is not rendered again
+
+#### Scenario: A name that is no joint
+
+- **WHEN** an app reads `usePlace('arm')` on a model whose joint is
+  `arm.turn`
+- **THEN** the app is refused in its place, the notice naming `arm` and
+  `arm.turn`
+
 ## MODIFIED Requirements
 
 ### Requirement: A model's own app takes the place of the automatic panel
@@ -104,7 +135,8 @@ viewer SHALL provide a small React helper, imported by an app as
 `useViewer()`, answering the handle; `useLayers()`, answering the
 document's layers and the one shown; `useMachine()`, answering the
 machine's bank, which re-renders the app after every change of it, whoever
-made it, and which SHALL NOT answer the layers; and `usePlayer()`, which
+made it, and which SHALL NOT answer the layers; `usePlace(name)`, answering
+where a part stands; and `usePlayer()`, which
 plays a declared instruction as a named signal, as the panel's button does,
 its refusal answered as the machine's own error, and stops the one it
 plays. Every hook SHALL work on every machine and SHALL refuse no model for

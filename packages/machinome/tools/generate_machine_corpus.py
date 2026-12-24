@@ -70,14 +70,15 @@ sys.path.insert(0, ROOT)
 from machinome.core.expressions import parse  # noqa: E402
 from machinome.core.serializer import (  # noqa: E402
     compiled_machine, document_body, drivers_table, instructions_table,
-    serialize_node, symbolic_document,
+    part_places, serialize_node, symbolic_document,
 )
 from machinome.expression_graph import GraphValue, postorder  # noqa: E402
-from machinome.motion.ports import CLOCK_NAME  # noqa: E402
+from machinome.motion.ports import CLOCK_NAME, get_coordinate  # noqa: E402
 from machinome.simulation import Sim  # noqa: E402
 from machinome.simulation.enumeration import (  # noqa: E402
     bind_declared_defaults,
 )
+from machinome.simulation.solving import qualified_coordinates  # noqa: E402
 
 #: Where the corpus machines live. Each is a class of one of these
 #: modules, addressed by class name.
@@ -94,7 +95,7 @@ MODULES = ('calculator', 'clearing', 'counter', 'decorative', 'degree_two',
 #: signal of zero duration on one. `pieces` is left out: the meshes are
 #: what the geometry tests cover.
 DOCUMENT_KEYS = ('format', 'version', 'drivers', 'states', 'instructions',
-                 'bindings', 'machine')
+                 'bindings', 'machine', 'places')
 
 #: What a tree's node entry carries that is not the machine's: the
 #: model's artifact path, which the producer resolves, and its mtime,
@@ -793,8 +794,9 @@ def document_of(name):
                               graph_values=True)
         drivers = drivers_table(declarations)
         events = instructions_table(instructions)
+        places = part_places(node)
     body = document_body(node, root, drivers, events, None, bank,
-                         machine=machine)
+                         machine=machine, places=places)
     document = {key: body[key] for key in DOCUMENT_KEYS if key in body}
     document['root'] = tree_of(root)
     return document
@@ -819,8 +821,20 @@ def run_machine(entry):
     snapshots = {}
     found = []
     for step in entry['script']:
-        found.append(apply_step(sim, step, snapshots))
+        record = apply_step(sim, step, snapshots)
+        record['places'] = standing(sim)
+        found.append(record)
     return found
+
+
+def standing(sim):
+    """Where the simulation holds each part after the step, by the name
+    the document's own `places` gives it: what a second runtime must read
+    there, over the bank recorded beside it."""
+    return {part: float(get_coordinate(node, name).value)
+            for part, (node, name)
+            in qualified_coordinates(sim.node).items()
+            if get_coordinate(node, name)._value is not None}
 
 
 def apply_step(sim, step, snapshots):

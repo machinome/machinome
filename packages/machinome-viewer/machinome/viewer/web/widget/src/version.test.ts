@@ -231,8 +231,14 @@ describe('API_VERSION', () => {
   // machine that bend by their bones. No member, option or hook is added;
   // a host that means to show people reads the number before mounting. The
   // document list moves with it, to 18 alone.
-  it('declares the drawing of figures as API 38', () => {
-    expect(API_VERSION).toBe(38);
+  it('declares the drawing of figures as API 38 or later', () => {
+    expect(API_VERSION).toBeGreaterThanOrEqual(38);
+  });
+
+  // API 39 (OpenSpec `unify-the-simulation-model`): `machine().place(name)`,
+  // where a part stands by the name the model gives its joint.
+  it('declares the reading of a part\'s place as API 39', () => {
+    expect(API_VERSION).toBe(39);
   });
 });
 

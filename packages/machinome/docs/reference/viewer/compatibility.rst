@@ -83,7 +83,10 @@ format 17. API 38 reads format 18, in which a figure carries ``bones`` and
 its parts a ``skin``: the viewer draws each part bent by the bones as they
 are turned, lit as its Blender file is, and answers for it as for any part
 (:ref:`blend-figure`). It reads format 18 alone, and older readers refuse
-it.
+it. API 39 adds ``machine().place(name)``, where the part a joint moves
+stands, read from a document's ``places``. The field is additive within
+format 18: a document exported before it is drawn as before, and a page that
+asks it for a place is told to export the model again.
 :doc:`/project/status` records publication state.
 
 Document capabilities

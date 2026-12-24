@@ -21,6 +21,11 @@ B8 (OpenSpec `give-an-app-hooks-for-any-model`, design Decision 9) shows the
 app of a machine with no `State`: `tests/fixtures/posed-app/`'s, bundled into a temporary
 copy of `tests/fixtures/marked/`, whose document the test gives an
 instruction and two layers.
+
+B9 (OpenSpec `unify-the-simulation-model`, "An app reads where a part
+stands") shows the app of a motor: `tests/fixtures/spinner-app/`'s, bundled
+into a temporary copy of `tests/fixtures/spinner/`, whose document the test
+gives its blades' places.
 """
 
 import io
@@ -35,7 +40,7 @@ from pathlib import Path
 from unittest import TestCase
 
 from tests.support import (
-    CALCULATOR, FIXTURES, MARKED, needs_bundle, needs_playwright,
+    CALCULATOR, FIXTURES, MARKED, SPINNER, needs_bundle, needs_playwright,
     serve_directory,
 )
 from machinome.viewer.web.bundle import bundle_path, index_path
@@ -52,6 +57,7 @@ except ImportError:  # pragma: no cover - the bench has Pillow
 
 APP_FIXTURE = FIXTURES / 'calculator-app'
 POSED_APP_FIXTURE = FIXTURES / 'posed-app'
+SPINNER_APP_FIXTURE = FIXTURES / 'spinner-app'
 DIGITS = ('w0.digit', 'w1.digit', 'w2.digit', 'w3.digit')
 CHROMIUM_ARGS = ['--no-sandbox', '--disable-gpu', '--use-angle=swiftshader']
 
@@ -430,6 +436,77 @@ class NoStateAppTest(_Browser):
               .getAttribute('aria-pressed') === 'true'""")
             self.assertEqual(self.pressed(page),
                              {'': 'true', 'dial': 'false', 'plate': 'false'})
+            self.assertEqual(page.locator('.machinome-app-refusal').count(), 0)
+        self.assertEqual(self.errors, [])
+
+
+@needs_bundle
+@needs_playwright
+class PlaceTest(_Browser):
+    """B9: a component follows a blade a motor turns, frame by frame,
+    while one that reads the bank is not rendered at all."""
+
+    def setUp(self):
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tempdir.cleanup)
+        base = Path(self.tempdir.name)
+        self.project = base / 'project'
+        shutil.copytree(SPINNER_APP_FIXTURE, self.project)
+        self.build = base / 'build'
+        shutil.copytree(SPINNER, self.build)
+        path = self.build / 'manifest.json'
+        document = json.loads(path.read_text())
+        document['places'] = {
+            rate['coordinate']: rate['travel']
+            for rate in document['machine']['rates']}
+        path.write_text(json.dumps(document))
+        self.record = bundle_into(self.project, self.build, 'manifest.json')
+        self.errors = []
+
+    def reading(self, page):
+        return page.evaluate("""() => {
+          const of = (name) => {
+            const { textContent, dataset } = document.querySelector(name);
+            return [Number(textContent), Number(dataset.renders)];
+          };
+          const machine = window.viewer.machine();
+          return { blade: of('.spinner-app-blade'), on: of('.spinner-app-switch'),
+                   stands: machine.place('b0.turn'), time: machine.state().time };
+        }""")
+
+    def test_b9_an_app_follows_a_part_a_motor_turns(self):
+        self.harness()
+        base = self.serve_static()
+        with self.browsing() as page:
+            page.goto(f'{base}/harness.html')
+            page.evaluate("""async () => {
+              window.viewer = await MachinomeViewer.mount(
+                document.getElementById('host'), 'manifest.json', {});
+            }""")
+            page.wait_for_selector('.spinner-app-blade')
+            before = self.reading(page)
+            page.wait_for_function(
+                "(from) => window.viewer.machine().state().time > from + 1",
+                arg=before['time'])
+            after = self.reading(page)
+            # A turn a second, read as it is drawn.
+            for one in (before, after):
+                self.assertAlmostEqual(one['stands'], 360 * one['time'], places=6)
+                self.assertEqual(one['blade'][0], one['stands'])
+            self.assertGreater(after['blade'][1], before['blade'][1] + 3)
+            self.assertEqual(after['on'], before['on'])
+            # Switched off, it stands, and nothing renders it again.
+            page.evaluate("""() => { void window.viewer.machine().signal(
+              'on', {to: 0, duration: 0}); }""")
+            page.wait_for_function("""() => document.querySelector(
+              '.spinner-app-switch').textContent === '0'""")
+            stopped = self.reading(page)
+            page.wait_for_function(
+                "(from) => window.viewer.machine().state().time > from + 0.5",
+                arg=stopped['time'])
+            still = self.reading(page)
+            self.assertEqual(still['blade'], stopped['blade'])
+            self.assertEqual(still['stands'], stopped['stands'])
             self.assertEqual(page.locator('.machinome-app-refusal').count(), 0)
         self.assertEqual(self.errors, [])
 

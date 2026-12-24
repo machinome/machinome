@@ -229,8 +229,8 @@ class ViewerMountApiTest(TestCase):
         self.assertEqual(result['bundle'], api_version())
         self.assertEqual(result['bundle'], result['handle'])
         # API 36 is the one machine (OpenSpec `unify-the-simulation-model`);
-        # API 38, the drawing of figures.
-        self.assertEqual(result['bundle'], 38)
+        # API 38, the drawing of figures; API 39, `machine().place(name)`.
+        self.assertEqual(result['bundle'], 39)
         # And every document has its machine.
         self.assertTrue(result['machine'])
 

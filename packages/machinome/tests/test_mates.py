@@ -38,7 +38,7 @@ from machinome.node.frames import Frame
 from machinome.parameters import Angle, Length
 from machinome.units.label import Label
 
-from .base import BaseNodeTest
+from .base import BaseNodeTest, before_places
 
 
 def fixtures():
@@ -1275,8 +1275,9 @@ class DocumentTest(BaseNodeTest):
         with open(os.path.join(BASE_DOCUMENTS, 'mate_free_arm.json')) as base:
             expected = base.read()
 
-        self.assertEqual(json.dumps(published(Arm()), indent=2) + '\n',
-                         expected)
+        self.assertEqual(
+            json.dumps(before_places(published(Arm())), indent=2) + '\n',
+            expected)
 
     def test_a_mated_machine_needs_no_newer_consumer(self):
         from .joint_project.arm import Arm
@@ -1497,7 +1498,8 @@ class StatedLineDocumentTest(BaseNodeTest):
                 with open(os.path.join(BASE_DOCUMENTS, filename)) as base:
                     expected = base.read()
                 self.assertEqual(
-                    json.dumps(published(cls()), indent=2) + '\n', expected)
+                    json.dumps(before_places(published(cls())), indent=2)
+                    + '\n', expected)
 
     def test_a_stated_line_needs_no_newer_consumer(self):
         mated = published(line_fixtures().VerbatimShoulderMachine())

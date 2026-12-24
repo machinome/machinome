@@ -326,7 +326,7 @@ class CalculatorInABrowserTest(TestCase):
         self.assertEqual(mounted['identity'],
                          self.document['machine']['identity'])
         self.assertEqual(mounted['clock'], 'time')
-        self.assertEqual(result['apiVersion'], 38)
+        self.assertEqual(result['apiVersion'], 39)
         # The bank's id order is DERIVED: drivers, then states, then the
         # clock.
         self.assertEqual(mounted['order'],
@@ -776,7 +776,7 @@ class InstructionPlayedInABrowserTest(TestCase):
               f'{result["wall"]:.2f} s ({fps:.1f} fps), per-frame run and pose '
               f'median {median:.2f} ms, worst {costs[-1]:.2f} ms')
         self.assertTrue(result['moved'], 'the model did not move on screen')
-        self.assertEqual(result['apiVersion'], 38)
+        self.assertEqual(result['apiVersion'], 39)
 
         self.assertTrue(
             (SHOTS / 'panel-instruction-mid-stroke.png').is_file())
