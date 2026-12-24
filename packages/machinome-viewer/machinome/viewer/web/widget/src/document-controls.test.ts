@@ -119,6 +119,23 @@ describe('assertRenderable on a document carrying controls', () => {
       .toThrow(/rotate crank/);
   });
 
+  it('reads a part whose law jumps a whole turn where the machine rests', () => {
+    // `(-rotation) % 1` of a turn, as the framework publishes it: at rest it
+    // stands at zero, and the least turn forward puts it just under 360. The
+    // other way it moves by the published ratio, which is what is asked.
+    const document = crankWith('rotate crank', { per_unit: -360 });
+    const joint = document.root.children!.find((one) => one.name === 'crank')!;
+    const turned = '((-rotation * 360) % 360)';
+    joint.operations[1][1] = `(${turned} + (360 * (${turned} < 0)))`;
+    const { controls } = assertRenderable(document, '/m.json');
+    expect(controls.find((one) => one.name === 'rotate crank')!.perUnit)
+      .toBe(-360);
+    const wrong = structuredClone(document) as Manifest & Record<string, any>;
+    wrong.controls['rotate crank'].per_unit = 360;
+    expect(() => assertRenderable(wrong, '/m.json'))
+      .toThrow(/not the complete placement of "crank\.turn"/);
+  });
+
   it('refuses the table before the tree is walked for driver ids', () => {
     // A document that is wrong in BOTH ways: the controls refusal is the
     // one that fires, because the table is read before the walk.

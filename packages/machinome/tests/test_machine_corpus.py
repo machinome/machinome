@@ -541,7 +541,7 @@ class SignalInventoryTest(TestCase):
                                    'LiftedLever', 'SeatedByTwo',
                                    'SummedSlide', 'LimitedByTwo',
                                    'LimitedByProduct', 'Carriage',
-                                   *AT_ONE_INSTANT))
+                                   'TurnedBack', *AT_ONE_INSTANT))
 
     def test_an_event_landed_in_the_clock(self):
         self.assertIn('an event landed in the clock',
@@ -612,7 +612,8 @@ class MemoryInventoryTest(TestCase):
 
     def test_a_motor_nothing_reads(self):
         self.assertIn('a motor nothing reads',
-                      self.missing('SwitchMotor', 'Flywheel', 'TwoMotors'))
+                      self.missing('SwitchMotor', 'Flywheel', 'TwoMotors',
+                                   'TurnedBack'))
 
     def test_a_motor_an_event_reads(self):
         self.assertIn('a motor an event reads',
@@ -652,11 +653,11 @@ class MemoryInventoryTest(TestCase):
 
     def test_a_rate_gliding_through_zero(self):
         self.assertIn('a rate gliding through zero',
-                      self.missing('ReversibleEngine'))
+                      self.missing('ReversibleEngine', 'TurnedBack'))
 
     def test_a_position_and_a_rate_on_one_relation(self):
         self.assertIn('a position and a rate on one relation',
-                      self.missing('MarbleCrank'))
+                      self.missing('MarbleCrank', 'TurnedBack'))
 
     def test_a_stop_on_a_repeated_part(self):
         self.assertIn('a signal halted at a stop on a repeated part',

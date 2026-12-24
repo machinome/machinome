@@ -391,10 +391,10 @@ class PublishedRemainderTest(BaseNodeTest):
         import struct
 
         from machinome.core.expressions import parse
-        from machinome.expression_graph import GraphValue, symbol
-        from machinome.simulation.executor import _floored_remainder
+        from machinome.expression_graph import (GraphValue, as_node,
+                                                floored_remainders, symbol)
 
-        graph = _floored_remainder(symbol('a') % symbol('b'))
+        graph, = floored_remainders([as_node(symbol('a') % symbol('b'))])
         rendered = parse(str(GraphValue(graph)))
 
         def desugared(a, b):
@@ -440,18 +440,31 @@ class PublishedRemainderTest(BaseNodeTest):
         `%` is `fmod`, so a published graph already says what the clip
         computed; desugaring one would make the document disagree with
         the framework."""
-        from machinome.simulation.executor import _floored_remainder
-        from machinome.expression_graph import GraphValue, symbol
         from .machine_project.units import JumpsOnly
 
         published = _written(compiled(JumpsOnly).published({}))
         self.assertIn('%', published['commits'][0]['law'][0])
         self.assertNotIn('%', published['commits'][0]['at']['level'])
-        # The rewrite is a function of a LAW graph and is applied
-        # nowhere else: nothing but `_published_law` calls it.
-        self.assertIsNot(_floored_remainder(symbol('a') % symbol('b')),
-                         None)
-        del GraphValue
+
+    def test_a_number_that_divides_is_written_short(self):
+        from machinome.expression_graph import (GraphValue, as_node,
+                                                floored_remainders, symbol)
+
+        for divisor in (360, -4, 7.5, -0.1):
+            graph, = floored_remainders([as_node(symbol('a') % divisor)])
+            written = str(GraphValue(graph))
+            self.assertNotIn('!=', written)
+            for a in (0.0, 30.0, -30.0, 359.999, -360.0, -407.3, 1e-9,
+                      -1e-9, 1e12 + 0.5, -1e12 - 0.5):
+                self.assertEqual(evaluated(written, {'a': a}), a % divisor,
+                                 (a, divisor))
+
+    def test_a_graph_without_a_remainder_is_itself(self):
+        from machinome.expression_graph import (as_node, floored_remainders,
+                                                symbol)
+
+        node = as_node(3 * symbol('a') + 1)
+        self.assertIs(floored_remainders([node])[0], node)
 
     def test_an_event_level_cannot_carry_a_remainder_at_all(self):
         """`%` IS a jump, and an `at` admits exactly one jump node which

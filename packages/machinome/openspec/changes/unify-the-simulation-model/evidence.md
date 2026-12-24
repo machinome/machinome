@@ -6453,3 +6453,37 @@ The suites again, with `machinome test --jobs` beside it
 the copies' own failures rerun in the worktree, everything but the
 tutorial's two known; the viewer's Python and browser tests, 319 passed and
 14 skipped.
+
+## A part is drawn by the remainder the simulation places it by (24 December 2026)
+
+Held for the pilot since version 2 of the document (`workflow/warts.md`, "The
+framework's two meanings of `%`"), counted over the 39 models of the one
+model, and decided by the pilot the same day: the page follows the
+simulation. Nothing is added that a model or a page would write.
+
+**Red**, `tests/test_drawn_remainder.py`, with `floored_remainders` made to
+answer what it is given and nothing else changed: at every one of seven
+settings of a crank a part was drawn elsewhere, the dial at −20 where the
+simulation holds it at 340. The whole drawn tree is compared, a law, a
+`simulate()`, a `render()` and a colour among it, with divisors of both signs.
+
+**A simpler correction than the one planned.** The plan kept apart what the
+engine evaluates and the pose only reads. A rate law refuses a remainder and a
+play follows no part a law places, so nothing of that kind holds one, and the
+expressions are written in one place, `bind_document`.
+
+**The models.** The documents of all 39 published by `unified-model` at
+`6e83330f` and by this branch: 30 the same to the byte; nine changed, the
+Curta, the Lumière and five presses, which draw by a remainder, and the
+Sergipe mill and the Enigma, whose events take one. The seven were evaluated
+over banks their simulations reached, 60 each but the two 1950 presses (24
+and 9, being slow): the old document, the new one and the simulation's own
+tree give the same numbers, with no difference at all. Compressed, the
+Gutenberg's grows most, 29.3 to 29.7 KB; three presses' shrink, a remainder by
+a number being written short. Publishing takes what it took.
+
+**The corpus** gains `TurnedBack` (71 machines, 384 steps, 4213 numbers); no
+recorded run of another machine changed.
+
+**Found on the way, not corrected**: a stop compares by the document's
+remainder (design section 24, item 8). No limit of the 39 models reads one.

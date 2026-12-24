@@ -9,24 +9,20 @@
       "name": "_b1"
     },
     {
-      "expression": "(10 < 0.0)",
+      "expression": "(units == 9)",
       "name": "_b2"
     },
     {
-      "expression": "(units == 9)",
+      "expression": "(tens + _b2)",
       "name": "_b3"
     },
     {
-      "expression": "(tens + _b3)",
+      "expression": "(_b3 % 10)",
       "name": "_b4"
     },
     {
-      "expression": "(_b4 % 10)",
-      "name": "_b5"
-    },
-    {
       "expression": "(_own / 6.0)",
-      "name": "_b6"
+      "name": "_b5"
     }
   ],
   "drivers": {
@@ -43,7 +39,7 @@
   "machine": {
     "bounds": [
       {
-        "bound": "(6.0 * floor(_b6))",
+        "bound": "(6.0 * floor(_b5))",
         "coordinate": "crank_dial.turn",
         "description": "the low bound of 'crank_dial.turn'",
         "joint": "turn",
@@ -52,7 +48,7 @@
           "jumps": [
             {
               "affine": true,
-              "level": "_b6",
+              "level": "_b5",
               "name": "_j0",
               "primitive": "floor"
             }
@@ -81,8 +77,8 @@
         },
         "description": "(crank, units, tens) commits (units, tens)",
         "law": [
-          "(_b1 + (10 * ((_b1 != 0.0) * ((_b1 < 0.0) != _b2))))",
-          "(_b5 + (10 * ((_b5 != 0.0) * ((_b5 < 0.0) != _b2))))"
+          "(_b1 + (10 * (_b1 < 0.0)))",
+          "(_b4 + (10 * (_b4 < 0.0)))"
         ],
         "shapes": {
           "crank": "affine"

@@ -63,9 +63,10 @@ CALCULATOR_FILE = TESTS / 'machine_project' / 'calculator.py'
 #: and again when the fixtures' folder became `tests/machine_project/`,
 #: which the document names in its model paths and its identity reads.
 #: Taken again when every document became the one form, version 17
-#: with its `machine` object and no `animation`, and at version 18, which
-#: changed the number alone.
-P4_SHA256 = '97f5e4dfbd63a1e511a3826e683b9de0514467402ba1acc4094ac493927e1772'
+#: with its `machine` object and no `animation`, at version 18, which
+#: changed the number alone, and when a remainder by a number was written
+#: short, which changed the digits' laws alone.
+P4_SHA256 = '2303ea6414f821737e0935a8f7716d419eaef1c9e50f8d72bd95c6daa1ba393f'
 
 DIGITS = ('w3.digit', 'w2.digit', 'w1.digit', 'w0.digit')
 

@@ -86,7 +86,7 @@ MODULES = ('calculator', 'clearing', 'counter', 'decorative', 'degree_two',
            'freeze', 'gate', 'joint', 'landing_order', 'lock', 'endpoint',
            'outside', 'pawl', 'pendulum', 'register', 'repeated', 'teeth',
            'ties', 'units', 'motors', 'plays', 'stops', 'on_the_spot',
-           'crest', 'placed')
+           'crest', 'placed', 'remainders')
 
 #: The keys of a published document the executor is answerable for,
 #: copied verbatim, and `root`, the tree, copied without what a producer
@@ -762,6 +762,17 @@ CORPUS = (
         {'run': 1.0},
         {'signal': {'name': 'crank', 'to': 60.0, 'duration': 1.0}},
         {'run': 1.0},
+    ]},
+    # Parts placed by the remainder of a crank turned back past zero.
+    {'name': 'TurnedBack', 'script': [
+        {'signal': {'name': 'crank', 'to': -20.0, 'duration': 1.0}},
+        {'run': 0.3}, {'run': 0.7},
+        {'signal': {'name': 'current', 'to': 1.0, 'duration': 0.5}},
+        {'signal': {'name': 'pitch', 'to': -4.0, 'duration': 1.0}},
+        {'signal': {'name': 'crank', 'to': -407.3, 'duration': 1.0}},
+        {'run': 1.0},
+        {'signal': {'name': 'crank', 'to': 725.0, 'duration': 2.0}},
+        {'run': 2.5},
     ]},
 )
 

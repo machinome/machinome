@@ -32,6 +32,7 @@ renders nothing.
 from contextlib import contextmanager
 
 from machinome.core.expressions import bind_expressions
+from machinome.expression_graph import floored_remainders, symbolic
 from machinome.node.figure import (
     Figure, bends, bones_document, skin_file, skin_mtime,
 )
@@ -360,9 +361,16 @@ def bind_document(root, driver_ids, machine=None, places=None):
     """
     slots = []
     _collect_slots(root, slots)
+    after = [_Slot(places, part) for part in places or ()]
+    # What poses the tree is Python the simulation calls with numbers, and
+    # the machine's own expressions were written as it computes them.
+    posed = [(slot, node) for slot in slots + after
+             if (node := symbolic(slot.get())) is not None]
+    for (slot, _node), node in zip(
+            posed, floored_remainders([node for _slot, node in posed])):
+        slot.set(node)
     if machine is not None:
         _collect_machine_slots(machine, slots)
-    after = [_Slot(places, part) for part in places or ()]
     rewritten, bindings, _warnings = bind_expressions(
         [slot.get() for slot in slots], driver_ids,
         [slot.get() for slot in after])

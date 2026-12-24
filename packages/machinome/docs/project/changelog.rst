@@ -13,6 +13,13 @@ Unreleased
   same time and name every pair that shares a place, not only the first.
   Without the option nothing changes (:ref:`comparison-jobs`).
 
+* **A remainder draws what it places.** A part placed by the remainder of a
+  negative number, ``crank % 360`` with the crank turned back past zero, is
+  drawn by the page where the simulation and the tests hold it. It was drawn
+  elsewhere, without a word. A law, a ``simulate()``, a ``render()`` and a
+  colour's condition are all written so; a model is exported again to have
+  it.
+
 * **Cloth**: a ``MolejoNode`` may return molejo's ``Sheet``, rows of points
   and a thickness, where it returns a ``Shape``: a sail whose corners follow
   the ropes that hold it. It needs molejo 0.3, which the ``molejo`` extra

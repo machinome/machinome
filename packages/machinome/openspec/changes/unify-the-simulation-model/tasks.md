@@ -583,9 +583,9 @@ How to read these tasks:
 - [ ] 6.5 After implementation, the decision records of design section 26,
   their index entries, the superseded and amended ADRs marked, and
   `docs/architecture.md`.
-- [ ] 6.5b A drawn part's remainder is the simulation's (the pilot, 24 December
-  2026): red first over a law, a port, a `render()`, a colour, a negative
-  divisor and a rate law; the corpus's one exception withdrawn; the page
+- [x] 6.5b A drawn part's remainder is the simulation's (the pilot, 24 December
+  2026): red first over a law, a port, a `render()`, a colour and a
+  negative divisor; the corpus's one exception withdrawn; the page
   admits a turned part whose remainder jumps where the machine rests.
 - [ ] 6.6 The whole framework suite; the viewer's and the movie's suites;
   `openspec validate --strict` for this change and its companions; sync

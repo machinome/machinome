@@ -245,6 +245,9 @@ block.
 
 ### The two remainders, and which one a document carries
 
+*Amended by [ADR-214](../EXPORT/ADR-214-a-part-is-drawn-by-the-remainder-the-simulation-places-it-by.md)
+(24 December 2026): what draws a part carries Python's remainder too.*
+
 The `%` hazard is real and it is NOT Python-versus-JavaScript. **The
 DOCUMENT's `%` is TRUNCATED in both runtimes** — the framework's two
 evaluators spell it `fmod`, the viewer's is JavaScript's native `%` — and the

@@ -41,120 +41,116 @@
       "name": "_b9"
     },
     {
-      "expression": "(10 < 0.0)",
+      "expression": "(_b8 / 10)",
       "name": "_b10"
     },
     {
-      "expression": "(_b8 / 10)",
+      "expression": "floor(_b10)",
       "name": "_b11"
     },
     {
-      "expression": "floor(_b11)",
+      "expression": "(_b11 % 10)",
       "name": "_b12"
     },
     {
-      "expression": "(_b12 % 10)",
+      "expression": "(_b8 / 100)",
       "name": "_b13"
     },
     {
-      "expression": "(_b8 / 100)",
+      "expression": "floor(_b13)",
       "name": "_b14"
     },
     {
-      "expression": "floor(_b14)",
+      "expression": "(_b14 % 10)",
       "name": "_b15"
     },
     {
-      "expression": "(_b15 % 10)",
+      "expression": "(_b8 / 1000)",
       "name": "_b16"
     },
     {
-      "expression": "(_b8 / 1000)",
+      "expression": "floor(_b16)",
       "name": "_b17"
     },
     {
-      "expression": "floor(_b17)",
+      "expression": "(_b17 % 10)",
       "name": "_b18"
     },
     {
-      "expression": "(_b18 % 10)",
+      "expression": "(10 - w0.digit)",
       "name": "_b19"
     },
     {
-      "expression": "(10 - w0.digit)",
+      "expression": "(4.0 * _b19)",
       "name": "_b20"
     },
     {
-      "expression": "(4.0 * _b20)",
+      "expression": "(10.0 + _b20)",
       "name": "_b21"
     },
     {
-      "expression": "(10.0 + _b21)",
+      "expression": "(10 - w1.digit)",
       "name": "_b22"
     },
     {
-      "expression": "(10 - w1.digit)",
+      "expression": "(4.0 * _b22)",
       "name": "_b23"
     },
     {
-      "expression": "(4.0 * _b23)",
+      "expression": "(110.0 + _b23)",
       "name": "_b24"
     },
     {
-      "expression": "(110.0 + _b24)",
+      "expression": "(10 - w2.digit)",
       "name": "_b25"
     },
     {
-      "expression": "(10 - w2.digit)",
+      "expression": "(4.0 * _b25)",
       "name": "_b26"
     },
     {
-      "expression": "(4.0 * _b26)",
+      "expression": "(210.0 + _b26)",
       "name": "_b27"
     },
     {
-      "expression": "(210.0 + _b27)",
+      "expression": "(10 - w3.digit)",
       "name": "_b28"
     },
     {
-      "expression": "(10 - w3.digit)",
+      "expression": "(4.0 * _b28)",
       "name": "_b29"
     },
     {
-      "expression": "(4.0 * _b29)",
+      "expression": "(310.0 + _b29)",
       "name": "_b30"
     },
     {
-      "expression": "(310.0 + _b30)",
+      "expression": "(feed / 100.0)",
       "name": "_b31"
     },
     {
-      "expression": "(feed / 100.0)",
+      "expression": "(_own / 6.0)",
       "name": "_b32"
     },
     {
-      "expression": "(_own / 6.0)",
+      "expression": "floor(_b1)",
       "name": "_b33"
     },
     {
-      "expression": "floor(_b1)",
+      "expression": "(360 * _b33)",
       "name": "_b34"
     },
     {
-      "expression": "(360 * _b34)",
+      "expression": "(crank - _b34)",
       "name": "_b35"
     },
     {
-      "expression": "(crank - _b35)",
+      "expression": "(_b35 < 1)",
       "name": "_b36"
     },
     {
-      "expression": "(_b36 < 1)",
-      "name": "_b37"
-    },
-    {
       "expression": "(54.0 - _own)",
-      "name": "_b38"
+      "name": "_b37"
     }
   ],
   "drivers": {
@@ -215,7 +211,7 @@
   "machine": {
     "bounds": [
       {
-        "bound": "(6.0 * floor(_b33))",
+        "bound": "(6.0 * floor(_b32))",
         "coordinate": "crank_dial.turn",
         "description": "the low bound of 'crank_dial.turn'",
         "joint": "turn",
@@ -224,7 +220,7 @@
           "jumps": [
             {
               "affine": true,
-              "level": "_b33",
+              "level": "_b32",
               "name": "_j0",
               "primitive": "floor"
             }
@@ -244,7 +240,7 @@
         "value": "crank"
       },
       {
-        "bound": "(_own * (1 - _b37))",
+        "bound": "(_own * (1 - _b36))",
         "coordinate": "knob.travel",
         "description": "the low bound of 'knob.travel'",
         "joint": "travel",
@@ -287,7 +283,7 @@
         "value": "_b0"
       },
       {
-        "bound": "(_own + (_b38 * _b37))",
+        "bound": "(_own + (_b37 * _b36))",
         "coordinate": "knob.travel",
         "description": "the high bound of 'knob.travel'",
         "joint": "travel",
@@ -307,7 +303,7 @@
               "primitive": "<"
             }
           ],
-          "skeleton": "(_b0 - (_own + (_b38 * _j4)))"
+          "skeleton": "(_b0 - (_own + (_b37 * _j4)))"
         },
         "shapes": {
           "crank": {
@@ -339,10 +335,10 @@
         },
         "description": "(crank, operand, w0.digit, w1.digit, w2.digit, w3.digit) commits (w0.digit, w1.digit, w2.digit, w3.digit)",
         "law": [
-          "(_b9 + (10 * ((_b9 != 0.0) * ((_b9 < 0.0) != _b10))))",
-          "(_b13 + (10 * ((_b13 != 0.0) * ((_b13 < 0.0) != _b10))))",
-          "(_b16 + (10 * ((_b16 != 0.0) * ((_b16 < 0.0) != _b10))))",
-          "(_b19 + (10 * ((_b19 != 0.0) * ((_b19 < 0.0) != _b10))))"
+          "(_b9 + (10 * (_b9 < 0.0)))",
+          "(_b12 + (10 * (_b12 < 0.0)))",
+          "(_b15 + (10 * (_b15 < 0.0)))",
+          "(_b18 + (10 * (_b18 < 0.0)))"
         ],
         "shapes": {
           "crank": "affine"
@@ -365,12 +361,12 @@
       },
       {
         "at": {
-          "level": "(ring - _b22)",
+          "level": "(ring - _b21)",
           "primitive": ">="
         },
         "description": "(ring, w0.digit) commits w0.digit",
         "law": [
-          "(w0.digit * (ring < _b22))"
+          "(w0.digit * (ring < _b21))"
         ],
         "shapes": {
           "ring": "affine"
@@ -386,12 +382,12 @@
       },
       {
         "at": {
-          "level": "(ring - _b25)",
+          "level": "(ring - _b24)",
           "primitive": ">="
         },
         "description": "(ring, w1.digit) commits w1.digit",
         "law": [
-          "(w1.digit * (ring < _b25))"
+          "(w1.digit * (ring < _b24))"
         ],
         "shapes": {
           "ring": "affine"
@@ -407,12 +403,12 @@
       },
       {
         "at": {
-          "level": "(ring - _b28)",
+          "level": "(ring - _b27)",
           "primitive": ">="
         },
         "description": "(ring, w2.digit) commits w2.digit",
         "law": [
-          "(w2.digit * (ring < _b28))"
+          "(w2.digit * (ring < _b27))"
         ],
         "shapes": {
           "ring": "affine"
@@ -428,12 +424,12 @@
       },
       {
         "at": {
-          "level": "(ring - _b31)",
+          "level": "(ring - _b30)",
           "primitive": ">="
         },
         "description": "(ring, w3.digit) commits w3.digit",
         "law": [
-          "(w3.digit * (ring < _b31))"
+          "(w3.digit * (ring < _b30))"
         ],
         "shapes": {
           "ring": "affine"
@@ -449,12 +445,12 @@
       },
       {
         "at": {
-          "level": "_b32",
+          "level": "_b31",
           "primitive": "floor"
         },
         "description": "(feed, halved) commits halved",
         "law": [
-          "(((floor(_b32) * 2) + 1) / 2)"
+          "(((floor(_b31) * 2) + 1) / 2)"
         ],
         "shapes": {
           "feed": "affine"

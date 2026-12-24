@@ -25,7 +25,7 @@ structural interning is the document compiler's job, and must never
 recursively hash a DAG.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True, eq=False, slots=True, repr=False, weakref_slot=True)
@@ -66,6 +66,51 @@ def postorder(roots, seen=None):
 
 def free_names(node):
     return {item.text for item in postorder([node]) if item.kind == 'name'}
+
+
+def floored_remainders(roots):
+    """`roots` with each remainder written as the one the model's own Python
+    takes when the simulation calls it with numbers.
+
+    A law, a `render()` and a commit are called, and Python's `%` takes the
+    sign of the DIVISOR. A document's takes the sign of the DIVIDEND, in
+    `evaluate` (`math.fmod`) and in the viewer (JavaScript's own), so a graph
+    published as written would not say what was computed. CPython's
+    `float_rem` is `fmod`, which is exact, and one addition of the divisor
+    where the signs differ: `r` being the document's remainder,
+
+        r + b * ((r != 0) * ((r < 0) != (b < 0)))
+
+    and, for a number `b`, `r + b * (r < 0)`, or `r + b * (r > 0)` below
+    zero. The one divergence is the SIGN of a zero result, which compares
+    equal as a number in both runtimes.
+
+    For what the simulation CALLS and nothing else: a chain, a bound and a
+    constraint level are evaluated as graphs, so their `%` as written
+    already says what the engine computed. A node several roots share is
+    written once, and a graph without a remainder is returned as it is.
+    """
+    def binop(op, left, right):
+        return ExpressionNode('binop', op, (left, right))
+
+    zero = ExpressionNode('num', text='0.0')
+    replaced = {}
+    for node in postorder(roots):
+        children = tuple(replaced.get(child, child) for child in node.children)
+        if node.kind == 'binop' and node.op == '%':
+            left, right = children
+            remainder = binop('%', left, right)
+            divisor = float(right.text) if right.kind == 'num' else 0.0
+            if divisor:
+                apart = binop('<' if divisor > 0 else '>', remainder, zero)
+            else:
+                apart = binop('*', binop('!=', remainder, zero),
+                              binop('!=', binop('<', remainder, zero),
+                                    binop('<', right, zero)))
+            replaced[node] = binop('+', remainder, binop('*', right, apart))
+        elif children != node.children:
+            replaced[node] = replace(node, children=children)
+    return [replaced.get(root, root) for root in roots]
 
 
 class SymbolicTruthError(Exception):

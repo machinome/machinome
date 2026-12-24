@@ -5,6 +5,10 @@ it carries release together and share one version.
 
 ## Unreleased
 
+- A document is not refused for a turned or sliding part whose law jumps
+  where the machine rests, as `(-crank) % 360` does at zero: its control's
+  ratio is asked for one way or the other. Before, only the way forward was
+  asked.
 - A page reads where a part stands. `machine().place(name)` answers the
   place of the part a joint moves, in degrees or millimetres, by the name
   the model gives the joint, `carriage.travel`, whatever places the part: a

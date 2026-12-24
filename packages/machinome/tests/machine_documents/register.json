@@ -25,56 +25,52 @@
       "name": "_b5"
     },
     {
-      "expression": "(10 < 0.0)",
+      "expression": "(_b4 / 10)",
       "name": "_b6"
     },
     {
-      "expression": "(_b4 / 10)",
+      "expression": "floor(_b6)",
       "name": "_b7"
     },
     {
-      "expression": "floor(_b7)",
+      "expression": "(_b7 % 10)",
       "name": "_b8"
     },
     {
-      "expression": "(_b8 % 10)",
+      "expression": "(_b4 / 100)",
       "name": "_b9"
     },
     {
-      "expression": "(_b4 / 100)",
+      "expression": "floor(_b9)",
       "name": "_b10"
     },
     {
-      "expression": "floor(_b10)",
+      "expression": "(_b10 % 10)",
       "name": "_b11"
     },
     {
-      "expression": "(_b11 % 10)",
+      "expression": "(4.0 * w0.digit)",
       "name": "_b12"
     },
     {
-      "expression": "(4.0 * w0.digit)",
+      "expression": "(10.0 + _b12)",
       "name": "_b13"
     },
     {
-      "expression": "(10.0 + _b13)",
+      "expression": "(4.0 * w1.digit)",
       "name": "_b14"
     },
     {
-      "expression": "(4.0 * w1.digit)",
+      "expression": "(110.0 + _b14)",
       "name": "_b15"
     },
     {
-      "expression": "(110.0 + _b15)",
+      "expression": "(4.0 * w2.digit)",
       "name": "_b16"
     },
     {
-      "expression": "(4.0 * w2.digit)",
+      "expression": "(210.0 + _b16)",
       "name": "_b17"
-    },
-    {
-      "expression": "(210.0 + _b17)",
-      "name": "_b18"
     }
   ],
   "drivers": {
@@ -116,9 +112,9 @@
         },
         "description": "(crank, operand, w0.digit, w1.digit, w2.digit) commits (w0.digit, w1.digit, w2.digit)",
         "law": [
-          "(_b5 + (10 * ((_b5 != 0.0) * ((_b5 < 0.0) != _b6))))",
-          "(_b9 + (10 * ((_b9 != 0.0) * ((_b9 < 0.0) != _b6))))",
-          "(_b12 + (10 * ((_b12 != 0.0) * ((_b12 < 0.0) != _b6))))"
+          "(_b5 + (10 * (_b5 < 0.0)))",
+          "(_b8 + (10 * (_b8 < 0.0)))",
+          "(_b11 + (10 * (_b11 < 0.0)))"
         ],
         "shapes": {
           "crank": "affine"
@@ -139,12 +135,12 @@
       },
       {
         "at": {
-          "level": "(ring - _b14)",
+          "level": "(ring - _b13)",
           "primitive": ">="
         },
         "description": "(ring, w0.digit) commits w0.digit",
         "law": [
-          "(w0.digit * (ring < _b14))"
+          "(w0.digit * (ring < _b13))"
         ],
         "shapes": {
           "ring": "affine"
@@ -160,12 +156,12 @@
       },
       {
         "at": {
-          "level": "(ring - _b16)",
+          "level": "(ring - _b15)",
           "primitive": ">="
         },
         "description": "(ring, w1.digit) commits w1.digit",
         "law": [
-          "(w1.digit * (ring < _b16))"
+          "(w1.digit * (ring < _b15))"
         ],
         "shapes": {
           "ring": "affine"
@@ -181,12 +177,12 @@
       },
       {
         "at": {
-          "level": "(ring - _b18)",
+          "level": "(ring - _b17)",
           "primitive": ">="
         },
         "description": "(ring, w2.digit) commits w2.digit",
         "law": [
-          "(w2.digit * (ring < _b18))"
+          "(w2.digit * (ring < _b17))"
         ],
         "shapes": {
           "ring": "affine"

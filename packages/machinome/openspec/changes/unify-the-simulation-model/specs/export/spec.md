@@ -183,10 +183,9 @@ relation's law, a `render()`, a colour's condition — and Python's `%` takes
 the sign of the DIVISOR, while the document's takes the sign of the DIVIDEND.
 A remainder that Python takes of a symbolic value while the tree is
 published SHALL therefore be written in the floored form a commit's law is
-written in, wherever in the tree it is taken. An expression the engine itself
-evaluates and the pose only reads — what a `rate=` relation has carried,
-where a play holds its follower — SHALL be published as the engine evaluates
-it.
+written in, wherever in the tree it is taken, and so SHALL one in `places`.
+Nothing the engine itself evaluates and the pose reads holds one: a rate law
+takes no remainder, and a play follows no part a law places.
 
 The producer SHALL restore every value it bound — its value, its binder and
 its freshness marks — and SHALL re-place the joints from what they then
@@ -213,11 +212,10 @@ SHALL NEVER be reported as one of its binders.
   holds, the very numbers the simulation poses the tree by, a remainder of
   340 and not of −20 among them
 
-#### Scenario: A rate law's remainder is the engine's
+#### Scenario: A document without a remainder
 
-- **WHEN** a motor's rate law takes a remainder and the motor turns a part
-- **THEN** the part's published place stands where the engine's own travel
-  carries it
+- **WHEN** a model none of whose laws takes a remainder is published
+- **THEN** its document is the same to the byte as it was before this rule
 
 #### Scenario: A part posed from a state names the state
 

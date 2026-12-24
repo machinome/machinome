@@ -4972,3 +4972,19 @@ With `unified-model` at `6628218f` joined: the widget's whole suite, 84
 files, 2264 passed; both type checks clean; the viewer's Python and browser
 tests, in two parts, 319 passed, 14 skipped, 317 subtests, none failed. The
 bundle: 745,362 bytes, MD5 `c61f0672...`.
+
+## The page and the remainder (24 December 2026)
+
+The page's half of the framework's evidence of the same date. The replay of
+the corpus compares every place of every machine with no exception, `Geared`'s
+among them, a zero's sign apart, which the export specification allows.
+
+**Red**, `src/document-controls.test.ts`: the `crank` export with its turn
+written `(-rotation * 360) % 360`, as the framework now publishes it, was
+refused whole, its control's ratio asked only forward, where the law jumps a
+turn. It is asked either way; a wrong ratio is refused as before. The Curta's
+document with its 26 controls, and the documents of the eight other models
+that changed, are read.
+
+The widget's suite, 84 files; the package's Python and browser tests, 319
+passed and 14 skipped.

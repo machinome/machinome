@@ -363,10 +363,14 @@ export function readControls(
           return values.every((v, i) => Math.abs(v - along * direction[i])
             < 1e-9 * Math.max(1, Math.abs(along))) ? along : null;
         });
-      /** Whether `name` moves the placement at rest by `ratio` a unit. */
-      const movedBy = (name: string, ratio: number): boolean => {
+      /** Whether `name` moves the placement at rest by `ratio` a unit, one
+       * way or the other: a law may jump where the machine rests, as
+       * `(-crank) % 360` does at zero, and then says its ratio one way. */
+      const movedBy = (name: string, ratio: number): boolean =>
+        [1, -1].some((way) => travels(name, way, ratio));
+      const travels = (name: string, way: number, ratio: number): boolean => {
         const driver = document.drivers?.[name];
-        const native = driver?.dtype === 'int' ? 1 : DISPLACEMENT;
+        const native = way * (driver?.dtype === 'int' ? 1 : DISPLACEMENT);
         const from = standing({ ...rest });
         const to = standing({ ...rest, [name]: rest[name] + native });
         if (from === null || to === null) return false;

@@ -117,12 +117,6 @@ const FLOAT = fixture.tolerance.float;
  * file skips a step. */
 const WAITING: Record<string, { from: number; waits: string }> = {};
 
-/** The one part of the corpus a page draws elsewhere than the simulation
- * holds it: its law takes the remainder of a negative, to which the
- * document's `%` gives the other sign. The framework's own finding, open
- * (`workflow/warts.md`, "The framework's two meanings of `%`"). */
-const DRAWN_ELSEWHERE = 'Geared carriage.travel';
-
 /** A refusal's kind as this runtime names it: as the framework names
  * it. */
 function kindOf(recorded: string): string {
@@ -268,8 +262,9 @@ function replayStep(machine: MachineRuntime, places: Places,
   const { bank } = machine.snapshot();
   sameNumbers(bank, expected.bank, `${where} bank`);
   for (const [part, stands] of Object.entries(expected.places)) {
-    if (where.startsWith('Geared ') && DRAWN_ELSEWHERE.endsWith(part)) continue;
-    exactly(places.at(part, bank), stands, `${where} place of ${part}`);
+    // A zero's sign excepted: a remainder by a negative number is -0 in
+    // Python where it is nothing, and 0 in a document.
+    exactly(places.at(part, bank) + 0, stands + 0, `${where} place of ${part}`);
   }
 }
 
@@ -292,14 +287,14 @@ describe('the corpus', () => {
   });
 
   it('is the producer\'s file, byte for byte', () => {
-    expect(CORPUS_BYTES.length).toBe(541019);
+    expect(CORPUS_BYTES.length).toBe(551561);
     expect(createHash('md5').update(CORPUS_BYTES).digest('hex'))
-      .toBe('3984d0c584276a3b064f348ff6cf0881');
+      .toBe('72b631a74762e9220dca1970173ad2aa');
   });
 
-  it('carries seventy machines, each a version 18 document with its '
+  it('carries seventy-one machines, each a version 18 document with its '
      + '`machine` block and its tree, each recording every step', () => {
-    expect(fixture.machines.length).toBe(70);
+    expect(fixture.machines.length).toBe(71);
     for (const entry of fixture.machines) {
       expect(entry.document.version, entry.name).toBe(18);
       expect(entry.document.machine, entry.name).toBeDefined();
@@ -326,9 +321,9 @@ describe('the census', () => {
     (total, entry) => total + entry.requests.reduce(
       (sum, one) => sum + numbersIn(one), 0), 0);
 
-  it('is 375 steps and 4091 recorded numbers over 70 machines', () => {
-    expect(steps).toBe(375);
-    expect(numbers).toBe(4091);
+  it('is 384 steps and 4213 recorded numbers over 71 machines', () => {
+    expect(steps).toBe(384);
+    expect(numbers).toBe(4213);
   });
 
   it('names only machines the corpus carries as waiting, each with a '
@@ -381,7 +376,7 @@ describe('the viewer reproduces the framework\'s own corpus', () => {
 });
 
 describe('the places', () => {
-  it('stand where the simulation holds the part, but one', () => {
+  it('stand where the simulation holds the part, every one', () => {
     const elsewhere = new Set<string>();
     for (const entry of fixture.machines) {
       const places = placesOf(entry);
@@ -393,7 +388,7 @@ describe('the places', () => {
         }
       });
     }
-    expect([...elsewhere]).toEqual([DRAWN_ELSEWHERE]);
+    expect([...elsewhere]).toEqual([]);
   });
 });
 
@@ -418,8 +413,8 @@ describe('the census, closed', () => {
   it('waits for nothing: every machine of the corpus replays whole', () => {
     expect(WAITING).toEqual({});
     expect(compared.machines.size).toBe(fixture.machines.length);
-    expect(compared.steps).toBe(375);
-    expect(compared.numbers).toBe(4091);
+    expect(compared.steps).toBe(384);
+    expect(compared.numbers).toBe(4213);
   });
 });
 

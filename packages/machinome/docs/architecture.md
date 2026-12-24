@@ -2129,7 +2129,9 @@ LEVEL left as the consumer's own subtraction; the banked clock as the
 free name `time` under an elapsed base and `null` otherwise; and the two
 `limits` a clocked path reaches. A `%` in a published commit LAW is
 DESUGARED to Python's floored remainder, because the executor CALLS the
-project's callable rather than evaluating the graph, while a chain, a
+project's callable rather than evaluating the graph, and so is one in any
+expression that poses the tree, which the simulation calls as well
+(ADR-214); a chain, a
 bound and a constraint level keep the document's truncated `%`, which is
 what the framework evaluates them by. `serializer.document_body` — the
 one function `machinome build`, `machinome develop`, `machinome export` and `machinome
@@ -3733,16 +3735,13 @@ The short list that changes must not silently break:
   turns leaves the stop with no moving input to stop and the tick is
   refused `StopInvariantError`. Pre-existing and identical with no block
   anywhere.
-- **The framework has TWO meanings of `%`** (ADR-128): a commit law is
-  CALLED, so its `%` is Python's floored remainder, while a chain, a
-  bound, a constraint level and a running law edge are EVALUATED as
-  graphs, whose `%` is `fmod`. A published commit law is desugared so
-  the document says what the executor computed; the cross-mode
-  divergence (the same law text means two things under the two roots)
-  and the POSE-versus-GRAPH one — a `drives(law=)` taking `%` of a
-  negative poses through the callable and publishes through the graph,
-  in every document version from 2 upward — are recorded and unfixed,
-  because reconciling either moves versions 5, 6 and 7.
+- **The framework has TWO meanings of `%`** (ADR-128, ADR-214): a commit
+  law and everything that poses a part are CALLED, so their `%` is Python's
+  floored remainder, and the document is written so that it says the same;
+  a chain, a bound and a constraint level are EVALUATED as graphs, whose
+  `%` is `fmod`. So a stop on a part that stands at the remainder of a
+  negative compares another number than the part stands at, in the
+  simulation and in the page alike. Recorded and unfixed.
 - **An instruction under a clocked root names exactly ONE driver**
   (ADR-129): it MEANS one request over that driver, `trigger` makes it
   and returns it, and the version 8 document is unchanged — so one

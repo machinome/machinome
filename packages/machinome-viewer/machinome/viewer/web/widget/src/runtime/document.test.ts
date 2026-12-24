@@ -122,10 +122,10 @@ describe('a version 8 document is read field by field', () => {
     expect(bound.side).toBe('low');
     expect(bound.unit).toBe('deg');
     expect(bound.chain).toBe('crank');
-    expect(bound.bound).toBe('(6.0 * floor(_b6))');
+    expect(bound.bound).toBe('(6.0 * floor(_b5))');
     // The low side is `bound - value`; the published SKELETON is that
     // same level with the jump nodes replaced by placeholders.
-    expect(bound.level).toBe('((6.0 * floor(_b6)) - crank)');
+    expect(bound.level).toBe('((6.0 * floor(_b5)) - crank)');
     expect(bound.plan?.skeleton).toBe('((6.0 * _j0) - crank)');
     expect(bound.node).toBe('Dial');
     expect(bound.joint).toBe('turn');

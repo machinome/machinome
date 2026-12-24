@@ -47,8 +47,8 @@ from functools import cached_property
 from numbers import Real
 
 from machinome.expression_graph import (ExpressionNode, GraphValue, as_node,
-                                        free_names, postorder, symbol,
-                                        symbolic)
+                                        floored_remainders, free_names,
+                                        postorder, symbol, symbolic)
 from machinome.motion.ports import CLOCK_NAME, machine_marking
 from machinome.node.qualified import (driver_id, drive_tree, instance_path)
 from machinome.units.label import _published
@@ -742,7 +742,7 @@ class _Places:
 
     def of(self, end, identifier, refuse):
         """Where the part `end` names stands, as a graph. Its remainders
-        are the floored ones the pose computes (`_floored_remainder`)."""
+        are the floored ones the pose computes (`floored_remainders`)."""
         from machinome.motion.couplings import ResolvedEnd
 
         if self._chains is None:
@@ -754,8 +754,9 @@ class _Places:
                 qualified_coordinates(self._root), self._plays,
                 motors=self._motors)
         slot = ResolvedEnd(end.node, end.declaration, None).slot
-        return _floored_remainder(self._chains.of_slot(
-            slot, refuse, f"where '{identifier}' stands"))
+        place = self._chains.of_slot(
+            slot, refuse, f"where '{identifier}' stands")
+        return floored_remainders([as_node(place)])[0]
 
 
 def _records_of(root, node=None, found=None):
@@ -1275,60 +1276,6 @@ def _text(graph):
     return str(GraphValue(as_node(graph)))
 
 
-def _floored_remainder(graph):
-    """`graph` with every `%` node replaced by the FLOORED remainder the
-    executor actually computes.
-
-    The executor does not evaluate a commit law's graph at all: it calls
-    the project's own Python callable with the bank's numbers, and
-    Python's float `%` takes the sign of the DIVISOR. The document's `%`
-    is the truncated remainder -- the sign of the DIVIDEND -- which both
-    runtimes already evaluate identically (`GraphValue.evaluate` spells
-    it `math.fmod`, and the viewer's is JavaScript's native `%`). So a
-    law graph published as written would not mean what the executor
-    computed, and the breach is INSIDE the framework rather than between
-    the runtimes.
-
-    CPython's `float_rem` is `mod = fmod(a, b); if (mod) { if ((b < 0)
-    != (mod < 0)) mod += b; } else mod = copysign(0.0, b);` -- `fmod` is
-    exact and the correction is a single IEEE addition -- so the
-    document's own vocabulary reproduces it, with the same one rounding,
-    as
-
-        r + b * ((r != 0) * ((r < 0) != (b < 0)))
-
-    The ONE divergence is the SIGN of a zero result under a negative
-    divisor, which compares equal as a number in both runtimes and which
-    nothing in the published vocabulary distinguishes.
-
-    This applies to a LAW graph and to nothing else. An `at` cannot
-    carry a `%` in any position -- `%` IS a jump and an event admits one
-    jump node which must be a floor, ceil, sign or comparison -- and a
-    CHAIN, a BOUND and a constraint LEVEL keep the document's `%`,
-    because the framework EVALUATES those through the graph, so their
-    published form already says exactly what the clip computed (design
-    section 16).
-    """
-    root = as_node(graph)
-    replaced = {}
-    for node in postorder([root]):
-        children = tuple(replaced.get(child, child) for child in node.children)
-        if node.kind == 'binop' and node.op == '%':
-            left, right = children
-            remainder = _binop('%', left, right)
-            correction = _binop(
-                '*',
-                _binop('!=', remainder, _num(0.0)),
-                _binop('!=', _binop('<', remainder, _num(0.0)),
-                       _binop('<', right, _num(0.0))))
-            replaced[node] = _binop('+', remainder,
-                                    _binop('*', right, correction))
-        elif children != node.children:
-            replaced[node] = ExpressionNode(node.kind, node.op, children,
-                                            node.text)
-    return replaced.get(root, root)
-
-
 def _through_parts(graph, parts, placed):
     """A commit law read through where every part among its sources
     stands, as its event level is: no published expression names a part,
@@ -1351,7 +1298,7 @@ def _published_law(graph):
     """
     if isinstance(graph, float):
         return GraphValue(_num(graph))
-    return GraphValue(_floored_remainder(graph))
+    return GraphValue(floored_remainders([as_node(graph)])[0])
 
 
 def _published_bound_value(bound, own):

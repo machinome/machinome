@@ -1369,7 +1369,10 @@ broadcast on either side is refused by name.
   subtracted: `floor(crank / 360) % 10` is a digit, where a running law of
   that shape is refused as arithmetic. NOTE that `%` in a commit law is
   PYTHON's floored remainder, because the clocked executor calls the
-  Python callable — and the published document desugars it to say so.
+  Python callable — and the published document desugars it to say so, as it
+  does in a law that places a part, a `simulate()`, a `render()` or a
+  colour's condition: `crank % 360` is 340 at −20 in the simulation and on
+  the page. That joint's own `range` still compares −20.
   `law` returns one value for one target, or a sequence of exactly as many
   values as there are targets in written order; any other shape is refused
   naming the relation, the law, the targets and what came back.

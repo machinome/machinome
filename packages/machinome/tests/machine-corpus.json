@@ -305,19 +305,15 @@
           },
           {
             "name": "_b2",
-            "expression": "(10 < 0.0)"
-          },
-          {
-            "name": "_b3",
             "expression": "(units == 9)"
           },
           {
-            "name": "_b4",
-            "expression": "(tens + _b3)"
+            "name": "_b3",
+            "expression": "(tens + _b2)"
           },
           {
-            "name": "_b5",
-            "expression": "(_b4 % 10)"
+            "name": "_b4",
+            "expression": "(_b3 % 10)"
           }
         ],
         "machine": {
@@ -340,8 +336,8 @@
                 "level": "(crank / 360)"
               },
               "law": [
-                "(_b1 + (10 * ((_b1 != 0.0) * ((_b1 < 0.0) != _b2))))",
-                "(_b5 + (10 * ((_b5 != 0.0) * ((_b5 < 0.0) != _b2))))"
+                "(_b1 + (10 * (_b1 < 0.0)))",
+                "(_b4 + (10 * (_b4 < 0.0)))"
               ],
               "shapes": {
                 "crank": "affine"
@@ -929,19 +925,15 @@
           },
           {
             "name": "_b2",
-            "expression": "(10 < 0.0)"
-          },
-          {
-            "name": "_b3",
             "expression": "(units == 9)"
           },
           {
-            "name": "_b4",
-            "expression": "(tens + _b3)"
+            "name": "_b3",
+            "expression": "(tens + _b2)"
           },
           {
-            "name": "_b5",
-            "expression": "(_b4 % 10)"
+            "name": "_b4",
+            "expression": "(_b3 % 10)"
           }
         ],
         "machine": {
@@ -964,8 +956,8 @@
                 "level": "(max(crank, 0.0) / 360)"
               },
               "law": [
-                "(_b1 + (10 * ((_b1 != 0.0) * ((_b1 < 0.0) != _b2))))",
-                "(_b5 + (10 * ((_b5 != 0.0) * ((_b5 < 0.0) != _b2))))"
+                "(_b1 + (10 * (_b1 < 0.0)))",
+                "(_b4 + (10 * (_b4 < 0.0)))"
               ],
               "shapes": {
                 "crank": "kinked"
@@ -1251,55 +1243,51 @@
           },
           {
             "name": "_b6",
-            "expression": "(10 < 0.0)"
-          },
-          {
-            "name": "_b7",
             "expression": "(_b4 / 10)"
           },
           {
+            "name": "_b7",
+            "expression": "floor(_b6)"
+          },
+          {
             "name": "_b8",
-            "expression": "floor(_b7)"
+            "expression": "(_b7 % 10)"
           },
           {
             "name": "_b9",
-            "expression": "(_b8 % 10)"
-          },
-          {
-            "name": "_b10",
             "expression": "(_b4 / 100)"
           },
           {
+            "name": "_b10",
+            "expression": "floor(_b9)"
+          },
+          {
             "name": "_b11",
-            "expression": "floor(_b10)"
+            "expression": "(_b10 % 10)"
           },
           {
             "name": "_b12",
-            "expression": "(_b11 % 10)"
-          },
-          {
-            "name": "_b13",
             "expression": "(4.0 * w0.digit)"
           },
           {
-            "name": "_b14",
-            "expression": "(10.0 + _b13)"
+            "name": "_b13",
+            "expression": "(10.0 + _b12)"
           },
           {
-            "name": "_b15",
+            "name": "_b14",
             "expression": "(4.0 * w1.digit)"
           },
           {
-            "name": "_b16",
-            "expression": "(110.0 + _b15)"
+            "name": "_b15",
+            "expression": "(110.0 + _b14)"
           },
           {
-            "name": "_b17",
+            "name": "_b16",
             "expression": "(4.0 * w2.digit)"
           },
           {
-            "name": "_b18",
-            "expression": "(210.0 + _b17)"
+            "name": "_b17",
+            "expression": "(210.0 + _b16)"
           }
         ],
         "machine": {
@@ -1325,9 +1313,9 @@
                 "level": "(crank / 360)"
               },
               "law": [
-                "(_b5 + (10 * ((_b5 != 0.0) * ((_b5 < 0.0) != _b6))))",
-                "(_b9 + (10 * ((_b9 != 0.0) * ((_b9 < 0.0) != _b6))))",
-                "(_b12 + (10 * ((_b12 != 0.0) * ((_b12 < 0.0) != _b6))))"
+                "(_b5 + (10 * (_b5 < 0.0)))",
+                "(_b8 + (10 * (_b8 < 0.0)))",
+                "(_b11 + (10 * (_b11 < 0.0)))"
               ],
               "shapes": {
                 "crank": "affine"
@@ -1345,10 +1333,10 @@
               ],
               "at": {
                 "primitive": ">=",
-                "level": "(ring - _b14)"
+                "level": "(ring - _b13)"
               },
               "law": [
-                "(w0.digit * (ring < _b14))"
+                "(w0.digit * (ring < _b13))"
               ],
               "shapes": {
                 "ring": "affine"
@@ -1366,10 +1354,10 @@
               ],
               "at": {
                 "primitive": ">=",
-                "level": "(ring - _b16)"
+                "level": "(ring - _b15)"
               },
               "law": [
-                "(w1.digit * (ring < _b16))"
+                "(w1.digit * (ring < _b15))"
               ],
               "shapes": {
                 "ring": "affine"
@@ -1387,10 +1375,10 @@
               ],
               "at": {
                 "primitive": ">=",
-                "level": "(ring - _b18)"
+                "level": "(ring - _b17)"
               },
               "law": [
-                "(w2.digit * (ring < _b18))"
+                "(w2.digit * (ring < _b17))"
               ],
               "shapes": {
                 "ring": "affine"
@@ -2130,22 +2118,18 @@
           },
           {
             "name": "_b2",
-            "expression": "(10 < 0.0)"
-          },
-          {
-            "name": "_b3",
             "expression": "(units == 9)"
           },
           {
+            "name": "_b3",
+            "expression": "(tens + _b2)"
+          },
+          {
             "name": "_b4",
-            "expression": "(tens + _b3)"
+            "expression": "(_b3 % 10)"
           },
           {
             "name": "_b5",
-            "expression": "(_b4 % 10)"
-          },
-          {
-            "name": "_b6",
             "expression": "(_own / 6.0)"
           }
         ],
@@ -2169,8 +2153,8 @@
                 "level": "(crank / 360)"
               },
               "law": [
-                "(_b1 + (10 * ((_b1 != 0.0) * ((_b1 < 0.0) != _b2))))",
-                "(_b5 + (10 * ((_b5 != 0.0) * ((_b5 < 0.0) != _b2))))"
+                "(_b1 + (10 * (_b1 < 0.0)))",
+                "(_b4 + (10 * (_b4 < 0.0)))"
               ],
               "shapes": {
                 "crank": "affine"
@@ -2185,14 +2169,14 @@
               "side": "low",
               "unit": "deg",
               "value": "crank",
-              "bound": "(6.0 * floor(_b6))",
+              "bound": "(6.0 * floor(_b5))",
               "plan": {
                 "skeleton": "((6.0 * _j0) - crank)",
                 "jumps": [
                   {
                     "name": "_j0",
                     "primitive": "floor",
-                    "level": "_b6",
+                    "level": "_b5",
                     "affine": true
                   }
                 ]
@@ -2482,19 +2466,15 @@
           },
           {
             "name": "_b2",
-            "expression": "(10 < 0.0)"
-          },
-          {
-            "name": "_b3",
             "expression": "(units == 9)"
           },
           {
-            "name": "_b4",
-            "expression": "(tens + _b3)"
+            "name": "_b3",
+            "expression": "(tens + _b2)"
           },
           {
-            "name": "_b5",
-            "expression": "(_b4 % 10)"
+            "name": "_b4",
+            "expression": "(_b3 % 10)"
           }
         ],
         "machine": {
@@ -2517,8 +2497,8 @@
                 "level": "(crank / 360)"
               },
               "law": [
-                "(_b1 + (10 * ((_b1 != 0.0) * ((_b1 < 0.0) != _b2))))",
-                "(_b5 + (10 * ((_b5 != 0.0) * ((_b5 < 0.0) != _b2))))"
+                "(_b1 + (10 * (_b1 < 0.0)))",
+                "(_b4 + (10 * (_b4 < 0.0)))"
               ],
               "shapes": {
                 "crank": "affine"
@@ -2927,19 +2907,15 @@
           },
           {
             "name": "_b2",
-            "expression": "(10 < 0.0)"
-          },
-          {
-            "name": "_b3",
             "expression": "(units == 9)"
           },
           {
-            "name": "_b4",
-            "expression": "(tens + _b3)"
+            "name": "_b3",
+            "expression": "(tens + _b2)"
           },
           {
-            "name": "_b5",
-            "expression": "(_b4 % 10)"
+            "name": "_b4",
+            "expression": "(_b3 % 10)"
           }
         ],
         "machine": {
@@ -2962,8 +2938,8 @@
                 "level": "(crank / 360)"
               },
               "law": [
-                "(_b1 + (10 * ((_b1 != 0.0) * ((_b1 < 0.0) != _b2))))",
-                "(_b5 + (10 * ((_b5 != 0.0) * ((_b5 < 0.0) != _b2))))"
+                "(_b1 + (10 * (_b1 < 0.0)))",
+                "(_b4 + (10 * (_b4 < 0.0)))"
               ],
               "shapes": {
                 "crank": "affine"
@@ -7362,7 +7338,7 @@
                 "level": "_b0"
               },
               "law": [
-                "(_b2 + (10 * ((_b2 != 0.0) * ((_b2 < 0.0) != (10 < 0.0)))))"
+                "(_b2 + (10 * (_b2 < 0.0)))"
               ],
               "shapes": {
                 "crank": "affine"
@@ -8499,118 +8475,114 @@
           },
           {
             "name": "_b10",
-            "expression": "(10 < 0.0)"
-          },
-          {
-            "name": "_b11",
             "expression": "(_b8 / 10)"
           },
           {
+            "name": "_b11",
+            "expression": "floor(_b10)"
+          },
+          {
             "name": "_b12",
-            "expression": "floor(_b11)"
+            "expression": "(_b11 % 10)"
           },
           {
             "name": "_b13",
-            "expression": "(_b12 % 10)"
-          },
-          {
-            "name": "_b14",
             "expression": "(_b8 / 100)"
           },
           {
+            "name": "_b14",
+            "expression": "floor(_b13)"
+          },
+          {
             "name": "_b15",
-            "expression": "floor(_b14)"
+            "expression": "(_b14 % 10)"
           },
           {
             "name": "_b16",
-            "expression": "(_b15 % 10)"
-          },
-          {
-            "name": "_b17",
             "expression": "(_b8 / 1000)"
           },
           {
+            "name": "_b17",
+            "expression": "floor(_b16)"
+          },
+          {
             "name": "_b18",
-            "expression": "floor(_b17)"
+            "expression": "(_b17 % 10)"
           },
           {
             "name": "_b19",
-            "expression": "(_b18 % 10)"
-          },
-          {
-            "name": "_b20",
             "expression": "(10 - w0.digit)"
           },
           {
+            "name": "_b20",
+            "expression": "(4.0 * _b19)"
+          },
+          {
             "name": "_b21",
-            "expression": "(4.0 * _b20)"
+            "expression": "(10.0 + _b20)"
           },
           {
             "name": "_b22",
-            "expression": "(10.0 + _b21)"
-          },
-          {
-            "name": "_b23",
             "expression": "(10 - w1.digit)"
           },
           {
+            "name": "_b23",
+            "expression": "(4.0 * _b22)"
+          },
+          {
             "name": "_b24",
-            "expression": "(4.0 * _b23)"
+            "expression": "(110.0 + _b23)"
           },
           {
             "name": "_b25",
-            "expression": "(110.0 + _b24)"
-          },
-          {
-            "name": "_b26",
             "expression": "(10 - w2.digit)"
           },
           {
+            "name": "_b26",
+            "expression": "(4.0 * _b25)"
+          },
+          {
             "name": "_b27",
-            "expression": "(4.0 * _b26)"
+            "expression": "(210.0 + _b26)"
           },
           {
             "name": "_b28",
-            "expression": "(210.0 + _b27)"
-          },
-          {
-            "name": "_b29",
             "expression": "(10 - w3.digit)"
           },
           {
+            "name": "_b29",
+            "expression": "(4.0 * _b28)"
+          },
+          {
             "name": "_b30",
-            "expression": "(4.0 * _b29)"
+            "expression": "(310.0 + _b29)"
           },
           {
             "name": "_b31",
-            "expression": "(310.0 + _b30)"
-          },
-          {
-            "name": "_b32",
             "expression": "(feed / 100.0)"
           },
           {
-            "name": "_b33",
+            "name": "_b32",
             "expression": "(_own / 6.0)"
           },
           {
-            "name": "_b34",
+            "name": "_b33",
             "expression": "floor(_b1)"
           },
           {
+            "name": "_b34",
+            "expression": "(360 * _b33)"
+          },
+          {
             "name": "_b35",
-            "expression": "(360 * _b34)"
+            "expression": "(crank - _b34)"
           },
           {
             "name": "_b36",
-            "expression": "(crank - _b35)"
+            "expression": "(_b35 < 1)"
           },
           {
             "name": "_b37",
-            "expression": "(_b36 < 1)"
-          },
-          {
-            "name": "_b38",
             "expression": "(54.0 - _own)"
           }
         ],
@@ -8639,10 +8611,10 @@
                 "level": "_b1"
               },
               "law": [
-                "(_b9 + (10 * ((_b9 != 0.0) * ((_b9 < 0.0) != _b10))))",
-                "(_b13 + (10 * ((_b13 != 0.0) * ((_b13 < 0.0) != _b10))))",
-                "(_b16 + (10 * ((_b16 != 0.0) * ((_b16 < 0.0) != _b10))))",
-                "(_b19 + (10 * ((_b19 != 0.0) * ((_b19 < 0.0) != _b10))))"
+                "(_b9 + (10 * (_b9 < 0.0)))",
+                "(_b12 + (10 * (_b12 < 0.0)))",
+                "(_b15 + (10 * (_b15 < 0.0)))",
+                "(_b18 + (10 * (_b18 < 0.0)))"
               ],
               "shapes": {
                 "crank": "affine"
@@ -8660,10 +8632,10 @@
               ],
               "at": {
                 "primitive": ">=",
-                "level": "(ring - _b22)"
+                "level": "(ring - _b21)"
               },
               "law": [
-                "(w0.digit * (ring < _b22))"
+                "(w0.digit * (ring < _b21))"
               ],
               "shapes": {
                 "ring": "affine"
@@ -8681,10 +8653,10 @@
               ],
               "at": {
                 "primitive": ">=",
-                "level": "(ring - _b25)"
+                "level": "(ring - _b24)"
               },
               "law": [
-                "(w1.digit * (ring < _b25))"
+                "(w1.digit * (ring < _b24))"
               ],
               "shapes": {
                 "ring": "affine"
@@ -8702,10 +8674,10 @@
               ],
               "at": {
                 "primitive": ">=",
-                "level": "(ring - _b28)"
+                "level": "(ring - _b27)"
               },
               "law": [
-                "(w2.digit * (ring < _b28))"
+                "(w2.digit * (ring < _b27))"
               ],
               "shapes": {
                 "ring": "affine"
@@ -8723,10 +8695,10 @@
               ],
               "at": {
                 "primitive": ">=",
-                "level": "(ring - _b31)"
+                "level": "(ring - _b30)"
               },
               "law": [
-                "(w3.digit * (ring < _b31))"
+                "(w3.digit * (ring < _b30))"
               ],
               "shapes": {
                 "ring": "affine"
@@ -8744,10 +8716,10 @@
               ],
               "at": {
                 "primitive": "floor",
-                "level": "_b32"
+                "level": "_b31"
               },
               "law": [
-                "(((floor(_b32) * 2) + 1) / 2)"
+                "(((floor(_b31) * 2) + 1) / 2)"
               ],
               "shapes": {
                 "feed": "affine"
@@ -8762,14 +8734,14 @@
               "side": "low",
               "unit": "deg",
               "value": "crank",
-              "bound": "(6.0 * floor(_b33))",
+              "bound": "(6.0 * floor(_b32))",
               "plan": {
                 "skeleton": "((6.0 * _j0) - crank)",
                 "jumps": [
                   {
                     "name": "_j0",
                     "primitive": "floor",
-                    "level": "_b33",
+                    "level": "_b32",
                     "affine": true
                   }
                 ]
@@ -8791,7 +8763,7 @@
               "side": "low",
               "unit": "mm",
               "value": "_b0",
-              "bound": "(_own * (1 - _b37))",
+              "bound": "(_own * (1 - _b36))",
               "plan": {
                 "skeleton": "((_own * (1 - _j2)) - _b0)",
                 "jumps": [
@@ -8834,9 +8806,9 @@
               "side": "high",
               "unit": "mm",
               "value": "_b0",
-              "bound": "(_own + (_b38 * _b37))",
+              "bound": "(_own + (_b37 * _b36))",
               "plan": {
-                "skeleton": "(_b0 - (_own + (_b38 * _j4)))",
+                "skeleton": "(_b0 - (_own + (_b37 * _j4)))",
                 "jumps": [
                   {
                     "name": "_j3",
@@ -21892,35 +21864,27 @@
           },
           {
             "name": "_b4",
-            "expression": "(_b3 != 0.0)"
+            "expression": "(_b3 > 0.0)"
           },
           {
             "name": "_b5",
-            "expression": "(_b3 < 0.0)"
+            "expression": "(-4 * _b4)"
           },
           {
             "name": "_b6",
-            "expression": "(-4 < 0.0)"
+            "expression": "(_b3 + _b5)"
           },
           {
             "name": "_b7",
-            "expression": "(_b5 != _b6)"
+            "expression": "(3 * _b6)"
           },
           {
             "name": "_b8",
-            "expression": "(_b4 * _b7)"
-          },
-          {
-            "name": "_b9",
-            "expression": "(-4 * _b8)"
-          },
-          {
-            "name": "_b10",
-            "expression": "(_b3 + _b9)"
+            "expression": "(_b2 + _b7)"
           }
         ],
         "machine": {
-          "identity": "e88bb70cb25639db8f5d165e32e61613008a068e65e137de45b5a88f1f3301bd",
+          "identity": "c09736c4e3e860aa736011ebd102ed3cb8eb0a1460c385a2408118cb821f71a7",
           "clock": "time",
           "own": "_own",
           "commits": [
@@ -21955,10 +21919,10 @@
               ],
               "at": {
                 "primitive": ">=",
-                "level": "((_b2 + (3 * _b10)) - 40.0)"
+                "level": "(_b8 - 40.0)"
               },
               "law": [
-                "(_b2 + (3 * (_b10 + (-4 * ((_b10 != 0.0) * ((_b10 < 0.0) != _b6))))))"
+                "(_b2 + (3 * (_b6 + (-4 * (_b6 > 0.0)))))"
               ],
               "shapes": {
                 "screw": "affine"
@@ -21976,7 +21940,7 @@
           "plays": []
         },
         "places": {
-          "carriage.travel": "(_b2 + (3 * _b3))"
+          "carriage.travel": "_b8"
         },
         "root": {
           "name": "Geared",
@@ -21992,7 +21956,7 @@
                 [
                   "t",
                   [
-                    "(_b2 + (3 * _b3))",
+                    "_b8",
                     "0",
                     "0"
                   ]
@@ -22609,6 +22573,493 @@
           ],
           "places": {
             "follower.travel": 55.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "TurnedBack",
+      "document": {
+        "format": "machinome-export",
+        "version": 18,
+        "drivers": {
+          "crank": {
+            "default": 0.0,
+            "range": null,
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          },
+          "current": {
+            "default": 0.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          },
+          "pitch": {
+            "default": 7.0,
+            "range": null,
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {},
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(crank % 360)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(_b0 < 0.0)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(360 * _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b0 + _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(crank % -7)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(crank % pitch)"
+          },
+          {
+            "name": "_b6",
+            "expression": "(crank % 90)"
+          },
+          {
+            "name": "_b7",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b8",
+            "expression": "(4 * current)"
+          },
+          {
+            "name": "_b9",
+            "expression": "(_rate0_rate + _b8)"
+          },
+          {
+            "name": "_b10",
+            "expression": "(_b7 * _b9)"
+          },
+          {
+            "name": "_b11",
+            "expression": "(_b10 / 2.0)"
+          },
+          {
+            "name": "_b12",
+            "expression": "(_rate0_carried + _b11)"
+          }
+        ],
+        "machine": {
+          "identity": "8f90f23395d44e33313503e729f31f7d6c9b0cb0ee3f025af8c609ca4b1d2a86",
+          "clock": "time",
+          "own": "_own",
+          "commits": [],
+          "bounds": [],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [
+            {
+              "sources": [
+                "crank",
+                "current"
+              ],
+              "coordinate": "wheel.turn",
+              "position": "_b6",
+              "rate": "_b8",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b12",
+              "switches": [],
+              "shapes": {
+                "current": "affine"
+              },
+              "description": "(crank, current) drives wheel.turn",
+              "stated_by": "TurnedBack"
+            }
+          ],
+          "plays": []
+        },
+        "places": {
+          "dial.turn": "_b3",
+          "gear.turn": "(-0.5 * _b3)",
+          "behind.turn": "(_b4 + (-7 * (_b4 > 0.0)))",
+          "divided.turn": "(3 * (_b5 + (pitch * ((_b5 != 0.0) * ((_b5 < 0.0) != (pitch < 0.0))))))",
+          "wheel.turn": "((_b6 + (90 * (_b6 < 0.0))) + _b12)"
+        },
+        "root": {
+          "name": "TurnedBack",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "dial",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b3",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "gear",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(-0.5 * _b3)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "behind",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(_b4 + (-7 * (_b4 > 0.0)))",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "divided",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(3 * (_b5 + (pitch * ((_b5 != 0.0) * ((_b5 < 0.0) != (pitch < 0.0))))))",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "wheel",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "((_b6 + (90 * (_b6 < 0.0))) + _b12)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "crank",
+            "to": -20.0,
+            "duration": 1.0
+          }
+        },
+        {
+          "run": 0.3
+        },
+        {
+          "run": 0.7
+        },
+        {
+          "signal": {
+            "name": "current",
+            "to": 1.0,
+            "duration": 0.5
+          }
+        },
+        {
+          "signal": {
+            "name": "pitch",
+            "to": -4.0,
+            "duration": 1.0
+          }
+        },
+        {
+          "signal": {
+            "name": "crank",
+            "to": -407.3,
+            "duration": 1.0
+          }
+        },
+        {
+          "run": 1.0
+        },
+        {
+          "signal": {
+            "name": "crank",
+            "to": 725.0,
+            "duration": 2.0
+          }
+        },
+        {
+          "run": 2.5
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "crank": 0.0,
+            "current": 0.0,
+            "pitch": 7.0,
+            "time": 0.0
+          },
+          "places": {
+            "dial.turn": 0.0,
+            "gear.turn": -0.0,
+            "behind.turn": -0.0,
+            "divided.turn": 0.0,
+            "wheel.turn": 0.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "crank": -6.0,
+            "current": 0.0,
+            "pitch": 7.0,
+            "time": 0.3
+          },
+          "origin": 0.0,
+          "end": 0.3,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "crank",
+              "admitted": -6.0,
+              "status": "active"
+            }
+          ],
+          "places": {
+            "dial.turn": 354.0,
+            "gear.turn": -177.0,
+            "behind.turn": -6.0,
+            "divided.turn": 3.0,
+            "wheel.turn": 84.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "crank": -20.0,
+            "current": 0.0,
+            "pitch": 7.0,
+            "time": 1.0
+          },
+          "origin": 0.3,
+          "end": 1.0,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "crank",
+              "admitted": -20.0,
+              "status": "completed"
+            }
+          ],
+          "places": {
+            "dial.turn": 340.0,
+            "gear.turn": -170.0,
+            "behind.turn": -6.0,
+            "divided.turn": 3.0,
+            "wheel.turn": 70.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "crank": -20.0,
+            "current": 0.0,
+            "pitch": 7.0,
+            "time": 1.0
+          },
+          "places": {
+            "dial.turn": 340.0,
+            "gear.turn": -170.0,
+            "behind.turn": -6.0,
+            "divided.turn": 3.0,
+            "wheel.turn": 70.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "crank": -20.0,
+            "current": 0.0,
+            "pitch": 7.0,
+            "time": 1.0
+          },
+          "places": {
+            "dial.turn": 340.0,
+            "gear.turn": -170.0,
+            "behind.turn": -6.0,
+            "divided.turn": 3.0,
+            "wheel.turn": 70.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "crank": -20.0,
+            "current": 0.0,
+            "pitch": 7.0,
+            "time": 1.0
+          },
+          "places": {
+            "dial.turn": 340.0,
+            "gear.turn": -170.0,
+            "behind.turn": -6.0,
+            "divided.turn": 3.0,
+            "wheel.turn": 70.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 1.0,
+            "_rate0_rate": 4.0,
+            "_rate0_since": 1.5,
+            "crank": -407.3,
+            "current": 1.0,
+            "pitch": -4.0,
+            "time": 2.0
+          },
+          "origin": 1.0,
+          "end": 2.0,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "current",
+              "admitted": 1.0,
+              "status": "completed"
+            },
+            {
+              "input": "pitch",
+              "admitted": -11.0,
+              "status": "completed"
+            },
+            {
+              "input": "crank",
+              "admitted": -387.3,
+              "status": "completed"
+            }
+          ],
+          "places": {
+            "dial.turn": 312.7,
+            "gear.turn": -156.35,
+            "behind.turn": -1.3000000000000114,
+            "divided.turn": -9.900000000000034,
+            "wheel.turn": 45.69999999999999
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 1.0,
+            "_rate0_rate": 4.0,
+            "_rate0_since": 1.5,
+            "crank": -407.3,
+            "current": 1.0,
+            "pitch": -4.0,
+            "time": 2.0
+          },
+          "places": {
+            "dial.turn": 312.7,
+            "gear.turn": -156.35,
+            "behind.turn": -1.3000000000000114,
+            "divided.turn": -9.900000000000034,
+            "wheel.turn": 45.69999999999999
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 1.0,
+            "_rate0_rate": 4.0,
+            "_rate0_since": 1.5,
+            "crank": 725.0,
+            "current": 1.0,
+            "pitch": -4.0,
+            "time": 4.5
+          },
+          "origin": 2.0,
+          "end": 4.5,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "crank",
+              "admitted": 1132.3,
+              "status": "completed"
+            }
+          ],
+          "places": {
+            "dial.turn": 5.0,
+            "gear.turn": -2.5,
+            "behind.turn": -3.0,
+            "divided.turn": -9.0,
+            "wheel.turn": 18.0
           }
         }
       ]
