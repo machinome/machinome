@@ -3643,7 +3643,7 @@ along a run's path, validation — SHALL NOT run the flat pass.
 
 In the `continuous` render mode the canvas SHALL always show the viewer's current state: the pose, the camera, the canvas's size, which parts are shown, their colours and the overlays standing on them, and the geometry loaded. A change SHALL be shown no later than the first animation frame after it, and before the call that made it returns wherever that call draws. An animation frame in which nothing the picture depends on has changed SHALL draw nothing and SHALL re-evaluate no part of the pose, and the picture on screen SHALL stay the last one drawn. A frame in which the machine's time passed and nothing else moved — no signal on its way and no part a motor turns moving — is such a frame: it adds its seconds to the clock and draws nothing.
 
-While a signal is on its way, a motor turns a part, or a gesture on a part is engaged, every animation frame SHALL be drawn as it is without this rule, the frame in which it ends included. From the first frame after it ends nothing SHALL be drawn until something changes.
+While a signal is on its way, a motor turns a part, or a gesture on a part is engaged, every animation frame SHALL be evaluated, and SHALL be drawn when it leaves something a draw reaches other than it was: a part placed elsewhere, a part looking otherwise, a flexible part shaped otherwise, a figure whose bones moved. The frame in which such a motion ends is drawn. A frame that leaves every part a draw reaches exactly where it stood, looking and shaped as it was, SHALL NOT be drawn, whatever the machine moved: a part placed again where it stands changes nothing in the picture, and neither does a part that is hidden or stands under a hidden part. A hidden part SHALL still be placed where the machine has it, and SHALL be drawn there in the first frame after it is shown. Places are compared number for number, with no tolerance, so the least movement of a part in sight is drawn. Drawn or not, a frame's values SHALL be what a page reads of the machine in it. From the first frame after the motion ends nothing SHALL be drawn until something changes.
 
 A change of the container's size, entering and leaving full screen included, SHALL be drawn at the new size in the frame in which the canvas is resized, so that no frame shows a cleared canvas. After the browser restores a lost graphics context, and when a hidden page is shown again, the next animation frame SHALL be drawn. Every call that draws before it returns SHALL still draw before it returns. What the machine's time advances by SHALL be the wall time between animation frames times the speed, whether or not they were drawn.
 
@@ -3678,8 +3678,13 @@ The `on-demand` render mode SHALL be unchanged: it runs no frame loop and draws 
 
 #### Scenario: A moving machine is drawn
 
-- **WHEN** a signal is on its way or a motor turns a part
-- **THEN** every animation frame is drawn, the frame in which the motion ends included, and from the next frame nothing is drawn until something changes
+- **WHEN** a signal is on its way or a motor turns a part, and a part in sight moves, changes its look or changes its shape
+- **THEN** every animation frame in which it does is drawn, the frame in which the motion ends included, and from the next frame nothing is drawn until something changes
+
+#### Scenario: A motion that changes nothing in sight is not drawn
+
+- **WHEN** a motor turns a shaft and every part in sight comes to stand where it stood, because the shaft is hidden, stands under a hidden part or outside the part shown alone, or because the parts it would turn are out of gear
+- **THEN** no animation frame is drawn while it turns, each part is placed where the machine has it, a page reading the machine in any of those frames reads that frame's values, and a hidden part shown again is drawn where it stands
 
 #### Scenario: A reload and a republish are drawn
 

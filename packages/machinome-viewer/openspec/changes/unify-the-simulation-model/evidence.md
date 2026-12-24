@@ -4965,3 +4965,10 @@ is wrong, by up to 96°: it takes a motor to have turned at the last speed it
 remembers, and the speed is changing. A place there is the expression the
 part is drawn by. All 589 places read in 13 ms the first time; four readings
 in a frame while the spindle turns, 0.2 ms.
+
+## The joined tree's suites (24 December 2026)
+
+With `unified-model` at `6628218f` joined: the widget's whole suite, 84
+files, 2264 passed; both type checks clean; the viewer's Python and browser
+tests, in two parts, 319 passed, 14 skipped, 317 subtests, none failed. The
+bundle: 745,362 bytes, MD5 `c61f0672...`.

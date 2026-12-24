@@ -16,6 +16,20 @@ it carries release together and share one version.
   naming `state()`. The places are the document's own `places`, which a
   model exported before does not hold: a page that asks says to export it
   again. Viewer API 39; document version 18 (`unify-the-simulation-model`).
+- A frame that leaves every part in sight exactly where it stood, looking
+  and shaped as it was, is not drawn, even while a signal is on its way or
+  a motor turns: a part placed again where it stands changes nothing in
+  the picture, and neither does a part that is hidden or under a hidden
+  part. A hidden part is still placed, and is drawn where the machine has
+  it when it is shown. What a page reads of the machine is each frame's,
+  drawn or not. A script that read the canvas in every frame while
+  something moved now finds a new picture only in the frames that changed
+  it. No option, handle method or document field is added; viewer API 38
+  and document version 18 are unchanged.
+- The widget accepts molejo 0.3 beside 0.2. Built with 0.3 it draws a sheet
+  of cloth as it draws a spring; built with 0.2 it says that part cannot be
+  drawn. The viewer's API and the document version do not change
+  (`read-a-molejo-sheet`).
 - The viewer draws figures: a person, or another body, shown beside a
   machine and bent by the bones of its Blender file. A node with `bones` is
   a figure, and each part directly under it that names a `skin` file bends

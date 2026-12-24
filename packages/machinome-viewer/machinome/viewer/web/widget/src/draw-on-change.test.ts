@@ -17,7 +17,7 @@
 // chooses. Nothing else of the viewer is replaced: the trees, the holder,
 // the machine, the orbit controls and the pointer surface are the ones a
 // page gets. Every frame runs the machine by its wall seconds times the
-// speed; a frame in which nothing a part reads moved draws nothing.
+// speed; a frame that leaves every part in sight as it was draws nothing.
 //
 // D, the detector, reads everything a draw reads -- the camera, the
 // canvas's size, and for every object of the scene its identity, its
@@ -25,9 +25,11 @@
 // `frustumCulled`, a mesh's material and geometry and their versions, a
 // light's colour and intensity -- and `expectDrawn()` fails, naming the
 // field, when the present reading differs from the one taken at the last
-// draw. What D cannot see: a material property written in place without
-// its version, a buffer written without its version, state outside
-// three.js objects, pixels.
+// draw. Of an object that is not `visible` a draw reads that and passes by
+// it and all that is under it (`WebGLRenderer.projectObject`, three.js
+// 0.156.1), and so does D. What D cannot see: a material property written
+// in place without its version, a buffer written without its version,
+// state outside three.js objects, pixels.
 //
 // The documents are of the one form: the framework's corpus, the fixtures
 // its export regenerated at version 18, and a flexible part exported the
@@ -192,6 +194,20 @@ const COLOURED_COLUMNS = (() => {
   return JSON.stringify(document);
 })();
 
+/** A shaft a motor turns at 77.7 degrees a second, a wheel that follows it
+ * times the factor the input `gear` sets, which is 0, and a frame nothing
+ * moves (`fixtures/neutral/README.md`). */
+const NEUTRAL = fixture('neutral/manifest.json');
+
+/** The same machine with the shaft left out of its picture, as a one-layer
+ * export leaves out a part of another layer: it turns all the same. */
+const SHAFTLESS = (() => {
+  const document = JSON.parse(NEUTRAL);
+  document.root.children = document.root.children
+    .filter((child: DocNode) => child.name !== 'shaft');
+  return JSON.stringify(document);
+})();
+
 const DOCUMENTS: Record<string, string> = {
   'counter.json': fromCorpus('Counter'),
   'machine.json': fromCorpus('Calculator'),
@@ -207,6 +223,8 @@ const DOCUMENTS: Record<string, string> = {
   'flywheel.json': fromCorpus('Flywheel'),
   'two-motors.json': fromCorpus('TwoMotors'),
   'one-turn-clutch.json': fromCorpus('OneTurnClutch'),
+  'neutral.json': NEUTRAL,
+  'shaftless.json': SHAFTLESS,
 };
 
 /** The documents whose machine stands at rest once loaded. */
@@ -250,12 +268,13 @@ function pictureState(scene: THREE.Scene, camera: THREE.Camera,
   put('scene.fog', scene.fog);
   put('scene.overrideMaterial', scene.overrideMaterial);
   let index = 0;
-  scene.traverse((object) => {
+  const read = (object: THREE.Object3D): void => {
     const at = `object ${index} (${object.type})`;
     index += 1;
     put(`${at} identity`, object);
     put(`${at} parent`, object.parent);
     put(`${at} visible`, object.visible);
+    if (!object.visible) return;
     matrix(`${at} matrixWorld`, object.matrixWorld);
     put(`${at} layers`, object.layers.mask);
     put(`${at} renderOrder`, object.renderOrder);
@@ -286,7 +305,9 @@ function pictureState(scene: THREE.Scene, camera: THREE.Camera,
         put(`${at} groundColor`, object.groundColor.getHex());
       }
     }
-  });
+    object.children.forEach(read);
+  };
+  read(scene);
   return reading;
 }
 
@@ -1066,20 +1087,30 @@ describe('N1: a motor that stands still draws nothing', () => {
 describe('N1: a document that reads the clock itself', () => {
   // The framework publishes the clock only inside what a motor's rate has
   // carried; the loader admits it anywhere.
-  it.each([
-    ['a placement', (frame: DocNode) => { frame.operations = [['r', '(10 * time)', [0, 0, 1]]]; }],
-    ['a colour\'s condition', (frame: DocNode) => {
+  const lit = (time: number) => time * 5 - Math.floor(time * 5) > 0.5;
+  it.each<[string, (frame: DocNode) => void, (from: number, to: number) => boolean]>([
+    ['a placement', (frame) => { frame.operations = [['r', '(10 * time)', [0, 0, 1]]]; },
+     () => true],
+    ['a colour\'s condition', (frame) => {
       frame.color = { when: '((time * 5 - floor(time * 5)) > 0.5)', on: '#ff0000', off: '#0000ff' };
-    }],
-  ])('%s is followed in every frame, beside a motor that stands still', async (_name, read) => {
+    }, (from, to) => lit(from) !== lit(to)],
+  ])('%s is followed in every frame, beside a motor that stands still, and drawn in those that change it', async (_name, read, changes) => {
     const document = JSON.parse(fromCorpus('Flywheel')) as { root: DocNode };
     read(document.root.children!.find((child) => child.name === 'frame')!);
     bench.documents.set('by-the-clock.json', JSON.stringify(document));
     const viewer = await rested('by-the-clock.json');
     const told = vi.fn();
     viewer.onMachineChange(told);
-    expect(await worked(() => frames(10))).toMatchObject({ draws: 10, updates: 10 });
-    expectDrawn();
+    let changed = 0;
+    for (let at = 0; at < 30; at += 1) {
+      const from = viewer.machine()!.state().time;
+      const one = await worked(() => frames(1));
+      const drawn = changes(from, viewer.machine()!.state().time) ? 1 : 0;
+      expect(one, `frame ${at}`).toMatchObject({ draws: drawn, updates: 1 });
+      changed += drawn;
+      expectDrawn();
+    }
+    expect(changed).toBeGreaterThan(3);
     // Time passing is no change of the machine a page is told of.
     expect(told).not.toHaveBeenCalled();
   });
@@ -1188,6 +1219,237 @@ describe('N3: a frame at rest asks nothing of any part, however many there are',
     // The shaft, and every assembly with its first part.
     expect(one.draws).toBe(1);
     expect(one.posed).toHaveLength(801);
+  });
+});
+
+// ---------------------------------------------------------------------
+// N4. A part placed again where it stood.
+
+/** How a page's picture comes to hold nothing of the shaft. */
+const UNSEEN: Array<[string, string, (viewer: ViewerHandle) => void]> = [
+  ['is no part of the picture', 'shaftless.json', () => undefined],
+  ['is hidden', 'neutral.json', (viewer) => { viewer.setVisible(['shaft'], false); }],
+  ['is outside the part shown alone', 'neutral.json', (viewer) => { viewer.setRoot(['wheel']); }],
+];
+
+/** The angle of the shaft of `NEUTRAL`, as its document states it. */
+function shaftAngle(viewer: ViewerHandle): number {
+  const { bank } = viewer.machine()!.snapshot();
+  return bank._rate0_carried
+    + (bank.time - bank._rate0_since) * (bank._rate0_rate + 77.7 * bank.engine) / 2;
+}
+
+describe('N4: a part placed again where it stood is not drawn again', () => {
+  const signalled = async (viewer: ViewerHandle, input: string, to: number) => {
+    const done = settled(viewer.machine()!.signal(input, { to, duration: 0.25 }));
+    return whileMoving(() => !done());
+  };
+
+  it.each(UNSEEN)('the shaft %s: while it turns, the wheel in neutral is placed in every frame and nothing is drawn', async (_name, document, unsee) => {
+    const viewer = await rested(document);
+    unsee(viewer);
+    await frames(1);
+    const turned = shaftAngle(viewer);
+    const wheel = matrixAt(['wheel']);
+    const one = await worked(() => frames(30));
+    expect(one.posed.filter((path) => path === 'wheel')).toHaveLength(30);
+    expect(one.draws).toBe(0);
+    expect(matrixAt(['wheel'])).toEqual(wheel);
+    expect(shaftAngle(viewer) - turned).toBeCloseTo(30 * 0.016 * 77.7, 6);
+    expectDrawn();
+  });
+
+  it.each(UNSEEN)('the shaft %s: in gear every frame is drawn, and back in neutral none', async (_name, document, unsee) => {
+    const viewer = await rested(document);
+    unsee(viewer);
+    await frames(1);
+    const shifting = await signalled(viewer, 'gear', 0.5);
+    // The gear leaves 0 inside the first frame.
+    expect(shifting.every(([draws]) => draws === 1), JSON.stringify(shifting)).toBe(true);
+    for (let at = 0; at < 20; at += 1) {
+      const before = matrixAt(['wheel']);
+      expect((await counted(() => frames(1))).draws).toBe(1);
+      expect(matrixAt(['wheel'])).not.toEqual(before);
+      expect(matrixAt(['wheel'])).toEqual(turnedBy(0.5 * shaftAngle(viewer)));
+      expectDrawn();
+    }
+    const back = await signalled(viewer, 'gear', 0);
+    expect(back.every(([draws]) => draws === 1), JSON.stringify(back)).toBe(true);
+    const stopped = matrixAt(['wheel']);
+    expect(stopped).toEqual(turnedBy(0));
+    expect((await counted(() => frames(200))).draws).toBe(0);
+    expect(matrixAt(['wheel'])).toEqual(stopped);
+    expectDrawn();
+  });
+
+  it('a wheel that creeps by less than a millionth of a degree a frame is drawn in every frame', async () => {
+    const viewer = await rested('shaftless.json');
+    await signalled(viewer, 'gear', 1e-9);
+    for (let at = 0; at < 20; at += 1) {
+      const before = matrixAt(['wheel']);
+      expect((await counted(() => frames(1))).draws).toBe(1);
+      expect(matrixAt(['wheel'])).not.toEqual(before);
+      expectDrawn();
+    }
+  });
+
+  it('with the shaft in the picture every frame is drawn, and only its hiding ends it', async () => {
+    const viewer = await rested('neutral.json');
+    const shown = async (): Promise<number> => {
+      const counts = await perFrame(20);
+      return counts.filter(([draws]) => draws === 1).length;
+    };
+    expect(await shown()).toBe(20);
+    expectDrawn();
+    viewer.setVisible(['shaft'], false);
+    expect(await shown()).toBe(0);
+    // Shown again, it is drawn where it stands now, not where it was hidden.
+    const inside = await counted(() => viewer.setVisible(['shaft'], true));
+    expect(inside.draws).toBe(1);
+    expectDrawn();
+    expect(matrixAt(['shaft'])).toEqual(turnedBy(shaftAngle(viewer)));
+    expect(await shown()).toBe(20);
+  });
+});
+
+// ---------------------------------------------------------------------
+// N5, N6. The other things an input decides of a part: how it looks, and
+// the shape of a flexible one.
+
+/** `SHAFTLESS` with `change` made to it, served under `name`. */
+function neutralWith(name: string, change: (root: DocNode) => void): string {
+  const document = JSON.parse(SHAFTLESS) as { root: DocNode };
+  change(document.root);
+  bench.documents.set(name, JSON.stringify(document));
+  return name;
+}
+
+describe('N5: a part judged to look as it looks is not drawn again', () => {
+  it('a colour that follows the turning shaft is drawn in the frames that change it, twice a turn', async () => {
+    const viewer = await rested(neutralWith('blinking.json', (root) => {
+      root.children!.find((child) => child.name === 'frame')!.color = {
+        when: '(floor(_b5 / 180) % 2)', on: '#ff0000', off: '#0000ff',
+      };
+    }));
+    const lit = () => Math.floor(shaftAngle(viewer) / 180) % 2;
+    const colour = () => (materialsUnder(['frame'])[0] as THREE.MeshStandardMaterial).color.getHexString();
+    let changes = 0;
+    for (let at = 0; at < 400; at += 1) {
+      const before = lit();
+      const { draws } = await counted(() => frames(1));
+      expect(draws, `frame ${at}`).toBe(lit() === before ? 0 : 1);
+      expect(colour()).toBe(lit() === 1 ? 'ff0000' : '0000ff');
+      changes += draws;
+      expectDrawn();
+    }
+    expect(changes).toBe(2);
+  });
+});
+
+/** The spring of `VALVETRAIN` alone in the picture, `(_b5 * gear)` longer. */
+const sprung = (): string => neutralWith('sprung.json', (root) => {
+  const spring = JSON.parse(VALVETRAIN).root.children
+    .find((child: DocNode) => child.name === 'spring');
+  spring.flexible.params.height = '(46.8 + (_b5 * gear))';
+  root.children = [spring];
+});
+
+/** The spring's mesh, and how many times its buffers were written. */
+function springMesh(): THREE.Mesh {
+  let mesh: THREE.Mesh | undefined;
+  (bench.scene as THREE.Scene).traverse((object) => {
+    if (object instanceof THREE.Mesh) mesh = object;
+  });
+  return mesh!;
+}
+const written = (): number =>
+  (springMesh().geometry.getAttribute('position') as THREE.BufferAttribute).version;
+
+describe('N6: a flexible part whose parameters come out as they were is not drawn again', () => {
+  it('a spring that follows the shaft in neutral is left as it is; in gear it is written and drawn in every frame', async () => {
+    const viewer = await rested(sprung());
+    const before = written();
+    const still = await counted(() => frames(30));
+    expect({ draws: still.draws, written: written() - before }).toEqual({ draws: 0, written: 0 });
+    expect(still.updates).toBe(30);
+    void viewer.machine()!.signal('gear', { to: 0.05, duration: 0.05 });
+    await frames(6);
+    for (let at = 0; at < 10; at += 1) {
+      const held = written();
+      expect((await counted(() => frames(1))).draws).toBe(1);
+      expect(written() - held).toBe(1);
+      expectDrawn();
+    }
+  });
+
+  it('hidden, it draws nothing while it is stretched, and is shown as long as it is', async () => {
+    const viewer = await rested(sprung());
+    void viewer.machine()!.signal('gear', { to: 0.05, duration: 0.05 });
+    await frames(6);
+    viewer.setVisible(['spring'], false);
+    const [hidden, held] = [written(), springMesh().geometry.boundingBox!.max.z];
+    expect((await counted(() => frames(20))).draws).toBe(0);
+    expect(written() - hidden).toBe(20);
+    expect((await counted(() => viewer.setVisible(['spring'], true))).draws).toBe(1);
+    expectDrawn();
+    expect(springMesh().geometry.boundingBox!.max.z).toBeGreaterThan(held);
+  });
+});
+
+// ---------------------------------------------------------------------
+// N7. What a page reads while the picture stands.
+
+describe('N7: the machine answers in every frame, drawn or not', () => {
+  it('the shaft\'s angle, the bank, a projected point and the notification, frame by frame, nothing drawn', async () => {
+    const viewer = await rested('shaftless.json');
+    const machine = viewer.machine()!;
+    const told = vi.fn();
+    viewer.onMachineChange(told);
+    const at = viewer.project([10, 0, 3]);
+    let angle = shaftAngle(viewer);
+    let time = machine.state().time;
+    const drawn = bench.renders;
+    // The motor alone: its angle advances by the frame's seconds. No value
+    // a page is told of changed, as in a frame that is drawn.
+    for (let frame = 0; frame < 20; frame += 1) {
+      await frames(1);
+      expect(machine.state().time).toBeCloseTo(time + 0.016, 12);
+      expect(shaftAngle(viewer)).toBeCloseTo(angle + 0.016 * 77.7, 9);
+      [angle, time] = [shaftAngle(viewer), machine.state().time];
+      expect(viewer.project([10, 0, 3])).toEqual(at);
+    }
+    expect(told).not.toHaveBeenCalled();
+    // A signal that slows the engine: the page is told once a frame and
+    // reads the input where the signal has it.
+    const done = settled(machine.signal('engine', { to: 0.25, duration: 0.5 }));
+    for (let frame = 1; !done(); frame += 1) {
+      const { engine } = machine.state();
+      await frames(1);
+      expect(told).toHaveBeenCalledTimes(frame);
+      expect(machine.state().engine).toBeLessThan(engine);
+      expect(machine.state().engine).toBeCloseTo(
+        Math.max(0.25, 1 - 0.75 * (machine.state().time - time) / 0.5), 9);
+      expect(shaftAngle(viewer)).toBeGreaterThan(angle);
+      angle = shaftAngle(viewer);
+    }
+    expect(told.mock.calls.length).toBeGreaterThan(30);
+    expect(bench.renders).toBe(drawn);
+    expectDrawn();
+  });
+
+  it('a snapshot taken while the picture stands, restored later, places what it says', async () => {
+    const viewer = await rested('neutral.json');
+    viewer.setVisible(['shaft'], false);
+    await frames(20);
+    const machine = viewer.machine()!;
+    const taken = machine.snapshot();
+    const angle = shaftAngle(viewer);
+    await frames(20);
+    machine.restore(taken);
+    expect(shaftAngle(viewer)).toBe(angle);
+    viewer.setVisible(['shaft'], true);
+    expect(matrixAt(['shaft'])).toEqual(turnedBy(angle));
+    expectDrawn();
   });
 });
 

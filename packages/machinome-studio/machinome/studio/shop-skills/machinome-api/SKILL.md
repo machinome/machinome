@@ -106,7 +106,7 @@ Leaves make one part each; internal nodes combine parts.
 | `StlNode` | `stl_source` (+ `body`, `adjust()`, `require_watertight`) | — | no | nothing |
 | `BlenderNode` | `blend_source` (+ `blend_object`, `adjust()`, `require_watertight`) | — | no | Blender (`blender` on `PATH`) |
 | `StepNode` | `step_source` (+ `part`, `adjust()`) | — | yes | nothing |
-| `MolejoNode` | `render()` + one port per shape parameter | a molejo `Shape` | yes | nothing |
+| `MolejoNode` | `render()` + one port per shape parameter | a molejo `Shape`, or a `Sheet` (cloth; molejo 0.3) | yes | nothing |
 | `AssemblyNode` | `render()`, `simulate()` | child nodes | if all children are | — |
 | `FigureNode` | `BlenderNode` children + `Bone`s, `simulate()` | — | no | Blender (`blender` on `PATH`) |
 | `FusionNode` | `render()` | child nodes, fused into one rigid solid | if all children are | OpenSCAD when any child is faceted |
@@ -284,7 +284,9 @@ Leaves make one part each; internal nodes combine parts.
   only through ports; constructor arguments are structural and key the
   artifact. An unbound port fails naming the node and port. Molejo paths
   start at the node's origin: a helix winds about an axis offset by its
-  radius. `shape_tolerance` reports the approximation of the current
+  radius. `Sheet(points=rows, thickness=t, span_samples=n)`, of molejo 0.3,
+  is cloth: rows of `(x, y, z)` points in the node's own axes, any
+  coordinate a parameter, with the surface through every one of them. `shape_tolerance` reports the approximation of the current
   solid (`0.0` when analytic). A flexible leaf is non-rigid, never a
   printed piece, never fusable, and has no `time`. In the browser it
   travels as its shape spec (document version 3); OpenSCAD gets a snapshot

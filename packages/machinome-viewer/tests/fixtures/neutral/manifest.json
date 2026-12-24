@@ -1,0 +1,165 @@
+{
+  "format": "machinome-export",
+  "version": 18,
+  "drivers": {
+    "engine": {
+      "default": 1.0,
+      "range": [
+        0,
+        1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    },
+    "gear": {
+      "default": 0.0,
+      "range": [
+        -1,
+        1
+      ],
+      "unit": null,
+      "dtype": null,
+      "scale": null
+    }
+  },
+  "states": {},
+  "instructions": {},
+  "bindings": [
+    {
+      "name": "_b0",
+      "expression": "(time - _rate0_since)"
+    },
+    {
+      "name": "_b1",
+      "expression": "(77.7 * engine)"
+    },
+    {
+      "name": "_b2",
+      "expression": "(_rate0_rate + _b1)"
+    },
+    {
+      "name": "_b3",
+      "expression": "(_b0 * _b2)"
+    },
+    {
+      "name": "_b4",
+      "expression": "(_b3 / 2.0)"
+    },
+    {
+      "name": "_b5",
+      "expression": "(_rate0_carried + _b4)"
+    }
+  ],
+  "machine": {
+    "identity": "7cb196e26070ec00919cf3d2bd27d9dc6b4b2155981299ed5c5931a8c2fed9a5",
+    "clock": "time",
+    "own": "_own",
+    "commits": [],
+    "bounds": [],
+    "limits": {
+      "crossing_tolerance": 1e-12,
+      "max_crossings": 1000
+    },
+    "rates": [
+      {
+        "sources": [
+          "engine"
+        ],
+        "coordinate": "shaft.turn",
+        "position": null,
+        "rate": "_b1",
+        "memory": {
+          "carried": "_rate0_carried",
+          "since": "_rate0_since",
+          "rate": "_rate0_rate",
+          "branches": []
+        },
+        "travel": "_b5",
+        "switches": [],
+        "shapes": {
+          "engine": "affine"
+        },
+        "description": "engine drives shaft.turn",
+        "stated_by": "Neutral"
+      }
+    ],
+    "plays": []
+  },
+  "root": {
+    "name": "Neutral",
+    "type": "AssemblyNode",
+    "color": null,
+    "mtime": 1798132962.9507828,
+    "operations": [],
+    "children": [
+      {
+        "name": "shaft",
+        "type": "LeafNode",
+        "color": null,
+        "mtime": 1798132962.9507828,
+        "operations": [
+          [
+            "r",
+            "_b5",
+            [
+              0,
+              0,
+              1
+            ]
+          ]
+        ],
+        "model": "models/neutral-Dial-9f2c3557d753.stl",
+        "piece": "624ab27b550b"
+      },
+      {
+        "name": "wheel",
+        "type": "LeafNode",
+        "color": null,
+        "mtime": 1798132962.9507828,
+        "operations": [
+          [
+            "r",
+            "(_b5 * gear)",
+            [
+              0,
+              0,
+              1
+            ]
+          ]
+        ],
+        "model": "models/neutral-Dial-9f2c3557d753.stl",
+        "piece": "624ab27b550b"
+      },
+      {
+        "name": "frame",
+        "type": "LeafNode",
+        "color": null,
+        "mtime": 1798132962.9507828,
+        "operations": [],
+        "model": "models/neutral-Dial-9f2c3557d753.stl",
+        "piece": "624ab27b550b"
+      }
+    ]
+  },
+  "pieces": [
+    {
+      "id": "624ab27b550b",
+      "name": "Dial",
+      "sources": [
+        "neutral.py"
+      ],
+      "models": [
+        "models/neutral-Dial-9f2c3557d753.stl"
+      ],
+      "count": 3,
+      "size": [
+        20.0,
+        19.890438079833984,
+        3.0
+      ],
+      "volume": 935.6026067153634,
+      "watertight": true
+    }
+  ]
+}

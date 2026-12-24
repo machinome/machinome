@@ -19,11 +19,17 @@ committed fixtures:
   the canvas and finds the picture, not the blank canvas of that size.
 - B4: a pressed instruction makes draw calls on every frame until its
   signal ends, and none in the thirty frames after.
+- B5: while a motor turns a hidden shaft and the wheel that follows it in
+  neutral stands, no frame makes a draw call; what is asked for in the
+  meantime -- a part hidden or shown, the camera moved -- reaches the
+  canvas, and the first frames after loading show the picture; the shaft
+  shown, or the wheel put in gear, every frame makes draw calls.
 
 The documents are the committed fixtures of version 18; `columns` is the
 `direct-motion` export, given a colour on its parts in the test's own copy:
 a part drawn in no colour is drawn by its normals, which a hover's lift
-does not change.
+does not change. The frame of `neutral` is moved aside there too: its three
+parts are one shape, and stand in one place in the export.
 
 What these cannot see: what a real GPU does; a source not scripted; a
 device pixel ratio change; a browser other than headless Chromium that
@@ -38,7 +44,7 @@ from pathlib import Path
 from unittest import TestCase
 
 from tests.support import (
-    CALCULATOR, FIXTURES, MARKED, REGULATOR, needs_bundle, needs_pil,
+    CALCULATOR, FIXTURES, MARKED, NEUTRAL, REGULATOR, needs_bundle, needs_pil,
     needs_playwright, serve_directory,
 )
 from machinome.viewer.web.bundle import bundle_path
@@ -111,7 +117,7 @@ LAUNCH_ARGS = ['--no-sandbox', '--disable-gpu', '--use-angle=swiftshader']
 @needs_playwright
 @needs_pil
 class DrawOnChangeInABrowserTest(TestCase):
-    """B1 to B4, each in its own page."""
+    """B1 to B5, each in its own page."""
 
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
@@ -120,13 +126,19 @@ class DrawOnChangeInABrowserTest(TestCase):
         out.mkdir()
         for name, source in (('columns', FIXTURES / 'direct-motion' / 'columns'),
                              ('regulator', REGULATOR), ('marked', MARKED),
-                             ('calculator', CALCULATOR)):
+                             ('calculator', CALCULATOR), ('neutral', NEUTRAL)):
             shutil.copytree(source, out / name)
         columns = out / 'columns' / 'manifest.json'
         coloured = json.loads(columns.read_text())
         for child in coloured['root']['children']:
             child['color'] = '#b08d57'
         columns.write_text(json.dumps(coloured))
+        neutral = out / 'neutral' / 'manifest.json'
+        apart = json.loads(neutral.read_text())
+        frame = next(child for child in apart['root']['children']
+                     if child['name'] == 'frame')
+        frame['operations'].append(['t', ['30', '0', '0']])
+        neutral.write_text(json.dumps(apart))
         shutil.copy2(bundle_path(), out / 'machinome-viewer.js')
         (out / 'harness.html').write_text(HARNESS_PAGE)
         server = serve_directory(out)
@@ -472,3 +484,67 @@ class DrawOnChangeInABrowserTest(TestCase):
                          [], 'frames of the signal made no draw call')
         self.assertEqual(result['after'], 0,
                          'frames after the signal ended made draw calls')
+
+    # -- B5 ---------------------------------------------------------------
+
+    def test_b5_a_part_placed_again_where_it_stood_makes_no_draw_call(self):
+        errors = []
+
+        def js(source):
+            return lambda page: page.evaluate(f'async () => {{ {source} }}')
+
+        steps = [
+            ('the frame hidden', js("viewer.setVisible(['frame'], false);"), True),
+            ('the frame shown', js("viewer.setVisible(['frame'], true);"), True),
+            ('setView', js("viewer.setView({ camera: [30, -40, 25], target: [0, 0, 0] });"), True),
+            ('a wheel step', lambda page: (page.mouse.move(500, 300),
+                                           page.mouse.wheel(0, 240), None)[2], True),
+            ('the wheel shown alone', js("viewer.setRoot(['wheel']);"), True),
+            ('every part again', js("viewer.setRoot(null);"), True),
+        ]
+        with sync_playwright() as playwright:
+            browser, page = self.open(playwright, errors)
+            try:
+                self.mount(page, 'neutral/manifest.json', "{ driverControls: 'none' }")
+                canvas = page.locator('#host canvas')
+                page.evaluate("""async () => {
+                  viewer.setVisible(['shaft'], false);
+                  await window.frames(3);
+                }""")
+                still = page.evaluate("""async () => {
+                  const from = viewer.machine().state().time;
+                  const draws = await window.drawsOver(30);
+                  return { draws, ran: viewer.machine().state().time - from };
+                }""")
+                first = pixels(canvas.screenshot())
+                page.evaluate('() => { viewer.setView(viewer.view()); }')
+                redrawn = pixels(canvas.screenshot())
+                report = self.run_steps(page, steps)
+                per_frame = """async () => {
+                  const counts = [];
+                  for (let at = 0; at < 20; at += 1) {
+                    counts.push(await window.drawsOver(1));
+                  }
+                  return counts;
+                }"""
+                page.evaluate("""async () => {
+                  viewer.setVisible(['shaft'], true);
+                  await window.frames(2);
+                }""")
+                shown = page.evaluate(per_frame)
+                page.evaluate("""async () => {
+                  viewer.setVisible(['shaft'], false);
+                  await viewer.machine().signal('gear', { to: 0.5, duration: 0.05 });
+                  await window.frames(2);
+                }""")
+                geared = page.evaluate(per_frame)
+            finally:
+                browser.close()
+        print(f'\n  B5 thirty frames in neutral, the shaft hidden: {still}; '
+              f'the shaft shown, per frame: {shown}; in gear: {geared}')
+        self.assertGreater(still['ran'], 0.1)
+        self.assertEqual(still['draws'], 0, 'a wheel in neutral was drawn again')
+        self.assertEqual(first, redrawn, 'the canvas did not show the picture')
+        self.check(report, errors)
+        self.assertNotIn(0, shown, 'the turning shaft was not drawn')
+        self.assertNotIn(0, geared, 'the turning wheel was not drawn')

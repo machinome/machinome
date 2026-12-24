@@ -164,6 +164,150 @@ describe('U1: update raises the revision when its change set reaches a node', ()
   });
 });
 
+describe('U1: an update that changes nothing a draw reads raises nothing', () => {
+  /** A tree of `children`, at `scope()`. */
+  async function standing(children: ManifestNode[]): Promise<{
+    tree: WidgetTree; holder: MaterialPresentation;
+  }> {
+    const holder = new MaterialPresentation();
+    const root: ManifestNode = {
+      name: 'root', type: 'AssemblyNode', color: null, operations: [], children,
+    };
+    const tree = new WidgetTree(root, '/', null, EMPTY_BINDINGS, undefined, holder);
+    await tree.loaded;
+    tree.update(scope());
+    return { tree, holder };
+  }
+
+  /** The revisions `update` adds. */
+  function raised(tree: WidgetTree, holder: MaterialPresentation, bank: EvalScope,
+                  ...ids: string[]): number {
+    const before = revision(holder);
+    tree.update(bank, moved(...ids));
+    return revision(holder) - before;
+  }
+
+  it('a node placed where it stands: not copied, nothing raised, by a change set and by an update of everything', async () => {
+    const { tree, holder } = await standing([node('a', [['t', ['(x * y)', '2', '3']]])]);
+    const copied = vi.spyOn(tree.children[0].group.matrix, 'copy');
+    expect(raised(tree, holder, scope(5), 'x')).toBe(0);
+    expect(raised(tree, holder, scope(9), 'x')).toBe(0);
+    const before = revision(holder);
+    tree.update(scope(9));
+    expect(revision(holder)).toBe(before);
+    expect(copied).not.toHaveBeenCalled();
+    expect(raised(tree, holder, scope(9, 1), 'y')).toBe(1);
+    expect(copied).toHaveBeenCalledTimes(1);
+    expect(tree.children[0].group.matrix.elements.slice(12, 15)).toEqual([9, 2, 3]);
+  });
+
+  it('the least a double can move is a move', async () => {
+    const { tree, holder } = await standing([node('a', [['t', ['(1 + x)', '0', '0']]])]);
+    expect(raised(tree, holder, scope(Number.EPSILON), 'x')).toBe(1);
+    expect(tree.children[0].group.matrix.elements[12]).toBe(1 + Number.EPSILON);
+    // Half of that is no other double.
+    expect(raised(tree, holder, scope(Number.EPSILON * 1.25), 'x')).toBe(0);
+  });
+
+  it('a negative zero is the place a zero is: no move, and no placement holds one', async () => {
+    const { tree, holder } = await standing([node('a', [
+      ['r', '(x * 0)', [-1, 0, 0]], ['t', ['(x * 0)', '(0 - x)', '(x * 0)']], ['r', '(x * 0)', [0, -1, -1]],
+    ])]);
+    const { matrix } = tree.children[0].group;
+    for (const x of [0, -0, 3, -3]) {
+      tree.update(scope(x), moved('x'));
+      expect(matrix.elements.some((element) => Object.is(element, -0)), `x = ${x}`).toBe(false);
+    }
+    matrix.elements.forEach((element, index) => { if (element === 0) matrix.elements[index] = -0; });
+    expect(raised(tree, holder, scope(-3), 'x')).toBe(0);
+    expect(raised(tree, holder, scope(3), 'x')).toBe(1);
+  });
+
+  it('what is refused is refused before anything is compared, in the same words, and a part that stands still hides nothing below it', async () => {
+    const still: ManifestNode['operations'] = [['t', ['(x * 0)', '0', '0']]];
+    const { tree, holder } = await standing([
+      { ...node('arm', still), type: 'AssemblyNode',
+        children: [node('hand', [['t', ['(1 / (1 - x))', '0', '0']]])] },
+    ]);
+    const before = revision(holder);
+    for (const judge of [
+      () => tree.update(scope(1), moved('x')), () => tree.admit(scope(1), moved('x'))]) {
+      expect(judge).toThrow('Cannot pose arm/hand operation 0 (t, ["(1 / (1 - x))","0","0"]): '
+        + 'expression "(1 / (1 - x))" evaluated to Infinity');
+    }
+    // `Infinity * 0` is not a number.
+    for (const judge of [
+      () => tree.update(scope(Infinity), moved('x')), () => tree.admit(scope(Infinity), moved('x'))]) {
+      expect(judge).toThrow('Cannot pose arm operation 0 (t, ["(x * 0)","0","0"]): '
+        + 'expression "(x * 0)" evaluated to NaN');
+    }
+    expect(revision(holder)).toBe(before);
+    expect(raised(tree, holder, scope(0.5), 'x')).toBe(1);
+    expect(tree.children[0].children[0].group.matrix.elements[12]).toBe(2);
+  });
+
+  it('a composition that is not finite is refused below a part that stands where it stood', async () => {
+    const { tree } = await standing([
+      { ...node('arm', [['t', ['(y * 1e308)', '0', '0']]]), type: 'AssemblyNode',
+        children: [node('hand', [['t', ['(x * 1e308)', '0', '0']]])] },
+    ]);
+    tree.update(scope(0, 1), moved('y'));
+    const refusal = 'Cannot pose arm/hand: transform composition is not finite.';
+    expect(() => tree.update(scope(1, 1), moved('x', 'y'))).toThrow(refusal);
+    expect(() => tree.admit(scope(1, 1), moved('x', 'y'))).toThrow(refusal);
+    expect(tree.children[0].children[0].group.matrix.elements[12]).toBe(0);
+  });
+
+  it('a look that comes out the look it has raises nothing, and one that changes raises it', async () => {
+    const { tree, holder } = await standing([{
+      ...node('lamp', []), color: { when: '((x > 2) + (x * 0))', on: '#ff0000', off: '#0000ff' },
+    } as ManifestNode]);
+    expect(raised(tree, holder, scope(1), 'x')).toBe(0);
+    expect(raised(tree, holder, scope(3), 'x')).toBeGreaterThan(0);
+    expect(tree.children[0].assembly().color).toBe('#ff0000');
+    expect(raised(tree, holder, scope(4), 'x')).toBe(0);
+    expect(raised(tree, holder, scope(0), 'x')).toBeGreaterThan(0);
+    // A condition that is not finite is refused, whatever the look.
+    expect(() => tree.update(scope(Infinity), moved('x'))).toThrow('Cannot pose lamp: color condition '
+      + '"((x > 2) + (x * 0))": condition is not finite.');
+  });
+
+  it('a flexible part whose parameters come out as they were raises nothing', async () => {
+    const { tree, holder } = await standing([node('spring', [], {
+      flexible: { tech: 'molejo', spec: SPRING_SPEC, params: { height: '(46.8 - lift * y)' } },
+    })]);
+    expect(raised(tree, holder, scope(0, 0, 4), 'lift')).toBe(0);
+    expect(raised(tree, holder, scope(0, 1, 4), 'y')).toBe(1);
+    expect(raised(tree, holder, scope(0, 1, 4), 'y')).toBe(0);
+  });
+
+  it('a flexible part the evaluator refuses is raised for: its buffers may have been written', async () => {
+    const { tree, holder } = await standing([node('spring', [], {
+      flexible: { tech: 'molejo', spec: SPRING_SPEC, params: { height: '(46.8 - lift)' } },
+    })]);
+    const before = revision(holder);
+    expect(() => tree.update(scope(0, 0, -Infinity), moved('lift'))).toThrow();
+    expect(revision(holder)).toBe(before + 1);
+  });
+
+  it('what is hidden may move and be stretched with nothing raised; what is in sight below a visible part may not', async () => {
+    const { tree, holder } = await standing([
+      node('a', [['t', ['x', '0', '0']]]),
+      { ...node('arm', []), type: 'AssemblyNode',
+        children: [node('hand', [['t', ['x', '0', '0']]]),
+                   node('spring', [], { flexible: {
+                     tech: 'molejo', spec: SPRING_SPEC, params: { height: '(46.8 - lift)' } } })] },
+    ]);
+    tree.applyVisibility(null, new Set(['["a"]', '["arm"]']));
+    expect(raised(tree, holder, scope(1, 0, 1), 'x', 'lift')).toBe(0);
+    // Where it moved to is kept: it is shown there.
+    expect(tree.children[1].children[0].group.matrix.elements[12]).toBe(1);
+    tree.applyVisibility(null, new Set(['["a"]']));
+    expect(raised(tree, holder, scope(2, 0, 1), 'x', 'lift')).toBe(1);
+    expect(raised(tree, holder, scope(2, 0, 2), 'x', 'lift')).toBe(1);
+  });
+});
+
 describe('U2: admit never raises it', () => {
   it('judging a pose writes nothing and raises nothing', async () => {
     const { tree, holder } = await built();
