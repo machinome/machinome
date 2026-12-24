@@ -2632,6 +2632,10 @@ never serve one another, a node with no file identity is never cached, a
 relative matrix carrying a non-finite entry is never cached either, and
 entries are evicted when a geometry identity changes, on the same discipline
 as the mesh-solid cache.
+Under `machinome test --jobs N` the whole-assembly interference assertion
+hands the booleans neither tier nor memo settles to processes of its own
+(`machinome._pair_workers`, started clean as builds are), several at a time;
+they answer raw verdicts and the run keeps them (ADR-213).
 Beneath that in-process memo sits a persistent tier, consulted only at an
 in-process miss: the project's verdict store, the directory `.verdicts` at
 the top of the build root the testing process resolves (the anchored root,

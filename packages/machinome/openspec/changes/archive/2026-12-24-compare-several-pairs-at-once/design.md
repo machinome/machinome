@@ -19,8 +19,8 @@ of the same run may have compared one. The processes start through that module.
 settles what the face boxes settle and keeps the verdicts; a process is given
 two files, two placements and two names, and answers emptiness and volume. A
 file that is no longer the one the command read is not compared there: the
-command compares that pair itself, on the shapes it holds. So is a pair with a
-flexible part, which has no file.
+command compares that pair itself, on the shapes it holds. So it does with a
+shape that was read from no file.
 
 *Not taken:* handing whole pairs to the processes. Each would load every part
 of the machine to settle pairs that cost less than the loading.
@@ -37,6 +37,10 @@ when the run is interrupted.
 **No default taken from the computer and no environment variable.** The number
 is the maker's: each process holds the parts it compares.
 
+**A pair that cannot be compared is named with the rest.** The Sergipe mill has
+one, two heaps of bagasse for which the kernel's empty answer is contradicted;
+raised at once, it hid every overlap the maker had asked to see.
+
 **Every overlap is named only under the option.** Going through every pair is
 what makes a failing run long, and the maker who gives the option asked for
 the whole list.
@@ -44,4 +48,5 @@ the whole list.
 ## Risks
 
 - One pair is as long as it was: a run is never shorter than its longest pair.
-- An overlap among flexible parts is still found one pair at a time.
+- On meshes a pair is often settled in less time than a process takes to
+  answer, and jobs then gain nothing.

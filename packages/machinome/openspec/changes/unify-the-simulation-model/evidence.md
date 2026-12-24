@@ -6432,3 +6432,24 @@ the same class body. The tea works (`water-power-reconstruction`,
 of this suite had one. Red first: `Hourglass`, whose event reads a port at
 five a second, refused at its class body, and now landed at eight seconds.
 Any other port is refused as before.
+
+Because only a project's own model had shown it, the models of the
+projects moved to the one model were run on both trees, `unified-model` at
+`6628218f` and this branch, from their own checkouts and writing nothing
+there: each loaded, each of its signals taken to its end and back, with
+every coordinate and state read to nine decimals after each move. All 39
+give the same digest on both: the engines and the Pobeda car (244
+coordinates, 87 signals, 65 events), the two cameras, the seven presses, the
+lathe (592 coordinates, 40 signals, 245 events), the sewing machine, the
+lubricator, the water works, five pieces of the slavery gallery, the slave
+ship, the Enigma (177 coordinates, 160 events), the Curta and eight
+calculators. Not in the comparison are the signals that reach so far that
+they did not end within seconds on either tree: 6 of the 31 of the
+Vandercook, 6 of the 12 of the 1950 Chandler & Price, 13 of the 27 of the
+Thomas and 12 of the 19 of the Petersson.
+
+The suites again, with `machinome test --jobs` beside it
+(`compare-several-pairs-at-once`): the framework's in four parts on copies,
+the copies' own failures rerun in the worktree, everything but the
+tutorial's two known; the viewer's Python and browser tests, 319 passed and
+14 skipped.

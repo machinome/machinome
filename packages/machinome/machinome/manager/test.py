@@ -17,7 +17,7 @@ from machinome.core.loader import (
     AmbiguousNodeError, project_root, _defined_classes,
 )
 from machinome.core.builder import project_build_lock
-from machinome import brep_cache
+from machinome import _pair_workers, brep_cache
 from machinome.engine import MeshEngineUnavailable, require_mesh_engine
 from machinome.node.base import AbstractBaseNode
 from machinome.test import (ComparisonPolicy, DEFAULT_PLACEMENT_QUANTUM,
@@ -105,6 +105,12 @@ class Test:
                  'question of the same state (default '
                  'SOLID_TEST_VERDICT_STORE, else on). --no-verdict-store '
                  'computes every comparison and leaves the store alone.')
+        parser.add_argument(
+            '--jobs', type=int, default=None, metavar='N',
+            help='Have assertNoSolidInterference compare up to N pairs of '
+                 'parts at the same time and name every pair that shares a '
+                 'place. Without it, it compares one pair after another and '
+                 'stops at the first.')
         parser.add_argument('--all', action='store_true',
                             help='Test every model the project declares, '
                                  'as one run.')
@@ -115,7 +121,8 @@ class Test:
                 getattr(args, 'engine', None),
                 getattr(args, 'volume_epsilon', None),
                 getattr(args, 'placement_quantum', None),
-                getattr(args, 'verdict_store', None))
+                getattr(args, 'verdict_store', None),
+                jobs=getattr(args, 'jobs', None))
         except ValueError as error:
             self.fail(str(error))
         set_comparison_policy(self.policy)
@@ -216,6 +223,7 @@ class Test:
             # Publish the verdicts this run decided however it ended:
             # --failfast, a model failure under --all, or an error.
             flush_verdict_store()
+            _pair_workers.close()
         self.report(time.time() - start_time)
         if (self.num_failed or self.num_errors
                 or self.num_unexpected_successes):

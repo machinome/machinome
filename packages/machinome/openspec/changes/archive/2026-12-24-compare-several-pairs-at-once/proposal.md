@@ -28,6 +28,7 @@ Presented to the pilot in prose and ratified on 24 December 2026.
 
 - `cli`: the option of `machinome test`.
 - `test-framework`: how the assertion goes through its pairs under it.
+- `user-documentation`: the option in the manual.
 
 ## Impact
 

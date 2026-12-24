@@ -15,8 +15,10 @@ and every verdict reached in a process SHALL be kept as one reached without
 jobs is. The processes SHALL start clean and not as copies of the run's own. A
 geometry file changed since the run read it SHALL NOT be compared in its place.
 
-A comparison that raises SHALL raise in the assertion with its message. A
-process that ends before it answers SHALL raise naming the two parts it was
+A comparison that raises SHALL NOT keep the others from being made. Where some
+pair shares a place, the failure SHALL name after them each pair that could not
+be compared, with its error. Where none does, one such error SHALL be raised as
+it is without jobs, and several as one error naming each pair. A process that ends before it answers SHALL raise naming the two parts it was
 comparing. When the run ends or is interrupted, however long the comparison on
 its way, no process SHALL be left.
 
@@ -25,6 +27,13 @@ its way, no process SHALL be left.
 - **WHEN** an assembly in which three pairs share a place is tested with two
   jobs
 - **THEN** the assertion fails once, naming the three pairs with their volumes
+
+#### Scenario: A pair that cannot be compared hides no other
+
+- **WHEN** two pairs share a place and the kernel refuses to compare a third,
+  in a run with jobs
+- **THEN** the assertion fails naming the two pairs with their volumes and then
+  the third with the kernel's words
 
 #### Scenario: Without jobs the first is enough
 

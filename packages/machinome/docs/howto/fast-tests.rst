@@ -168,6 +168,35 @@ existed. Deleting the ``.verdicts`` directory is always safe: the next
 run decides again what it is no longer served, and reaches the same
 verdicts.
 
+.. _comparison-jobs:
+
+Several pairs at once
+---------------------
+
+``assertNoSolidInterference`` compares every two parts of the machine that
+come near each other, one pair after another, and stops at the first that
+shares a place. On a machine with long threads or many teeth the first run
+on the B-rep engine can take hours. Give it several pairs at a time:
+
+.. code-block:: bash
+
+    $ machinome test --jobs 4
+
+It then goes through all of them and names every pair that shares a place,
+the largest overlap first, and after them any pair that could not be
+compared. No verdict changes, and each is kept for the next
+run as above.
+
+You choose the number, because each job is a process that holds the parts
+it compares in memory of its own. A comparison already uses more than one
+processor at times, so begin with fewer jobs than the computer has
+processors, and with fewer still if a run stops saying that a process ended
+before it answered. One pair is as long as it was: a run is never shorter
+than its longest pair. On the mesh engine, where most pairs take
+milliseconds, there is often nothing to gain.
+
+The option is for this assertion; every other compares as it did.
+
 More levers
 -----------
 

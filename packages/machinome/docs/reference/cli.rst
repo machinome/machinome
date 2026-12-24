@@ -137,7 +137,7 @@ machinome test
     machinome test [reference] [--set NAME=VALUE ...] [--failfast]
               [--brep | --mesh] [--volume-epsilon MM3]
               [--placement-quantum MM]
-              [--verdict-store | --no-verdict-store]
+              [--verdict-store | --no-verdict-store] [--jobs N]
     machinome test --all [--failfast]
 
 Builds the node selected by ``reference`` and runs its tests — the ``test_*``
@@ -206,6 +206,13 @@ fail the run — the marking is now a false statement about the machine. See
     engines. A run without the store names itself on the summary line;
     a run with it prints what it would print without it. See
     :ref:`Verdicts kept between runs <verdict-store>`.
+
+``--jobs N``
+    Have ``assertNoSolidInterference`` compare up to ``N`` pairs of parts at
+    the same time, go through all of them, and name every pair that shares
+    a place. Without it the assertion compares one pair after another and
+    stops at the first. Accepted by both engines; no environment variable
+    sets it. See :ref:`Several pairs at once <comparison-jobs>`.
 
 ``--all``
     Run the tests of every model the project declares as one run, each

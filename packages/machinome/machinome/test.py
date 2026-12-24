@@ -8,6 +8,7 @@ import os
 import re
 import warnings
 from collections import OrderedDict, namedtuple
+from contextlib import closing
 from dataclasses import dataclass
 from heapq import heappop, heappush
 import numpy as np
@@ -17,7 +18,7 @@ from scipy.sparse import coo_matrix, eye as sparse_eye
 from scipy.sparse import hstack as sparse_hstack
 from unittest import TestCase as BaseTestCase
 
-from machinome import _verdict_store, brep_cache
+from machinome import _pair_workers, _verdict_store, brep_cache
 from machinome.engine import (mesh_engine, require_brep_engine,
                               require_mesh_engine)
 from machinome._artifact import (ArtifactChanged, ArtifactObservation,
@@ -106,6 +107,11 @@ class IntersectionStats:
 # key produced, so the default run's output does not change, and only a run
 # with the store off says so.
 #
+# Last, the number of jobs: how many pairs `assertNoSolidInterference` may
+# compare at the same time (`machinome._pair_workers`). None is the run that
+# compares one pair at a time and stops at the first that fails; a number has
+# the assertion go through them all. It changes no verdict.
+#
 # `machinome test` resolves the policy from its flags and the environment
 # and sets it before the first build; any other entry (a ScenarioTest
 # under pytest, an assertion driven directly) resolves it from the
@@ -119,8 +125,8 @@ DEFAULT_PLACEMENT_QUANTUM = 1e-9
 
 ComparisonPolicy = namedtuple(
     'ComparisonPolicy',
-    'engine volume_epsilon placement_quantum verdict_store',
-    defaults=(DEFAULT_PLACEMENT_QUANTUM, True))
+    'engine volume_epsilon placement_quantum verdict_store jobs',
+    defaults=(DEFAULT_PLACEMENT_QUANTUM, True, None))
 
 #: The two engines a run may compare on, by the representation each
 #: consumes: `SOLID_TEST_ENGINE`'s two accepted values.
@@ -134,7 +140,7 @@ _policy = None
 
 def resolve_comparison_policy(engine=None, volume_epsilon=None,
                               placement_quantum=None, verdict_store=None,
-                              environ=None):
+                              environ=None, jobs=None):
     """The run's comparison policy from explicit values, then the
     environment, then the defaults.
 
@@ -150,7 +156,8 @@ def resolve_comparison_policy(engine=None, volume_epsilon=None,
     switch are resolved and validated before the engine is even branched
     on, and BOTH engines carry them: they identify a question and where its
     answer is kept, not a quantity of material, and both engines' verdicts
-    pass through the same memo.
+    pass through the same memo. `jobs` has no variable: it is a whole number
+    of 1 or more, or None where the run was given none.
 
     The former variable `SOLID_TEST_KERNEL`, set to anything but an empty
     value, is refused before the engine is read, whatever flag or
@@ -158,6 +165,8 @@ def resolve_comparison_policy(engine=None, volume_epsilon=None,
     move a checkout's runs to another engine.
     """
     environ = os.environ if environ is None else environ
+    if jobs is not None and jobs < 1:
+        raise ValueError(f'--jobs must be 1 or more, not {jobs}')
     if placement_quantum is None:
         quantum_source = 'SOLID_TEST_PLACEMENT_QUANTUM'
         raw = environ.get('SOLID_TEST_PLACEMENT_QUANTUM')
@@ -214,7 +223,7 @@ def resolve_comparison_policy(engine=None, volume_epsilon=None,
                 'the B-rep engine has nothing for a volume epsilon to '
                 'absorb: drop --volume-epsilon or select --mesh')
         return ComparisonPolicy('brep', 0.0, placement_quantum,
-                                verdict_store)
+                                verdict_store, jobs)
     if volume_epsilon is None:
         raw = environ.get('SOLID_TEST_VOLUME_EPSILON') or '0'
         try:
@@ -228,7 +237,7 @@ def resolve_comparison_policy(engine=None, volume_epsilon=None,
         raise ValueError(
             f'the volume epsilon must not be negative ({volume_epsilon})')
     return ComparisonPolicy('mesh', volume_epsilon, placement_quantum,
-                            verdict_store)
+                            verdict_store, jobs)
 
 
 def set_comparison_policy(policy):
@@ -1091,6 +1100,30 @@ def _faces_disjoint(shape1, placed1, shape2, placed2, relative):
     return _brep_engine().mutually_outside(placed1, placed2)
 
 
+def _records_apart(first, second):
+    """Whether the face boxes prove two B-rep placement records share no
+    material (see ``_faces_disjoint``)."""
+    return _faces_disjoint(first[8], first[3], second[8], second[3],
+                           np.linalg.inv(first[6]) @ second[6])
+
+
+def _compared_shapes(placed1, placed2, name1, name2):
+    """The boolean's raw verdict for two placed B-rep shapes."""
+    engine = _brep_engine()
+    result = engine.intersect_shapes(placed1, placed2, name1, name2)
+    count = engine.solid_count(result)
+    return IntersectionStats(count == 0, engine.solid_volume(result), True)
+
+
+def _compared_solids(placed1, placed2, name1, name2):
+    """The boolean's raw verdict for two placed mesh-engine solids."""
+    engine = _mesh_engine(_MESH_NEEDED_BY, _MESH_REASON)
+    result = engine.intersect_solids(placed1, placed2)
+    is_empty = engine.is_empty(result)
+    return IntersectionStats(
+        is_empty, 0.0 if is_empty else engine.volume(result), False)
+
+
 def _placed_intersection(first, second, needed_by=_MESH_NEEDED_BY,
                          reason=_MESH_REASON):
     """Engine-native emptiness and volume for two placed solid records,
@@ -1106,32 +1139,24 @@ def _placed_intersection(first, second, needed_by=_MESH_NEEDED_BY,
     pair really is decided by the mesh boolean.
     """
     if first[3] is not None and second[3] is not None:
-        engine = _brep_engine(_BREP_NEEDED_BY
-                              if needed_by == _MESH_NEEDED_BY
-                              else needed_by)
+        _brep_engine(_BREP_NEEDED_BY if needed_by == _MESH_NEEDED_BY
+                     else needed_by)
 
         def brep_verdict():
-            relative = np.linalg.inv(first[6]) @ second[6]
-            if _faces_disjoint(first[8], first[3], second[8], second[3],
-                               relative):
+            if _records_apart(first, second):
                 return IntersectionStats(True, 0.0, True)
-            result = engine.intersect_shapes(
+            return _compared_shapes(
                 first[3], second[3], first[0].name, second[0].name)
-            count = engine.solid_count(result)
-            return IntersectionStats(count == 0, engine.solid_volume(result),
-                                     True)
 
         return _settled(
             _memoized(_record_key(first, second, 5, 'brep'), brep_verdict))
 
     def mesh_verdict():
-        engine = _mesh_engine(needed_by, reason)
-        result = engine.intersect_solids(
+        _mesh_engine(needed_by, reason)
+        return _compared_solids(
             _placed_mesh_solid(first, needed_by, reason),
-            _placed_mesh_solid(second, needed_by, reason))
-        is_empty = engine.is_empty(result)
-        return IntersectionStats(
-            is_empty, 0.0 if is_empty else engine.volume(result), False)
+            _placed_mesh_solid(second, needed_by, reason),
+            first[0].name, second[0].name)
 
     return _settled(
         _memoized(_record_key(first, second, 4, 'mesh'), mesh_verdict))
@@ -1143,6 +1168,92 @@ def _candidate_intersection(solids, first, second,
     """Engine-native emptiness and volume for one placed solid pair."""
     return _placed_intersection(
         solids[first], solids[second], needed_by, reason)
+
+
+def _question(first, second, needed_by, reason, named):
+    """The question a process can be asked about two placement records, or
+    None where a compared shape was not read from a file."""
+    brep = first[3] is not None and second[3] is not None
+    # A missing engine is refused here, in the words of a run without jobs.
+    if brep:
+        _brep_engine(needed_by)
+    else:
+        _mesh_engine(needed_by, reason)
+    sides = []
+    for record in (first, second):
+        identity = record[5 if brep else 4]
+        observation = None if identity is None else (
+            brep_cache.shape_load_observation(identity) if brep
+            else identity[1])
+        if observation is None:
+            return None
+        sides.append(_pair_workers.Side(
+            record[0].name, os.path.abspath(identity[0]), observation,
+            record[6]))
+    return _pair_workers.Question(
+        'brep' if brep else 'mesh', *sides,
+        f'{named(first[0])} and {named(second[0])}')
+
+
+def _every_intersection(solids, candidates, jobs, needed_by, reason, named):
+    """``(first, second, verdict)`` for every candidate pair, in their order,
+    up to `jobs` of them compared at the same time. A pair whose comparison
+    raises has the exception in the place of its verdict, and hides no other.
+
+    Everything but the boolean is done here: a verdict already kept, a pair
+    the face boxes settle and a pair asked before in this same assertion cost
+    no process. The rest go out largest files first, so that a long one does
+    not start when the others are done; one alone is compared here. Each
+    answer is kept as it arrives, so a run that is stopped keeps what it paid
+    for.
+    """
+    def here(pair):
+        try:
+            return _candidate_intersection(solids, *pair, needed_by, reason)
+        except Exception as error:
+            return error
+
+    candidates = list(candidates)
+    if jobs == 1:
+        return [(*pair, here(pair)) for pair in candidates]
+    verdicts, asked = {}, {}
+    for pair in candidates:
+        first, second = solids[pair[0]], solids[pair[1]]
+        question = _question(first, second, needed_by, reason, named)
+        brep = question is not None and question.path == 'brep'
+        key = None if question is None else _record_key(
+            first, second, 5 if brep else 4, question.path)
+        if key is None:
+            verdicts[pair] = here(pair)
+        elif key in asked:
+            asked[key][2].append(pair)
+        else:
+            cached, persisted = _served(key)
+            if cached is None and brep and _records_apart(first, second):
+                cached = IntersectionStats(True, 0.0, True)
+                _keep(key, persisted, cached)
+            if cached is None:
+                asked[key] = question, persisted, [pair]
+            else:
+                verdicts[pair] = _settled(cached)
+    if len(asked) == 1:
+        (_, _, pairs), = asked.values()
+        verdicts.update((pair, here(pair)) for pair in pairs)
+    elif asked:
+        keys = {question: key for key, (question, _, _) in asked.items()}
+        largest_first = sorted(keys, reverse=True, key=lambda question: (
+            question.first.observation.size
+            + question.second.observation.size))
+        with closing(_pair_workers.answers(largest_first, jobs)) as answers:
+            for question, stats in answers:
+                _, persisted, pairs = asked[keys[question]]
+                if isinstance(stats, Exception):
+                    verdicts.update(dict.fromkeys(pairs, stats))
+                    continue
+                if stats is not None:
+                    _keep(keys[question], persisted, stats)
+                verdicts.update((pair, here(pair)) for pair in pairs)
+    return [(*pair, verdicts[pair]) for pair in candidates]
 
 
 ########################################
@@ -1761,9 +1872,19 @@ def _memoized(key, compute):
     """
     if key is None:
         return compute()
+    cached, persisted = _served(key)
+    if cached is None:
+        cached = compute()
+        _keep(key, persisted, cached)
+    return cached
+
+
+def _served(key):
+    """``(verdict, persisted key)``: what either tier keeps for `key`, or
+    None and the key a verdict computed for it is stored under."""
     cached = _verdict_cache.get(key)
     if cached is not None:
-        return cached
+        return cached, None
     store = (_verdict_store.active() if comparison_policy().verdict_store
              else None)
     persisted = None if store is None else _persisted_key(key)
@@ -1772,12 +1893,16 @@ def _memoized(key, compute):
         if served is not None:
             cached = IntersectionStats(*served)
             _remember(key, cached)
-            return cached
-    cached = compute()
-    _remember(key, cached)
-    if persisted is not None:
-        store.record(persisted, cached.is_empty, cached.volume, cached.brep)
-    return cached
+            return cached, None
+    return None, persisted
+
+
+def _keep(key, persisted, stats):
+    """Keep one computed raw verdict in both tiers."""
+    _remember(key, stats)
+    store = None if persisted is None else _verdict_store.active()
+    if store is not None:
+        store.record(persisted, stats.is_empty, stats.volume, stats.brep)
 
 
 def _remember(key, stats):
@@ -2355,18 +2480,35 @@ class TestCase(BaseTestCase):
         proportional to the assembly's total triangle count on every passing
         run, could not name an offending pair, and only ever re-tested
         framework code that does not change between runs (ADR-040).
+
+        One pair is compared after another and the first that shares volume
+        fails. Under `machinome test --jobs N` up to N are compared at the
+        same time, all of them, and the failure names every pair that does,
+        and after them every pair that could not be compared.
         """
         selected = list(_topmost_rigid_nodes(node))
         if len(selected) <= 1:
             return
 
         solids = _placed_assembly_solids(node)
-        for first, second in _bounds_candidates(
-                _indexing_frame_boxes(solids)):
-            stats = _candidate_intersection(
-                solids, first, second, 'assertNoSolidInterference',
-                'one of the two solids in a candidate pair has no B-rep '
-                'geometry, so the pair is compared through their meshes')
+        candidates = _bounds_candidates(_indexing_frame_boxes(solids))
+        needed_by = 'assertNoSolidInterference'
+        reason = ('one of the two solids in a candidate pair has no B-rep '
+                  'geometry, so the pair is compared through their meshes')
+        jobs = comparison_policy().jobs
+        if jobs is None:
+            verdicts = (
+                (first, second, _candidate_intersection(
+                    solids, first, second, needed_by, reason))
+                for first, second in candidates)
+        else:
+            verdicts = _every_intersection(
+                solids, candidates, jobs, needed_by, reason, self._named)
+        sharing, unknown = [], []
+        for first, second, stats in verdicts:
+            if isinstance(stats, Exception):
+                unknown.append((first, second, stats))
+                continue
             is_empty, volume = stats
             if is_empty or volume == 0.0:
                 continue
@@ -2374,9 +2516,26 @@ class TestCase(BaseTestCase):
                 continue
             solid1 = solids[first][0]
             solid2 = solids[second][0]
-            raise AssertionError(
+            sharing.append((
+                volume,
                 f"{self._named(solid1)} should not interfere with "
-                f"{self._named(solid2)} (intersection volume {volume})")
+                f"{self._named(solid2)} (intersection volume {volume})"))
+            if jobs is None:
+                break
+        sharing.sort(key=lambda pair: (math.isfinite(pair[0]), -pair[0]))
+        messages = [message for _, message in sharing]
+        if len(sharing) > 1:
+            messages.insert(0, f'{len(sharing)} pairs of solids share a '
+                               f'place:')
+        if len(unknown) == 1 and not sharing:
+            raise unknown[0][2]
+        messages += [
+            f'{self._named(solids[first][0])} and '
+            f'{self._named(solids[second][0])} could not be compared: {error}'
+            for first, second, error in unknown]
+        if messages:
+            raise (AssertionError if sharing else RuntimeError)(
+                '\n'.join(messages))
 
     def assertAssemblySupported(self, node, gravity=(0, 0, -1), max_drop=1.0,
                                 ground=None, supports=None,

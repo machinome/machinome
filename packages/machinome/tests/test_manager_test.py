@@ -1702,26 +1702,30 @@ class ComparisonEngineSelectionTest(TestCase):
     def test_the_default_is_the_brep_engine(self):
         policy = framework.resolve_comparison_policy(environ={})
         self.assertEqual(policy, ('brep', 0.0,
-                                  framework.DEFAULT_PLACEMENT_QUANTUM, True))
+                                  framework.DEFAULT_PLACEMENT_QUANTUM,
+                                  True, None))
 
     def test_mesh_without_an_epsilon_is_strict(self):
         policy = framework.resolve_comparison_policy('mesh', environ={})
         self.assertEqual(policy, ('mesh', 0.0,
-                                  framework.DEFAULT_PLACEMENT_QUANTUM, True))
+                                  framework.DEFAULT_PLACEMENT_QUANTUM,
+                                  True, None))
 
     def test_the_environment_selects_the_mesh_engine(self):
         policy = framework.resolve_comparison_policy(
             environ={'SOLID_TEST_ENGINE': 'mesh',
                      'SOLID_TEST_VOLUME_EPSILON': '0.25'})
         self.assertEqual(policy, ('mesh', 0.25,
-                                  framework.DEFAULT_PLACEMENT_QUANTUM, True))
+                                  framework.DEFAULT_PLACEMENT_QUANTUM,
+                                  True, None))
 
     def test_a_flag_beats_the_environment(self):
         policy = framework.resolve_comparison_policy(
             'brep', environ={'SOLID_TEST_ENGINE': 'mesh',
                               'SOLID_TEST_VOLUME_EPSILON': '0.25'})
         self.assertEqual(policy, ('brep', 0.0,
-                                  framework.DEFAULT_PLACEMENT_QUANTUM, True))
+                                  framework.DEFAULT_PLACEMENT_QUANTUM,
+                                  True, None))
 
     def test_an_unknown_engine_name_is_refused_naming_the_variable(self):
         with self.assertRaisesRegex(
@@ -1753,7 +1757,8 @@ class ComparisonEngineSelectionTest(TestCase):
         policy = framework.resolve_comparison_policy(
             environ={'SOLID_TEST_VOLUME_EPSILON': 'tiny'})
         self.assertEqual(policy, ('brep', 0.0,
-                                  framework.DEFAULT_PLACEMENT_QUANTUM, True))
+                                  framework.DEFAULT_PLACEMENT_QUANTUM,
+                                  True, None))
 
     def test_a_two_argument_construction_means_the_default_quantum(self):
         # The seven positional two-argument ComparisonPolicy(...) sites in
@@ -1801,7 +1806,7 @@ class ComparisonEngineSelectionTest(TestCase):
         # Unlike --volume-epsilon, refused by the B-rep engine.
         policy = framework.resolve_comparison_policy(
             'brep', placement_quantum=1e-6, environ={})
-        self.assertEqual(policy, ('brep', 0.0, 1e-6, True))
+        self.assertEqual(policy, ('brep', 0.0, 1e-6, True, None))
 
     def test_the_environment_quantum_is_read_under_both_engines(self):
         brep_policy = framework.resolve_comparison_policy(
@@ -1881,7 +1886,8 @@ class ComparisonEngineSelectionTest(TestCase):
             # (tests/conftest.py), and the lazy resolution reads it.
             self.assertEqual(framework.comparison_policy(),
                              ('mesh', 0.5,
-                              framework.DEFAULT_PLACEMENT_QUANTUM, False))
+                              framework.DEFAULT_PLACEMENT_QUANTUM,
+                              False, None))
         # Resolved once: the environment changing afterwards does not
         # move a run that has already chosen.
         with patch.dict(os.environ, {'SOLID_TEST_ENGINE': 'brep'}):
@@ -1907,7 +1913,7 @@ class ComparisonEngineSelectionTest(TestCase):
         # (tests/conftest.py) when no flag is given.
         self.assertEqual(seen['policy'], ('mesh', 0.5,
                                           framework.DEFAULT_PLACEMENT_QUANTUM,
-                                          False))
+                                          False, None))
         self.assertIn('mesh engine', stdout.getvalue())
         self.assertIn('0.5', stdout.getvalue())
 
@@ -1986,7 +1992,8 @@ class ComparisonEngineSelectionTest(TestCase):
             'mesh', 0.5, 1e-6).verdict_store, True)
         self.assertEqual(framework.ComparisonPolicy('mesh', 0.5),
                          ('mesh', 0.5,
-                          framework.DEFAULT_PLACEMENT_QUANTUM, True))
+                          framework.DEFAULT_PLACEMENT_QUANTUM,
+                          True, None))
 
     def test_the_verdict_store_flags_parse(self):
         parser = self.parser()

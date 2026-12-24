@@ -2091,6 +2091,13 @@ store off ends its summary with `(verdict store off)`. Use
 `--no-verdict-store` for a timing measurement or an experiment that
 patches the framework; deleting `.verdicts` is always safe.
 
+`machinome test --jobs N` has `assertNoSolidInterference` compare up to N
+pairs at the same time, each in a process of its own, go through them all,
+and name every pair that shares a place, the largest first; without it the
+assertion stops at the first. It changes no verdict and no other assertion,
+and a run is never shorter than its longest pair. Each job takes memory of
+its own: choose N well below the computer's processors.
+
 Deprecated: `assertNoPairwiseIntersections(root, volume_epsilon=0.0)`
 walks leaf pairs quadratically and warns; `assertNoSolidInterference`
 replaces it. `assertOneBody`, `assertBodyCount` and
@@ -2863,7 +2870,7 @@ machinome new <name>
 machinome build   [ref] [--set NAME=VALUE ...]
 machinome test    [ref] [--set ...] [--failfast] [--brep | --mesh]
       [--volume-epsilon MM3] [--placement-quantum MM]
-      [--verdict-store | --no-verdict-store]
+      [--verdict-store | --no-verdict-store] [--jobs N]
 machinome snapshot [ref] [--set ...] -o out.png [--time 0..1] [--autocenter]
       [--drive NAME=VALUE ...]
       [--viewall] [--camera tx,ty,tz,rx,ry,rz,dist | ex,ey,ez,cx,cy,cz]
