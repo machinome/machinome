@@ -408,3 +408,39 @@ describe('a motor nothing reads costs a run nothing but its pose', () => {
     }
   }
 });
+
+// ---------------------------------------------------------------------
+// A motor that stands still costs a run nothing but its pose, an event
+// that reads its part included: nothing the clock reaches moves, so no
+// such event is looked for (the framework's
+// `test_machine_cost.StandingMotorTest`).
+// ---------------------------------------------------------------------
+
+describe('a motor that stands still costs a run nothing but its pose', () => {
+  const nothing = Object.fromEntries(COUNTERS.map((key) => [key, 0]));
+  const resting = (machine: MachineRuntime & SignalsAndRuns): Counts =>
+    counting(() => { for (let at = 0; at < 10; at += 1) machine.run(1 / 60); });
+
+  it.each(['Flywheel', 'TwoMotors', 'OneTurnClutch', 'FastMotor', 'MarbleCrank',
+    'ReversibleEngine'])('%s, whose motors have not turned', (name) => {
+    expect(resting(machineOf(name)))
+      .toEqual({ ...nothing, requests: 10, poses: 10 });
+  });
+
+  it('one an input stops, whose turns an event counted', () => {
+    const machine = machineOf('FastMotor');
+    machine.signal('enabled', { to: 1, duration: 0.25 });
+    machine.run(5);
+    expect(resting(machine).level_evaluations).toBeGreaterThan(0);
+    machine.signal('enabled', { to: 0, duration: 0.25 });
+    machine.run(1);
+    expect(resting(machine)).toEqual({ ...nothing, requests: 10, poses: 10 });
+  });
+
+  it('one an event of its own part stops', () => {
+    const machine = machineOf('OneTurnClutch');
+    machine.signal('pedal', { to: 1, duration: 0.25 });
+    expect(machine.run(2).commits).toHaveLength(2);
+    expect(resting(machine)).toEqual({ ...nothing, requests: 10, poses: 10 });
+  });
+});

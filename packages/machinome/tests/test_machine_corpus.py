@@ -507,7 +507,7 @@ class CoverageGuardTest(TestCase):
         # wherever its level reads a part a motor moves.
         missing = uncovered_features(self.without(
             'Regulator', 'Lift', 'ClockAlone', 'Joint', 'Bilinear', 'Cubic',
-            'FastMotor', 'ReversibleEngine', 'MarbleCrank'))
+            'FastMotor', 'ReversibleEngine', 'MarbleCrank', 'OneTurnClutch'))
         self.assertIn('an event located on the clock', missing)
         self.assertIn('a run refused for running backwards', missing)
         nothing = uncovered_features([])
@@ -590,8 +590,10 @@ class SignalInventoryTest(TestCase):
 class MemoryInventoryTest(TestCase):
     """The corpus of the memory the engine keeps: a corpus missing a
     motor nothing reads, a motor an event reads, a rate gliding through
-    zero, a position and a rate on one relation, or a chain of plays is
-    refused, each with the machines that carry it removed."""
+    zero, a position and a rate on one relation, a motor standing still
+    again, one standing still beside one that turns, one an event stops,
+    or a chain of plays is refused, each with the machines that carry it
+    removed."""
 
     def missing(self, *names):
         from tools.generate_machine_corpus import uncovered_features
@@ -600,14 +602,42 @@ class MemoryInventoryTest(TestCase):
                                    if entry['name'] not in names])
 
     def test_a_motor_nothing_reads(self):
-        self.assertIn('a motor nothing reads', self.missing('SwitchMotor'))
+        self.assertIn('a motor nothing reads',
+                      self.missing('SwitchMotor', 'Flywheel', 'TwoMotors'))
 
     def test_a_motor_an_event_reads(self):
         self.assertIn('a motor an event reads',
                       self.missing('FastMotor', 'ReversibleEngine',
                                    'MarbleCrank', 'Regulator', 'Lift',
                                    'ClockAlone', 'Joint', 'Bilinear',
-                                   'Cubic'))
+                                   'Cubic', 'OneTurnClutch'))
+
+    def test_a_motor_standing_still_again(self):
+        self.assertIn('a motor standing still again where it stopped',
+                      self.missing('Flywheel', 'TwoMotors', 'OneTurnClutch'))
+
+    def test_a_motor_standing_still_beside_one_that_turns(self):
+        self.assertIn('a motor standing still beside one that turns',
+                      self.missing('TwoMotors'))
+
+    def test_a_motor_an_event_stops(self):
+        self.assertIn('a motor an event stops', self.missing('OneTurnClutch'))
+
+    def test_a_motor_that_stands_still_keeps_every_digit(self):
+        """Once its rate is nothing, every step until it turns again
+        records the same memory, however much time passes."""
+        found = {entry['name']: entry for entry in corpus()['machines']}
+        # The step the wheel is stopped in, and the last before it is
+        # given a speed again.
+        for name, stopped, last in (('Flywheel', 6, 9),
+                                    ('OneTurnClutch', 4, 8)):
+            with self.subTest(machine=name):
+                kept = [{key: value for key, value in step['bank'].items()
+                         if key.startswith('_rate0_')}
+                        for step in found[name]['requests'][stopped:last + 1]]
+                self.assertNotEqual(kept[0]['_rate0_carried'], 0.0)
+                self.assertEqual(kept[0]['_rate0_rate'], 0.0)
+                self.assertEqual(kept, [kept[0]] * len(kept))
 
     def test_a_rate_gliding_through_zero(self):
         self.assertIn('a rate gliding through zero',

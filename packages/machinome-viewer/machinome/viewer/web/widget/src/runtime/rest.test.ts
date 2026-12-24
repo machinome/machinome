@@ -4,12 +4,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR CERN-OHL-S-2.0+
  */
 
-// A machine at rest: nothing asked of it, nothing on its way and nothing
-// that fires on the time. A page runs it in every frame, and such a run
-// moves its clock and evaluates nothing. A machine whose events read the
-// time, and one with a signal on its way, go on; and the first run after a
-// signal is the run it would have been. On the framework's own machines,
-// the corpus's documents.
+// A machine at rest: nothing asked of it, nothing on its way, and no motor
+// turning a part an event reads. A page runs it in every frame, and such a
+// run moves its clock and evaluates nothing. A machine whose events read the
+// part of a motor that turns, and one with a signal on its way, go on; and
+// the first run after a signal is the run it would have been. On the
+// framework's own machines, the corpus's documents.
 
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -55,11 +55,10 @@ function frames(machine: ReturnType<typeof machineOf>, count: number): number {
 
 beforeEach(() => { evaluated.times = 0; });
 
-/** The corpus's machines whose events read the time, as they stand or
- * through the part of a motor. */
+/** The corpus's machines whose events read the part of a motor that turns
+ * from the moment they are built. */
 const ON_THE_TIME = [
-  'Joint', 'MarbleCrank', 'FastMotor', 'Regulator', 'ClockAlone',
-  'ReversibleEngine', 'Bilinear', 'Cubic', 'Lift',
+  'Joint', 'Regulator', 'ClockAlone', 'Bilinear', 'Cubic', 'Lift',
 ];
 
 describe('a machine at rest', () => {
@@ -78,8 +77,36 @@ describe('a machine at rest', () => {
     });
   });
 
-  it.each(ON_THE_TIME)('%s goes on: its events read the time', (name) => {
+  it.each(ON_THE_TIME)('%s goes on: its events read a turning part', (
+    name) => {
     expect(frames(machineOf(name), 4)).toBeGreaterThan(0);
+  });
+
+  it('is one whose motor stops: an event reading its part is looked for '
+    + 'while it turns, and no longer', () => {
+    const machine = machineOf('FastMotor');
+    machine.signal('enabled', { to: 1, duration: 0.25 });
+    machine.run(5);
+    expect(machine.state().turns).toBe(1);
+    expect(frames(machine, 4)).toBeGreaterThan(0);
+    machine.signal('enabled', { to: 0, duration: 0.25 });
+    machine.run(1);
+    const { bank } = machine.snapshot();
+    expect(frames(machine, 64)).toBe(0);
+    expect(machine.snapshot().bank).toEqual({ ...bank, time: bank.time + 1 });
+  });
+
+  it('is one an event stops, and that starts again', () => {
+    const machine = machineOf('OneTurnClutch');
+    for (const turns of [1, 2]) {
+      machine.signal('pedal', { to: 1, duration: 0.25 });
+      expect(machine.run(2).commits).toHaveLength(2);
+      expect(machine.snapshot().bank._rate0_carried)
+        .toBeCloseTo(360 * turns, 9);
+      machine.signal('pedal', { to: 0, duration: 0.25 });
+      machine.run(1);
+      expect(frames(machine, 64)).toBe(0);
+    }
   });
 
   it('fires the events of the time with nothing asked', () => {

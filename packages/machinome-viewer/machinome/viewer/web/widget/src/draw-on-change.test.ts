@@ -45,6 +45,7 @@ import type { Outcome, ViewerHandle, ViewerOptions } from './viewer';
 import { WidgetTree } from './tree';
 import type { Changed } from './tree';
 import { clockAdvance } from './runtime/clock';
+import { COUNTERS, counting } from './runtime/counters';
 
 // ---------------------------------------------------------------------
 // The bench's shared state, reachable from the mocked modules.
@@ -71,7 +72,22 @@ const bench = vi.hoisted(() => ({
   }>,
   load: undefined as undefined | ((url: string) => Promise<unknown>),
   documents: new Map<string, string>(),
+  posed: [] as string[],
 }));
+
+// Each part whose placement is worked out, by path; the work is the
+// viewer's own.
+vi.mock('./operations', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./operations')>();
+  return {
+    ...actual,
+    operationsMatrixScoped: (
+      ...given: Parameters<typeof actual.operationsMatrixScoped>) => {
+      bench.posed.push((given[2] ?? []).join('.'));
+      return actual.operationsMatrixScoped(...given);
+    },
+  };
+});
 
 vi.mock('three', async (importOriginal) => {
   const actual = await importOriginal<typeof import('three')>();
@@ -188,6 +204,9 @@ const DOCUMENTS: Record<string, string> = {
   'state-color.json': fixture('state-color/posed/manifest.json'),
   'calculator.json': fixture('calculator/viewer.json'),
   'valvetrain.json': VALVETRAIN,
+  'flywheel.json': fromCorpus('Flywheel'),
+  'two-motors.json': fromCorpus('TwoMotors'),
+  'one-turn-clutch.json': fromCorpus('OneTurnClutch'),
 };
 
 /** The documents whose machine stands at rest once loaded. */
@@ -309,6 +328,7 @@ function expectDrawn(): void {
 // Driving the mount.
 
 let updates: MockInstance;
+let asked: MockInstance;
 const opened: ViewerHandle[] = [];
 let container: HTMLElement;
 
@@ -468,6 +488,8 @@ beforeEach(() => {
     disconnect(): void { this.entry.connected = false; }
   });
   updates = vi.spyOn(WidgetTree.prototype, 'update');
+  asked = vi.spyOn(WidgetTree.prototype, 'reads');
+  bench.posed = [];
   container = document.createElement('div');
   Object.defineProperty(container, 'clientWidth', { get: () => bench.width });
   Object.defineProperty(container, 'clientHeight', { get: () => bench.height });
@@ -927,6 +949,245 @@ describe('M1 to M7: while something moves every frame draws and poses once, and 
     expect(counts.every(([draws, named]) => draws === 0 && named === 0), JSON.stringify(counts)).toBe(true);
     expect(answered).toEqual([{ input: 'crank', status: 'completed', admitted: 0, stops: [] }]);
     await expectStill(10);
+  });
+});
+
+// ---------------------------------------------------------------------
+// N1. A motor that stands still.
+
+/** What `action` made the viewer do: draw, update the tree, ask a part
+ * whether it reads what moved, and place parts, named. */
+async function worked(action: () => Promise<void> | void): Promise<{
+  draws: number; updates: number; asked: number; posed: string[];
+}> {
+  const questions = asked.mock.calls.length;
+  const placed = bench.posed.length;
+  const one = await counted(action);
+  return { draws: one.draws, updates: one.updates,
+           asked: asked.mock.calls.length - questions,
+           posed: bench.posed.slice(placed) };
+}
+
+const NOTHING = { draws: 0, updates: 0, asked: 0, posed: [] };
+
+/** The local matrix of the part at `path`, element by element, a negative
+ * zero read as zero. */
+function matrixAt(path: string[]): number[] {
+  const scene = bench.scene as THREE.Scene;
+  let node = scene.children.find((child) => child instanceof THREE.Group) as THREE.Object3D;
+  let level = opened[opened.length - 1].assembly();
+  for (const name of path) {
+    const index = level.children.findIndex((child) => child.name === name);
+    level = level.children[index];
+    node = node.children.filter((child) => child instanceof THREE.Group)[index];
+  }
+  return node.matrix.elements.map((element) => element + 0);
+}
+
+/** What turning by `degrees` about z places a part at. */
+function turnedBy(degrees: number): number[] {
+  return new THREE.Matrix4()
+    .makeRotationAxis(new THREE.Vector3(0, 0, 1), THREE.MathUtils.degToRad(degrees)).elements
+    .map((element) => element + 0);
+}
+
+describe('N1: a motor that stands still draws nothing', () => {
+  it('a wheel at no speed: frames draw nothing and place nothing, while time runs', async () => {
+    const viewer = await rested('flywheel.json');
+    const started = viewer.machine()!.state().time;
+    expect(await worked(() => frames(30))).toEqual(NOTHING);
+    expect(viewer.machine()!.state().time).toBeGreaterThan(started);
+  });
+
+  it('given a speed it is drawn in every frame, and only the wheel is placed', async () => {
+    const viewer = await rested('flywheel.json');
+    const done = settled(viewer.machine()!.signal('speed', { to: 90, duration: 0.25 }));
+    await whileMoving(() => !done());
+    for (let at = 0; at < 20; at += 1) {
+      const before = matrixAt(['wheel']);
+      const one = await worked(() => frames(1));
+      expect(one).toMatchObject({ draws: 1, updates: 1, posed: ['wheel'] });
+      expect(matrixAt(['wheel'])).not.toEqual(before);
+      expectDrawn();
+    }
+  });
+
+  it('back at no speed it stands where it stopped, to the last digit, and frames draw nothing again', async () => {
+    const viewer = await rested('flywheel.json');
+    const machine = viewer.machine()!;
+    const speed = async (to: number) => {
+      const done = settled(machine.signal('speed', { to, duration: 0.25 }));
+      const counts = await whileMoving(() => !done());
+      expect(counts.every(([draws]) => draws === 1), JSON.stringify(counts)).toBe(true);
+    };
+    await speed(77.7);
+    await frames(33);
+    await speed(0);
+    const stopped = matrixAt(['wheel']);
+    const { bank } = machine.snapshot();
+    expect(bank).toMatchObject({ _rate0_rate: 0 });
+    expect(stopped).toEqual(turnedBy(bank._rate0_carried));
+    expect(await worked(() => frames(200))).toEqual(NOTHING);
+    expect(matrixAt(['wheel'])).toEqual(stopped);
+    expect(machine.snapshot().bank).toEqual({ ...bank, time: machine.state().time });
+    // And it is drawn from the first frame it is given a speed again.
+    await speed(-12.9);
+    expect(matrixAt(['wheel'])).not.toEqual(stopped);
+  });
+
+  it('started by an event and stopped by another, it is drawn from the frame of the one to the frame of the other', async () => {
+    const viewer = await rested('one-turn-clutch.json');
+    const machine = viewer.machine()!;
+    expect(await worked(() => frames(20))).toMatchObject({ draws: 0, updates: 0, posed: [] });
+    // The pedal places nothing: its press is an event, which throws the
+    // clutch in half way.
+    void machine.signal('pedal', { to: 1, duration: 0.25 });
+    const turning: number[] = [];
+    for (let at = 0; at < 120; at += 1) {
+      const before = matrixAt(['shaft']);
+      const one = await worked(() => frames(1));
+      const placed = matrixAt(['shaft']);
+      const moved = placed.some((element, index) => element !== before[index]);
+      expect(one.draws, `frame ${at}`).toBe(moved ? 1 : 0);
+      if (moved) turning.push(at);
+      const { bank } = machine.snapshot();
+      expect(placed, `frame ${at}`).toEqual(turnedBy(bank._rate0_carried
+        + (bank.time - bank._rate0_since) * (bank._rate0_rate + 400 * bank.engaged) / 2));
+    }
+    // One stretch of frames, a whole turn at 400 degrees a second.
+    expect(turning).toHaveLength(turning[turning.length - 1] - turning[0] + 1);
+    expect(turning.length).toBeGreaterThanOrEqual(Math.floor(0.9 / 0.016));
+    expect(turning.length).toBeLessThanOrEqual(Math.ceil(0.9 / 0.016) + 1);
+    expect(machine.state()).toMatchObject({ engaged: 0, pedal: 1 });
+    expect(await worked(() => frames(60))).toMatchObject({ draws: 0, updates: 0, posed: [] });
+  });
+});
+
+describe('N1: a document that reads the clock itself', () => {
+  // The framework publishes the clock only inside what a motor's rate has
+  // carried; the loader admits it anywhere.
+  it.each([
+    ['a placement', (frame: DocNode) => { frame.operations = [['r', '(10 * time)', [0, 0, 1]]]; }],
+    ['a colour\'s condition', (frame: DocNode) => {
+      frame.color = { when: '((time * 5 - floor(time * 5)) > 0.5)', on: '#ff0000', off: '#0000ff' };
+    }],
+  ])('%s is followed in every frame, beside a motor that stands still', async (_name, read) => {
+    const document = JSON.parse(fromCorpus('Flywheel')) as { root: DocNode };
+    read(document.root.children!.find((child) => child.name === 'frame')!);
+    bench.documents.set('by-the-clock.json', JSON.stringify(document));
+    const viewer = await rested('by-the-clock.json');
+    const told = vi.fn();
+    viewer.onMachineChange(told);
+    expect(await worked(() => frames(10))).toMatchObject({ draws: 10, updates: 10 });
+    expectDrawn();
+    // Time passing is no change of the machine a page is told of.
+    expect(told).not.toHaveBeenCalled();
+  });
+});
+
+describe('N2: of two motors, only what the turning one carries is placed', () => {
+  it('counted, part by part, as each is started and stopped', async () => {
+    const viewer = await rested('two-motors.json');
+    const machine = viewer.machine()!;
+    const given = async (input: string, to: number) => {
+      void machine.signal(input, { to, duration: 0.05 });
+      // Past the end of the signal, which moves its input itself.
+      await frames(6);
+    };
+    const perPart = async (): Promise<Record<string, number>> => {
+      const one = await worked(() => frames(10));
+      const count: Record<string, number> = { draws: one.draws };
+      for (const path of one.posed) count[path] = (count[path] ?? 0) + 1;
+      return count;
+    };
+    expect(await perPart()).toEqual({ draws: 0 });
+    await given('winding', 1);
+    // The drum, and the pinion that follows it by a law.
+    expect(await perPart()).toEqual({ draws: 10, drum: 10, pinion: 10 });
+    await given('cooling', 1);
+    expect(await perPart()).toEqual({ draws: 10, drum: 10, pinion: 10, fan: 10 });
+    await given('winding', 0);
+    const drum = matrixAt(['drum']);
+    const pinion = matrixAt(['pinion']);
+    expect(await perPart()).toEqual({ draws: 10, fan: 10 });
+    expect(matrixAt(['drum'])).toEqual(drum);
+    expect(matrixAt(['pinion'])).toEqual(pinion);
+    const { bank } = machine.snapshot();
+    expect(drum).toEqual(turnedBy(bank._rate0_carried));
+    expect(pinion).toEqual(turnedBy(-3 * bank._rate0_carried));
+    expectDrawn();
+    await given('cooling', 0);
+    expect(await perPart()).toEqual({ draws: 0 });
+  });
+});
+
+// ---------------------------------------------------------------------
+// N3. A frame at rest asks nothing of any part, however many there are.
+
+/** The document of a corpus machine with 4,000 parts more, in 400
+ * assemblies: one in ten placed by `reads`, and every assembly. */
+function crowded(name: string, reads: string): string {
+  const document = JSON.parse(fromCorpus(name)) as { root: DocNode };
+  document.root.children = [...document.root.children!,
+    ...Array.from({ length: 400 }, (_, group) => ({
+      name: `group${group}`, type: 'AssemblyNode', color: null,
+      operations: [['r', `(${reads} + ${group})`, [0, 0, 1]]],
+      children: Array.from({ length: 10 }, (_none, index) => leaf(
+        `part${index}`, index === 0 ? [['t', [reads, '0', '0']]] : [['t', ['1', '2', '3']]],
+        { model: 'models/part.stl' })),
+    }) as unknown as DocNode)];
+  return JSON.stringify(document);
+}
+
+/** Every call made of a part's own code during `action`, by its name. */
+function callsOfParts(action: () => void): Record<string, number> {
+  const prototype = WidgetTree.prototype as unknown as Record<string, unknown>;
+  const spies = Object.getOwnPropertyNames(prototype)
+    .filter((name) => name !== 'constructor' && typeof Object
+      .getOwnPropertyDescriptor(prototype, name)!.value === 'function')
+    .map((name) => [name, vi.spyOn(prototype as never, name as never)] as const);
+  const before = spies.map(([, spy]) => (spy as unknown as MockInstance).mock.calls.length);
+  action();
+  return Object.fromEntries(spies
+    .map(([name, spy], index) => [name,
+      (spy as unknown as MockInstance).mock.calls.length - before[index]] as const)
+    .filter(([, calls]) => calls > 0));
+}
+
+describe('N3: a frame at rest asks nothing of any part, however many there are', () => {
+  it.each([
+    ['with no motor', 'Counter', 'crank'],
+    ['with a motor that stands still, whose part an event and 800 parts read', 'OneTurnClutch', '_b5'],
+  ])('4,400 parts %s: no part is asked, nothing is evaluated, nothing drawn', async (_name, machine, reads) => {
+    bench.documents.set('crowded.json', crowded(machine, reads));
+    const viewer = await rested('crowded.json');
+    const drawn = bench.renders;
+    const placed = bench.posed.length;
+    const started = viewer.machine()!.state().time;
+    let work: Record<string, number> = {};
+    const calls = callsOfParts(() => {
+      work = counting(() => {
+        for (let at = 0; at < 10; at += 1) bench.loop!(bench.now += 16);
+      });
+    });
+    expect(calls).toEqual({});
+    expect(bench.posed.length - placed).toBe(0);
+    expect(bench.renders - drawn).toBe(0);
+    // Each frame is one run, handed to the page once.
+    expect(work).toEqual({ ...Object.fromEntries(COUNTERS.map((key) => [key, 0])),
+                           requests: 10, poses: 10 });
+    expect(viewer.machine()!.state().time).toBeCloseTo(started + 0.16, 9);
+  });
+
+  it('and they are placed as soon as the motor turns', async () => {
+    bench.documents.set('crowded.json', crowded('OneTurnClutch', '_b5'));
+    const viewer = await rested('crowded.json');
+    void viewer.machine()!.signal('pedal', { to: 1, duration: 0 });
+    await frames(1);
+    const one = await worked(() => frames(1));
+    // The shaft, and every assembly with its first part.
+    expect(one.draws).toBe(1);
+    expect(one.posed).toHaveLength(801);
   });
 });
 

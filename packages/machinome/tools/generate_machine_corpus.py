@@ -165,6 +165,9 @@ REQUIRED = (
     'a motor an event reads',
     'a rate gliding through zero',
     'a position and a rate on one relation',
+    'a motor standing still again where it stopped',
+    'a motor standing still beside one that turns',
+    'a motor an event stops',
     'a chain of plays',
     'a signal halted through a chain of plays',
     'a signal halted at a stop on a repeated part',
@@ -503,6 +506,43 @@ CORPUS = (
         {'run': 4.0},
         {'signal': {'name': 'angle', 'by': 200.0, 'duration': 2.0}},
         {'run': 2.0},
+    ]},
+    # A motor that stands still until its wheel is given a speed, turns,
+    # is slowed to nothing and stands still again: time passes, and what
+    # the machine holds of the wheel stays to the last digit.
+    {'name': 'Flywheel', 'script': [
+        {'run': 1.75},
+        {'signal': {'name': 'speed', 'to': 77.7, 'duration': 0.375}},
+        {'run': 0.25}, {'run': 1.875},
+        {'signal': {'name': 'speed', 'to': 0.0, 'duration': 0.75}},
+        {'run': 0.625}, {'run': 0.625},
+        {'run': 0.125}, {'run': 7.25},
+        {'signal': {'name': 'speed', 'to': -12.9, 'duration': 0.375}},
+        {'run': 1.125},
+    ]},
+    # Two motors, each standing still while the other turns, and a pinion
+    # that follows one of them.
+    {'name': 'TwoMotors', 'script': [
+        {'signal': {'name': 'winding', 'to': 1.0, 'duration': 0.375}},
+        {'run': 0.75}, {'run': 1.25},
+        {'signal': {'name': 'cooling', 'to': 1.0, 'duration': 0.375}},
+        {'run': 0.75},
+        {'signal': {'name': 'winding', 'to': 0.0, 'duration': 0.375}},
+        {'run': 0.75}, {'run': 1.25},
+        {'signal': {'name': 'cooling', 'to': 0.0, 'duration': 0.375}},
+        {'run': 0.75}, {'run': 1.25},
+    ]},
+    # A motor an event starts and an event it makes itself stops, inside
+    # the runs that cover them: a press of the pedal, one whole turn, the
+    # shaft standing, and a second press.
+    {'name': 'OneTurnClutch', 'script': [
+        {'run': 0.5},
+        {'signal': {'name': 'pedal', 'to': 1.0, 'duration': 0.25}},
+        {'run': 0.375}, {'run': 0.5}, {'run': 0.5}, {'run': 2.0},
+        {'signal': {'name': 'pedal', 'to': 0.0, 'duration': 0.25}},
+        {'run': 0.75},
+        {'signal': {'name': 'pedal', 'to': 1.0, 'duration': 0.25}},
+        {'run': 3.0}, {'run': 0.875},
     ]},
     # The soroban: beads repeated in columns held in a list, under names
     # no expression can read; a signal halted at a stop on a repeated
@@ -1214,6 +1254,7 @@ def uncovered_features(machines):
                         and before.get(one['input'], 0.0)
                         * step['bank'][one['input']] < 0):
                     seen.add('a rate gliding through zero')
+            seen.update(_standing_still(block['rates'], before, step))
             for stop in step['stops']:
                 if stop['coordinate'] in chained and stop['signals']:
                     seen.add('a signal halted through a chain of plays')
@@ -1350,6 +1391,33 @@ def uncovered_features(machines):
                 if key in step:
                     seen.add(feature)
     return [feature for feature in REQUIRED if feature not in seen]
+
+
+def _standing_still(rates, before, step):
+    """What this run records of a motor that stands still while time
+    passes, its rate nothing and what it has carried unchanged: one that
+    has turned before, and one beside another that turns; and of one that
+    turned and stands where the run ends, an event of the run having
+    written what its rate reads. The first bank is the document's and holds
+    no memory, so a motor is read as standing from the second."""
+    if step['end'] <= step['origin']:
+        return
+    bank = step['bank']
+    still = [rate['memory'] for rate in rates
+             if before.get(rate['memory']['rate']) == 0.0
+             and before[rate['memory']['carried']]
+             == bank[rate['memory']['carried']]
+             and bank[rate['memory']['rate']] == 0.0]
+    if any(before[memory['carried']] != 0.0 for memory in still):
+        yield 'a motor standing still again where it stopped'
+    if still and any(bank[rate['memory']['rate']] != 0.0 for rate in rates):
+        yield 'a motor standing still beside one that turns'
+    written = {state for one in step['commits'] for state in one['targets']}
+    if any(written & set(rate['sources'])
+           and bank[rate['memory']['rate']] == 0.0
+           and bank[rate['memory']['carried']]
+           != before.get(rate['memory']['carried'], 0.0) for rate in rates):
+        yield 'a motor an event stops'
 
 
 def _sent_to(sent, before, document):

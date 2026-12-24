@@ -122,6 +122,9 @@ export interface LoadedCommit {
    * piece of no duration does not locate it along them
    * (`Committing.rated`). */
   rated: ReadonlySet<string>;
+  /** Whether the level reads the clock itself, and not only through what a
+   * motor's rate has carried. No level the framework publishes does. */
+  readsClockItself: boolean;
   /** Whether a change of branch EITHER way is an event: true only for
    * the runtime's own relation on a switch of a motor's rate law. */
   either: boolean;
@@ -302,6 +305,10 @@ export interface LoadedMachine extends PathHost {
    * a depth-first walk, that reads it. A colour is not a position. Read
    * once, at load (the framework's `_position_reads`). */
   positions: ReadonlyMap<string, string>;
+  /** Whether anything drawn -- a part's position or a colour's condition --
+   * reads the clock itself, and not only through what a motor's rate has
+   * carried. Nothing the framework publishes does. */
+  showsClockItself: boolean;
 }
 
 /** A version 8 document, as far as the machine is concerned. */
@@ -577,7 +584,8 @@ function readMachineScoped(document: MachineDocument, sourceUrl: string,
         && !direct.has(name)));
   };
   for (const commit of commits) {
-    (commit as { rated: ReadonlySet<string> }).rated = ratedOf(commit.level);
+    commit.rated = ratedOf(commit.level);
+    commit.readsClockItself = outside(commit.level).has(CLOCK);
   }
   const captures: LoadedCommit[] = [];
   rates.forEach((rate, index) => {
@@ -613,6 +621,7 @@ function readMachineScoped(document: MachineDocument, sourceUrl: string,
           `${one.written}`,
         statedBy: '',
         rated: ratedOf(one.level),
+        readsClockItself: outside(one.level).has(CLOCK),
         either: true,
         motor: rate,
         written: one.written,
@@ -629,6 +638,7 @@ function readMachineScoped(document: MachineDocument, sourceUrl: string,
 
   // The clock wherever a motor reads it.
   const clock = rates.length > 0 ? CLOCK : null;
+  const positions = positionReads(document.root, outside);
 
   return {
     identity,
@@ -638,8 +648,9 @@ function readMachineScoped(document: MachineDocument, sourceUrl: string,
     plays,
     captures,
     memory,
-    positions: positionReads(document.root,
-                             namesOutside(document.bindings ?? [], travels)),
+    positions,
+    showsClockItself: positions.has(CLOCK)
+      || conditionsOf(document.root).some((when) => outside(when).has(CLOCK)),
     order,
     drivers,
     states,
@@ -1056,6 +1067,18 @@ Map<string, string> {
   return found;
 }
 
+/** The condition of every colour of `root`'s tree that has one. A condition
+ * that is not text is refused where the colour is read. */
+function conditionsOf(root: ManifestNode | undefined): string[] {
+  if (root === undefined || root === null || typeof root !== 'object') {
+    return [];
+  }
+  const { color } = root;
+  const own = color !== null && typeof color === 'object' && 'when' in color
+    && typeof color.when === 'string' ? [color.when] : [];
+  return [...own, ...(root.children ?? []).flatMap(conditionsOf)];
+}
+
 /** A driver or state table, read field by field. ADR-128 §3 publishes a
  * state in the SAME five fields as a driver, with the same meanings, so
  * this reads both. */
@@ -1327,6 +1350,7 @@ function readCommit(entry: unknown, index: number,
     statedBy: commit.stated_by as string,
     // Derived by the loader once every motor is read.
     rated: new Set(),
+    readsClockItself: false,
     either: false,
     motor: null,
     written: null,

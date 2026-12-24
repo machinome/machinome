@@ -298,6 +298,28 @@ const WORKS = (): Node => documentOf([wheel(), worker()], {
   },
 });
 
+/** The worker beside the wheel a motor turns, `spin` degrees a second: the
+ * memory and the travel a `rate=` relation publishes. */
+const MOTORED = (): Node => {
+  const document = documentOf([wheel(), worker()], {
+    bindings: [
+      { name: '_b0', expression: '(time - _rate0_since)' },
+      { name: '_b1', expression: '(_rate0_rate + spin)' },
+      { name: '_b2', expression: '(_b0 * _b1)' },
+      { name: '_b3', expression: '(_b2 / 2.0)' },
+      { name: '_b4', expression: '(_rate0_carried + _b3)' },
+    ],
+  });
+  document.machine.rates = [{
+    sources: ['spin'], coordinate: 'wheel.turn', position: null, rate: 'spin',
+    memory: { carried: '_rate0_carried', since: '_rate0_since', rate: '_rate0_rate', branches: [] },
+    travel: '_b4', switches: [], shapes: { spin: 'affine' },
+    description: 'spin drives wheel.turn', stated_by: 'Works',
+  }];
+  document.root.children[0].operations[0][1] = '_b4';
+  return document;
+};
+
 // ---------------------------------------------------------------------
 // Where a vertex must stand, worked out without the viewer.
 
@@ -768,6 +790,62 @@ describe('a figure poses with the machine', () => {
                       posed(BODY, { raise }))).toBeLessThan(1e-3);
     }
     expect(machine.state().raise).toBeGreaterThan(20);
+  });
+
+  it('beside a motor that stands still, is drawn in the frames that bend it and in no other', async () => {
+    const viewer = await mounted(MOTORED());
+    const machine = viewer.machine()!;
+    machine.run();
+    await frames(2);
+    let drawn = bench.renders;
+    await frames(20);
+    expect(bench.renders).toBe(drawn);
+    void machine.signal('bow', { to: 40, duration: 1 });
+    for (let frame = 0; frame < 10; frame += 1) {
+      drawn = bench.renders;
+      await frames(1, 50);
+      expect(bench.renders).toBe(drawn + 1);
+      expect(farthest(shaded(meshAt(viewer, 'worker', 'body'), 'position'),
+                      posed(BODY, { bow: machine.state().bow }))).toBeLessThan(1e-3);
+    }
+    expect(machine.state().bow).toBeGreaterThan(15);
+    await frames(20, 50);
+    expect(machine.state().bow).toBe(40);
+    drawn = bench.renders;
+    await frames(20);
+    expect(bench.renders).toBe(drawn);
+  });
+
+  it('is bent while the motor whose part its arm follows turns, and left while that motor stands', async () => {
+    const document = MOTORED();
+    document.root.children[1].bones = BONES.map((bone) => (bone.name === 'arm'
+      ? { ...bone, turns: [['r', '(0 - _b4)', [0, 1, 0]]] } : bone));
+    const viewer = await mounted(document);
+    const machine = viewer.machine()!;
+    machine.run();
+    await frames(2);
+    const turns = (): number => evaluated('(0 - _b4)');
+    (evalExpr as unknown as ReturnType<typeof vi.fn>).mockClear();
+    await frames(20);
+    expect(turns()).toBe(0);
+    void machine.signal('spin', { to: 90, duration: 0.1 });
+    for (let frame = 0; frame < 10; frame += 1) {
+      const [drawn, bent] = [bench.renders, turns()];
+      await frames(1, 50);
+      expect(bench.renders).toBe(drawn + 1);
+      expect(turns()).toBe(bent + 1);
+      const { bank } = machine.snapshot();
+      const raise = bank._rate0_carried
+        + (bank.time - bank._rate0_since) * (bank._rate0_rate + bank.spin) / 2;
+      expect(farthest(shaded(meshAt(viewer, 'worker', 'body'), 'position'),
+                      posed(BODY, { raise }))).toBeLessThan(1e-3);
+    }
+    void machine.signal('spin', { to: 0, duration: 0.1 });
+    await frames(4, 50);
+    const [drawn, bent] = [bench.renders, turns()];
+    await frames(20);
+    expect(bench.renders).toBe(drawn);
+    expect(turns()).toBe(bent);
   });
 
   it('evaluates no turn, bends nothing and draws nothing on its account while another input moves', async () => {

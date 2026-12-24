@@ -24,6 +24,12 @@ engine keeps what the rate has carried.
 - `MarbleCrank`: a position and a rate on one relation;
 - `Train`: a motor, a gear driven from its part by `ratio=` and a
   pendulum swinging as a law of its angle;
+- `Flywheel`: a wheel turning at the speed an input sets, standing until
+  it is given one, in a frame nothing moves;
+- `TwoMotors`: a drum and the pinion that follows it, and a fan, each of
+  the two motors with its own switch, in a frame nothing moves;
+- `OneTurnClutch`: a shaft a press of the pedal sets turning, which its
+  own whole turn stops;
 - the refused: `ProductRate` (a rate multiplying two sources), `SineRate`
   and `SineRateUnread` (a rate curved in its source, with and without an
   event reading the part), `Cam` (a kinked level over a motor's part),
@@ -247,6 +253,64 @@ class Train(AssemblyNode):
     rotor.turn.drives(gear.turn, ratio=-0.5)
     rotor.turn.drives(pendulum.turn, law=swing)
     (on & presses).commits(presses, at=pressed, law=one_more)
+
+
+##############################################
+# Motors that stand still
+
+class Flywheel(AssemblyNode):
+    """A wheel turning `speed` degrees a second, which is none until it is
+    given one, in a frame nothing moves."""
+
+    speed = Driver(default=0.0)
+
+    wheel = Dial()
+    frame = Dial()
+
+    speed.drives(wheel.turn, rate=1)
+
+
+class TwoMotors(AssemblyNode):
+    """A drum at 90 degrees a second while `winding` is on, a pinion turning
+    three times as fast the other way as a law of the drum's angle, and a
+    fan at 200 degrees a second while `cooling` is on, in a frame nothing
+    moves."""
+
+    winding = Driver(default=0.0, range=(0, 1))
+    cooling = Driver(default=0.0, range=(0, 1))
+
+    drum = Dial()
+    pinion = Dial()
+    fan = Dial()
+    frame = Dial()
+
+    winding.drives(drum.turn, rate=90)
+    drum.turn.drives(pinion.turn, ratio=-3)
+    cooling.drives(fan.turn, rate=200)
+
+
+def thrown_in(sources, target):
+    return lambda pedal, engaged: 1
+
+
+def thrown_out(sources, target):
+    return lambda angle, engaged: 0
+
+
+class OneTurnClutch(AssemblyNode):
+    """A press of the pedal throws the clutch in, the shaft turns at 400
+    degrees a second, and each whole turn it makes throws the clutch out:
+    events start the motor and stop it."""
+
+    pedal = Driver(default=0.0, range=(0, 1))
+    engaged = State(default=0, dtype=int)
+
+    shaft = Dial()
+    frame = Dial()
+
+    engaged.drives(shaft.turn, rate=400)
+    (pedal & engaged).commits(engaged, at=pressed, law=thrown_in)
+    (shaft.turn & engaged).commits(engaged, at=whole_turns, law=thrown_out)
 
 
 ##############################################

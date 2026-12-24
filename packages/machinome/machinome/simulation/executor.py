@@ -2762,6 +2762,12 @@ class Machine:
                        for relation in self._located]
         self._read = frozenset().union(*(
             relation.jumps for relation in self._located))
+        #: Every motor whose part some relation reads, a switch of its own
+        #: rate included: through it the clock moves that relation's level.
+        self._read_motors = tuple(
+            motor for motor in self._motors
+            if any(motor.since_id in relation.read_ids
+                   for relation in self._located))
         self.initial = MachineSnapshot(self.model, self.bank, self.identity)
         self.pose()
         #: Every declared control, compiled off the posed tree: the part
@@ -3920,9 +3926,9 @@ class Machine:
 
         A relation none of whose moving names moves is not located, and
         a piece along which only the clock moves examines no relation
-        unless a relation reads the clock. A relation whose level reads
-        ONE moving name is located by its own `next_event` on that name
-        and landed in it, so a run with one signal locates exactly what
+        unless one reads the part of a motor that turns. A relation whose
+        level reads ONE moving name is located by its own `next_event` on
+        that name and landed in it, so a run with one signal locates what
         today's request of the same travel does; one whose level reads
         several is located along all of them and landed in the clock.
         The landed point is derived from the piece's own `first` point,
@@ -3938,7 +3944,8 @@ class Machine:
         lists it), so declaration order is never observable.
         """
         moving = [name for name in end if end[name] != point[name]]
-        if moving == [CLOCK_NAME] and CLOCK_NAME not in self._read:
+        if moving == [CLOCK_NAME] and not any(
+                self._turning(motor, bank) for motor in self._read_motors):
             return []
         earliest = None
         landings = {}
@@ -3969,6 +3976,15 @@ class Machine:
         return [(landed, name, landing, firing)
                 for (name, landing), (landed, firing)
                 in sorted(groups.items(), key=lambda item: item[0][0])]
+
+    def _turning(self, motor, bank):
+        """Whether the part `motor` moves can be carried as the clock runs
+        on from `bank`. The rate is captured wherever its course changes,
+        so with no signal on its way that moves an input it reads, the
+        rate kept is the rate now, and one of zero carries nothing."""
+        return bank[motor.rate_id] != 0.0 or any(
+            signal.target != signal.origin and signal.input in motor.reads
+            for signal in self._signals.values())
 
     def _locate(self, relation, bank, first, point, end, moving):
         """Where `relation` next fires on the rest of one piece, as

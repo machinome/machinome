@@ -5666,3 +5666,225 @@ before, and the framework's whole suite. The two things this change leaves
 as they were (a limit whose own arithmetic reads past the part, and a
 signal sent exactly to a jump where the limit stands before the part) are
 in the framework's log of findings on its main.
+
+## A motor that stands still draws nothing (24 December 2026)
+
+On the bench `WTs/unified-model-runs`, from `369e7644`. Task 1 of five:
+the machine that shows it, and the correction in the page's runtime.
+
+### Measured
+
+A page redrew in every frame if its machine had a motor whose part
+something reads, at any rate, 0 included. Two places decided it. The pose
+hook in `viewer.ts` compared the bank before and after a frame, found the
+clock changed, and asked the tree whether anything reads the clock; a
+motor's part does, through `carried + (time - since) * rate`. And `runTo`
+looked for events whenever some event's level names the clock, which every
+event on a motor's part does.
+
+### Red
+
+`Flywheel` (new in `tests/machine_project/motors.py`): `speed` drives
+`wheel.turn` at `rate=1`, its default 0, beside a `frame` nothing moves.
+`OneTurnClutch`: a press of the pedal starts the shaft, and its own whole
+turn stops it. In `draw-on-change.test.ts`, section N1, on the code as it
+was:
+
+| | draws | tree updates | questions to the tree | placements |
+| --- | --- | --- | --- | --- |
+| `Flywheel`, 30 frames at rate 0 | 30 | 30 | 60 | 30 |
+| `Flywheel`, 200 frames after it stopped | 200 | 200 | 400 | 200 |
+| `OneTurnClutch`, 20 frames at rest | 20 | 20 | not counted | not counted |
+
+### Built
+
+- `runtime/machine.ts`: the runtime itself says which ids moved, and hands
+  them to the pose hook with the bank (`movedTo`, `turning`); it looks for
+  events only while the clock can move one's level (`clockMoves`).
+- `runtime/document.ts`: two flags read once at load, for a document whose
+  event, placement or colour reads the clock itself.
+- `viewer.ts`: a frame in which nothing moved ends there, with no question
+  to the tree. The copy of the bank it made in every frame is gone.
+
+**Why it is right.** What cannot have moved is decided from the bank and
+from each motor's captured rate, never from the parts. Every value that
+differs between the two banks is named, except the clock and the instants
+the motors were captured at, because those two move a part only while its
+motor turns. A motor turns if the rate it was captured with is not 0, or
+if a signal with some way to go is on an input its rate reads; it is then
+named by its own instant, which everything that reads its part reads. This
+is enough because the rate is captured again wherever its course changes:
+where a signal on an input it reads starts, arrives or is halted, where an
+event writes a state it reads, where it switches. So with no such signal on
+its way the rate kept is the rate now, and a rate of 0 carries nothing. A
+rate that an event or an input changes in the middle of a frame is still
+seen: if the motor is turning when the frame ends it is named as turning,
+and if it turned and stopped inside the frame, what it carried differs, or
+its captured rate does, or its part stands where it stood.
+
+A document written by hand may read the clock itself in an event, a
+placement or a colour. The framework publishes none (held over the corpus,
+and none was found in 15 exported documents of the projects that have a
+motor), but the loader admits it, and such a document goes on as before. My
+first rule lost an event of `joint.test.ts` this way; the flags came from
+that, each with a red test.
+
+### Green
+
+Every number of the table above is 0. With a speed, the wheel is drawn in
+every frame and only the wheel is placed; back at 0 it stands where it
+stopped to the last digit. New tests:
+
+- `draw-on-change.test.ts` N1: four on the two machines, two on a document
+  that reads the clock itself;
+- `runtime/moved.test.ts`, 7: over the whole corpus, its runs whole and in
+  frames of 1/64 s, every expression of the picture that changed has an id
+  named. Taking out the naming of a turning motor fails 5 of the tests, and
+  ignoring the signal on its way fails 1;
+- `figure.test.ts`, 2: a figure beside a stopped motor is drawn in the 3
+  frames that bend it (23 as it was), and an arm that follows a motor's
+  part is bent while it turns and left while it stands.
+
+## Of two motors, only what the turning one carries is placed (24 December 2026)
+
+Task 2. `TwoMotors`: a drum and the pinion that follows it by a law, and a
+fan, each motor with its own switch, beside a frame nothing moves. Placements
+in 10 frames, `draw-on-change.test.ts` N2:
+
+| motors on | as it was | now |
+| --- | --- | --- |
+| none | drum, pinion, fan 10 each; 10 draws | none; 0 draws |
+| the drum's | not counted | drum 10, pinion 10 |
+| both | not counted | drum, pinion, fan 10 each |
+| the fan's | not counted | fan 10 |
+
+Nothing more was built for it: each motor is named by its own memory.
+
+## The same in Python, and the corpus (24 December 2026)
+
+Task 3. Ten runs at rest with every motor stopped, by the engine's
+counters:
+
+| machine | `relations_examined` | `next_event_calls` | `level_evaluations` | `solves` |
+| --- | --- | --- | --- | --- |
+| `Flywheel`, `TwoMotors`, `SwitchMotor` | 0 | 0 | 0 | 0 |
+| `OneTurnClutch` | 20 | 10 | 50 | 10 |
+| `FastMotor` | 10 | 10 | 50 | 10 |
+| `MarbleCrank` | 20 | 10 | 50 | 10 |
+| `Engine` | 20 | 20 | 80 | 20 |
+| `ReversibleEngine` | 20 | 20 | 100 | 20 |
+
+Now all 0. `_next_events` returned early only where no level reads the
+clock; it now asks whether a motor whose part some level reads turns
+(`_turning`, the page's rule). `Train` and `Cam`, whose motors turn, count
+what they did. The page's runtime evaluated 320 to 640 expressions in 64
+frames at rest on the same machines, and now none.
+
+**What still happens at rest.** Python poses the tree once a run, motor or
+not, and the page's runtime counts one `poses` a run, the bank handed over
+once. Both are the recorded numbers and were left. On a page that pose
+places nothing.
+
+**The corpus** gained `Flywheel`, `TwoMotors` and `OneTurnClutch`, and its
+generator three required features. Regenerated by its tool and copied to
+the viewer. The records of the 62 other machines are unchanged, compared
+one by one. The numbers that moved, all because of the three:
+
+| Pin | Was | Is |
+| --- | --- | --- |
+| `machine-corpus.test.ts`: bytes | 433,613 | 462,345 |
+| its digest | `5de3093a...` | `ad1f3783...` |
+| machines | 62 | 65 |
+| steps (two places) | 321 | 354 |
+| recorded numbers (two places) | 2,836 | 3,124 |
+
+No recorded counter of `test_machine_cost.py` or `counters.test.ts` moved.
+New tests: `StandingMotorTest` (4) in the first, 8 in the second, 4 in
+`test_machine_corpus.py`.
+
+**Rewritten to the new rule.** `rest.test.ts` listed `MarbleCrank`,
+`FastMotor` and `ReversibleEngine` among the machines that evaluate in every
+frame at rest. Their motors start stopped, so they now evaluate nothing and
+left the list; the test is now "goes on: its events read a turning part".
+Two tests were added for a motor that stops. Three tests of
+`test_machine_corpus.py` that take away every machine carrying a feature
+name the new ones too.
+
+## A frame at rest asks nothing of any part (24 December 2026)
+
+Task 4. A machine of 4,403 parts made in the test, ten frames at rest,
+`draw-on-change.test.ts` N3, counting every method of every part:
+
+| | as it was | now |
+| --- | --- | --- |
+| no motor: `reads` | 44,030 | 0 |
+| a stopped motor that an event and 800 parts read: `needsUpdate`, `prepareTransforms`, `updateShapes` | 44,030 each | 0 |
+
+It could be nothing, and is: the runtime already knows that nothing moved.
+When the motor starts, 801 parts are placed in a frame.
+
+One frame at rest of the mounted viewer (jsdom, three.js's renderer
+replaced by one that draws nothing), the median of 1,500, load 34 to 36.
+The test was a temporary one. The press and the car are the exported
+documents their projects already had, read only, the press's declaring
+version 17 and read as 18; the page's own drawing is not in the time.
+
+| machine | parts | as it was | now |
+| --- | --- | --- | --- |
+| made in the test, no motor | 4,403 | 0.299 ms | 0.002 ms |
+| made in the test, a stopped motor | 4,403 | 12.7 ms, 801 placed | 0.004 ms |
+| the New Series press, 3 motors stopped | 175 | 1.16 ms, 37 placed | 0.006 ms |
+| the car's small export, 11 motors stopped | 1,373 | 2.36 ms, 13 placed | 0.020 ms |
+
+What is left grows with the values in the bank (57 on the press, 169 on the
+car), not with the parts: the bank is copied and compared once. With time
+stopped a frame takes 0.001 to 0.002 ms.
+
+On the same two documents every input was sent through its range (27
+signals and 261), and each expression that changed had an id named: 5,961
+changes on the press with its 3 motors turned, 10,483 on the car with 10 of
+its 11.
+
+**Not touched:** while any motor turns, or a signal is on its way, every
+part is still asked in every frame, as before.
+
+## The bundle, and the two engines against what they were (24 December 2026)
+
+Task 5. Made again by `currency.ensure_current()`: 735,568 bytes for
+734,447, MD5 `67b6f85b...`. Nothing was installed.
+
+Two comparisons by temporary scripts, kept out of the tree, since a
+correction that skips work can only be wrong by skipping too much:
+
+- **Python**: 13 machines with a motor, 60 random scripts each, against the
+  same engine made to look for every event whether or not the motor turns:
+  780 scripts, 8,568 runs, 4,390 commits and 735 refusals, the same records
+  and the same bank to the bit, with 7,126 fewer relations examined.
+- **The page's runtime**: the 65 machines of the corpus and the 16 of
+  `rate-fixtures.json`, 40 random scripts each, against the runtime of
+  `369e7644`: 3,240 scripts, 19,110 runs, 7,646,376 commits and 4,227
+  refusals, every run, message and snapshot equal. The script went through
+  to its last line, but over the 500 s the test runner had been given, so
+  the runner itself marked it failed for its time.
+
+**Suites**, one at a time, on the tree as it is left:
+
+- the simulation suite of the head of `tasks.md`: 1108 passed, 3589
+  subtests, none failed, 82 s, load 44 to 39, 4.7 GB free;
+- the widget's whole suite: 82 files, 2197 passed, 63 s, load 42 to 45, 3.1
+  GB free; the first run of it had 3 failures, all mine and corrected (a
+  flag named with a word this change removed, `names.test.ts`, and a
+  colour's condition read before it was known to be text, `color.test.ts`
+  and `look.test.ts`);
+- both type checks clean;
+- the viewer's Python and browser tests on the new bundle: 1 failed, 314
+  passed, 14 skipped, 310 subtests, 560 s, load 43 falling to 24.
+
+The one failure is a time and not a count: `test_calculator_document.py`,
+`test_the_machine_cranks_carries_clears_and_is_held_by_its_stops`, whose
+whole pose took 17.4 ms at best where it allows 16. By itself at load 21 it
+passes, 2.0 to 4.1 ms over six runs, and 2.2 to 6.4 over three on a bundle
+of the three sources as they were at `369e7644`; so the load, not this
+correction. That suite was not run whole again.
+
+Not run: the framework's whole suite, and any project's tests or page.

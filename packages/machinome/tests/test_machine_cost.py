@@ -393,6 +393,85 @@ class MotorTest(BaseNodeTest):
                         float(Fraction(rate) * Fraction(sim.time)))
 
 
+class StandingMotorTest(BaseNodeTest):
+    """A motor that stands still costs a run nothing but its pose, an
+    event that reads its part included: nothing the clock reaches moves,
+    so no such event is looked for."""
+
+    #: Machines whose motor stands still where they are built, all but the
+    #: first two with an event reading the part it would move.
+    STANDING = ('Flywheel', 'TwoMotors', 'OneTurnClutch', 'FastMotor',
+                'MarbleCrank', 'Engine', 'ReversibleEngine')
+
+    def resting(self, sim, runs=10):
+        """What `runs` runs cost a machine nothing moves, asserted to be
+        their poses alone, every part standing where it stood."""
+        def standing():
+            return {name: value for name, value in sim.snapshot().values
+                    .items() if name != 'time'}
+
+        before = standing()
+        with _counting() as counts:
+            for _ in range(runs):
+                sim.run(1 / 60)
+        self.assertEqual(counts, dict(
+            dict.fromkeys(COUNTERS, 0), requests=runs, poses=runs))
+        self.assertEqual(standing(), before)
+
+    def test_a_motor_that_has_not_turned(self):
+        from .machine_project import motors
+
+        for name in self.STANDING:
+            with self.subTest(machine=name):
+                self.resting(Sim(getattr(motors, name)()))
+
+    def test_a_motor_an_input_stops(self):
+        from .machine_project.motors import FastMotor
+
+        sim = Sim(FastMotor())
+        sim.signal('enabled', to=1, duration=0.25)
+        sim.run(5)
+        turns = sim.state['turns']
+        self.assertGreater(turns, 0)
+        with _counting() as counts:
+            sim.run(1)
+        self.assertGreater(counts['level_evaluations'], 0)
+        sim.signal('enabled', to=0, duration=0.25)
+        sim.run(1)
+        stopped = sim.node.shaft.turn.value
+        self.resting(sim)
+        self.assertEqual(sim.node.shaft.turn.value, stopped)
+
+    def test_a_motor_an_event_stops(self):
+        from .machine_project.motors import OneTurnClutch
+
+        sim = Sim(OneTurnClutch())
+        sim.signal('pedal', to=1, duration=0.25)
+        # One run holds the press, the whole turn and the stop.
+        self.assertEqual(len(sim.run(2).commits), 2)
+        stopped = sim.node.shaft.turn.value
+        self.assertAlmostEqual(stopped, 360, places=9)
+        self.resting(sim)
+        self.assertEqual(sim.node.shaft.turn.value, stopped)
+
+    def test_its_event_is_found_again_when_it_turns(self):
+        from .machine_project.motors import FastMotor
+
+        rested, fresh = Sim(FastMotor()), Sim(FastMotor())
+        for _ in range(64):
+            rested.run(1 / 64)
+        fresh.run(1)
+        for sim in (rested, fresh):
+            sim.signal('enabled', to=1, duration=0.25)
+        found, wanted = rested.run(9), fresh.run(9)
+        self.assertGreater(len(found.commits), 0)
+        self.assertEqual([(one.relations, one.time, one.targets)
+                          for one in found.commits],
+                         [(one.relations, one.time, one.targets)
+                          for one in wanted.commits])
+        self.assertEqual(rested.snapshot().values, fresh.snapshot().values)
+
+
 def train(parts, terms):
     """A machine of `parts` dials turned by one shaft, and the shaft by
     the crank through a law of `terms` additions: every dial's position

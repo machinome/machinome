@@ -13229,6 +13229,1212 @@
       ]
     },
     {
+      "name": "Flywheel",
+      "document": {
+        "format": "machinome-export",
+        "version": 18,
+        "drivers": {
+          "speed": {
+            "default": 0.0,
+            "range": null,
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {},
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(1 * speed)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(_rate0_rate + _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b0 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b3 / 2.0)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_rate0_carried + _b4)"
+          }
+        ],
+        "machine": {
+          "identity": "f5b7f74bf03a56a1d74dbc6eedb456e1fa328061a2bf4f64626392f738fc9e86",
+          "clock": "time",
+          "own": "_own",
+          "commits": [],
+          "bounds": [],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [
+            {
+              "sources": [
+                "speed"
+              ],
+              "coordinate": "wheel.turn",
+              "position": null,
+              "rate": "_b1",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b5",
+              "switches": [],
+              "shapes": {
+                "speed": "affine"
+              },
+              "description": "speed drives wheel.turn",
+              "stated_by": "Flywheel"
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "Flywheel",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "wheel",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b5",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "frame",
+              "type": "LeafNode",
+              "color": null,
+              "operations": []
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "run": 1.75
+        },
+        {
+          "signal": {
+            "name": "speed",
+            "to": 77.7,
+            "duration": 0.375
+          }
+        },
+        {
+          "run": 0.25
+        },
+        {
+          "run": 1.875
+        },
+        {
+          "signal": {
+            "name": "speed",
+            "to": 0.0,
+            "duration": 0.75
+          }
+        },
+        {
+          "run": 0.625
+        },
+        {
+          "run": 0.625
+        },
+        {
+          "run": 0.125
+        },
+        {
+          "run": 7.25
+        },
+        {
+          "signal": {
+            "name": "speed",
+            "to": -12.9,
+            "duration": 0.375
+          }
+        },
+        {
+          "run": 1.125
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "speed": 0.0,
+            "time": 1.75
+          },
+          "origin": 0.0,
+          "end": 1.75,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "speed": 0.0,
+            "time": 1.75
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 1.75,
+            "speed": 51.8,
+            "time": 2.0
+          },
+          "origin": 1.75,
+          "end": 2.0,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "speed",
+              "admitted": 51.8,
+              "status": "active"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 14.568750000000001,
+            "_rate0_rate": 77.7,
+            "_rate0_since": 2.125,
+            "speed": 77.7,
+            "time": 3.875
+          },
+          "origin": 2.0,
+          "end": 3.875,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "speed",
+              "admitted": 77.7,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 14.568750000000001,
+            "_rate0_rate": 77.7,
+            "_rate0_since": 2.125,
+            "speed": 77.7,
+            "time": 3.875
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 150.54375,
+            "_rate0_rate": 77.7,
+            "_rate0_since": 3.875,
+            "speed": 12.950000000000003,
+            "time": 4.5
+          },
+          "origin": 3.875,
+          "end": 4.5,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "speed",
+              "admitted": -64.75,
+              "status": "active"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 179.68124999999998,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 4.625,
+            "speed": 0.0,
+            "time": 5.125
+          },
+          "origin": 4.5,
+          "end": 5.125,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "speed",
+              "admitted": -77.7,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 179.68124999999998,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 4.625,
+            "speed": 0.0,
+            "time": 5.25
+          },
+          "origin": 5.125,
+          "end": 5.25,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        },
+        {
+          "bank": {
+            "_rate0_carried": 179.68124999999998,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 4.625,
+            "speed": 0.0,
+            "time": 12.5
+          },
+          "origin": 5.25,
+          "end": 12.5,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        },
+        {
+          "bank": {
+            "_rate0_carried": 179.68124999999998,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 4.625,
+            "speed": 0.0,
+            "time": 12.5
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 177.2625,
+            "_rate0_rate": -12.9,
+            "_rate0_since": 12.875,
+            "speed": -12.9,
+            "time": 13.625
+          },
+          "origin": 12.5,
+          "end": 13.625,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "speed",
+              "admitted": -12.9,
+              "status": "completed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TwoMotors",
+      "document": {
+        "format": "machinome-export",
+        "version": 18,
+        "drivers": {
+          "cooling": {
+            "default": 0.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          },
+          "winding": {
+            "default": 0.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {},
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(90 * winding)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(_rate0_rate + _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b0 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b3 / 2.0)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_rate0_carried + _b4)"
+          },
+          {
+            "name": "_b6",
+            "expression": "(time - _rate1_since)"
+          },
+          {
+            "name": "_b7",
+            "expression": "(200 * cooling)"
+          },
+          {
+            "name": "_b8",
+            "expression": "(_rate1_rate + _b7)"
+          },
+          {
+            "name": "_b9",
+            "expression": "(_b6 * _b8)"
+          },
+          {
+            "name": "_b10",
+            "expression": "(_b9 / 2.0)"
+          },
+          {
+            "name": "_b11",
+            "expression": "(_rate1_carried + _b10)"
+          }
+        ],
+        "machine": {
+          "identity": "e47c6fad902221435fa8a0abb977678fb6aff7ae35b7f58550ce32b62ae9a7aa",
+          "clock": "time",
+          "own": "_own",
+          "commits": [],
+          "bounds": [],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [
+            {
+              "sources": [
+                "winding"
+              ],
+              "coordinate": "drum.turn",
+              "position": null,
+              "rate": "_b1",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b5",
+              "switches": [],
+              "shapes": {
+                "winding": "affine"
+              },
+              "description": "winding drives drum.turn",
+              "stated_by": "TwoMotors"
+            },
+            {
+              "sources": [
+                "cooling"
+              ],
+              "coordinate": "fan.turn",
+              "position": null,
+              "rate": "_b7",
+              "memory": {
+                "carried": "_rate1_carried",
+                "since": "_rate1_since",
+                "rate": "_rate1_rate",
+                "branches": []
+              },
+              "travel": "_b11",
+              "switches": [],
+              "shapes": {
+                "cooling": "affine"
+              },
+              "description": "cooling drives fan.turn",
+              "stated_by": "TwoMotors"
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "TwoMotors",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "drum",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b5",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "pinion",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "(-3 * _b5)",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "fan",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b11",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "frame",
+              "type": "LeafNode",
+              "color": null,
+              "operations": []
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "signal": {
+            "name": "winding",
+            "to": 1.0,
+            "duration": 0.375
+          }
+        },
+        {
+          "run": 0.75
+        },
+        {
+          "run": 1.25
+        },
+        {
+          "signal": {
+            "name": "cooling",
+            "to": 1.0,
+            "duration": 0.375
+          }
+        },
+        {
+          "run": 0.75
+        },
+        {
+          "signal": {
+            "name": "winding",
+            "to": 0.0,
+            "duration": 0.375
+          }
+        },
+        {
+          "run": 0.75
+        },
+        {
+          "run": 1.25
+        },
+        {
+          "signal": {
+            "name": "cooling",
+            "to": 0.0,
+            "duration": 0.375
+          }
+        },
+        {
+          "run": 0.75
+        },
+        {
+          "run": 1.25
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "_rate1_carried": 0.0,
+            "_rate1_rate": 0.0,
+            "_rate1_since": 0.0,
+            "cooling": 0.0,
+            "time": 0.0,
+            "winding": 0.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 16.875,
+            "_rate0_rate": 90.0,
+            "_rate0_since": 0.375,
+            "_rate1_carried": 0.0,
+            "_rate1_rate": 0.0,
+            "_rate1_since": 0.0,
+            "cooling": 0.0,
+            "time": 0.75,
+            "winding": 1.0
+          },
+          "origin": 0.0,
+          "end": 0.75,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "winding",
+              "admitted": 1.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 16.875,
+            "_rate0_rate": 90.0,
+            "_rate0_since": 0.375,
+            "_rate1_carried": 0.0,
+            "_rate1_rate": 0.0,
+            "_rate1_since": 0.0,
+            "cooling": 0.0,
+            "time": 2.0,
+            "winding": 1.0
+          },
+          "origin": 0.75,
+          "end": 2.0,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        },
+        {
+          "bank": {
+            "_rate0_carried": 16.875,
+            "_rate0_rate": 90.0,
+            "_rate0_since": 0.375,
+            "_rate1_carried": 0.0,
+            "_rate1_rate": 0.0,
+            "_rate1_since": 0.0,
+            "cooling": 0.0,
+            "time": 2.0,
+            "winding": 1.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 16.875,
+            "_rate0_rate": 90.0,
+            "_rate0_since": 0.375,
+            "_rate1_carried": 37.5,
+            "_rate1_rate": 200.0,
+            "_rate1_since": 2.375,
+            "cooling": 1.0,
+            "time": 2.75,
+            "winding": 1.0
+          },
+          "origin": 2.0,
+          "end": 2.75,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "cooling",
+              "admitted": 1.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 16.875,
+            "_rate0_rate": 90.0,
+            "_rate0_since": 0.375,
+            "_rate1_carried": 37.5,
+            "_rate1_rate": 200.0,
+            "_rate1_since": 2.375,
+            "cooling": 1.0,
+            "time": 2.75,
+            "winding": 1.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 247.5,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 3.125,
+            "_rate1_carried": 37.5,
+            "_rate1_rate": 200.0,
+            "_rate1_since": 2.375,
+            "cooling": 1.0,
+            "time": 3.5,
+            "winding": 0.0
+          },
+          "origin": 2.75,
+          "end": 3.5,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "winding",
+              "admitted": -1.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 247.5,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 3.125,
+            "_rate1_carried": 37.5,
+            "_rate1_rate": 200.0,
+            "_rate1_since": 2.375,
+            "cooling": 1.0,
+            "time": 4.75,
+            "winding": 0.0
+          },
+          "origin": 3.5,
+          "end": 4.75,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        },
+        {
+          "bank": {
+            "_rate0_carried": 247.5,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 3.125,
+            "_rate1_carried": 37.5,
+            "_rate1_rate": 200.0,
+            "_rate1_since": 2.375,
+            "cooling": 1.0,
+            "time": 4.75,
+            "winding": 0.0
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 247.5,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 3.125,
+            "_rate1_carried": 550.0,
+            "_rate1_rate": 0.0,
+            "_rate1_since": 5.125,
+            "cooling": 0.0,
+            "time": 5.5,
+            "winding": 0.0
+          },
+          "origin": 4.75,
+          "end": 5.5,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "cooling",
+              "admitted": -1.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 247.5,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 3.125,
+            "_rate1_carried": 550.0,
+            "_rate1_rate": 0.0,
+            "_rate1_since": 5.125,
+            "cooling": 0.0,
+            "time": 6.75,
+            "winding": 0.0
+          },
+          "origin": 5.5,
+          "end": 6.75,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        }
+      ]
+    },
+    {
+      "name": "OneTurnClutch",
+      "document": {
+        "format": "machinome-export",
+        "version": 18,
+        "drivers": {
+          "pedal": {
+            "default": 0.0,
+            "range": [
+              0,
+              1
+            ],
+            "unit": null,
+            "dtype": null,
+            "scale": null
+          }
+        },
+        "states": {
+          "engaged": {
+            "default": 0,
+            "range": null,
+            "unit": null,
+            "dtype": "int",
+            "scale": null
+          }
+        },
+        "instructions": {},
+        "bindings": [
+          {
+            "name": "_b0",
+            "expression": "(time - _rate0_since)"
+          },
+          {
+            "name": "_b1",
+            "expression": "(400 * engaged)"
+          },
+          {
+            "name": "_b2",
+            "expression": "(_rate0_rate + _b1)"
+          },
+          {
+            "name": "_b3",
+            "expression": "(_b0 * _b2)"
+          },
+          {
+            "name": "_b4",
+            "expression": "(_b3 / 2.0)"
+          },
+          {
+            "name": "_b5",
+            "expression": "(_rate0_carried + _b4)"
+          }
+        ],
+        "machine": {
+          "identity": "49e1ea7ef28481d22ccaea2810f80a2bf07004d642f7593b0aacf10c133289a1",
+          "clock": "time",
+          "own": "_own",
+          "commits": [
+            {
+              "sources": [
+                "pedal",
+                "engaged"
+              ],
+              "targets": [
+                "engaged"
+              ],
+              "at": {
+                "primitive": "floor",
+                "level": "(pedal + 0.5)"
+              },
+              "law": [
+                "1.0"
+              ],
+              "shapes": {
+                "pedal": "affine"
+              },
+              "description": "(pedal, engaged) commits engaged",
+              "stated_by": "OneTurnClutch"
+            },
+            {
+              "sources": [
+                "shaft.turn",
+                "engaged"
+              ],
+              "targets": [
+                "engaged"
+              ],
+              "at": {
+                "primitive": "floor",
+                "level": "(_b5 / 360)"
+              },
+              "law": [
+                "0.0"
+              ],
+              "shapes": {
+                "time": "affine"
+              },
+              "description": "(shaft.turn, engaged) commits engaged",
+              "stated_by": "OneTurnClutch"
+            }
+          ],
+          "bounds": [],
+          "limits": {
+            "crossing_tolerance": 1e-12,
+            "max_crossings": 1000
+          },
+          "rates": [
+            {
+              "sources": [
+                "engaged"
+              ],
+              "coordinate": "shaft.turn",
+              "position": null,
+              "rate": "_b1",
+              "memory": {
+                "carried": "_rate0_carried",
+                "since": "_rate0_since",
+                "rate": "_rate0_rate",
+                "branches": []
+              },
+              "travel": "_b5",
+              "switches": [],
+              "shapes": {},
+              "description": "engaged drives shaft.turn",
+              "stated_by": "OneTurnClutch"
+            }
+          ],
+          "plays": []
+        },
+        "root": {
+          "name": "OneTurnClutch",
+          "type": "AssemblyNode",
+          "color": null,
+          "operations": [],
+          "children": [
+            {
+              "name": "shaft",
+              "type": "LeafNode",
+              "color": null,
+              "operations": [
+                [
+                  "r",
+                  "_b5",
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "frame",
+              "type": "LeafNode",
+              "color": null,
+              "operations": []
+            }
+          ]
+        }
+      },
+      "script": [
+        {
+          "run": 0.5
+        },
+        {
+          "signal": {
+            "name": "pedal",
+            "to": 1.0,
+            "duration": 0.25
+          }
+        },
+        {
+          "run": 0.375
+        },
+        {
+          "run": 0.5
+        },
+        {
+          "run": 0.5
+        },
+        {
+          "run": 2.0
+        },
+        {
+          "signal": {
+            "name": "pedal",
+            "to": 0.0,
+            "duration": 0.25
+          }
+        },
+        {
+          "run": 0.75
+        },
+        {
+          "signal": {
+            "name": "pedal",
+            "to": 1.0,
+            "duration": 0.25
+          }
+        },
+        {
+          "run": 3.0
+        },
+        {
+          "run": 0.875
+        }
+      ],
+      "requests": [
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "engaged": 0,
+            "pedal": 0.0,
+            "time": 0.5
+          },
+          "origin": 0.0,
+          "end": 0.5,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 0.0,
+            "engaged": 0,
+            "pedal": 0.0,
+            "time": 0.5
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 400.0,
+            "_rate0_since": 0.625,
+            "engaged": 1,
+            "pedal": 1.0,
+            "time": 0.875
+          },
+          "origin": 0.5,
+          "end": 0.875,
+          "commits": [
+            {
+              "relations": [
+                "(pedal, engaged) commits engaged"
+              ],
+              "time": 0.625,
+              "signals": {
+                "pedal": 0.49999999999999994
+              },
+              "targets": {
+                "engaged": 1
+              }
+            }
+          ],
+          "stops": [],
+          "signals": [
+            {
+              "input": "pedal",
+              "admitted": 1.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 0.0,
+            "_rate0_rate": 400.0,
+            "_rate0_since": 0.625,
+            "engaged": 1,
+            "pedal": 1.0,
+            "time": 1.375
+          },
+          "origin": 0.875,
+          "end": 1.375,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        },
+        {
+          "bank": {
+            "_rate0_carried": 360.00000000000006,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 1.5250000000000001,
+            "engaged": 0,
+            "pedal": 1.0,
+            "time": 1.875
+          },
+          "origin": 1.375,
+          "end": 1.875,
+          "commits": [
+            {
+              "relations": [
+                "(shaft.turn, engaged) commits engaged"
+              ],
+              "time": 1.5250000000000001,
+              "signals": {},
+              "targets": {
+                "engaged": 0
+              }
+            }
+          ],
+          "stops": [],
+          "signals": []
+        },
+        {
+          "bank": {
+            "_rate0_carried": 360.00000000000006,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 1.5250000000000001,
+            "engaged": 0,
+            "pedal": 1.0,
+            "time": 3.875
+          },
+          "origin": 1.875,
+          "end": 3.875,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        },
+        {
+          "bank": {
+            "_rate0_carried": 360.00000000000006,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 1.5250000000000001,
+            "engaged": 0,
+            "pedal": 1.0,
+            "time": 3.875
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 360.00000000000006,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 1.5250000000000001,
+            "engaged": 0,
+            "pedal": 0.0,
+            "time": 4.625
+          },
+          "origin": 3.875,
+          "end": 4.625,
+          "commits": [],
+          "stops": [],
+          "signals": [
+            {
+              "input": "pedal",
+              "admitted": -1.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 360.00000000000006,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 1.5250000000000001,
+            "engaged": 0,
+            "pedal": 0.0,
+            "time": 4.625
+          }
+        },
+        {
+          "bank": {
+            "_rate0_carried": 720.0000000000002,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 5.65,
+            "engaged": 0,
+            "pedal": 1.0,
+            "time": 7.625
+          },
+          "origin": 4.625,
+          "end": 7.625,
+          "commits": [
+            {
+              "relations": [
+                "(pedal, engaged) commits engaged"
+              ],
+              "time": 4.75,
+              "signals": {
+                "pedal": 0.49999999999999994
+              },
+              "targets": {
+                "engaged": 1
+              }
+            },
+            {
+              "relations": [
+                "(shaft.turn, engaged) commits engaged"
+              ],
+              "time": 5.65,
+              "signals": {},
+              "targets": {
+                "engaged": 0
+              }
+            }
+          ],
+          "stops": [],
+          "signals": [
+            {
+              "input": "pedal",
+              "admitted": 1.0,
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "bank": {
+            "_rate0_carried": 720.0000000000002,
+            "_rate0_rate": 0.0,
+            "_rate0_since": 5.65,
+            "engaged": 0,
+            "pedal": 1.0,
+            "time": 8.5
+          },
+          "origin": 7.625,
+          "end": 8.5,
+          "commits": [],
+          "stops": [],
+          "signals": []
+        }
+      ]
+    },
+    {
       "name": "Soroban",
       "document": {
         "format": "machinome-export",

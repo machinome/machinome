@@ -1386,23 +1386,18 @@ export async function mountAt(
       return;
     }
     machine = runtimeOf(loaded, {
-      pose: (next) => {
+      pose: (next, moved) => {
         // One pose per accepted request, through the existing change
         // set: only the nodes the moved ids reach are re-evaluated. The
-        // machine has NOT assigned this bank yet -- that is what makes
-        // a request atomic -- so `machine.state()` here is still the
-        // bank the request started from, and the difference is exactly
-        // what moved.
-        const standing = machine === undefined ? {} : machine.snapshot().bank;
-        const moved = Object.keys(next).filter(
-          (id) => next[id] !== standing[id]);
+        // runtime says which moved, a motor that turns among them and one
+        // that stands still not. A frame in which nothing moved is over
+        // here, with no question to any part.
+        if (framing && moved.length === 0) return;
         // What a page reads moved: a bank value other than the clock (the
         // memory a motor keeps is not the page's).
         const shown = moved.some((id) => id !== CLOCK && loaded.order.includes(id));
         const changes = posed(moved);
-        // A frame poses only where the tree reads what moved: a frame at
-        // rest, where only the clock moved and nothing reads it, poses
-        // nothing.
+        // A frame poses only where the tree reads what moved.
         if (!framing || (tree?.reads(changes) ?? false)) {
           tree?.update(bankScope(next, time, bindingsTable), changes);
         }

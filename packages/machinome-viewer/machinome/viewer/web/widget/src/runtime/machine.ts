@@ -206,8 +206,12 @@ export interface SignalsAndRuns {
 export interface MachineOptions {
   /** Called with the bank a request is about to commit, BEFORE it is
    * assigned, so a pose that refuses leaves the bank standing
-   * (ADR-125's atomicity). */
-  pose?: (bank: Record<string, number>) => void;
+   * (ADR-125's atomicity); and with the ids whose change can have changed
+   * what is drawn since the bank that stands, none where nothing can have.
+   * The clock is one of them only where something drawn reads it itself:
+   * it moves the parts of the motors that turn, and those are named by
+   * their own memory. */
+  pose?: (bank: Record<string, number>, moved: readonly string[]) => void;
 }
 
 /** `target`, expressed in DESIGN units, as native machine state
@@ -318,7 +322,7 @@ MachineRuntime & SignalsAndRuns {
     // The pose is part of the request, so it happens BEFORE the bank is
     // assigned and its refusal leaves everything standing.
     if (COUNTING.counts !== null) count('poses');
-    if (options.pose !== undefined) options.pose(next);
+    if (options.pose !== undefined) options.pose(next, movedTo(next));
     bank = next;
   };
 
@@ -348,14 +352,66 @@ MachineRuntime & SignalsAndRuns {
     }
     signals = new Map();
   };
+  /** Whether the part `rate` moves can be carried as the clock runs from
+   * `values` on, or can have been on the way to them. The rate is captured
+   * wherever its course changes -- where a signal on an input it reads
+   * starts, arrives or is halted, where an event writes a state it reads,
+   * where it switches -- so with no such signal on its way the rate kept
+   * is the rate now, and one of zero carries nothing. */
+  const turning = (rate: LoadedRate,
+                   values: Record<string, number>): boolean => {
+    if (values[rate.memory.rate] !== 0) return true;
+    for (const signal of signals.values()) {
+      if (signal.target !== signal.origin && rate.reads.has(signal.input)) {
+        return true;
+      }
+    }
+    return false;
+  };
+  /** The ids that keep when each motor was last captured. */
+  const instants = new Set(machine.rates.map((rate) => rate.memory.since));
+
+  /** The ids whose change from the bank that stands to `next` can have
+   * changed what is drawn: every value that differs, but the instants the
+   * motors were captured at and the clock, which move a part only while
+   * its motor turns; and the clock where something drawn reads it itself.
+   * A motor that turns is named by its own instant, which whatever reads
+   * its part reads, whether or not it was captured again; one that turned
+   * and stopped on the way differs in what it has carried or in the rate
+   * it was captured with, or its part stands where it stood. */
+  const movedTo = (next: Record<string, number>): string[] => {
+    const moved = Object.keys(next).filter((id) => next[id] !== bank[id]
+      && !instants.has(id) && (id !== CLOCK || machine.showsClockItself));
+    for (const rate of machine.rates) {
+      const { since } = rate.memory;
+      if ((next[CLOCK] !== bank[CLOCK] || next[since] !== bank[since])
+          && turning(rate, next)) {
+        moved.push(since);
+      }
+    }
+    return moved;
+  };
+
   /** Every relation a run locates: the committing relations, then the
    * runtime's own on each switch of a motor's rate law (`_located`). */
   const located: readonly LoadedCommit[] = [
     ...machine.commits, ...machine.captures,
   ];
-  /** Whether any relation's level reads the clock: a piece along which
-   * only the clock moves examines no relation otherwise. */
+  /** Whether any relation's level reads the clock: a signal is then judged
+   * as moving together with it. */
   const readsClock = located.some((relation) => relation.jumps.has(CLOCK));
+  /** Every motor whose part some relation reads, a switch of its own rate
+   * included: through it the clock moves that relation's level
+   * (`Machine._read_motors`). */
+  const readMotors = machine.rates.filter((rate) => located.some(
+    (relation) => relation.reads.includes(rate.memory.since)));
+  /** Whether some relation's level reads the clock itself. */
+  const clockItself = located.some((relation) => relation.readsClockItself);
+  /** Whether the clock alone moves any relation's level on from `values`:
+   * one reads the part of a motor that turns, or the clock itself. A piece
+   * along which only the clock moves examines no relation otherwise. */
+  const clockMoves = (values: Record<string, number>): boolean =>
+    clockItself || readMotors.some((rate) => turning(rate, values));
   /** The ids of the memory the motors and the plays keep: in the bank
    * and every snapshot, never in what `state()` answers. */
   const memory = new Set(machine.memory);
@@ -761,7 +817,9 @@ MachineRuntime & SignalsAndRuns {
                       point: Point, end: Point):
   [Point, string, number, LoadedCommit[]][] => {
     const moving = Object.keys(end).filter((name) => end[name] !== point[name]);
-    if (moving.length === 1 && moving[0] === CLOCK && !readsClock) return [];
+    if (moving.length === 1 && moving[0] === CLOCK && !clockMoves(values)) {
+      return [];
+    }
     let earliest: Located | null = null;
     const landings = new Map<LoadedCommit, Located>();
     for (const relation of located) {
@@ -1132,11 +1190,12 @@ MachineRuntime & SignalsAndRuns {
   const runTo = (end: number, asked: string): Run => {
     if (COUNTING.counts !== null) count('requests');
     const origin = bank[CLOCK];
-    if (signals.size === 0 && replaced.size === 0 && !readsClock) {
+    if (signals.size === 0 && replaced.size === 0 && !clockMoves(bank)) {
       // At rest: nothing on its way, nothing to list and no event that
-      // reads the time. Only the clock moves, and no stop reads it (a
-      // document whose stop does is refused), so every stop stands as the
-      // last run left it and there is nothing to locate or to judge.
+      // reads the part of a motor that turns. Only the clock moves, and no
+      // stop reads it (a document whose stop does is refused), so every
+      // stop stands as the last run left it and there is nothing to locate
+      // or to judge.
       posed({ ...bank, [CLOCK]: end });
       return { origin, end, commits: [], stops: [], signals: [] };
     }
