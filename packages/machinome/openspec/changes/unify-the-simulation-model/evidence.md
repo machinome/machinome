@@ -5888,3 +5888,30 @@ of the three sources as they were at `369e7644`; so the load, not this
 correction. That suite was not run whole again.
 
 Not run: the framework's whole suite, and any project's tests or page.
+
+## The motors at rest, reviewed by the session that ordered the work (24 December 2026)
+
+On the builder's tree as committed (`3119d99b`, on `369e7644`), bench `unified-model-runs`, one process at a time.
+
+| Run again | Result | Seconds, load |
+| --- | --- | --- |
+| `tests/test_machine_cost.py` and `tests/test_machine_corpus.py` | 101 passed, 708 subtests (93 before the three machines joined) | 20, 13 |
+| The six widget files the change touches (`draw-on-change`, `runtime/moved`, `runtime/rest`, `figure`, `runtime/counters`, `runtime/machine-corpus`) | 319 passed | 37, 11 |
+| `tsc --noEmit` in the widget | clean | 3 |
+| The viewer's `test_the_machine_cranks_carries_clears_and_is_held_by_its_stops`, which the builder saw fail once on its limit of 16 ms inside the whole suite at a load of 43 | passed alone | 4, 15 |
+| The bundle | 735,568 bytes, current | |
+
+**On real pages**, each exported with this bench into a scratch folder and served beside the export the pilot has, the drawing calls to WebGL counted over three stretches of six seconds at rest in a headless browser (the count is the evidence; the frames are what a browser without a graphics card managed):
+
+| Page | Viewer before | Corrected |
+| --- | --- | --- |
+| The New Series press with its treadle and flywheel (branch `treadle-drive`), three motors, all stopped | 151 drawing calls in every frame; 40 to 45 frames in six seconds | 0 calls; 361 frames |
+| The Poleni | 0 calls; 361 frames | 0 calls; 361 frames |
+| The Adams press, as served | 0 calls; 361 frames | not exported again |
+
+Then the pages' own whole checks on the corrected viewer: the treadle press's `scripts/browser.py` (the treadle pressed, the wheel turning and coming to rest, the ink, the three widths), status 0 in 659 s at a load of 20 to 53; the Poleni's `scripts/browser_check.py`, status 0 in 123 s, ending at 999,880. (The Poleni's first run failed on my own link: its check refuses a file reached through a link out of the export's folder. With the export copied in place it passes.)
+
+Read: `runtime/machine.ts`, `runtime/document.ts`, `viewer.ts` and `simulation/executor.py`, whole. In Python a relation reads the clock only through the part of a motor (a source is a declared driver or state, `_through_motors`), so "no relation reads a motor that turns" examines exactly what "no relation reads the clock" did, less the pieces in which every such motor stands still. Nothing a developer writes changes: the second argument of `pose` and the two flags of a loaded machine are the runtime's own.
+
+Not run again: the simulation suite whole (the builder: 1,108 passed), the widget suite whole (2,197), the viewer's Python and browser suite whole (314 passed and the one above), the random scripts against the engines as they were (780 and 3,240, no difference), the framework's whole suite, the car.
+
