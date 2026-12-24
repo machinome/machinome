@@ -84,7 +84,7 @@ from machinome.simulation.enumeration import (  # noqa: E402
 MODULES = ('calculator', 'clearing', 'counter', 'decorative', 'degree_two',
            'freeze', 'gate', 'joint', 'landing_order', 'lock', 'endpoint',
            'outside', 'pawl', 'pendulum', 'register', 'repeated', 'teeth',
-           'ties', 'units', 'motors', 'plays', 'stops')
+           'ties', 'units', 'motors', 'plays', 'stops', 'on_the_spot')
 
 #: The keys of a published document the executor is answerable for,
 #: copied verbatim, and `root`, the tree, copied without what a producer
@@ -177,6 +177,9 @@ REQUIRED = (
     'a signal another stop would leave short of its target as the run ends',
     'a level two signals move exceeded where another stop halts them',
     'two signals of zero duration each stopped by a bound of its own',
+    'a limit on the spot read past at its jump',
+    'two signals moving a limit on the spot read past at its jump',
+    'a stop beyond a limit on the spot read past at its jump',
 )
 
 
@@ -647,6 +650,39 @@ CORPUS = (
         {'signal': {'name': 'left', 'to': 1.0, 'duration': 0}},
         {'signal': {'name': 'right', 'to': 5.0, 'duration': 0}},
         {'run': 1.0},
+    ]},
+    # A limit that comes to stand exactly where the part is, at a jump
+    # solved a rounding to one side of where it is: read there past its
+    # limit, the part is past it at no number the choice takes, and every
+    # signal goes where it is sent. Out over the jump; out and back over
+    # it; and from the last number short of it, where a run ended.
+    {'name': 'OnTheSpot', 'script': [
+        {'signal': {'name': 'choice', 'to': 1.27}}, {'run': 1.0},
+        {'reset': True},
+        {'signal': {'name': 'choice', 'to': 2.9}}, {'run': 1.0},
+        {'signal': {'name': 'choice', 'to': 0.3}}, {'run': 1.0},
+        {'reset': True},
+        {'signal': {'name': 'choice', 'to': 2.0, 'duration': 2.0}},
+        {'run': 0.9999999999999999},
+        {'run': 1.0},
+    ]},
+    # The same limit moved by two signals together: at the sum of the two,
+    # and opened by their product, a level of degree two.
+    {'name': 'LimitedByTwo', 'script': [
+        {'signal': {'name': 'choice', 'to': 1.1}},
+        {'signal': {'name': 'second', 'to': 0.6}},
+        {'run': 1.0},
+    ]},
+    {'name': 'LimitedByProduct', 'script': [
+        {'signal': {'name': 'choice', 'to': 1.9}},
+        {'signal': {'name': 'second', 'to': 8.0}},
+        {'run': 1.0},
+    ]},
+    # The same limit with a gate further on, a thousandth of the choice's
+    # way long: the one on the spot stops nothing and the gate stops the
+    # signal.
+    {'name': 'Gated', 'script': [
+        {'signal': {'name': 'choice', 'to': 2.37}}, {'run': 1.0},
     ]},
 )
 
@@ -1201,6 +1237,9 @@ def uncovered_features(machines):
             seen.update(_halted_at_one_instant(
                 step, before, targets, sudden, block['bounds'], bindings,
                 own))
+            for bound in block['bounds']:
+                seen.update(_on_the_spot(step, before, targets, bound,
+                                         bindings, own))
             commits = step['commits']
             if any(one['relations'][0] in motor_readers for one in commits):
                 seen.add('a motor an event reads')
@@ -1415,6 +1454,51 @@ def _flat_up_to_a_kink(bound, stop, before, targets, bindings, own):
     start, halfway, kink = (_level(bound, at(fraction), bindings, own)
                             for fraction in (0.0, cuts[0] / 2.0, cuts[0]))
     return start == halfway == 0.0 < kink
+
+
+def _on_the_spot(step, before, targets, bound, bindings, own):
+    """What this run records of a limit that comes to stand where the
+    part is: whether, on the way from where the inputs of `bound` stood to
+    where they were sent, a piece between two jumps of its level reads it
+    above its limit where the piece begins or ends, that end solved as a
+    fraction of the path, and the run goes on past it."""
+    from machinome.simulation.solving import _is_jump, _plan_of
+
+    if bound['plan'] is None:
+        return
+    ways = {}
+    for one in step['signals']:
+        name = one['input']
+        if (name in free_names(bound['value'], bindings)
+                | free_names(bound['bound'], bindings)
+                and targets.get(name, before[name]) != before[name]):
+            ways[name] = targets[name] - before[name]
+    if not ways:
+        return
+    value, limit = f"({bound['value']})", f"({bound['bound']})"
+    level = _inlined(f'{value} - {limit}' if bound['side'] == 'high'
+                     else f'{limit} - {value}', bindings)
+    start = {**before, own: GraphValue(_inlined(value, bindings)).evaluate(
+        before)}
+    if GraphValue(level).evaluate(start) > 0.0:
+        return
+    steps = {name: ways.get(name, 0.0) for name in start}
+    plan = _plan_of(level, [node for node in postorder([level])
+                            if _is_jump(node)])
+    cuts = plan.cuts(start, steps, bound['coordinate'], bound['coordinate'])
+    name = next(iter(ways))
+    gone = (step['bank'][name] - before[name]) / ways[name]
+    for left, right in zip(cuts, cuts[1:]):
+        branches = plan._branches(start, steps, (left + right) / 2.0,
+                                  len(plan.jumps), None, None)
+        for end in (left, right):
+            if (0.0 < end < 1.0 and gone - end > 1e-9
+                    and plan._substituted(start, steps, end, branches) > 0.0):
+                yield ('a stop beyond a limit on the spot read past at its '
+                       'jump' if step['stops'] else
+                       'two signals moving a limit on the spot read past at '
+                       'its jump' if len(ways) > 1 else
+                       'a limit on the spot read past at its jump')
 
 
 def _degree_of(expression, bindings, moving):

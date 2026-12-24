@@ -537,7 +537,8 @@ class SignalInventoryTest(TestCase):
         self.assertIn('two signals moving together',
                       self.missing('Joint', 'Stroke', 'Product', 'Soroban',
                                    'LiftedLever', 'SeatedByTwo',
-                                   'SummedSlide', *AT_ONE_INSTANT))
+                                   'SummedSlide', 'LimitedByTwo',
+                                   'LimitedByProduct', *AT_ONE_INSTANT))
 
     def test_an_event_landed_in_the_clock(self):
         self.assertIn('an event landed in the clock',
@@ -579,7 +580,7 @@ class SignalInventoryTest(TestCase):
     def test_a_level_of_degree_two(self):
         self.assertIn('a level of degree two',
                       self.missing('Bilinear', 'Product', 'Cubic',
-                                   'ReversibleEngine'))
+                                   'ReversibleEngine', 'LimitedByProduct'))
 
     def test_a_level_of_degree_three_refused(self):
         self.assertIn('a level of degree three refused when signalled',
@@ -864,6 +865,56 @@ class OneInstantTest(TestCase):
                                  places)
                 self.assertEqual({stop['time'] for stop in run['stops']},
                                  {run['origin']})
+
+
+class OnTheSpotTest(TestCase):
+    """A limit that comes to stand exactly where the part is, read past at
+    the jump a piece of the path is cut at: a corpus missing it, for one
+    signal or two, or a stop beyond one, is refused; and each machine
+    records what a hand works it out to do."""
+
+    def missing(self, *names):
+        from tools.generate_machine_corpus import uncovered_features
+
+        return uncovered_features([entry for entry in corpus()['machines']
+                                   if entry['name'] not in names])
+
+    def runs(self, name):
+        entry, = [one for one in corpus()['machines'] if one['name'] == name]
+        return [recorded for step, recorded
+                in zip(entry['script'], entry['requests']) if 'run' in step]
+
+    def test_a_corpus_without_it_is_refused(self):
+        self.assertIn('a limit on the spot read past at its jump',
+                      self.missing('OnTheSpot'))
+        self.assertIn('two signals moving a limit on the spot read past at '
+                      'its jump',
+                      self.missing('LimitedByTwo', 'LimitedByProduct'))
+        self.assertIn('a stop beyond a limit on the spot read past at its '
+                      'jump', self.missing('Gated'))
+
+    def test_no_signal_is_stopped_at_it(self):
+        for name, places in (
+                ('OnTheSpot', [{'choice': 1.27}, {'choice': 2.9},
+                               {'choice': 0.3},
+                               {'choice': 0.9999999999999999},
+                               {'choice': 2.0}]),
+                ('LimitedByTwo', [{'choice': 1.1, 'second': 0.6}]),
+                ('LimitedByProduct', [{'choice': 1.9, 'second': 8.0}])):
+            for run, place in zip(self.runs(name), places, strict=True):
+                with self.subTest(machine=name, place=place):
+                    self.assertEqual(run['stops'], [])
+                    self.assertEqual({one: run['bank'][one] for one in place},
+                                     place)
+                    self.assertNotIn('blocked', [one['status'] for one
+                                                 in run['signals']])
+
+    def test_the_gate_beyond_it_stops_the_signal(self):
+        run, = self.runs('Gated')
+        self.assertEqual([one['status'] for one in run['signals']],
+                         ['blocked'])
+        stop, = run['stops']
+        self.assertEqual(stop['signals'], {'choice': math.nextafter(2.2, 0)})
 
 
 class NonFiniteGuardTest(TestCase):

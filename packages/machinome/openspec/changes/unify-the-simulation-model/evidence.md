@@ -5425,3 +5425,244 @@ its own, at `374fa78e`), the projects other sessions moved (the water
 works, the lathe, the sewing machine, the Engenho), the frames' script
 time on a page by my own hand.
 
+## A limit that comes to stand exactly where the part is (24 December 2026)
+
+Found by the move of the Thomas arithmometer to the one model (the
+framework's log on its main checkout, "A limit that comes to stand where
+the part already is"). Work done on the bench `WTs/unified-model-runs`
+from `bc065e24`; load averages are named beside the runs.
+
+**The machine** (`tests/machine_project/on_the_spot.py`): a crank turns a
+wheel, and a choice sets how far the wheel may turn. Short of 1 there is
+no limit; from 1 on the limit stands `360 * (choice - 1)` degrees from the
+wheel's rest. Where the choice passes 1 the limit comes to stand on the
+wheel itself and goes on past it: nothing is past its limit at any choice.
+Beside it a wheel limited by a gauge two inputs place (`LimitedByTwo`), one
+whose limit is opened by a product (`LimitedByProduct`, degree two), and
+one whose limit closes again over a thousandth of the choice's way, a stop
+further on (`Gated`).
+
+**Red**, on the engine of `bc065e24` (`tests/test_machine_on_the_spot.py`,
+load about 60): 235 failures counted with their subtests, 1640 subtests
+passed, in the two ways the finding names: 184 `LandingInvariantError`
+("the level was crossed on this request and no value of 'choice' within
+reach of the crossing's own arithmetic reads the satisfied side") and 51
+signals that ended `blocked` for `completed`. By test: every signal past it
+45 of 300, back over it 4, sent from one to five roundings short of it 50
+of 50, two signals together 46, a product 42, in frames 4 of 24 and 8, a
+frame that ends a rounding short of it 1 of 1, no duration 7, and a stop
+further on 36 hidden behind the error. The two tests beside the spot, the
+limit before the part and beyond it, were green and stay so.
+
+The diagnosis kept with the finding reads the beginning of a stretch. The
+same fault was found in two more places. A signal sent BACK over 1 raises
+too (7 of 300 from 2.7), where a stretch ends at the jump and not where it
+begins. And a signal that starts a few roundings short of the jump ends
+`blocked` with nothing admitted, 50 of 50, whatever its end: a cut within
+`_CROSSING_TOLERANCE` of the path's start is no cut, so the whole path is
+one stretch read with the far side's branches. A page meets that one
+whenever a frame ends there.
+
+**Built.** `Bounded.clip` and `Bounded.clip_joint` took the place where a
+stretch is solved to be above its threshold as a crossing, and then walked
+for the last value inside it, with no end to the walk in the direction the
+part was going. They now take from `_above` and `_above_joint` (which were
+`_crossed` and `_crossed_joint`) the PART of the stretch that is solved to
+be above, where it begins and where it ends, and ask the same walk for the
+last value inside the limit up to that end (`_last_inside`). Where no value
+of that part is past the limit there is nothing to stop at, and the path
+goes on to the next stretch. Where the part ends is one division more, on
+a straight stretch that begins above and comes back
+(`_back_inside`), and one square root more on a level of degree two. No
+tolerance is added and none is read: `far_side_of` is untouched, and
+whether a value is inside its limit is decided by evaluating the level
+there, as ADR-126 and ADR-128 have it.
+
+**Why this is right at the edge.** A path is cut at the jumps of the level,
+and between two cuts every jump is held at the branch read in the middle of
+the piece, so what is read on a piece is a straight line (or one of degree
+two) that is the level itself wherever the jumps truly stand as they are
+held. That is everywhere on the piece but at its two edges, because a cut
+is a solved fraction: it is the jump rounded, and may lie a rounding on the
+other side of it. There the line is read at a place the branches do not
+belong to, and with a slope of 360 it reads a few times 1e-14 past a limit
+the part is exactly on. So a reading above the threshold at an edge proves
+nothing by itself; it says where to look. What decides is the level
+evaluated at numbers the input can stand at, with every jump read where it
+is. The line being straight, the part of it above the threshold is one
+interval, from the edge to where the line comes back, and past that place
+the line stays inside to the end of the stretch. If the first number of
+that interval at which the machine can stand is inside, and the last is,
+then nothing the machine can reach there is past its limit, and the limit
+is on the part at that edge and not before it. If a number of that interval
+is past the limit, the part truly is, and the landing is the last number
+before it, which is what the engine did and still does: where the limit
+comes to stand before the part by as little as 1e-9 every value past the
+jump is past it, and the signal stops at the last number short of 1.
+
+**Green** (load 40 to 63): `test_machine_on_the_spot.py`, with
+`test_machine_bounds.py`, `test_machine_cost.py` and
+`test_machine_corpus.py`: 172 passed, 2626 subtests. The reproduction the
+assignment names prints 300 completed of 300, for 255. In frames of 1/60 s
+and of random lengths between 4 and 250 ms every signal ends as in one run:
+on the spot and beyond it completed, 1e-9 and 0.5 before it `blocked` at
+the last number short of 1 (100 ends each).
+
+**Beyond the tests**, by scripts of the scratch folder, load 10 to 45:
+
+- *Against exact fractions.* Random limits of one to four stretches, each
+  beginning or ending on the part, 1e-6 or 0.5 to either side of it; one
+  input or the sum of two; one run or random frames; from rest, or from a
+  number or a few beside a jump; about 0 and about 36,000. Where the
+  signal must stop was worked out in exact fractions, and compared within
+  1e-9. 37,738 signals judged: the corrected engine stops every one where it must and no other.
+  The engine of `bc065e24`, on the same signals, raised 699 times, ended
+  359 short of where they must end, and let one through its limit.
+- *No signal stopped where nothing is past its limit.* The small machine
+  with one input, a sum, a difference and a product, at six places of the
+  jump and five slopes, starting anywhere or up to four numbers from the
+  jump, in one run, a page's frames and random ones: 4,800 of 4,800
+  completed. Before: 44 raised and 221 ended `blocked`.
+- *Nothing else moves.* Random machines whose limits are straight, kinked,
+  jumped and of degree two, several signals at once, on the engine before
+  and after: 2,353 of 2,353 record the same to the bit over 69,765 steps,
+  937 of them runs that met a stop, with the same 51,687 bound clips.
+
+**The cost.** Every counter of `tests/test_machine_cost.py` stands as
+recorded. Where a run begins or passes within a rounding of an edge at
+which the limit is read past, the engine now evaluates the level there
+instead of answering from the edge: 27 evaluations more in 140,623 over
+those 2,353 machines, in 7 of them, one square root more in an eighth, and
+up to about 70 evaluations for one such place, where the walk starts from
+zero.
+
+**What stays as it was**, met on the way and not corrected here:
+
+- *A limit whose own arithmetic reads past the part.* Written
+  `k * (c - p)`, `k * c - k * p` or in steps of 360/10, a limit that jumps
+  to the part at a tenth stops nothing at 300 of 300 places. Written with
+  its constant rounded by hand (`k * c - 20.4`), it evaluates about 1e-14
+  before the part at the jump itself at some places, and the signal is
+  `blocked` there, before (54 of 300) and after. So are 77 of 2,700 whose
+  jump is itself a multiple, a floor or a quotient at tenths. At those
+  numbers the level, evaluated, IS past its limit, and that is what decides;
+  letting them through needs a width below which past is not past, a
+  tolerance this change does not have and the pilot's to rule.
+- *A signal sent exactly to the jump* where the limit comes to stand
+  BEFORE the part, or to within 1e-12 of its way past it, is refused with
+  `JointRangeError` where one sent further is `blocked` short of the jump:
+  the cut is within `_CROSSING_TOLERANCE` of the path's end and is no cut,
+  and the judgement of the run's end finds the part past its limit. In
+  frames too, at the frame that ends there. Nothing reached is wrong, but
+  the machine refuses where it should stop.
+
+## The page meets the same limit the same way (24 December 2026)
+
+The viewer's runtime reads its stops in `src/runtime/bounds.ts` by the same
+arithmetic, and had the same fault: on the ends of the reproduction it
+raised for the same 45 of 300. Four machines join the corpus, so that both
+engines are held to them: `OnTheSpot`, `LimitedByTwo`, `LimitedByProduct`
+and `Gated`, each sent to round places at which the engine of `bc065e24`
+raised (1.27; 1.1 and 0.6; 1.9 and 8; 2.37), and `OnTheSpot` also out and
+back, and through a run that ends at the last number short of 1. The tool
+refuses a corpus without them by three features of its own: a limit on the
+spot read past at its jump, for one signal and for two, and a stop beyond
+one.
+
+**Red** (load 15), the page's runtime as it was, the new corpus in place:
+`on-the-spot.test.ts` 7 of 9 failed, with the same two messages, the two
+tests beside the spot green; `machine-corpus.test.ts` 9 failed, the replay
+of each new machine and the five pins of the corpus's size. Counted over
+the many ends by a script: past it 37 of 300, back over it 5 of 300, from
+one to five roundings short of it 50 of 50 `blocked`, two signals together
+58 of 300, a product 33, a stop further on hidden 36 times of 300.
+
+**Built.** `clip` and `clipJoint` as the framework's: `aboveOn` and
+`aboveJoint` (which were `crossedOn` and `crossedJoint`) give the parts of
+a stretch solved to be above, `lastInside` asks `farSideOf` for the last
+value inside up to the part's end, and the path goes on where there is
+nothing to stop at. **Green**: the same script counts none left.
+
+**The numbers that moved**, all of them because the corpus gained four
+machines; each of its 58 others is unchanged:
+
+| Pin | Was | Is |
+| --- | --- | --- |
+| `machine-corpus.test.ts`: bytes | 411,724 | 433,613 |
+| its digest | `3a276cac...` | `96997031...` |
+| machines | 58 | 62 |
+| steps (two places) | 302 | 321 |
+| recorded numbers (two places) | 2,743 | 2,836 |
+| `document.test.ts`: bounds checked against the clock | 61 | 65 |
+
+In the framework's `test_machine_corpus.py` two tests that take away every
+machine carrying a feature name the new ones too: `LimitedByTwo` and
+`LimitedByProduct` where two signals move together, `LimitedByProduct`
+where a level is of degree two. No counter of `counters.test.ts` or
+`test_machine_cost.py` moved. The bundle was made again by
+`currency.ensure_current()`: 719,986 bytes for 719,649.
+
+**The two engines held to each other** on random machines, by the
+documents the framework publishes and what its engine records: 2,281 of
+2,282 the same to the bit over 59,395 steps and 1,365 stops (2,229 with the
+page's runtime as it was). The one left differs before and after alike, and
+in a refusal only: a signal of no duration that two rules refuse is refused
+for its range by the framework (`JointRangeError`) and for its duration by
+the page (`ValueError`). A run costs what it did: 12 microseconds on the
+page and 232 in Python, before and after.
+
+**Suites** (one at a time):
+
+- the simulation suite of the head of `tasks.md`: 1100 passed, 3519
+  subtests, none failed, 58 s, load 15 (1086 and 1602 before: 11 tests of
+  the new file and 3 of the corpus);
+- the widget's whole suite: 80 files, 2093 passed, 44 s, load 14 to 20 (79
+  and 2072 before: 9 of the new file, and 4 each of the replay, `rest` and
+  `flat-pass-parity`, which go through the corpus machine by machine);
+- both type checks clean.
+
+Not run: the framework's whole suite, the viewer's Python and browser
+tests, any project, and the Thomas in particular.
+
+**Texts that name what was renamed**, none changed here: tasks 3.18 and
+3.19 of this change and 4.22 of the viewer's write `_crossed` and
+`_crossed_joint`, which are now `_above` and `_above_joint`.
+
+## What a frame the machine refuses leaves (24 December 2026)
+
+Read in the viewer's sources of this bench
+(`packages/machinome-viewer/machinome/viewer/web/widget/`), not run on a
+page; nothing built.
+
+The frame's run throws before anything of it is written
+(`src/runtime/machine.ts:1270` to 1276), so the bank, the pose and the clock
+stand where the frame began and the signal stays on its way, neither ended
+nor listed, and the promise the page holds for it settles only when a later
+run ends it, another signal takes its input, its player stops it, or the
+machine is restored or reset (`src/viewer.ts:701` and 687). The viewer stops
+the machine's time and keeps the message for its own panel
+(`src/viewer.ts:1446` to 1450), and a model's own app is told nothing:
+`useMachine()` goes on answering the last bank (`app/index.tsx:72` and 84),
+`usePlayer()` goes on saying the instruction plays (`app/index.tsx:257`), and
+no member of the handle says that time stopped or why. What an app can do is
+infer it, from a `time` that no longer moves or by calling
+`machine().run(seconds)`, which is refused while time runs
+(`src/viewer.ts:2156`) and otherwise makes the run and throws the machine's
+message, and then restore or reset and call `machine().run()`, because only
+the framework's panel starts time again by itself after a reset
+(`resumeAfterRefusal`, `src/viewer.ts:1523`, against the handle's `reset` at
+2179).
+
+**Run again by the session that ordered the correction** (24 December
+2026, the builder's tree before its commit, load 10 to 18, one run at a
+time): the workspace's reproduction, 300 completed of 300 where the engine
+of `bc065e24` gave 255 and 45 `LandingInvariantError` to the same session;
+`test_machine_on_the_spot.py` with the bounds, the cost and the corpus, 175
+passed and 2669 subtests in 24 s; the simulation suite of the head of
+`tasks.md`, 1100 passed and 3519 subtests in 52 s; the widget's whole
+suite, 80 files and 2093 tests in 41 s; both type checks clean. Not run by
+it: the builder's scripts against exact fractions and against the engine
+before, and the framework's whole suite. The two things this change leaves
+as they were (a limit whose own arithmetic reads past the part, and a
+signal sent exactly to a jump where the limit stands before the part) are
+in the framework's log of findings on its main.

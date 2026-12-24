@@ -1815,6 +1815,14 @@ class Bounded:
         walked in float ordinal space with membership decided by
         EVALUATING the level and never by comparing a float to a bound
         (design section 6).
+
+        The skeleton only says WHERE the level may be above its
+        threshold (`_above`), and the walk looks for it there and no
+        further. A cut is a solved fraction, so the end of a piece may
+        lie a rounding on the other side of its jump, where the skeleton
+        is not the level: a limit that comes to stand exactly where the
+        part is reads past it there, and at no value the input takes.
+        Such a stretch stops nothing, and the path goes on.
         """
         if _COUNTS is not None:
             _count('bound_clips')
@@ -1836,30 +1844,6 @@ class Bounded:
         except TooManyEvents as failure:
             raise _too_many_stops(self, input_id, delta,
                                   getattr(failure, 'count', None)) from None
-        crossed = None
-        for left, right in zip(cuts, cuts[1:]):
-            branches = plan._branches(
-                walk, steps, (left + right) / 2.0, len(plan.jumps),
-                self.described, self.coordinate)
-            crossed = self._crossed(plan, walk, steps, branches, left, right,
-                                    threshold, input_id)
-            if crossed is not None:
-                break
-        if crossed is None:
-            return None
-        if crossed == 0.0:
-            # A level already AT its limit and pushed FURTHER admits
-            # ZERO travel: the request moves nothing, fires nothing and
-            # reports its stop (design section 9). Said here, off the
-            # crossing, rather than left to the walk: where the input
-            # stands at a value whose ulp is finer than the LEVEL's,
-            # the walk finds a landing half an ulp of the level beyond
-            # the start -- a travel the level cannot express -- and the
-            # low side of a bound would then admit what the high side
-            # of the same bound refuses, only because the coordinate
-            # happens to stand near zero (closure 1).
-            return 0.0, start
-        star = _along(walk, steps, crossed)[input_id]
         direction = math.copysign(1.0, delta)
 
         def satisfied(value):
@@ -1867,28 +1851,56 @@ class Bounded:
                 _count('bound_evaluations')
             return float(self.at(values, input_id, value) <= threshold)
 
-        landing = far_side_of(satisfied, 0.0, star, -direction,
-                              lambda: _unstopped(self, input_id),
-                              scale=max(abs(start), abs(endpoint)))
-        fraction = (landing - start) / delta
-        if fraction <= 0.0:
-            # A level already at its limit and pushed further admits
-            # ZERO travel: the request moves nothing, fires nothing and
-            # reports its stop (design section 9).
-            return 0.0, start
-        if direction * (endpoint - landing) <= 0.0:
-            return None
-        return fraction, landing
+        def value_at(fraction):
+            return _along(walk, steps, fraction)[input_id]
 
-    def _crossed(self, plan, walk, steps, branches, left, right, threshold,
-                 input_id):
-        """Where the level first exceeds `threshold` on ONE piece of the
-        partition, as a fraction of the whole path, or `None`.
+        for left, right in zip(cuts, cuts[1:]):
+            branches = plan._branches(
+                walk, steps, (left + right) / 2.0, len(plan.jumps),
+                self.described, self.coordinate)
+            for where, until in self._above(plan, walk, steps, branches,
+                                            left, right, threshold, input_id):
+                if where == 0.0 and until is None:
+                    # A level already AT its limit and pushed FURTHER
+                    # admits ZERO travel: the request moves nothing,
+                    # fires nothing and reports its stop (design section
+                    # 9). Said here, off the crossing, rather than left
+                    # to the walk: where the input stands at a value
+                    # whose ulp is finer than the LEVEL's, the walk finds
+                    # a landing half an ulp of the level beyond the start
+                    # -- a travel the level cannot express -- and the low
+                    # side of a bound would then admit what the high side
+                    # of the same bound refuses, only because the
+                    # coordinate happens to stand near zero (closure 1).
+                    return 0.0, start
+                landing = _last_inside(
+                    satisfied, value_at(where),
+                    value_at(right if until is None else until), direction,
+                    lambda: _unstopped(self, input_id),
+                    scale=max(abs(start), abs(endpoint)))
+                if landing is None:
+                    continue
+                fraction = (landing - start) / delta
+                if where == 0.0 or fraction <= 0.0:
+                    # Stepped across where it starts, or already at its
+                    # limit and pushed further: ZERO travel.
+                    return 0.0, start
+                return fraction, landing
+        return None
+
+    def _above(self, plan, walk, steps, branches, left, right, threshold,
+               input_id):
+        """Where the skeleton is above `threshold` on ONE piece of the
+        partition, in path order, as fractions of the whole path: where
+        that begins, and where it ends, `None` standing for the end of
+        the piece.
 
         A piece whose LEFT end already exceeds it is one the level
         STEPPED across at the cut behind it: the stop is at the end of
         the last piece on which the level was satisfied, which is the
-        landing rule with no special case.
+        landing rule with no special case. Where that stretch comes back
+        inside, it is above only up to where it does, one division as
+        its crossing is.
 
         A stretch between two kinks is straight, so one that rises
         exceeds `threshold` everywhere past its crossing. One still
@@ -1912,11 +1924,10 @@ class Bounded:
             below = plan._substituted(walk, steps, low, branches)
             above = plan._substituted(walk, steps, high, branches)
             if below > threshold:
-                return low
+                yield low, _back_inside(low, high, below, above, threshold)
+                continue
             if above <= threshold:
                 continue
-            if above == below:
-                return high
             where = low + (high - low) * (threshold - below) / (above - below)
             if kinks:
                 if _COUNTS is not None:
@@ -1924,10 +1935,8 @@ class Bounded:
                 halfway = plan._substituted(walk, steps, (where + high) / 2.0,
                                             branches)
                 if halfway <= threshold:
-                    return high
-            return where
-        return None
-
+                    where = high
+            yield where, None
 
     def clip_joint(self, values, first, end, names, threshold):
         """`clip` along a straight piece from `first` to `end` on which
@@ -1953,20 +1962,7 @@ class Bounded:
         # The clock moves along a joint piece, so time passes on it.
         cuts = plan.cuts(walk, steps, self.described, self.coordinate,
                          most=None)
-        crossed = None
-        for left, right in zip(cuts, cuts[1:]):
-            branches = plan._branches(
-                walk, steps, (left + right) / 2.0, len(plan.jumps),
-                self.described, self.coordinate)
-            crossed = self._crossed_joint(plan, kinks, shape, walk, steps,
-                                          branches, left, right, threshold)
-            if crossed is not None:
-                break
-        if crossed is None:
-            return None
         start, stop = first[CLOCK_NAME], end[CLOCK_NAME]
-        if crossed == 0.0:
-            return 0.0, start
 
         def satisfied(instant):
             if _COUNTS is not None:
@@ -1977,26 +1973,41 @@ class Bounded:
                 held[name] = at[name]
             return float(self.level.evaluate(held) <= threshold)
 
-        landing = far_side_of(satisfied, 0.0, start + (stop - start) * crossed,
-                              -1.0, lambda: _unstopped(
-                                  self, ', '.join(sorted(names))),
-                              scale=max(abs(start), abs(stop)))
-        fraction = (landing - start) / (stop - start)
-        if fraction <= 0.0:
-            return 0.0, start
-        if landing >= stop:
-            return None
-        return fraction, landing
+        def instant_at(fraction):
+            return (stop if fraction == 1.0
+                    else start + (stop - start) * fraction)
 
-    def _crossed_joint(self, plan, kinks, shape, walk, steps, branches,
-                       left, right, threshold):
-        """`_crossed` on one piece of the partition of a joint path: one
+        for left, right in zip(cuts, cuts[1:]):
+            branches = plan._branches(
+                walk, steps, (left + right) / 2.0, len(plan.jumps),
+                self.described, self.coordinate)
+            for where, until in self._above_joint(
+                    plan, kinks, shape, walk, steps, branches, left, right,
+                    threshold):
+                if where == 0.0 and until is None:
+                    return 0.0, start
+                landing = _last_inside(
+                    satisfied, instant_at(where),
+                    instant_at(right if until is None else until), 1.0,
+                    lambda: _unstopped(self, ', '.join(sorted(names))),
+                    scale=max(abs(start), abs(stop)))
+                if landing is None:
+                    continue
+                fraction = (landing - start) / (stop - start)
+                if where == 0.0 or fraction <= 0.0:
+                    return 0.0, start
+                return fraction, landing
+        return None
+
+    def _above_joint(self, plan, kinks, shape, walk, steps, branches,
+                     left, right, threshold):
+        """`_above` on one piece of the partition of a joint path: one
         division where the skeleton is straight, one square root per
         monotone stretch where it is of degree two.
 
         A straight stretch still satisfied halfway from its crossing to
         its end stands at its limit, and the stop is at that end, as in
-        `_crossed`. A level of degree two holds no kink, so one flat
+        `_above`. A level of degree two holds no kink, so one flat
         along a stretch rises only at a cut."""
         edges = (left, right)
         if kinks:
@@ -2011,20 +2022,28 @@ class Bounded:
                 _count('bound_evaluations', 2)
             below = plan._substituted(walk, steps, low, branches)
             above = plan._substituted(walk, steps, high, branches)
-            if below > threshold:
-                return low
             if shape == 'quadratic':
                 held = dict(walk)
                 held.update(branches)
                 c0, c1, c2 = _coefficients(plan.skeleton, held, steps)
-                crossed = _first_exceeding(c2, c1, c0 - threshold, low, high)
-                if crossed is not None:
-                    return crossed
+                c0 -= threshold
+                if below > threshold:
+                    back = _first_exceeding(-c2, -c1, -c0, low, high)
+                    if back is None and above <= threshold:
+                        back = high
+                    yield low, back
+                    if back is None:
+                        continue
+                    low = back
+                where = _first_exceeding(c2, c1, c0, low, high)
+                if where is not None:
+                    yield where, None
+                continue
+            if below > threshold:
+                yield low, _back_inside(low, high, below, above, threshold)
                 continue
             if above <= threshold:
                 continue
-            if above == below:
-                return high
             where = low + (high - low) * (threshold - below) / (above - below)
             if kinks:
                 if _COUNTS is not None:
@@ -2032,9 +2051,8 @@ class Bounded:
                 halfway = plan._substituted(walk, steps, (where + high) / 2.0,
                                             branches)
                 if halfway <= threshold:
-                    return high
-            return where
-        return None
+                    where = high
+            yield where, None
 
 
 class _Level:
@@ -2380,6 +2398,32 @@ def _commit_out_of_range(level, held, asked):
         f'committed nothing: the bank, the tree and the record stand as '
         f'they were. Write a value that leaves the part inside its range, '
         f'or give the range room for it.')
+
+
+def _back_inside(low, high, below, above, threshold):
+    """Where a straight stretch that begins above `threshold` comes back
+    to it, as a fraction of the path: one division. None where it does
+    not before its end."""
+    if above > threshold:
+        return None
+    return low + (high - low) * (below - threshold) / (below - above)
+
+
+def _last_inside(satisfied, star, last, direction, unlanded, scale):
+    """The last value a path takes with a level inside its limit, going
+    `direction`, where the level was solved to be above it from `star` to
+    `last`: landed by the walk every landing uses. None where the level
+    is above its limit at no value the walk reads up to `last`, so that
+    there is nothing to stop at: what the solution says is above is then
+    the rounding of a cut."""
+    def inside(value):
+        return (0.0 if direction * (value - last) > 0.0
+                else satisfied(value))
+
+    landing = far_side_of(inside, 0.0, star, -direction, unlanded,
+                          scale=scale)
+    beyond = math.nextafter(landing, math.copysign(math.inf, direction))
+    return None if direction * (beyond - last) > 0.0 else landing
 
 
 def _unstopped(bounded, input_id):
